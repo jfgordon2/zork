@@ -113,18 +113,6 @@ static const Color ArtOilLampPixels[] = {
 static const SceneSprite ArtOilLamp = {16, 8, ArtOilLampPixels};
 _Static_assert(sizeof(ArtOilLampPixels) / sizeof(Color) == 16 * 8, "ArtOilLamp rows must match its size");
 
-static const Color ArtZ3PedestalPixels[] = {
-    0,0,Z3_OPAQUE(RGB(171,143,104)),Z3_OPAQUE(RGB(207,180,135)),Z3_OPAQUE(RGB(222,197,152)),Z3_OPAQUE(RGB(211,182,136)),Z3_OPAQUE(RGB(183,153,111)),0,
-    0,Z3_OPAQUE(RGB(124,103,77)),Z3_OPAQUE(RGB(175,148,113)),Z3_OPAQUE(RGB(208,185,148)),Z3_OPAQUE(RGB(212,187,148)),Z3_OPAQUE(RGB(176,145,105)),Z3_OPAQUE(RGB(129,105,76)),0,
-    Z3_OPAQUE(RGB(95,87,76)),Z3_OPAQUE(RGB(120,114,104)),Z3_OPAQUE(RGB(151,144,128)),Z3_OPAQUE(RGB(163,151,132)),Z3_OPAQUE(RGB(151,139,119)),Z3_OPAQUE(RGB(126,115,98)),Z3_OPAQUE(RGB(98,91,79)),Z3_OPAQUE(RGB(78,73,65)),
-    Z3_OPAQUE(RGB(87,79,68)),Z3_OPAQUE(RGB(117,108,94)),Z3_OPAQUE(RGB(140,132,117)),Z3_OPAQUE(RGB(140,132,117)),Z3_OPAQUE(RGB(130,122,108)),Z3_OPAQUE(RGB(110,101,88)),Z3_OPAQUE(RGB(88,80,70)),Z3_OPAQUE(RGB(70,64,56)),
-    0,Z3_OPAQUE(RGB(81,74,64)),Z3_OPAQUE(RGB(115,107,93)),Z3_OPAQUE(RGB(136,127,110)),Z3_OPAQUE(RGB(136,127,110)),Z3_OPAQUE(RGB(106,97,84)),Z3_OPAQUE(RGB(78,70,61)),0,
-    0,Z3_OPAQUE(RGB(75,69,60)),Z3_OPAQUE(RGB(108,101,88)),Z3_OPAQUE(RGB(129,121,106)),Z3_OPAQUE(RGB(122,113,99)),Z3_OPAQUE(RGB(99,91,80)),Z3_OPAQUE(RGB(71,65,57)),0,
-    0,Z3_OPAQUE(RGB(80,73,63)),Z3_OPAQUE(RGB(111,103,90)),Z3_OPAQUE(RGB(135,125,109)),Z3_OPAQUE(RGB(135,125,109)),Z3_OPAQUE(RGB(110,100,87)),Z3_OPAQUE(RGB(78,71,62)),0,
-    Z3_OPAQUE(RGB(67,61,53)),Z3_OPAQUE(RGB(93,86,75)),Z3_OPAQUE(RGB(120,110,95)),Z3_OPAQUE(RGB(130,120,103)),Z3_OPAQUE(RGB(121,111,96)),Z3_OPAQUE(RGB(96,88,76)),Z3_OPAQUE(RGB(69,63,55)),Z3_OPAQUE(RGB(51,47,42)),
-};
-static const SceneSprite ArtZ3Pedestal = {8, 8, ArtZ3PedestalPixels};
-_Static_assert(sizeof(ArtZ3PedestalPixels) / sizeof(Color) == 8 * 8, "ArtZ3Pedestal rows must match its size");
 #undef Z3_OPAQUE
 
 typedef enum {
@@ -555,29 +543,28 @@ static const RoomAnchor anchors[] = {
     {2, 119, 106, 145, 15, 82, 52}, {2, 119, 29, 145, 15, 82, 52},
     {2, 221, 106, 13, 15, 82, 52}, {2, 221, 29, 13, 15, 82, 52},
     {2, ZORK3_DUNGEON_ENTRANCE, ZORK3_DUNGEON_DOOR, 46, 24, 68, 52},
-    {2, ZORK3_SCENIC_VISTA, 17, 8, 43, 45, 31},
-    {2, ZORK3_SCENIC_VISTA, 3, 12, 17, 26, 24},
-    {2, ZORK3_BUTTON_ROOM, 191, 166, 38, 24, 24},
+    {2, ZORK3_SCENIC_VISTA, 17, 19, 51, 49, 37},
+    {2, ZORK3_SCENIC_VISTA, 3, 28, 26, 22, 18},
+    {2, ZORK3_BUTTON_ROOM, 191, 171, 45, 12, 12},
     {2, ZORK3_PARAPET, 88, 68, 44, 130, 43},
     {2, ZORK3_NORTH_CORRIDOR, 183, 42, 20, 36, 44},
     {2, ZORK3_NORTH_CORRIDOR, 206, 84, 42, 108, 12},
     {2, ZORK3_NORTH_CORRIDOR, 4, 84, 17, 108, 29},
     {2, 143, 215, 60, 50, 100, 41},
     {2, 143, 154, 85, 15, 70, 26},
-    {2, 45, 183, 166, 25, 35, 43},
-    {2, 204, 153, 186, 17, 42, 36},
+    {2, 204, 153, 193, 15, 38, 52},
     // Zork III room 113: the shallow channel and the compass rose around its hole.
-    {2, 113, 96, 70, 72, 104, 19},
+    {2, 113, 96, 92, 75, 55, 15},
     {2, 113, 107, 118, 48, 6, 22},
     // The other guardian hallways show the same floor features. 44/224 use the
     // long guardian-hallway art; 54 uses the mirror-hall view.
     {2, 44, 96, 70, 72, 104, 19},
     {2, 44, 107, 118, 48, 6, 22},
-    {2, 54, 96, 83, 74, 83, 17},
-    {2, 54, 107, 121, 68, 8, 23},
+    {2, ZORK3_GUARDIANS_SOUTH, 96, 92, 76, 55, 15},
+    {2, ZORK3_GUARDIANS_SOUTH, 107, 117, 66, 6, 11},
     {2, 224, 96, 70, 72, 104, 19},
     {2, 224, 107, 118, 48, 6, 22},
-    {2, 204, 209, 84, 21, 74, 53},
+    {2, 204, 209, 108, 15, 42, 39},
     {2, ZORK3_LADDER_TOP, 68, 158, 59, 37, 31},
     {2, ZORK3_LADDER_TOP, 154, 5, 19, 66, 59},
     {2, ZORK3_LADDER_BOTTOM, 68, 137, 23, 39, 63},
@@ -593,35 +580,33 @@ static const RoomAnchor anchors[] = {
     {2, ZORK3_UNDERWATER, 144, 5, 48, 230, 35},
     {2, ZORK3_UNDERWATER, 223, 10, 35, 220, 38},
     {2, ZORK3_MUSEUM_ENTRANCE, 79, 183, 47, 27, 30},
-    {2, ZORK3_MUSEUM_ENTRANCE, 82, 20, 28, 32, 38},
-    {2, ZORK3_MUSEUM_ENTRANCE, 199, 102, 28, 34, 32},
-    {2, ZORK3_MUSEUM_ENTRANCE, 205, 181, 31, 27, 35},
+    {2, ZORK3_MUSEUM_ENTRANCE, 82, 88, 22, 62, 43},
+    {2, ZORK3_MUSEUM_ENTRANCE, 199, 28, 23, 29, 42},
+    {2, ZORK3_MUSEUM_ENTRANCE, 205, 195, 23, 27, 41},
     {2, ZORK3_PARAPET, 4, 8, 27, 224, 29},
     {2, ZORK3_PARAPET, 206, 4, 65, 232, 20},
-    {2, 45, 209, 188, 29, 33, 43},
+    {2, 45, 209, 108, 15, 42, 39},
     {2, ZORK3_BUTTON_ROOM, 154, 84, 57, 72, 27},
-    {2, ZORK3_BUTTON_ROOM, 222, 181, 39, 25, 30},
     {2, 103, 25, 112, 59, 26, 16},
     {2, 103, 131, 100, 24, 26, 15},
     {2, ZORK3_DUNGEON_ENTRANCE, 80, 8, 34, 57, 44},
-    {2, ZORK3_DUNGEON_ENTRANCE, 147, 176, 33, 42, 34},
+    {2, ZORK3_DUNGEON_ENTRANCE, 147, 71, 42, 18, 19},
     {2, ZORK3_CRYSTAL_GROTTO, 50, 10, 30, 67, 46},
     {2, ZORK3_CRYSTAL_GROTTO, 198, 140, 51, 34, 19},
-    {2, ZORK3_DAMP_PASSAGE, 14, 8, 30, 48, 35},
+    {2, ZORK3_DAMP_PASSAGE, 14, 80, 24, 69, 39},
     {2, ZORK3_DAMP_PASSAGE, 71, 66, 52, 108, 23},
     {2, ZORK3_DAMP_PASSAGE, 198, 72, 64, 96, 18},
-    {2, 109, 14, 8, 24, 45, 30},
-    {2, 109, 95, 15, 37, 48, 43},
-    {2, 109, 193, 82, 28, 139, 25},
-    {2, 109, 220, 113, 27, 31, 43},
-    {2, 112, 14, 8, 30, 47, 32},
-    {2, 112, 193, 34, 40, 173, 37},
+    {2, 109, 14, 149, 38, 35, 18}, // broken masonry around the misty opening
+    {2, 109, 95, 17, 15, 74, 44}, // rope-bearing tree, from visible branches to roots
+    {2, 109, 193, 86, 32, 125, 21}, // wall across the back of the clearing
+    {2, 109, 220, 22, 54, 56, 36}, // precipice and exposed rock face on the left
+    {2, 112, 14, 51, 41, 50, 20}, // broken masonry at the foot of the wall
+    {2, 112, 193, 82, 15, 156, 49},
     {2, ZORK3_LAKE, 154, 183, 57, 43, 31},
     {2, ZORK3_LAKE, 223, 9, 45, 206, 35},
     // Mark the projecting shelf edge above the path instead of a patch of wall.
     {2, 73, 31, 11, 17, 171, 27},
-    {2, 5, 219, 8, 28, 18, 22},
-    {2, 66, 219, 197, 31, 17, 21},
+    {2, 5, 219, 5, 37, 15, 15},
     {2, 176, 219, 2, 36, 17, 17},
     {2, 78, 14, 8, 25, 49, 33},
     {2, ZORK3_ROYAL_HALL, 38, 175, 20, 42, 36},
@@ -634,43 +619,43 @@ static const RoomAnchor anchors[] = {
     {2, ZORK3_ENGRAVINGS_ROOM, 32, 41, 23, 62, 32},
     {2, ZORK3_ENGRAVINGS_ROOM, 154, 103, 36, 34, 44},
     {2, ZORK3_ENGRAVINGS_ROOM, 222, 178, 31, 32, 43},
-    {2, 159, 207, 106, 30, 28, 35},
-    {2, ZORK3_HIGH_ARCH, 71, 12, 57, 216, 24},
-    {2, ZORK3_HIGH_ARCH, 156, 70, 38, 111, 39},
-    {2, ZORK3_HIGH_ARCH, 198, 4, 31, 232, 29},
+    {2, 159, 207, 102, 16, 36, 52},
+    {2, ZORK3_HIGH_ARCH, 71, 151, 23, 89, 67}, // channel curving along the right
+    {2, ZORK3_HIGH_ARCH, 156, 24, 15, 124, 75}, // arcades and piers
     {2, ZORK3_AQUEDUCT, 71, 17, 61, 206, 27},
     {2, ZORK3_AQUEDUCT, 156, 64, 31, 111, 40},
     {2, ZORK3_AQUEDUCT, 198, 8, 32, 224, 30},
     {2, ZORK3_AQUEDUCT_VIEW, 154, 5, 25, 48, 43},
     {2, ZORK3_WATER_SLIDE, 71, 76, 27, 147, 61}, // descending channel floor
     {2, ZORK3_WATER_SLIDE, 156, 73, 17, 156, 72}, // channel and masonry walls
-    {2, ZORK3_WATER_SLIDE, 198, 90, 38, 113, 43}, // moss along the stone trough
-    {2, ZORK3_CLIFF_LEDGE, 14, 8, 26, 54, 34},
-    {2, ZORK3_CLIFF_LEDGE, 31, 101, 60, 42, 20},
-    {2, ZORK3_CLIFF_LEDGE, 220, 145, 25, 63, 33},
+    {2, ZORK3_WATER_SLIDE, 198, 81, 73, 45, 16}, // moss in the lower trough by the rocky hole
+    {2, ZORK3_CLIFF_LEDGE, 14, 9, 46, 111, 27}, // loose rocks along the back of the ledge
+    {2, ZORK3_CLIFF_LEDGE, 31, 3, 72, 214, 18}, // foreground shelf underfoot
+    {2, ZORK3_CLIFF_LEDGE, 220, 156, 28, 82, 44}, // upper shelf and exposed cliff face below
     {2, ZORK3_ENDLESS_STAIR, 154, 50, 40, 120, 48},
     {2, ZORK3_SOUTH_SHORE, 154, 6, 36, 76, 51},
-    {2, 159, 147, 14, 30, 74, 36},
+    {2, 159, 147, 112, 26, 16, 12}, // barred panel in the wooden door
     {2, 169, 29, 165, 25, 28, 42},
     {2, 169, 80, 165, 25, 28, 42},
-    {2, 169, 96, 83, 74, 83, 17},
+    {2, 169, 96, 92, 76, 55, 15},
     {2, 169, 106, 165, 25, 28, 42},
-    {2, 169, 107, 121, 68, 8, 23},
-    // Jewel Room (present): the cage, its plaque, and the pedestal.
-    {2, 16, 10, 55, 15, 145, 75},
-    {2, 16, 131, 103, 20, 40, 14},
-    {2, 16, 61, 110, 70, 27, 20},
+    {2, 169, 107, 117, 66, 6, 11},
+    // Jewel Room (947): the cage, its plaque, and the pedestal.
+    {2, ZORK3_JEWEL_947, 10, 52, 15, 114, 75},
+    {2, ZORK3_JEWEL_947, 131, 101, 23, 24, 14},
+    {2, ZORK3_JEWEL_947, 61, 89, 69, 36, 21},
+    {2, ZORK3_JEWEL_PRESENT, 61, 89, 69, 36, 21},
     // Land of Shadow clifftop: the ruined north wall and the rubble crossing.
-    {2, 170, 193, 140, 18, 80, 30},
-    {2, 170, 14, 140, 36, 60, 18},
+    {2, 170, 193, 119, 29, 65, 16},
+    {2, 170, 14, 182, 36, 45, 18}, // rubble at the inland end of the wall
     // Museum Entrance: west iron door, open north wooden door, east stone door.
-    {2, 173, 199, 30, 20, 52, 46},
-    {2, 173, 82, 85, 15, 65, 50},
-    {2, 173, 205, 185, 25, 40, 40},
+    {2, ZORK3_MUSEUM_ENTRANCE_ALT, 199, 28, 23, 29, 42},
+    {2, ZORK3_MUSEUM_ENTRANCE_ALT, 82, 85, 15, 65, 50},
+    {2, ZORK3_MUSEUM_ENTRANCE_ALT, 205, 195, 23, 27, 41},
     // Technology Museum: grey machine, black machine, open wooden door.
-    {2, 5, 92, 25, 25, 60, 45},
-    {2, 5, 132, 175, 25, 55, 50},
-    {2, 5, 82, 85, 18, 65, 50},
+    {2, 5, 92, 28, 34, 37, 32},
+    {2, 5, 132, 174, 37, 47, 30},
+    {2, 5, 82, 85, 26, 69, 37},
     // Aqueduct View: the aqueduct arches across the east side.
     {2, 75, 156, 115, 15, 125, 70},
     {2, 179, 61, 104, 60, 31, 13},
@@ -744,8 +729,6 @@ static const RoomAnchor anchors[] = {
     {2, 160, 212, 228, 17, 10, 68},
     {2, 66, 79, 175, 44, 39, 31},
     {2, 66, 82, 216, 36, 22, 36},
-    {2, 66, 92, 30, 39, 39, 29},
-    {2, 66, 132, 175, 44, 39, 31},
     {2, 176, 79, 175, 44, 39, 31},
     {2, 176, 82, 100, 26, 41, 34},
     {2, 176, 92, 30, 39, 39, 29},
@@ -753,11 +736,11 @@ static const RoomAnchor anchors[] = {
     {2, 227, 79, 175, 44, 39, 31},
     {2, 227, 82, 100, 26, 41, 34},
     {2, 227, 89, 5, 25, 24, 41},
-    {2, ZORK3_MUSEUM_ENTRANCE, 154, 89, 65, 62, 20},
-    {2, ZORK3_MUSEUM_ENTRANCE_ALT, 154, 89, 65, 62, 20},
-    {2, 227, 154, 89, 65, 62, 20},
+    {2, ZORK3_MUSEUM_ENTRANCE, 154, 20, 83, 205, 8},
+    {2, ZORK3_MUSEUM_ENTRANCE_ALT, 154, 20, 83, 205, 8},
+    {2, 227, 154, 20, 84, 205, 7},
     {2, 227, 199, 39, 22, 28, 43},
-    {2, 227, 205, 181, 27, 25, 35},
+    {2, 227, 205, 195, 23, 27, 41},
 
     // Zork I house and forest landmarks.
     {0, 64, 121, 130, 50, 20, 28},
@@ -882,7 +865,7 @@ static const RoomAnchor anchors[] = {
     {1, 59, 251, 85, 54, 122, 36},
     {1, 59, 137, 28, 20, 26, 58},
     {1, 59, 173, 17, 20, 37, 24},
-    {1, 248, 74, 76, 45, 108, 24},
+    {1, ZORK2_DRAGON_ROOM, 74, 43, 37, 94, 42}, // curved span and its stone supports
     {1, 80, 74, 60, 46, 130, 25},
     {1, 80, 105, 8, 20, 222, 61},
     {1, 172, 74, 45, 54, 145, 22},
@@ -913,8 +896,6 @@ static const RoomAnchor anchors[] = {
 
     // Zork III floor items and prison landmarks.
     {2, 45, 11, 80, 34, 32, 48},
-    {2, 45, 206, 200, 26, 32, 30},
-    {2, 45, 4, 202, 22, 30, 18},
     {2, 204, 4, 177, 52, 50, 34},
 
 
@@ -922,9 +903,6 @@ static const RoomAnchor anchors[] = {
 
     // The Crypt's sarcophagus, wall heads, and threshold.
 
-    // Zork III's cloak and hood lie on the barren ground near the player.
-    {2, 30, 59, 62, 40, 26, 46},
-    {2, 30, 148, 68, 24, 14, 14},
 };
 
 enum {
@@ -1257,8 +1235,7 @@ static const ItemPlacement item_placements[] = {
     {2, 30, 59, 30, {111, 83}, true, NULL},
     {2, 12, 129, 12, {122, 82}, true, NULL},
     {2, 143, 171, 143, {214, 59}, false, NULL},
-    {2, ZORK3_SCENIC_VISTA, 18, ZORK3_SCENIC_VISTA, {219, 61}, false, &ArtTorchFlame},
-    {2, 103, 61, 103, {120, 72}, false, &ArtZ3Pedestal},
+    {2, ZORK3_SCENIC_VISTA, 18, ZORK3_SCENIC_VISTA, {204, 46}, false, &ArtVistaTorchMounted},
     {2, 6, ZORK3_SWORD, 6, {120, 67}, false, NULL},
 };
 
@@ -1422,7 +1399,7 @@ extern const Color art_z3_creepy_crawl[], art_z3_prison_cell_bronze[], art_z3_sh
 extern const Color art_z3_land_of_shadow_69[];
 extern const Color art_z3_land_of_shadow_30[], art_z3_land_of_shadow_63[], art_z3_land_of_shadow_123[];
 extern const Color art_z3_museum_cleft[], art_z3_museum_cleft_open[];
-extern const Color art_z3_great_door_cleft[];
+extern const Color art_z3_great_door_cleft[], art_z3_prison_cell_bronze[];
 
 typedef struct {
     const Color *background;
@@ -1613,6 +1590,15 @@ static void draw_encounter(const Encounter *figure, unsigned room, const Color *
     if (focused == figure->object) {
         report_focused(figure->object, x, y, pose->width, pose->height);
         corners(figure->object, x - 2, y - 2, pose->width + 4, pose->height + 4, 4);
+    } else if (figure->icon == HOODED && (focused == 148 || focused == 59)) {
+        bool kneeling = pose == &ArtHoodedKneeling;
+        bool hood = focused == 148;
+        int left = hood ? (kneeling ? 10 : 14) : 6;
+        int top = hood ? 0 : 8;
+        int width = hood ? 10 : (kneeling ? 23 : 21);
+        int height = hood ? 12 : (kneeling ? 20 : 28);
+        if (mirrored) left = pose->width - left - width;
+        focus_feature_box(focused, x + left - 1, y + top - 1, width + 2, height + 2, 3);
     }
 }
 
@@ -1833,23 +1819,24 @@ static void draw_z3_jewel_display(unsigned room, const Color *background,
 
     static const unsigned jewels[] = {111, 174, 180};
     static const int8_t shifts[] = {-10, 0, 10};
-    int baseline = room == ZORK3_JEWEL_PRESENT ? 57 :
-                   room == ZORK3_JEWEL_PAST ? 66 : 70;
+    bool behind_cage = background == art_jewel_room;
+    int center = behind_cage ? 106 : 120;
+    int baseline = behind_cage ? 71 : 66;
     bool focused_drawn = false;
     for (unsigned i = 0; i < sizeof(jewels) / sizeof(jewels[0]); i++) {
         unsigned object = jewels[i];
         if (!in_scene(targets, object) || z_parent(object) != 61) continue;
         const SceneSprite *art = item_pose(2, object);
         if (!art) continue;
-        draw_contents_sprite(object, art, (ScenePoint){120 + shifts[i], baseline}, 13, 9, false);
+        draw_contents_sprite(object, art, (ScenePoint){center + shifts[i], baseline}, 13, 9, false);
         if (object == focused) focused_drawn = true;
     }
 
-    // Restore the three foreground cage bars over the jewels. The bars are part
+    // Restore the foreground cage bars over the jewels. The bars are part
     // of the background art; copying their original pixels keeps the props behind
     // the cage instead of making them appear to float in front of it.
-    if ((room == ZORK3_JEWEL_947 || room == ZORK3_JEWEL_PRESENT) && background == art_jewel_room) {
-        static const uint8_t bars[] = {112, 113, 114, 122, 123, 124, 132, 133, 134};
+    if (behind_cage) {
+        static const uint8_t bars[] = {98, 99, 100, 111, 112, 113, 122, 123, 124};
         for (int row = baseline - 10; row <= baseline; row++) {
             unsigned source_row = (unsigned)(row - 5);
             for (unsigned i = 0; i < sizeof(bars); i++) {
@@ -1867,7 +1854,7 @@ static void draw_z3_jewel_display(unsigned room, const Color *background,
         while (index < sizeof(jewels) / sizeof(jewels[0]) && jewels[index] != focused) index++;
         if (index < sizeof(jewels) / sizeof(jewels[0])) {
             const SceneSprite *art = item_pose(2, focused);
-            if (art) draw_contents_marker(focused, art, (ScenePoint){120 + shifts[index], baseline}, 13, 9);
+            if (art) draw_contents_marker(focused, art, (ScenePoint){center + shifts[index], baseline}, 13, 9);
         }
     }
 }
@@ -2539,7 +2526,7 @@ static void draw_z3_guardians(unsigned room, unsigned focused) {
             break;
         case ZORK3_GUARDIANS_SOUTH:
             // From the mirror side, the same statues are farther up the corridor.
-            left_center = 62; right_center = 178; width = 25; height = 39; baseline = 66;
+            left_center = 62; right_center = 178; width = 25; height = 39; baseline = 76;
             break;
         case ZORK3_GUARDIANS_NORTH:
             // From the north approach, they remain distant but slightly larger.
@@ -2562,18 +2549,25 @@ static void draw_z3_guardians(unsigned room, unsigned focused) {
     }
 }
 
-static void draw_z3_museum_plaque(unsigned room, const Targets *targets) {
-    if (room != ZORK3_TECHNOLOGY_PAST || !in_scene(targets, 219) || z_parent(219) != room) return;
-    // The unfinished museum's source art omits the faded plaque that the
-    // story places beside the door. Add a small, wall-mounted brass plate.
-    fill(197, 31, 18, 22, RGB(45, 43, 37));
-    fill(198, 32, 16, 20, RGB(112, 86, 53));
-    fill(199, 33, 14, 18, RGB(151, 116, 68));
-    fill(200, 34, 12, 1, RGB(187, 151, 94));
-    fill(201, 38, 10, 1, RGB(91, 72, 49));
-    fill(201, 41, 9, 1, RGB(96, 74, 50));
-    fill(202, 44, 7, 1, RGB(102, 79, 53));
-    fill(200, 49, 12, 1, RGB(119, 91, 58));
+static void draw_z3_unfinished_museum(unsigned room, const Targets *targets, unsigned focused) {
+    if (room != ZORK3_TECHNOLOGY_PAST) return;
+    static const struct {
+        unsigned object;
+        const SceneSprite *art;
+        ScenePoint at;
+        bool shadow;
+    } exhibits[] = {
+        {219, &ArtMuseumPlaqueMounted, {207, 44}, false},
+        {92, &ArtMuseumGreyMachineExhibit, {47, 76}, true},
+        {132, &ArtMuseumBlackMachineExhibit, {195, 72}, true},
+    };
+    for (unsigned i = 0; i < sizeof(exhibits) / sizeof(*exhibits); i++) {
+        unsigned object = exhibits[i].object;
+        if (z_parent(object) != room || !in_scene(targets, object)) continue;
+        const SceneSprite *art = exhibits[i].art;
+        draw_room_item(object, art, item_bounds(art, exhibits[i].at),
+                       exhibits[i].shadow, focused == object);
+    }
 }
 
 static void draw_z3_prison_master(unsigned room, const Targets *targets, unsigned focused) {
@@ -2865,29 +2859,18 @@ static void draw_z3_room8_temporal_exit(void) {
     }
 }
 
-static void draw_manhole_disc(int cx, int cy) {
-    fill(cx - 7, cy - 4, 14, 1, RGB(67, 73, 72));
-    fill(cx - 10, cy - 3, 20, 1, RGB(103, 111, 109));
-    fill(cx - 11, cy - 2, 22, 4, RGB(74, 82, 80));
-    fill(cx - 9, cy + 2, 18, 2, RGB(52, 59, 58));
-    fill(cx - 6, cy + 4, 12, 1, RGB(38, 45, 44));
-    scene_segment((ScenePoint){cx - 10, cy - 2}, (ScenePoint){cx - 7, cy - 4}, RGB(147, 155, 149));
-    scene_segment((ScenePoint){cx + 7, cy - 4}, (ScenePoint){cx + 10, cy - 2}, RGB(120, 129, 124));
-    scene_segment((ScenePoint){cx - 6, cy}, (ScenePoint){cx + 6, cy}, RGB(54, 62, 61));
-}
-
 static void draw_z3_manhole(unsigned focused) {
-    bool open = z_attr(135, ATTR_OPEN);
+    // The story records the displaced cover in global 35 rather than OPEN.
+    bool open = z_global(35) != 0;
     if (open) {
         fill(178, 58, 20, 6, RGB(29, 34, 33));
         fill(180, 59, 16, 4, RGB(19, 23, 23));
         scene_segment((ScenePoint){178, 58}, (ScenePoint){181, 55}, RGB(120, 124, 114));
         scene_segment((ScenePoint){195, 58}, (ScenePoint){192, 55}, RGB(100, 107, 101));
-        draw_manhole_disc(205, 65);
-    } else {
-        draw_manhole_disc(188, 60);
     }
-    if (focused == 135) focus_feature_box(135, 175, 52, 35, 20, 3);
+    const SceneSprite *cover = &ArtKeyRoomManholeCover;
+    ScenePoint at = open ? (ScenePoint){212, 73} : (ScenePoint){188, 65};
+    draw_room_item(135, cover, item_bounds(cover, at), false, focused == 135);
 }
 
 static void draw_room_target_anchor(unsigned chapter, unsigned room, const Targets *targets, unsigned focused) {
@@ -2916,6 +2899,20 @@ static void draw_room_target_anchor(unsigned chapter, unsigned room, const Targe
         }
         return;
     }
+    if (chapter == 2 && room == 45 && in_scene(targets, focused)) {
+        bool open = z_attr(183, ATTR_OPEN);
+        if (focused == 183) {
+            if (open) focus_feature_box(183, 158, 15, 43, 57, 3);
+            else focus_feature_box(183, 191, 15, 42, 54, 3);
+            return;
+        }
+        if (focused == 206 || focused == 4) {
+            if (!open) focus_feature_box(focused, 203, 15, 20, 15, 2);
+            else if (focused == 206) focus_feature_box(206, 199, 32, 23, 8, 2);
+            else focus_feature_box(4, 199, 18, 23, 16, 2);
+            return;
+        }
+    }
     if (chapter == 2 && room == 54 && in_scene(targets, focused) &&
         (focused == 29 || focused == 106)) {
         // The mirror/panel at the north end; room 54 always uses the closed view.
@@ -2931,11 +2928,10 @@ static void draw_room_target_anchor(unsigned chapter, unsigned room, const Targe
     if (chapter == 2 && room == ZORK3_GREAT_DOOR && in_scene(targets, focused)) {
         bool cleft_open = zork3_great_door_cleft_open();
         if (focused == 89) {
-            if (cleft_open) focus_feature_box(focused, 204, 20, 31, 64, 4);
+            if (cleft_open) focus_feature_box(focused, 224, 15, 16, 74, 4);
             else focus_feature_box(focused, 226, 23, 12, 57, 3);
         } else if (focused == 199) {
-            if (cleft_open) focus_feature_box(focused, 145, 15, 60, 69, 4);
-            else focus_feature_box(focused, 158, 22, 81, 61, 4);
+            focus_feature_box(focused, 154, 15, 72, 68, 4);
         }
         return;
     }
@@ -3000,7 +2996,18 @@ static void draw_jewel_room_door(unsigned room, unsigned focused) {
             fill(x + 5 + grain, y + row, 4, 1, RGB(57 + grain, 75 + grain, 69 + grain));
         }
     }
-    if (focused == 205) focus_feature_box(205, x - 2, y - 3, width + 6, height + 7, 3);
+    if (focused == 205) focus_feature_box(205, x - 1, y - 1, width + 2, height + 2, 3);
+}
+
+static void draw_museum_entrance_stone_door(void) {
+    if (!z_attr(205, ATTR_OPEN)) return;
+
+    // Reuse the open doorway pixels while keeping the established room around them.
+    for (int y = 23; y < 65; y++) {
+        for (int x = 195; x < 222; x++) {
+            pixel(x, y, art_z3_museum_cleft_open[(y - 5) * SCREEN_W + x]);
+        }
+    }
 }
 
 static void draw_puzzle_entrance_sandstone(void) {
@@ -3036,6 +3043,36 @@ void draw_room_details(unsigned chapter, unsigned room, const Color *background,
             focus_feature_box(151, 100, 31, 40, 49, 4);
     }
     if (chapter == 2) {
+        if (room == 227) draw_museum_entrance_stone_door();
+        if (room == 45) {
+            // Use the same bronze panel as the other cell, with either wooden door state.
+            for (int y = 15; y < 53; y++)
+                for (int x = 108; x < 150; x++)
+                    pixel(x, y, art_z3_prison_cell_bronze[(y - 5) * SCREEN_W + x]);
+        }
+        if (room == ZORK3_DAMP_PASSAGE) {
+            // Bring the lower stones down to the floor of the blocked channel.
+            for (int y = 55; y < 63; y++) {
+                int inset = (y - 55) * 2;
+                for (int x = 89 + inset; x < 143 - inset; x++) {
+                    pixel(x, y, background[(y - 13) * SCREEN_W + x]);
+                }
+            }
+        }
+        if (room == ZORK3_GREAT_DOOR && zork3_great_door_cleft_open()) {
+            // Fit the cleft artwork into the masonry beside the iron door.
+            for (int y = 15; y < 89; y++) {
+                for (int x = 225; x < SCREEN_W; x++) {
+                    int source_x = 203 + (x - 225) * 2;
+                    pixel(x, y, art_z3_great_door_cleft[(y - 5) * SCREEN_W + source_x]);
+                }
+            }
+        }
+        if (room == ZORK3_HIGH_ARCH) {
+            const SceneSprite *moss = &ArtHighArchMossPatch;
+            draw_room_item(198, moss, item_bounds(moss, (ScenePoint){89, 73}),
+                           false, focused == 198);
+        }
         draw_z3_beam(room, targets);
         draw_jewel_room_door(room, focused);
         if (room == ZORK3_PUZZLE_ENTRANCE) draw_puzzle_entrance_sandstone();
@@ -3045,9 +3082,19 @@ void draw_room_details(unsigned chapter, unsigned room, const Color *background,
         if (room == 160) draw_z3_mirror_cues();
         if (room == ZORK3_ENGRAVINGS_ROOM) draw_z3_secret_door();
         if (room == ZORK3_SCENIC_VISTA) {
-            static const char *const roman[] = {"?", "I", "II", "III", "IV"};
+            static const SceneSprite *const indicators[] = {
+                [VISTA_UNKNOWN] = &ArtVistaIndicatorUnknown,
+                [VISTA_I] = &ArtVistaIndicatorI,
+                [VISTA_II] = &ArtVistaIndicatorII,
+                [VISTA_III] = &ArtVistaIndicatorIII,
+                [VISTA_IV] = &ArtVistaIndicatorIV,
+            };
             uint8_t value = visual_state_vista();
-            if (value <= VISTA_IV) label(17, 25, roman[value], GOLD);
+            if (value <= VISTA_IV) {
+                const SceneSprite *glyph = indicators[value];
+                draw_masked_pixels(39 - glyph->width / 2, 35 - glyph->height / 2,
+                                   glyph->width, glyph->height, glyph->pixels, false);
+            }
         }
     }
     if (chapter == 1 && room == 159) draw_menhir(focused);
@@ -3081,7 +3128,7 @@ void draw_room_details(unsigned chapter, unsigned room, const Color *background,
             draw_thief_gear(encounter_position(figure, room, background), targets, focused);
     }
     if (chapter == 2) {
-        draw_z3_museum_plaque(room, targets);
+        draw_z3_unfinished_museum(room, targets, focused);
         draw_z3_prison_master(room, targets, focused);
         draw_z3_guardians(room, focused);
         draw_z3_cliff_rope(room, targets);

@@ -43,8 +43,7 @@ extern const Color art_z3_tight_squeeze[], art_z3_west_corridor[];
 extern const Color art_z3_creepy_crawl[], art_z3_prison_cell_bronze[], art_z3_shadow_cliff[];
 extern const Color art_z3_land_of_shadow_69[];
 extern const Color art_z3_land_of_shadow_30[], art_z3_land_of_shadow_63[], art_z3_land_of_shadow_123[];
-extern const Color art_z3_museum_cleft[], art_z3_museum_cleft_open[];
-extern const Color art_z3_great_door_cleft[];
+extern const Color art_z3_museum_cleft[];
 
 const Chapter chapters[3] = {
     {"Zork I", "The Great Underground Empire", story_zork1, story_zork1_end, 44, 5, art_west},
@@ -354,8 +353,7 @@ const Color *story_scene(unsigned chapter, const char *room) {
         if (here == 63) return art_z3_land_of_shadow_63;
         if (here == 123) return art_z3_land_of_shadow_123;
         // The museum's other present-day room (173) still has an intact wall.
-        if (here == 227)
-            return z_attr(205, ATTR_OPEN) ? art_z3_museum_cleft_open : art_z3_museum_cleft;
+        if (here == 227) return art_z3_museum_cleft;
         if (here == 55) return art_z3_creepy_crawl;
         if (here == ZORK3_LAND_OF_SHADOW_69) return art_z3_land_of_shadow_69;
         if (here == 170) return art_z3_shadow_cliff;   // clifftop over the ocean, ruined wall to the north
@@ -392,8 +390,7 @@ const Color *story_scene(unsigned chapter, const char *room) {
         if (here == ZORK3_TREASURY) return art_z3_treasury;
         if (here == ZORK3_CRYSTAL_GROTTO) return art_z3_crystal_grotto;
         if (here == ZORK3_FOGGY_ROOM) return art_z3_foggy_room;
-        if (here == ZORK3_GREAT_DOOR)
-            return zork3_great_door_cleft_open() ? art_z3_great_door_cleft : art_z3_great_door;
+        if (here == ZORK3_GREAT_DOOR) return art_z3_great_door;
         if (here == ZORK3_ENDLESS_STAIR) return art_z3_endless_stair;
         if (here == ZORK3_NORTH_CORRIDOR)
             return z_attr(183, ATTR_OPEN) ? art_z3_marble_hall_prison_open : art_z3_marble_hall;
@@ -636,6 +633,8 @@ static bool add_object(Targets *list, unsigned id, unsigned chapter) {
     // opens; before that, the target belongs to the carved wall and is misleading.
     if (chapter == 2 && id == 154 && z_global(0) == ZORK3_ENGRAVINGS_ROOM &&
         !z_attr(222, ATTR_OPEN)) return false;
+    // From the Button Room, the secret door is out of view at the top of the stairs.
+    if (chapter == 2 && id == 222 && z_global(0) == ZORK3_BUTTON_ROOM) return false;
     // In the Jewel Room, the time machine's seat is visually part of the
     // machine but the story parser explicitly says no seat is visible there.
     if (chapter == 2 && id == ZORK3_MACHINE_SEAT && z_global(0) == ZORK3_JEWEL_PRESENT) return false;

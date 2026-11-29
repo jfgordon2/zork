@@ -214,11 +214,11 @@
 172	7	rradddaaddaddddda	give piece of waybread to old man
 172	7	rradddadada	open secret door
 98	7	uddda	down
-6	7	rrradda>>>>>>>>>>>>>addddat	north
+6	7	ua	n
 6	7	radddaadddddaddddaadda	break red beam of light with sword
 98	7	rradda>>>>>>>>>>>>>>>>>>addddddddddddddddddddddddddddddddddddddddddddddddat	south
-98	7	rrradddaada	push red button
-6	7	rrradda>>>>>>>>>>>>>addddat	north
+98	7	addda	press red button
+6	7	ua	n
 169	7	rradda>>>>>>>>>>>>>addddat	north
 160	7	rrrradda>>>>>>>>>>>>>addddat	north
 160	7	rrrrrrrrrrrrradddadddada	lift short pole

@@ -1435,6 +1435,43 @@
       }
     ]
   },
+  "key_room_manhole": {
+    "cells": [{"pose": "Cover", "x": 0, "y": 0, "width": 26, "height": 11}]
+  },
+  "museum_grey_machine": {
+    "cells": [{"pose": "Exhibit", "x": 0, "y": 0, "width": 37, "height": 32}]
+  },
+  "museum_black_machine": {
+    "cells": [{"pose": "Exhibit", "x": 0, "y": 0, "width": 47, "height": 30}]
+  },
+  "museum_plaque": {
+    "cells": [{"pose": "Mounted", "x": 0, "y": 0, "width": 18, "height": 10}]
+  },
+  "vista_torch": {
+    "cells": [
+      {"pose": "Mounted", "x": 0, "y": 0, "width": 7, "height": 19}
+    ]
+  },
+  "vista_indicator": {
+    "cells": [
+      {"pose": "Unknown", "x": 0, "y": 0, "width": 13, "height": 9},
+      {"pose": "I", "x": 13, "y": 0, "width": 13, "height": 9},
+      {"pose": "II", "x": 26, "y": 0, "width": 13, "height": 9},
+      {"pose": "III", "x": 39, "y": 0, "width": 13, "height": 9},
+      {"pose": "IV", "x": 52, "y": 0, "width": 13, "height": 9}
+    ]
+  },
+  "high_arch_moss": {
+    "cells": [
+      {
+        "pose": "Patch",
+        "x": 0,
+        "y": 0,
+        "width": 13,
+        "height": 17
+      }
+    ]
+  },
   "diamond_floor_window": {
     "cells": [
       {
