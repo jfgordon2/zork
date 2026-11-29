@@ -1402,6 +1402,50 @@
       }
     ]
   },
+  "balloon_envelope": {
+    "cells": [
+      {
+        "pose": "OpenMouth",
+        "x": 0,
+        "y": 0,
+        "width": 94,
+        "height": 24
+      }
+    ]
+  },
+  "balloon_newspaper": {
+    "cells": [
+      {
+        "pose": "Kindling",
+        "x": 0,
+        "y": 0,
+        "width": 15,
+        "height": 18
+      }
+    ]
+  },
+  "balloon_cloth_bag": {
+    "cells": [
+      {
+        "pose": "Deflated",
+        "x": 0,
+        "y": 0,
+        "width": 35,
+        "height": 19
+      }
+    ]
+  },
+  "diamond_floor_window": {
+    "cells": [
+      {
+        "pose": "Pane",
+        "x": 0,
+        "y": 0,
+        "width": 23,
+        "height": 11
+      }
+    ]
+  },
   "cellar_chute": {
     "cells": [
       {

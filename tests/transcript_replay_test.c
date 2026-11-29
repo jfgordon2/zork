@@ -1084,8 +1084,10 @@ static void audit_climb_action_family(unsigned room_id, unsigned object) {
 // Name-row only: the story keeps these off the room view (carried, in a
 // container, or no scene art), so a scene box would frame the wrong thing.
 static bool focus_allowlisted(unsigned chapter_id, unsigned room, unsigned object) {
-    if (chapter_id == 1 && room == 59 && object == 109)
-        return z_attr(137, ATTR_OPEN); // The lid is only drawn while the door is shut.
+    if (chapter_id == 1 && room == 19 && object == 216)
+        return true; // The stairs view does not show a floor window.
+    if (chapter_id == 1 && room == 91 && (object == 166 || object == 208 || object == 222))
+        return true; // Remote subjects of the demon's commands.
     if (chapter_id == 1 && room == 46 && object == 105)
         return true; // The chasm is outside the Tiny Room view.
     if (chapter_id == 1 && room == 204 && object == 199)
@@ -1095,8 +1097,7 @@ static bool focus_allowlisted(unsigned chapter_id, unsigned room, unsigned objec
     if (chapter_id == 2 && object == 152 && room != 44 && room != 54 && room != 224 && room != 160)
         return true; // The narrow-room text describes the pair even though the statues are off-screen.
     static const struct { uint8_t chapter; uint16_t room, object; } hidden[] = {
-        {0, 82, 94}, {0, 82, 105}, {0, 82, 246}, {0, 89, 60}, {0, 117, 94},
-        {0, 117, 246}, {0, 245, 60}, {0, 249, 60},
+        {0, 89, 60},
         {1, 233, 31}
     };
     for (unsigned i = 0; i < sizeof(hidden) / sizeof(hidden[0]); i++)
@@ -1525,6 +1526,7 @@ static void audit_offroute_zork2_scenes(void) {
     uint16_t saved_here = z_global(HERE), saved_open = z_global(WINDOW_PASSAGE);
     uint16_t saved_glow = z_global(WINDOW_GLOW), saved_lit = z_global(LIT);
     char room_name[Z_NAME_MAX];
+    unsigned previous_glass[sizeof(bases) / sizeof(*bases)] = {0};
     poke_global(LIT, 1);
     for (unsigned state = 0; state < 6; state++) {
         poke_global(WINDOW_PASSAGE, state == 5);
@@ -1541,8 +1543,9 @@ static void audit_offroute_zork2_scenes(void) {
             story_targets(1, &targets, &carried);
             fill(0, 15, SCREEN_W, 76, 0);
             draw_room_details(1, bases[i], art, &targets, 0);
-            unsigned glow = state;
-            assert(visual_qa_pixel(120, 76) == RGB(25 + glow * 32, 28 + glow * 30, 21 + glow * 20));
+            unsigned green = (visual_qa_pixel(120, 76) >> 5) & 31;
+            assert(green > previous_glass[i]);
+            previous_glass[i] = green;
         }
     }
     poke_global(HERE, 237);

@@ -2,7 +2,7 @@
 
 A route-based index of actual mGBA screenshots from `zork-trilogy.gba`. Each PNG is the emulator's native **240 × 160** frame, including the GBA UI and story text. Most screenshots are taken after restoring a traced save and confirming the current chapter and room; route-only states are captured by replaying their traced input path and confirming the live room. Explicit Bag captures wait for the inventory screen before saving. Targeted visual refreshes take precedence over older frames for the entries they recapture.
 
-ROM SHA-256: `d3aae1a274168683678002b1921897e0f4d5e4dbcb21b7f9451064e0ca8c7e1e`
+ROM SHA-256: `dfd9dab1acc2b625c1f00555b9d042f5827dac7e6a0cf4dc5202f89123481be0`
 
 ## Browse
 

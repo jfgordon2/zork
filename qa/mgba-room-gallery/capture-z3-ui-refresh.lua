@@ -62,8 +62,10 @@ local function typeCommand(command)
       press(key.A)
     end
   end
-  pressUntil(key.START, 'command result: ' .. command, function()
-    return vm.screen() == 2 and vm.busy() == 0
+  -- Start submits from the keyboard but opens Pause after returning to Explore.
+  press(key.START)
+  waitFor('command result: ' .. command, function()
+    return (vm.screen() == 2 or vm.screen() == 25) and vm.busy() == 0
   end)
 end
 
