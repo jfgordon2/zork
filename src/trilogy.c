@@ -2244,7 +2244,10 @@ static uint16_t repeat_dpad(uint16_t held) {
         countdown = DPAD_REPEAT_DELAY;
         return 0;
     }
-    if (screen != origin) countdown = 0;
+    if (screen != origin) {
+        origin = screen;
+        countdown = DPAD_REPEAT_DELAY;
+    }
     if (!countdown || !direction || (direction & (direction - 1))) return 0;
     bool paging = screen == EXPLORE && page_count > 1 && (direction & (KEY_LEFT | KEY_RIGHT));
     if (!paging && !list_count() && screen != LAUNCHER && screen != FINISHED_MENU &&

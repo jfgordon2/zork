@@ -389,7 +389,7 @@ The five failure modes most likely to bite a player even after the listed tests 
     pixel is written at row ≥ `FOOT_Y` outside the footer badge.
   - **Verify:** mGBA screenshot check.
 
-- [ ] **CR-29 · Restart D-pad repeat after a screen change** — `P2` · UI input
+- [x] **CR-29 · Restart D-pad repeat after a screen change** — `P2` · UI input
   - **Files:** `src/trilogy.c:2212-2232`.
   - **Problem:** `screen != origin` zeroes `countdown` every frame while a held key spans
     a screen change, because `origin` is only set on a new direction.
@@ -399,7 +399,7 @@ The five failure modes most likely to bite a player even after the listed tests 
     assert repeats resume after the delay.
   - **Verify:** `make test`; manual hold-UP into Paths scrolls.
 
-- [ ] **CR-30 · Repaint the jewel cage bars with a real mask** — `P2` · rendering
+- [x] **CR-30 · Repaint the jewel cage bars with a real mask** — `P2` · rendering
   - **Files:** `src/room_visuals.c:1815-1859`.
   - **Problem:** the code tests bit 15 on raw scene art, but scene art is plain RGB555
     (0 of 24,480 pixels set), so the bars never repaint and jewels sit in front.
@@ -593,3 +593,5 @@ Append one line per completed item: `CR-XX — <commit sha> — <one-line result
 - CR-27 — `--tokens` outside 1..128 is rejected; unit test covers the error.
 - CR-28 — controls help is 12 rows ending at y=134, above the y=145 footer; the blank line and overflow copy are gone.
 - CR-31 — the Previous hint starts at x=131, clear of the Text label at long-clue page 2+.
+- CR-29 — a held direction across a screen change now restarts the repeat delay instead of stopping; regression watches 40 frames.
+- CR-30 — the jewel display repaints the opaque scene pixels over the jewels, so cage bars stay in front.

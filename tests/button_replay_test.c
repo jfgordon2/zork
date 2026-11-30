@@ -1523,6 +1523,20 @@ static void check_vertical_route_capacity(void) {
             "vertical routes wrote past the action capacity");
 }
 
+static void check_dpad_repeat_across_screen(void) {
+    fixture = "dpad repeat";
+    repeat_dpad(0);
+    screen = LAUNCHER;
+    repeat_dpad(KEY_DOWN);
+    for (unsigned i = 0; i < DPAD_REPEAT_DELAY + 2; i++) repeat_dpad(KEY_DOWN);
+    screen = FINISHED_MENU;
+    unsigned repeats = 0;
+    for (unsigned i = 0; i < 40; i++)
+        if (repeat_dpad(KEY_DOWN)) repeats++;
+    require(repeats > 0, "held D-pad stopped repeating after a screen change");
+    repeat_dpad(0);
+}
+
 int main(int argc, char **argv) {
     if (argc == 4) {
         run_gallery(argv[1], argv[2], argv[3]);
@@ -1556,6 +1570,7 @@ int main(int argc, char **argv) {
     check_content_clipping();
     check_filter_finishes_while_picker_open();
     check_vertical_route_capacity();
+    check_dpad_repeat_across_screen();
     check_full_hint_guides();
     check_context_ship_visibility();
     check_cross_room_next_steps();
