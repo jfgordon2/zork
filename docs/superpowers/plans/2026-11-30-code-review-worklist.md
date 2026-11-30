@@ -265,7 +265,7 @@ The five failure modes most likely to bite a player even after the listed tests 
     succeeds.
   - **Verify:** `make clean && make test`.
 
-- [ ] **CR-17 · Rebuild art when its Makefile rule changes** — `P3` · build
+- [x] **CR-17 · Rebuild art when its Makefile rule changes** — `P3` · build
   - **Files:** `Makefile:161-174`, `tools/host_scenes.py` rule.
   - **Problem:** art rules depend on the PNG and `tools/scene.py` but not the Makefile, so
     changing a source/flip rule reuses the old `.rgb555`; `trilogy-scenes-host.S` has the
@@ -580,3 +580,4 @@ Append one line per completed item: `CR-XX — <commit sha> — <one-line result
 - CR-14 — gallery target depends on `build/trilogy.elf` and a story-dump stamp; `make test-button-screens` runs end to end (537 states). A CR-05 refinement keeps normal Back from reloading the menu.
 - CR-15 — the Docker image installs `gcc`/`libc6-dev`; the README documents `docker run … test`. Docker was unavailable here, so the image build itself is unverified.
 - CR-16 — `make clean` removes `build/` and both ROMs but keeps QA saves and the SDD ledger; a clean `make test` regenerates everything.
+- CR-17 — art and host scene rules depend on the Makefile, so a source/flip change rebuilds the affected `.rgb555`.

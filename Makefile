@@ -174,26 +174,26 @@ build/item_art.h: $(ITEM_ART)/frames.json $(wildcard $(ITEM_ART)/*.png) tools/en
 build/scenes.o: $(ART)
 build/trilogy-scenes.o: src/scenes.S Makefile src/zork1_scenes.def src/zork2_scenes.def $(ART) $(EXTRA_ART) | build
 	$(CC) -mcpu=arm7tdmi -marm -DTRILOGY -c $< -o $@
-build/trilogy-scenes-host.S: tools/host_scenes.py src/scenes.S src/zork1_scenes.def src/zork2_scenes.def $(ART) $(EXTRA_ART) | build
+build/trilogy-scenes-host.S: tools/host_scenes.py src/scenes.S src/zork1_scenes.def src/zork2_scenes.def $(ART) $(EXTRA_ART) Makefile | build
 	$(PYTHON) tools/host_scenes.py $@
 build/trilogy-scenes-host.o: build/trilogy-scenes-host.S
 	$(HOST_CC) -c $< -o $@
 
 build/stories.o: stories/zork1.z3 stories/zork2.z3 stories/zork3.z3
 
-build/%.rgb555: assets/%.png tools/scene.py | build
+build/%.rgb555: assets/%.png tools/scene.py Makefile | build
 	$(PYTHON) tools/scene.py $< $@
 
-build/z3_narrow_mirror_west.rgb555: assets/z3_narrow_mirror.png tools/scene.py | build
+build/z3_narrow_mirror_west.rgb555: assets/z3_narrow_mirror.png tools/scene.py Makefile | build
 	$(PYTHON) tools/scene.py --flip-horizontal $< $@
 
-build/z3_narrow_mirror_guardians_west.rgb555: assets/z3_narrow_mirror_guardians.png tools/scene.py | build
+build/z3_narrow_mirror_guardians_west.rgb555: assets/z3_narrow_mirror_guardians.png tools/scene.py Makefile | build
 	$(PYTHON) tools/scene.py --flip-horizontal $< $@
 
-build/z3_narrow_mirror_guardians_north_west.rgb555: assets/z3_narrow_mirror_guardians_north.png tools/scene.py | build
+build/z3_narrow_mirror_guardians_north_west.rgb555: assets/z3_narrow_mirror_guardians_north.png tools/scene.py Makefile | build
 	$(PYTHON) tools/scene.py --flip-horizontal $< $@
 
-build/z3_west_corridor.rgb555: assets/z3_east_corridor.png tools/scene.py | build
+build/z3_west_corridor.rgb555: assets/z3_east_corridor.png tools/scene.py Makefile | build
 	$(PYTHON) tools/scene.py --flip-horizontal $< $@
 
 build:
