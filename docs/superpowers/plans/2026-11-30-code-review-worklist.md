@@ -277,7 +277,7 @@ The five failure modes most likely to bite a player even after the listed tests 
 
 ## Phase 4 — Probe and save robustness
 
-- [ ] **CR-18 · Make probe failure paths fail safely** — `P3` · probe API
+- [x] **CR-18 · Make probe failure paths fail safely** — `P3` · probe API
   - **Files:** `src/zmachine.c:802-834`, tests.
   - **Problem:** `z_probe_menu_complete` can return `valid = true` with no inputs if called
     without a preceding hash (restored snapshot compares equal); `z_probe_menu_hash`
@@ -581,3 +581,4 @@ Append one line per completed item: `CR-XX — <commit sha> — <one-line result
 - CR-15 — the Docker image installs `gcc`/`libc6-dev`; the README documents `docker run … test`. Docker was unavailable here, so the image build itself is unverified.
 - CR-16 — `make clean` removes `build/` and both ROMs but keeps QA saves and the SDD ledger; a clean `make test` regenerates everything.
 - CR-17 — art and host scene rules depend on the Makefile, so a source/flip change rebuilds the affected `.rgb555`.
+- CR-18 — `z_probe_menu_complete` no longer fabricates a fingerprint without a hash, and a failed hash restores the session; regression covers normalize-without-hash.

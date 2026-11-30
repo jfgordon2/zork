@@ -607,6 +607,23 @@ static void check_visual_save(void) {
     assert(restore_vm() && visual_state_save() == QUARTERS_UNKNOWN);
 }
 
+static void check_probe_incomplete_effect(void) {
+    char reply[256];
+    ZProbeEffect effect;
+    start(0);
+    story_menu_probe_begin();
+    ZProbeStep step = z_probe_menu_begin("look", reply, sizeof(reply), 20000, 64);
+    while (step == Z_PROBE_BUSY) step = z_probe_menu_continue(64);
+    assert(step == Z_PROBE_DONE);
+    step = z_probe_menu_normalize(64);
+    while (step == Z_PROBE_BUSY) step = z_probe_menu_continue(64);
+    assert(step == Z_PROBE_DONE);
+    memset(&effect, 0xff, sizeof(effect));
+    assert(z_probe_menu_complete(&effect));
+    assert(!effect.valid); // No hash was requested, so there is no fingerprint.
+    story_menu_probe_end();
+}
+
 static void check_parser_rejection_predicate(void) {
     static const char *const rejected[] = {
         "I don't know the word \"frotz\".",
@@ -891,6 +908,7 @@ int main(void) {
     check_visual_save();
     check_mirror_door_text();
     check_parser_rejection_predicate();
+    check_probe_incomplete_effect();
 
     start(2);
     assert(z_global(0) == 211 && !save_exists(sram, 2));

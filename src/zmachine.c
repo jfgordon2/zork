@@ -802,8 +802,10 @@ ZProbeStep z_probe_menu_normalize(unsigned chunk) {
 
 ZProbeStep z_probe_menu_hash(ZProbeEffect *effect) {
     if (effect) *effect = (ZProbeEffect){0, 0, false};
-    if (!probe_session.active || !probe_session.answered || !probe_session.normalize_done)
+    if (!probe_session.active || !probe_session.answered || !probe_session.normalize_done) {
+        if (probe_session.active) probe_session_restore();
         return Z_PROBE_FAILED;
+    }
 #ifdef PROFILE
     video_profile_token_timer_start();
 #endif
@@ -823,10 +825,8 @@ bool z_probe_menu_complete(ZProbeEffect *effect) {
     if (!probe_session.active) return false;
     bool answered = probe_session.answered;
     if (effect) *effect = (ZProbeEffect){0, 0, false};
-    if (answered && effect && probe_session.normalize_done) {
-        if (probe_session.effect_ready) *effect = probe_session.effect;
-        else *effect = probe_effect_after_run(&probe_session.state);
-    }
+    if (answered && effect && probe_session.normalize_done && probe_session.effect_ready)
+        *effect = probe_session.effect;
     size_t size = probe_session.normalize ? probe_session.captured_size : probe_size;
     if (!answered) size = 0;
     probe_session.reply[size < probe_session.capacity ? size : probe_session.capacity] = 0;
