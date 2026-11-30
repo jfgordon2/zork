@@ -80,13 +80,6 @@ static bool raw_action_command(Action action, const char *noun, const char *valu
     return true;
 }
 
-static bool parser_rejected(const char *reply) {
-    return text_has(reply, "I don't know the word") ||
-           text_has(reply, "I don't understand that sentence") ||
-           text_has(reply, "That sentence isn't one I recognize") ||
-           text_has(reply, "That sentence is not one I recognize");
-}
-
 static bool reply_disallows_action(Action action, const char *reply) {
     char cannot[COMMAND_SIZE] = "cannot ";
     char cant[COMMAND_SIZE] = "can't ";
@@ -222,7 +215,7 @@ static bool reply_has_no_matching_target(const char *reply) {
 // a phrase or fails to find the named target. Callers that already tried the
 // full noun reuse this helper to avoid repeating that same probe.
 static bool reply_allows_noun_fallback(const char *reply) {
-    return parser_rejected(reply) || reply_has_no_matching_target(reply);
+    return story_parser_rejected(reply) || reply_has_no_matching_target(reply);
 }
 
 static bool probe_action_form(Action action, const char *value,
@@ -245,7 +238,7 @@ static bool probe_action_form(Action action, const char *value,
         reply[0] = 0;
         return false;
     }
-    return !parser_rejected(reply) && (!noun || !reply_has_no_matching_target(reply));
+    return !story_parser_rejected(reply) && (!noun || !reply_has_no_matching_target(reply));
 }
 
 static bool action_effect_signature(Action action, const char *noun,
@@ -1184,7 +1177,7 @@ static bool filter_groupable(const char *reply, ActionReplySignature signature) 
 // so the duplicate collapse can compare hashes without replaying the command.
 static bool filter_reply_needs_effect(const char *reply) {
     ActionReplySignature signature = {0};
-    if (parser_rejected(reply) || !action_reply_signature(reply, &signature)) return false;
+    if (story_parser_rejected(reply) || !action_reply_signature(reply, &signature)) return false;
     if (!filter_groupable(reply, signature)) return false;
     for (unsigned i = 0; i < menu_filter.accepted_count; i++) {
         if (menu_filter.accepted_groupable[i] &&
@@ -1331,7 +1324,7 @@ static bool candidate_handle_result(bool answered) {
     j->answered = answered;
     if (!answered) return candidate_resolution_failed();
     bool noun_supplied = j->resolution != RES_LITERAL;
-    if (parser_rejected(j->reply) ||
+    if (story_parser_rejected(j->reply) ||
         (noun_supplied && reply_has_no_matching_target(j->reply)))
         return candidate_resolution_failed();
     if (j->resolution == RES_LITERAL) {

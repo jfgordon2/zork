@@ -606,6 +606,25 @@ static void check_visual_save(void) {
     assert(restore_vm() && visual_state_save() == QUARTERS_UNKNOWN);
 }
 
+static void check_parser_rejection_predicate(void) {
+    static const char *const rejected[] = {
+        "I don't know the word \"frotz\".",
+        "You used the word \"answer\" in a way that I don't understand.",
+        "I don't understand that sentence.",
+        "That sentence isn't one I recognize.",
+        "That sentence is not one I recognize.",
+    };
+    for (unsigned i = 0; i < sizeof(rejected) / sizeof(rejected[0]); i++)
+        assert(story_parser_rejected(rejected[i]));
+    static const char *const allowed[] = {
+        "Taken.",
+        "The troll is dead.",
+        "You can't go that way.",
+    };
+    for (unsigned i = 0; i < sizeof(allowed) / sizeof(allowed[0]); i++)
+        assert(!story_parser_rejected(allowed[i]));
+}
+
 static void check_mirror_door_text(void) {
     visual_state_reset();
     const char *opened = "The pine wall swings open.";
@@ -868,6 +887,7 @@ int main(void) {
     check_gazebo_targets();
     check_visual_save();
     check_mirror_door_text();
+    check_parser_rejection_predicate();
 
     start(2);
     assert(z_global(0) == 211 && !save_exists(sram, 2));

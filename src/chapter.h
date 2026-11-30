@@ -79,6 +79,8 @@ void story_noun(unsigned object, char buffer[Z_NAME_MAX]);
 void story_parser_noun(unsigned object, char buffer[Z_NAME_MAX]);
 bool text_has(const char *text, const char *part);
 bool text_equal(const char *a, const char *b);
+// True when the story reply is a parser refusal rather than an action result.
+bool story_parser_rejected(const char *reply);
 bool append_text(char *out, unsigned capacity, const char *text);
 
 #endif

@@ -561,7 +561,7 @@ void story_name(unsigned chapter, unsigned id, char buffer[Z_NAME_MAX]) {
     }
 }
 
-static bool parser_rejects_command(const char *reply) {
+bool story_parser_rejected(const char *reply) {
     return text_has(reply, "I don't know the word") ||
            text_has(reply, "You used the word") ||
            text_has(reply, "I don't understand that sentence") ||
@@ -585,7 +585,7 @@ static bool target_noun_resolves(const char *noun) {
     char line[Z_NAME_MAX + 8] = "examine ", reply[96];
     if (!append_text(line, sizeof(line), noun)) return false;
     if (!z_probe(line, reply, sizeof(reply), 20000)) return false;
-    if (!parser_rejects_command(reply) && !parser_cannot_find_target(reply)) return true;
+    if (!story_parser_rejected(reply) && !parser_cannot_find_target(reply)) return true;
 
     const char *word = noun;
     while (*word) {
@@ -601,7 +601,7 @@ static bool target_noun_resolves(const char *noun) {
         append_text(line, sizeof(line), "examine ");
         append_text(line, sizeof(line), candidate);
         if (z_probe(line, reply, sizeof(reply), 20000) &&
-            !parser_rejects_command(reply) && !parser_cannot_find_target(reply)) return true;
+            !story_parser_rejected(reply) && !parser_cannot_find_target(reply)) return true;
         word = end;
     }
     return false;
@@ -692,7 +692,7 @@ static bool story_rejects(unsigned id) {
     story_parser_noun(id, noun);
     append_text(line, sizeof(line), noun);
     if (!z_probe(line, reply, sizeof(reply), 20000)) return false;
-    return parser_rejects_command(reply) || parser_cannot_find_target(reply);
+    return story_parser_rejected(reply) || parser_cannot_find_target(reply);
 }
 
 void story_targets(unsigned chapter, Targets *room, Targets *bag) {

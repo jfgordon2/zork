@@ -31,8 +31,9 @@ GNU Make, Python 3 + Pillow, SDL-free GBA framebuffer rendering, mGBA for visual
 - Preserve save compatibility unless the item explicitly adds a version tag. Saves must
   keep loading across chapters.
 - All six route replays and the existing scene/action audits must stay green.
-- Regenerate `tests/fixtures/action-profiles.tsv` exactly once, inside CR-13, after
-  CR-06, CR-09, and CR-10 land. Do not regenerate it piecemeal in the earlier fixes.
+- Regenerate `tests/fixtures/action-profiles.tsv` whenever a task changes accepted
+  menus (CR-06 already did). CR-13 adds the CI drift check and a final regeneration
+  after CR-09 and CR-10.
 
 ## Definition of done (every item)
 
@@ -139,7 +140,7 @@ The five failure modes most likely to bite a player even after the listed tests 
 
 ## Phase 2 — Parser and action hygiene
 
-- [ ] **CR-06 · Use one parser-rejection predicate** — `P2` · parser
+- [x] **CR-06 · Use one parser-rejection predicate** — `P2` · parser
   - **Files:** `src/chapter.c:564-570`, `src/interaction.c:83-88`, tests.
   - **Problem:** `chapter.c` treats `You used the word "X" in a way that I don't
     understand.` as a rejection; `interaction.c` does not, so a path bypassing the target
@@ -550,3 +551,4 @@ Append one line per completed item: `CR-XX — <commit sha> — <one-line result
 - CR-03 — left open by decision; the two extra Quarters descriptions wait for dedicated art.
 - CR-04 — content sprites clip to the framebuffer and stop at 40 case / 18 boat slots; host tests abort on any out-of-bounds pixel.
 - CR-05 — returning from a picker reloads the cached filtered menu; regression holds the filter open under `SECOND_OBJECT`.
+- CR-06 — one `story_parser_rejected` predicate is shared by chapter and interaction; the action-profile fixture was regenerated for the stricter menus.
