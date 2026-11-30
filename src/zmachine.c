@@ -726,6 +726,9 @@ static ZProbeStep probe_run_chunk(unsigned chunk) {
     volatile bool failed = false;
     unsigned used = 0;
     volatile ZResult result = Z_BUSY;
+    // The guarded probe path is integer-only: this setjmp saves the GP
+    // callee-saved registers, not d8-d15/s16-s31. No FP value may cross a
+    // probe call on the ARM7 target, and the host tests use no FP locals here.
 #if defined(__aarch64__) || defined(__arm__) || (defined(__x86_64__) && !defined(_WIN32))
     probe_guarded = true;
     if (probe_setjmp(&probe_jump) == 0) {

@@ -299,7 +299,7 @@ The five failure modes most likely to bite a player even after the listed tests 
     and sees the copied text under ASan.
   - **Verify:** ASan run of the transcript replay.
 
-- [ ] **CR-20 · Preserve FP registers in the probe setjmp (or document the limit)** — `P3` · probe
+- [x] **CR-20 · Preserve FP registers in the probe setjmp (or document the limit)** — `P3` · probe
   - **Files:** `src/zmachine.c:139-199`.
   - **Problem:** the custom setjmp saves GP callee-saved registers but not `d8-d15`
     (aarch64) / `s16-s31` (ARM). Latent today; the guarded path only runs on host x86-64
