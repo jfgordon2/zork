@@ -26,7 +26,7 @@ static bool replay_corpus_overflow;
 
 static void ignore_text(const char *s, size_t size) {
     visual_state_observe(chapter, z_global(0), s, size);
-    if (size > sizeof(captured_story_text) - captured_story_size) capture_overflow = true;
+    if (size > sizeof(captured_story_text) - 1 - captured_story_size) capture_overflow = true;
     else {
         memcpy(captured_story_text + captured_story_size, s, size);
         captured_story_size += (unsigned)size;
@@ -48,6 +48,7 @@ static void start(unsigned game) {
     assert(file);
     size_t length = fread(story, 1, sizeof(story), file);
     assert(!ferror(file));
+    assert(feof(file)); // The story fits in the fixed test buffer.
     fclose(file);
     chapter = game;
     trail.count = 0;
@@ -427,7 +428,7 @@ static void check_action_capacity(unsigned story) {
                 assert(count <= MAX_ACTIONS);
                 if (groups[g] == PRIMARY) {
                     for (unsigned i = 0; i < count; i++) assert(actions[i].name);
-                    assert(count < MAX_ACTIONS);  // Headroom: the conditional cap was never reached.
+                    assert(count > 0 && count < MAX_ACTIONS);  // Headroom: the conditional cap was never reached.
                     assert(!strcmp(actions[count - 1].name, "More actions..."));
                     if (count > peak) peak = count;
                 }
@@ -636,6 +637,39 @@ static void check_probe_incomplete_effect(void) {
     assert(z_probe_menu_complete(&effect));
     assert(!effect.valid); // No hash was requested, so there is no fingerprint.
     story_menu_probe_end();
+}
+
+static void check_z3_visual_roundtrip(void) {
+    start(2);
+    visual_state_restore_z3(5, 3, true, true);
+    saved_map.valid = true;
+    for (unsigned i = 0; i < 9; i++) saved_map.tiles[i] = (PuzzleTile)(i % 4);
+    saved_map.tiles[4] = PUZZLE_PLAYER;
+    static uint8_t scratch[SRAM_SIZE];
+    assert(save_write(scratch, 2, visited, &trail, &saved_map));
+    visual_state_reset();
+    saved_map.valid = false;
+    memset(saved_map.tiles, 0, sizeof(saved_map.tiles));
+    assert(save_read(scratch, 2, visited, &trail, &saved_map));
+    assert(visual_state_parapet_dial() == 5 && visual_state_mirror_arrow() == 3);
+    assert(visual_state_mirror_pole_raised() && visual_state_mirror_pine_open());
+    assert(saved_map.valid && saved_map.tiles[4] == PUZZLE_PLAYER);
+    for (unsigned i = 0; i < 9; i++)
+        if (i != 4) assert(saved_map.tiles[i] == (PuzzleTile)(i % 4));
+}
+
+static void check_trail_capacity(void) {
+    Trail local = {0};
+    for (unsigned i = 0; i < TRAIL_CAPACITY; i++)
+        trail_record(&local, i / TRAIL_DIRECTIONS + 1, i % TRAIL_DIRECTIONS, 200);
+    assert(local.count == TRAIL_CAPACITY);
+    trail_record(&local, 250, 11, 201);
+    assert(local.count == TRAIL_CAPACITY);
+    for (unsigned i = 0; i < local.count; i++)
+        assert(!(local.links[i].from == 1 && local.links[i].direction == 0));
+    assert(local.links[local.count - 1].from == 250 &&
+           local.links[local.count - 1].direction == 11 &&
+           local.links[local.count - 1].to == 201);
 }
 
 static void check_parser_rejection_predicate(void) {
@@ -920,6 +954,8 @@ int main(void) {
     assert(z_global(0) == 51 && z_parent(149) == 40);
     check_gazebo_targets();
     check_visual_save();
+    check_z3_visual_roundtrip();
+    check_trail_capacity();
     check_mirror_door_text();
     check_parser_rejection_predicate();
     check_probe_incomplete_effect();

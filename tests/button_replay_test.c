@@ -126,7 +126,7 @@ static void run_route(unsigned game, const char *route, unsigned seed,
     char line[512];
     while (fgets(line, sizeof(line), file)) {
         fixture_line++;
-        if (line[0] == '#' || line[0] == '\n') continue;
+        if (line[0] == '#' || line[0] == '\n' || line[0] == '\r') continue;
         unsigned expected_room, expected_score;
         char keys[256], expected_command[COMMAND_SIZE];
         require(sscanf(line, "%u\t%u\t%255s\t%127[^\r\n]",
@@ -1224,6 +1224,7 @@ static void run_gallery(const char *plan, const char *examine_path, const char *
             cases + ending_screens, ending_screens);
     fixture = examine_path;
     fixture_line = 0;
+    require(total_explored >= cases, "exploratory actions disappeared from the gallery");
     require(total_examined == total_items, "one or more Nearby targets have no selectable Examine action");
 }
 

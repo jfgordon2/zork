@@ -48,7 +48,7 @@ CONFIG_STAMP := build/.config
 STORY_DUMP_STAMP := build/story-dump/.stamp
 
 .DELETE_ON_ERROR:
-.PHONY: all test test-transcripts test-buttons test-button-screens test-action-profiles FORCE clean distclean
+.PHONY: all test test-transcripts test-buttons test-button-screens test-action-profiles test-roms FORCE clean distclean
 all: zork-trilogy.gba zork-white-house.gba
 
 test: build/story-test build/transcript-replay-test build/button-replay-test
@@ -66,6 +66,9 @@ test-action-profiles: build/transcript-replay-test
 	build/transcript-replay-test --dump-action-profiles build/action-profiles-check.tsv \
 		> build/action-profiles-check.log
 	diff -u tests/fixtures/action-profiles.tsv build/action-profiles-check.tsv
+
+test-roms: zork-trilogy.gba zork-white-house.gba
+	$(PYTHON) tests/rom_header_test.py zork-trilogy.gba zork-white-house.gba
 
 # Never remove QA checkpoint saves; those are tracked fixtures under qa/.
 clean:

@@ -420,27 +420,27 @@ The five failure modes most likely to bite a player even after the listed tests 
 
 ## Phase 7 — Coverage and CI opportunities
 
-- [ ] **CR-32 · Round-trip Zork III visual state and the Royal Puzzle diagram** — `P2` · tests
+- [x] **CR-32 · Round-trip Zork III visual state and the Royal Puzzle diagram** — `P2` · tests
   - **Files:** `tests/story_test.c`, `src/save.c:232-258,316-331`, `src/visual_state.c`.
   - **Problem:** the packed dial/arrow/pole/pine bits and the 9-tile diagram have no
     save/restore test, though both were manually verified.
   - **Change:** add a test that sets all fields, saves, corrupts live state, restores, and
     asserts every bit/tile.
 
-- [ ] **CR-33 · Test trail eviction and save truncation** — `P2` · tests
+- [x] **CR-33 · Test trail eviction and save truncation** — `P2` · tests
   - **Files:** `tests/story_test.c`, `src/trail.c`, `src/save.c:97-99`.
   - **Problem:** only 1-2 link updates are exercised; capacity eviction and the
     oversized-transcript tail trim are untested.
   - **Change:** fill past `TRAIL_CAPACITY`, assert oldest links drop and newest stays;
     save a huge transcript and assert the trim/escape handling.
 
-- [ ] **CR-34 · Run `test-button-screens` in CI** — `P2` · CI
+- [x] **CR-34 · Run `test-button-screens` in CI** — `P2` · CI
   - **Files:** `.github/workflows/*`, `Makefile`.
   - **Problem:** the gallery target passes locally but no workflow runs it, so room/action
     coverage can regress silently.
   - **Change:** add it after `make test` (with `build/trilogy.elf` available per CR-14).
 
-- [ ] **CR-35 · Add a boot / ROM header / White House smoke check** — `P3` · tests
+- [x] **CR-35 · Add a boot / ROM header / White House smoke check** — `P3` · tests
   - **Files:** `tools/rom.py` or a new test, `.github/workflows/*`, `src/main.c`,
     `src/start.S`.
   - **Problem:** nothing in `make test` validates the boot branch, BSS/IWRAM clearing,
@@ -490,7 +490,7 @@ The five failure modes most likely to bite a player even after the listed tests 
     or the "Earlier text trimmed" note.
   - **Change:** assert page rows and the trim note for a transcript long enough to page.
 
-- [ ] **CR-42 · Harden the test harness itself** — `P3` · tests
+- [x] **CR-42 · Harden the test harness itself** — `P3` · tests
   - **Files:** `tests/story_test.c:29-33,273,430,476`, route parsers
     (`transcript_replay_test.c:1614`, `button_replay_test.c:128`).
   - **Problem:** `ignore_text` can fill `captured_story_text` exactly, then callers write at
@@ -499,19 +499,19 @@ The five failure modes most likely to bite a player even after the listed tests 
     as comments, so CRLF fixtures fail.
   - **Change:** bound all four and add a CRLF fixture variant.
 
-- [ ] **CR-43 · Make the Z2 scene stubs full-size or empty** — `P3` · tests
+- [x] **CR-43 · Make the Z2 scene stubs full-size or empty** — `P3` · tests
   - **Files:** `tests/scene_stubs.c:30`.
   - **Problem:** Z2 backgrounds are one-pixel arrays while the comment says full-size; a
     future sampler would read OOB.
   - **Change:** generate full 240×102 arrays or zero-size stubs with a compile-time guard.
 
-- [ ] **CR-44 · Assert the exact unaddressable parser object** — `P3` · tests
+- [x] **CR-44 · Assert the exact unaddressable parser object** — `P3` · tests
   - **Files:** `tests/story_test.c:382-402`.
   - **Problem:** Zork II allows exactly one unaddressable object but does not assert it is
     object 203, so a different regression can hide.
   - **Change:** assert the ID is 203 and fail on any other.
 
-- [ ] **CR-45 · Strengthen the mGBA gallery assertions** — `P3` · tests
+- [x] **CR-45 · Strengthen the mGBA gallery assertions** — `P3` · tests
   - **Files:** `tests/button_replay_test.c:1226`.
   - **Problem:** it asserts every Nearby target has Examine but only prints
     `total_explored`; losing all exploratory actions would still pass.
@@ -525,7 +525,7 @@ The five failure modes most likely to bite a player even after the listed tests 
   - **Change:** one test per tool for the documented error (bad size, bad header, negative
     field, missing sheet, too many tokens), asserting a clear message and nonzero exit.
 
-- [ ] **CR-47 · Run the full off-route action audit in CI** — `P3` · CI
+- [x] **CR-47 · Run the full off-route action audit in CI** — `P3` · CI
   - **Files:** `.github/workflows/*`, `tests/transcript_replay_test.c:1498-1507`.
   - **Problem:** full action profiling only runs with `--dump-action-profiles`, which is
     how the fixture drift and the Royal Puzzle verbs stayed invisible.

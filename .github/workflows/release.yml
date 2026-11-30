@@ -37,6 +37,12 @@ jobs:
       - name: Build ROMs
         run: make all
 
+      - name: Check ROM headers
+        run: make test-roms
+
+      - name: Check button screens
+        run: make test-button-screens
+
       - uses: actions/upload-artifact@v7.0.2
         with:
           name: roms

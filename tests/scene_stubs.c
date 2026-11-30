@@ -27,6 +27,6 @@ const Color art_west[STUB_ART], art_north[STUB_ART], art_south[STUB_ART], art_re
 #include "zork1_scenes.def"
 #undef ZORK1_SCENE
 
-#define ZORK2_SCENE(name, room, lx, ly, rx, ry) const Color art_z2_##name[1];
+#define ZORK2_SCENE(name, room, lx, ly, rx, ry) const Color art_z2_##name[STUB_ART];
 #include "zork2_scenes.def"
 #undef ZORK2_SCENE
