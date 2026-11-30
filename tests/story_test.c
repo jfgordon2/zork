@@ -426,6 +426,7 @@ static void check_action_capacity(unsigned story) {
                 unsigned count = story_actions(story, id, carried, groups[g], actions);
                 assert(count <= MAX_ACTIONS);
                 if (groups[g] == PRIMARY) {
+                    for (unsigned i = 0; i < count; i++) assert(actions[i].name);
                     assert(count < MAX_ACTIONS);  // Headroom: the conditional cap was never reached.
                     assert(!strcmp(actions[count - 1].name, "More actions..."));
                     if (count > peak) peak = count;

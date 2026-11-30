@@ -161,7 +161,7 @@ The five failure modes most likely to bite a player even after the listed tests 
     past the array (sentinel/ASan).
   - **Verify:** `make test`; `check_action_capacity` still passes.
 
-- [ ] **CR-08 · Never enqueue a NULL-named climb action** — `P2` · action lists
+- [x] **CR-08 · Never enqueue a NULL-named climb action** — `P2` · action lists
   - **Files:** `src/interaction.c:547,744-746`, tests.
   - **Problem:** `climb_action` can return `{NULL,…}` when the noun does not resolve,
     unlike the MOVE fallback; `paragraph()` would dereference NULL if it ever surfaces.
@@ -553,3 +553,4 @@ Append one line per completed item: `CR-XX — <commit sha> — <one-line result
 - CR-05 — returning from a picker reloads the cached filtered menu; regression holds the filter open under `SECOND_OBJECT`.
 - CR-06 — one `story_parser_rejected` predicate is shared by chapter and interaction; the action-profile fixture was regenerated for the stricter menus.
 - CR-07 — vertical route rows stop at `MAX_ACTIONS - 1`, reserving the trailing More slot; capacity regression added.
+- CR-08 — an unresolved climb target is skipped instead of enqueuing a NULL action; capacity audit asserts every PRIMARY row has a name.

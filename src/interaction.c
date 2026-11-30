@@ -746,8 +746,10 @@ static unsigned story_actions_internal(unsigned chapter, unsigned id, bool carri
     bool vertical_profiled = !carried && is_stair_or_ladder(id) &&
         find_action_vertical_route_mask(chapter, id, carried, &profiled_directions);
     if (z_attr(id, ATTR_CLIMBABLE) && !vertical_routes && !vertical_profiled &&
-        count < MAX_ACTIONS - 1)
-        list[count++] = probe_climb_direction ? climb_action(id) : climb_action_fast(id);
+        count < MAX_ACTIONS - 1) {
+        Action climb = probe_climb_direction ? climb_action(id) : climb_action_fast(id);
+        if (climb.name) list[count++] = climb;
+    }
     if (z_attr(id, ATTR_ACTOR)) {
         ADD(OFFER("Give item...", "give", "to"));
         ADD(TARGET("Attack with...", "attack", "with"));
