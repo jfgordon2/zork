@@ -61,7 +61,7 @@ The five failure modes most likely to bite a player even after the listed tests 
 
 ## Phase 1 — Correctness in play
 
-- [ ] **CR-01 · Reset port state on story restart** — `P1` · engine · no dependencies
+- [x] **CR-01 · Reset port state on story restart** — `P1` · engine · no dependencies
   - **Files:** `src/zmachine.h`, `src/zmachine.c` (`port_restart`, ~298),
     `src/trilogy.c` (`begin_story`, ~656), `tests/story_test.c`.
   - **Problem:** `port_restart` resets only the VM. `visited`, `trail`, `puzzle_map`,
@@ -542,3 +542,5 @@ The five failure modes most likely to bite a player even after the listed tests 
 Append one line per completed item: `CR-XX — <commit sha> — <one-line result>`.
 
 - (none yet)
+
+- CR-01 — in-story restart now clears visited, trail, puzzle map, visual state, and transcript; regression added to the button replay.

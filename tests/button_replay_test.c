@@ -71,7 +71,8 @@ static void tap_button(char code) {
 static void start_story(unsigned game, unsigned seed) {
     route_seed = seed;
     static uint8_t story[96 * 1024];
-    static const ZPlatform platform = {story_text, fatal_error, fixed_entropy, NULL, NULL};
+    static const ZPlatform platform = {story_text, fatal_error, fixed_entropy, NULL, NULL,
+                                       story_restarted};
     char story_path[32];
     snprintf(story_path, sizeof(story_path), "stories/zork%u.z3", game + 1);
     FILE *file = fopen(story_path, "rb");
@@ -1431,6 +1432,35 @@ static void check_cross_room_next_steps(void) {
     puts("Zork III next steps passed discovery, cross-room suggestions, and puzzle progress.");
 }
 
+static void check_story_restart_resets_port_state(void) {
+    fixture = "in-story restart";
+    start_story(2, 15);
+    unsigned start_room = room_object;
+    visited[8] |= 1u; // A room that is not the Zork III start room.
+    trail_record(&trail, 211, 0, 212);
+    puzzle_map.valid = true;
+    visual_state_observe(2, 160, "The pine wall swings open.", 26);
+    require(visual_state_mirror_pine_open(), "pine door did not open during setup");
+
+    send_command("north");
+    finish_turn();
+    require(transcript_count != 0, "transcript did not record the first turn");
+
+    send_command("restart");
+    finish_turn();
+    require(text_has(response, "Do you wish to restart?"), "the story did not offer its restart prompt");
+    send_command("y");
+    finish_turn();
+    require(io.restarted == story_restarted, "the production platform does not reset on restart");
+
+    require(room_object == start_room, "restart did not return to the start room");
+    require(!room_seen(64), "restart kept an old visited room");
+    require(trail.count == 0, "restart kept the trail");
+    require(!puzzle_map.valid, "restart kept the puzzle map");
+    require(!visual_state_mirror_pine_open(), "restart kept the mirror door state");
+    require(transcript_count == 1, "restart kept the old transcript");
+}
+
 int main(int argc, char **argv) {
     if (argc == 4) {
         run_gallery(argv[1], argv[2], argv[3]);
@@ -1460,6 +1490,7 @@ int main(int argc, char **argv) {
     check_aquarium_sphere();
     check_beam_entry();
     check_mirror_rotation();
+    check_story_restart_resets_port_state();
     check_full_hint_guides();
     check_context_ship_visibility();
     check_cross_room_next_steps();

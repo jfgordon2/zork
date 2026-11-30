@@ -39,7 +39,7 @@ static void fatal(const char *reason, unsigned pc, unsigned opcode) {
 static uint32_t entropy(void) { return 7; }
 static bool save_vm(void) { return save_write(sram, chapter, visited, &trail, &saved_map); }
 static bool restore_vm(void) { return save_read(sram, chapter, visited, &trail, &saved_map); }
-static const ZPlatform io = {ignore_text, fatal, entropy, save_vm, restore_vm};
+static const ZPlatform io = {ignore_text, fatal, entropy, save_vm, restore_vm, NULL};
 
 static void start(unsigned game) {
     char path[32];

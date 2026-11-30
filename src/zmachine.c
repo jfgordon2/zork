@@ -301,6 +301,7 @@ static void port_restart(void) {
     initStory(memory, original_size);
     screen_enabled = true;
     depth = 0;
+    if (platform->restarted) platform->restarted();
 }
 
 void z_start(const uint8_t *story, size_t size, const ZPlatform *io) {

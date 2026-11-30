@@ -25,6 +25,9 @@ typedef struct {
     uint32_t (*entropy)(void);
     bool (*save)(void);
     bool (*restore)(void);
+    // Called when the story executes its own restart opcode, after initStory.
+    // The port uses this to clear map, trail, transcript, and visual state.
+    void (*restarted)(void);
 } ZPlatform;
 
 void z_start(const uint8_t *story, size_t size, const ZPlatform *platform);

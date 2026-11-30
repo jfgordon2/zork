@@ -402,7 +402,7 @@ static void fatal(const char *reason, unsigned pc, unsigned opcode) {
 }
 
 static uint32_t entropy(void) { return seed; }
-static const ZPlatform platform = {collect_text, fatal, entropy, NULL, NULL};
+static const ZPlatform platform = {collect_text, fatal, entropy, NULL, NULL, NULL};
 
 static void response_reset(void) {
     response_size = 0;

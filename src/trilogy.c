@@ -5,6 +5,8 @@
 #include "transcript_codec.h"
 #include "visual_state.h"
 
+static void reset_run_state(bool clear_text);
+
 enum {
     ART_Y = 15, ART_HEIGHT = 76, TEXT_Y = 91, FOOT_Y = 145,
     STORY_LINES = 4, MENU_LINES = 4, LOG_SCREEN_LINES = 11,
@@ -401,6 +403,28 @@ static void transcript_clear(void) {
     transcript[0] = 0;
 }
 
+static void reset_run_state(bool clear_text) {
+    invalidate_primary_menu_cache();
+    if (clear_text) text_reset();
+    screen = EXPLORE;
+    nearby.count = carried.count = 0;
+    focus = room_object = 0;
+    travel_room = travel_direction = 0;
+    trail.count = 0;
+    puzzle_map.valid = false;
+    restored_snapshot = false;
+    finished_prompt = successful_ending = false;
+    transcript_clear();
+    for (unsigned i = 0; i < VISITED_BYTES; i++) visited[i] = 0;
+    visual_state_reset();
+}
+
+// The story's own restart opcode has already reset the VM; clear the port's
+// map, trail, transcript, and visual state without discarding this turn's text.
+static void story_restarted(void) {
+    reset_run_state(false);
+}
+
 static void transcript_load_saved(unsigned size, bool trimmed) {
     if (size > sizeof(transcript)) size = sizeof(transcript);
     if (size && transcript[size - 1] != 0) {
@@ -623,7 +647,8 @@ static void restore_saved_game(void) {
     }
 }
 
-static const ZPlatform io = {story_text, fatal_error, entropy, write_progress, restore_progress};
+static const ZPlatform io = {story_text, fatal_error, entropy, write_progress, restore_progress,
+                             story_restarted};
 
 static void refresh_scope(void) {
     unsigned room = z_global(0);
@@ -654,19 +679,8 @@ static void refresh_scope(void) {
 }
 
 static void begin_story(bool restore) {
-    invalidate_primary_menu_cache();
+    reset_run_state(true);
     const Chapter *data = &chapters[chapter];
-    screen = EXPLORE;
-    nearby.count = carried.count = 0;
-    focus = room_object = 0;
-    travel_room = trail.count = 0;
-    puzzle_map.valid = false;
-    restored_snapshot = false;
-    finished_prompt = successful_ending = false;
-    text_reset();
-    transcript_clear();
-    for (unsigned i = 0; i < VISITED_BYTES; i++) visited[i] = 0;
-    visual_state_reset();
     z_start(data->story, (size_t)(data->end - data->story), &io);
     has_progress = restore && restore_progress();
     if (has_progress) set_response("Saved game restored.");
