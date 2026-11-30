@@ -255,7 +255,7 @@ The five failure modes most likely to bite a player even after the listed tests 
     zork-gba-builder test` exits 0.
   - **Verify:** the same command in CI if Docker is available.
 
-- [ ] **CR-16 · Add `clean` / `distclean`** — `P2` · build hygiene
+- [x] **CR-16 · Add `clean` / `distclean`** — `P2` · build hygiene
   - **Files:** `Makefile`.
   - **Problem:** no target removes `build/` or the ignored ROMs, so configuration and
     stale-object problems are hard to reset. CR-11 makes this more visible.
@@ -579,3 +579,4 @@ Append one line per completed item: `CR-XX — <commit sha> — <one-line result
 - CR-13 — `make test-action-profiles` diffs a fresh dump against the committed fixture; CI runs it, and the conflict count remains a report (92 widened keys in the full sweep).
 - CR-14 — gallery target depends on `build/trilogy.elf` and a story-dump stamp; `make test-button-screens` runs end to end (537 states). A CR-05 refinement keeps normal Back from reloading the menu.
 - CR-15 — the Docker image installs `gcc`/`libc6-dev`; the README documents `docker run … test`. Docker was unavailable here, so the image build itself is unverified.
+- CR-16 — `make clean` removes `build/` and both ROMs but keeps QA saves and the SDD ledger; a clean `make test` regenerates everything.
