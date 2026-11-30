@@ -620,6 +620,8 @@ static bool add_object(Targets *list, unsigned id, unsigned chapter) {
     // The Kennel's local list cites the Menhir Room's stone; the Kennel text
     // and art show only bones and the dog collar.
     if (chapter == 1 && id == 84 && z_global(0) == 128) return false;
+    // These remote demon-order targets are elsewhere in the dungeon.
+    if (chapter == 1 && z_global(0) == 91 && (id == 166 || id == 208 || id == 222)) return false;
     // The Zork I staircase is only exposed after the living-room trap door is
     // opened. Before that, the rug or closed hatch covers the stairs entirely.
     if (chapter == 0 && id == ZORK1_STAIRS && z_global(0) == ZORK1_LIVING_ROOM &&

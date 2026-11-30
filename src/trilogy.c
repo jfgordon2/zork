@@ -1736,6 +1736,11 @@ static void collect_second(Action action) {
     const Targets *first = tools_first ? &carried : &nearby;
     const Targets *last = tools_first ? &nearby : &carried;
     for (unsigned i = 0; i < first->count; i++) add_target(first->id[i]);
+    if (chapter == 1 && room_object == 91 && action_object == 229) {
+        add_target(166); // Menhir
+        add_target(208); // Three-headed dog
+        add_target(222); // Wizard's trophy cabinet
+    }
     for (unsigned i = 0; i < last->count; i++) add_target(last->id[i]);
 }
 

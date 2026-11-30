@@ -275,93 +275,93 @@
 45	315	rrradda>>>>>>>>>>>>>>>>>>adddddddddddddddddddddddddddddddddddddddddddddddat	south
 94	315	radda>>>>>>>>>>>>>>>>>>>>>>addddddddddddddat	west
 91	315	rrrrradda>>>>>>>>>>>>>>>>>>adddddddddddddddddddddddddddddddddddddddddddddddat	south
-91	315	rrrradddadddaddddaddaddddddddddda	drop Wizard's
+91	315	b	look
 91	315	sdddddada	drop delicate gold key
 91	315	sdddada	drop statuette
-91	315	rrrrrradddadddddaddddaddaddddddddddda	drop Wizard's
+91	315	b	look
 91	315	sdada	drop portrait
 91	315	sdadda	drop stack of zorkmid bills
-91	315	rrrrrrrradddadddddddaddddaddaddddddddddda	drop Wizard's
-91	315	radddadddddddaddddaddaddddddddddda	drop Wizard's
-91	315	radddadddddddaddddaddaddddddddddda	drop Wizard's
-91	315	radddadddddddaddddaddaddddddddddda	drop Wizard's
-94	315	radda>>>>>>>>>>>>>addddddddddat	north
+91	315	b	look
+91	315	b	look
+91	315	b	look
+91	315	b	look
+94	315	ua	n
 45	315	rrrrradda>>>>adat	east
 28	315	radda>>>>>>>>>>>>>addddddddddat	north
-28	315	rrrrrrrradddddda	look
-28	315	adddadddddada	take pearl necklace
-28	315	rrrrrrradddddda	look
-28	315	adddddda	look
-28	315	adddaddddada	take fancy violin
-28	315	rrrrrradddddda	look
-28	315	adddddda	look
-28	315	adddaada	take ruby
+28	315	b	look
+28	315	rrrrrrrradddadddddada	take pearl necklace
+28	315	b	look
+28	315	b	look
+28	315	rrrrrrradddaddddada	take fancy violin
+28	315	b	look
+28	315	b	look
+28	315	rrrrrradddaada	take ruby
 28	315	rrrrradddaddada	take gaudy crown
 28	315	rrrradddadadda	take Flathead stamp
 28	315	rrradddaadda	take coin
-45	315	rrradda>>>>>>>>>>>>>>>>>>adddddddddddddddddddddddddddddddddddddddddddddddat	south
+45	315	uda	s
 94	315	radda>>>>>>>>>>>>>>>>>>>>>>addddddddddddddat	west
 91	315	rrrrradda>>>>>>>>>>>>>>>>>>adddddddddddddddddddddddddddddddddddddddddddddddat	south
-91	315	sddddada	drop pearl necklace
-91	315	rrrrrrrrradddaddddadddaddaddddddddddda	drop delicate gold key
-91	315	rrrrradddadddadddaddaddddddddddda	drop statuette
-91	315	sdddada	drop fancy violin
-91	315	rrrrrrrrrradddadddadddddddddddaddaddddddddddda	drop portrait
-91	315	rrrrrrradddaddadddddddaddaddddddddddda	drop stack of zorkmid bills
-91	315	sddada	drop ruby
-91	315	sdada	drop gaudy crown
-91	315	sadda	drop Flathead stamp
-91	315	rrrrrrrrrrrrradddaddddddddddddaddddaddaddddddddddda	drop Wizard's
-94	315	radda>>>>>>>>>>>>>addddddddddat	north
+91	315	sdddddada	drop pearl necklace
+91	315	rrrrrradddaddddadddaddaddddddddddda	drop delicate gold key
+91	315	rradddadddadddaddaddddddddddda	drop statuette
+91	315	sddddada	drop fancy violin
+91	315	rrrrrrradddadddaddddddddddaddaddddddddddda	drop portrait
+91	315	rrrradddaddaddddddaddaddddddddddda	drop stack of zorkmid bills
+91	315	sdddada	drop ruby
+91	315	sddada	drop gaudy crown
+91	315	sdadda	drop Flathead stamp
+91	315	b	look
+94	315	ua	n
 45	315	rrrrradda>>>>adat	east
 28	315	radda>>>>>>>>>>>>>addddddddddat	north
-28	315	rrradddddda	look
-28	315	adddddda	look
-28	315	adddddda	look
-28	315	adddddda	look
-28	315	adddddda	look
-28	315	adddddda	look
-28	315	adddddda	look
-28	315	adddddda	look
-28	315	adddddda	look
-28	315	adddddda	look
-28	315	adddddda	look
-28	315	adddddda	look
-45	315	adda>>>>>>>>>>>>>>>>>>adddddddddddddddddddddddddddddddddddddddddddddddat	south
+28	315	b	look
+28	315	b	look
+28	315	b	look
+28	315	b	look
+28	315	b	look
+28	315	b	look
+28	315	b	look
+28	315	b	look
+28	315	b	look
+28	315	b	look
+28	315	b	look
+28	315	b	look
+45	315	uda	s
 94	315	radda>>>>>>>>>>>>>>>>>>>>>>addddddddddddddat	west
 91	315	rrrrradda>>>>>>>>>>>>>>>>>>adddddddddddddddddddddddddddddddddddddddddddddddat	south
-94	315	rrrrrrrrrrrrradda>>>>>>>>>>>>>addddddddddat	north
+94	315	ua	n
 45	315	rrrrradda>>>>adat	east
 28	315	radda>>>>>>>>>>>>>addddddddddat	north
-28	315	rrradddaadda	take coin
+28	315	b	look
 45	315	rradda>>>>>>>>>>>>>>>>>>adddddddddddddddddddddddddddddddddddddddddddddddat	south
 94	315	radda>>>>>>>>>>>>>>>>>>>>>>addddddddddddddat	west
 91	315	rrrrradda>>>>>>>>>>>>>>>>>>adddddddddddddddddddddddddddddddddddddddddddddddat	south
 91	315	sadda	drop coin
 91	315	sdaddadddddddddda	put black sphere in pentagram
-91	315	rrrrrrrrrrrrrradddaddddddddada	take pearl necklace
-91	317	rrrrrrrrrrrrrrrradddaddaddaa	give pearl necklace to demon
-91	317	rrrrrrrrrrrrrradddadddddddddddada	take delicate gold key
-91	319	rrrrrrrrrrrrrrradddaddaddaa	give delicate gold key to demon
-91	319	rrrrrrrrrrrrradddaddddddddddada	take statuette
-91	321	rrrrrrrrrrrrrradddaddaddaa	give statuette to demon
-91	321	rrrrrrrrrrrradddadddddddada	take fancy violin
-91	323	rrrrrrrrrrrrradddaddaddaa	give fancy violin to demon
-91	323	rrrrrrrrrrradddaddddddddada	take portrait
-91	325	rrrrrrrrrrrradddaddaddaa	give portrait to demon
-91	325	rrrrrrrrrradddadddddddadda	take stack of zorkmid bills
-91	327	rrrrrrrrrrradddaddaddaa	give stack of zorkmid bills to demon
-91	327	rrrrrrrrradddaddddddada	take ruby
-91	329	rrrrrrrrrradddaddaddaa	give ruby to demon
-91	329	rrrrrrrradddadddddada	take gaudy crown
-91	331	rrrrrrrrradddaddaddaa	give gaudy crown to demon
-91	331	rrrrrrradddaddddadda	take Flathead stamp
-91	333	rrrrrrrradddaddaddaa	give Flathead stamp to demon
-91	333	rrrrrradddadddadda	take coin
-91	335	rrrrrrradddaddaddaa	give coin to demon
-91	335	rrrrradddaddadaada	demon, give me wand
-91	365	rrrrradddaada	take wand
-94	365	rrrradda>>>>>>>>>>>>>addddddddddat	north
+91	315	rrrrrrrrrrradddaddddddada	take pearl necklace
+91	317	rrrrrrrrrrrrradddaddaddaa	give pearl necklace to demon
+91	317	rrrrrrrrrrradddadddddddddddada	take delicate gold key
+91	319	rrrrrrrrrrrradddaddaddaa	give delicate gold key to demon
+91	319	rrrrrrrrrradddaddddddddddada	take statuette
+91	321	rrrrrrrrrrradddaddaddaa	give statuette to demon
+91	321	rrrrrrrrradddadddddddada	take fancy violin
+91	323	rrrrrrrrrradddaddaddaa	give fancy violin to demon
+91	323	rrrrrrrradddaddddddddada	take portrait
+91	325	rrrrrrrrradddaddaddaa	give portrait to demon
+91	325	rrrrrrradddadddddddadda	take stack of zorkmid bills
+91	327	rrrrrrrradddaddaddaa	give stack of zorkmid bills to demon
+91	327	rrrrrradddaddddddada	take ruby
+91	329	rrrrrrradddaddaddaa	give ruby to demon
+91	329	rrrrradddadddddada	take gaudy crown
+91	331	rrrrrradddaddaddaa	give gaudy crown to demon
+91	331	rrrradddaddddadda	take Flathead stamp
+91	333	rrrrradddaddaddaa	give Flathead stamp to demon
+91	333	rrradddadddadda	take coin
+91	335	rrrradddaddaddaa	give coin to demon
+91	335	rradddaddadaada	demon, give me wand
+91	365	rradddaada	take wand
+94	365	ua	n
 45	365	rrrrradda>>>>adat	east
 28	365	radda>>>>>>>>>>>>>addddddddddat	north
 206	365	rradda>>>>>>>>>>>>>addddddddddat	north
@@ -374,11 +374,11 @@
 159	380	ua	ne
 240	380	radda>>>>>>>>>>>>>>>>>>adddddddddddddddddddddddddddddddddddddddddddddddat	south
 19	380	uda	down
-202	380	rradda>>>>>>>>>>>>>>>>>>>>>>addddddddddddddat	west
-121	380	uddddda	se
-242	380	udddda	ne
-75	380	uddddddda	nw
-202	385	udddddda	sw
+75	380	rradda>>>>>>>>>>>>>>>>>>>>>>addddddddddddddat	west
+202	380	uddddda	se
+121	380	udddda	ne
+242	380	uddddddda	nw
+75	385	udddddda	sw
 19	385	rradda>>>>>>>>>>>>>>>>>>>>>>addddddddddddddat	west
 162	395	uddddddddda	down
 162	395	sadddddadddadaa	put collar on cerberus
