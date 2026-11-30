@@ -1858,7 +1858,7 @@ static void draw_z3_jewel_display(unsigned room, const Color *background,
             for (unsigned i = 0; i < sizeof(bars); i++) {
                 unsigned x = bars[i];
                 Color sample = background[source_row * SCREEN_W + x];
-                if (sample & 0x8000) pixel(x, row, sample & 0x7fff);
+                pixel(x, row, sample);
             }
         }
     }
