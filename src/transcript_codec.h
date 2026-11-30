@@ -1,6 +1,10 @@
 #ifndef ZORK_TRANSCRIPT_CODEC_H
 #define ZORK_TRANSCRIPT_CODEC_H
 
+// Bump when the 128-token vocabulary changes; saves carrying another version
+// drop the transcript instead of decoding it with the wrong table.
+#define TRANSCRIPT_CODEC_VERSION 0
+
 #include <stdbool.h>
 #include <stdint.h>
 

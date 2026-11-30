@@ -320,7 +320,7 @@ The five failure modes most likely to bite a player even after the listed tests 
     or a mismatched tag is rejected cleanly.
   - **Verify:** existing save tests plus the new case.
 
-- [ ] **CR-22 · Tag the transcript codec version** — `P3` · save
+- [x] **CR-22 · Tag the transcript codec version** — `P3` · save
   - **Files:** `src/save.c:112-120`, `src/transcript_codec.c:5-21`, `src/save.h`.
   - **Problem:** the encoded transcript has no vocabulary id, so changing the 128-token
     table makes old saves decode to garbage while still passing the hash.
@@ -585,3 +585,4 @@ Append one line per completed item: `CR-XX — <commit sha> — <one-line result
 - CR-19 — `probe_last_line` copies into a static buffer; the diagnostic no longer points at a caller stack frame.
 - CR-20 — documented the integer-only precondition: no FP value may cross the probe setjmp; no FP code runs there on ARM7.
 - CR-21 — documented the stack image as cartridge-local native order (little-endian GBA); saves are not exchanged with big-endian builds.
+- CR-22 — transcript flags bits 3-7 carry `TRANSCRIPT_CODEC_VERSION`; a future vocabulary change drops old logs instead of decoding them incorrectly.
