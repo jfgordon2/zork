@@ -122,7 +122,7 @@ The five failure modes most likely to bite a player even after the listed tests 
   - **Verify:** `make test`; run the existing focus audit.
   - **Done:** ASan/UBSan build of the test shows no OOB; visual check in mGBA.
 
-- [ ] **CR-05 · Refresh the primary menu after an off-screen filter completes** — `P1` · UI
+- [x] **CR-05 · Refresh the primary menu after an off-screen filter completes** — `P1` · UI
   - **Files:** `src/trilogy.c:2234-2265` (`step_primary_menu_filter`),
     `1928-1950` (`back_out`/`return_to`), `1820-1840` (`dial_pressed`), tests.
   - **Problem:** the filter only writes `action_list` when `screen == VERBS`; if it
@@ -549,3 +549,4 @@ Append one line per completed item: `CR-XX — <commit sha> — <one-line result
 - CR-02 — visual-state matching is case-insensitive; the pine door now closes on the story's capitalized exit text.
 - CR-03 — left open by decision; the two extra Quarters descriptions wait for dedicated art.
 - CR-04 — content sprites clip to the framebuffer and stop at 40 case / 18 boat slots; host tests abort on any out-of-bounds pixel.
+- CR-05 — returning from a picker reloads the cached filtered menu; regression holds the filter open under `SECOND_OBJECT`.

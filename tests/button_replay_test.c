@@ -1475,6 +1475,34 @@ static void check_content_clipping(void) {
     visual_qa_draw_boat_at(120, -1);
 }
 
+static void check_filter_finishes_while_picker_open(void) {
+    fixture = "filter under picker";
+    start_story(0, 7);
+    send_command("open mailbox");
+    finish_turn();
+    send_command("take leaflet");
+    finish_turn();
+    pick_object(76);
+    require(screen == VERBS && menu_filter_running, "leaflet menu did not start filtering");
+    unsigned early_count = action_count, put_in = action_count;
+    for (unsigned i = 0; i < action_count; i++)
+        if (action_list[i].name && text_equal(action_list[i].name, "Put in...")) put_in = i;
+    require(put_in < action_count, "Put in... was not offered");
+    selected = put_in;
+    handle_verb();
+    require(screen == SECOND_OBJECT, "Put in... did not open the picker");
+    for (unsigned frames = 0; menu_filter_running && story_menu_filter_active() && frames < 2048; frames++)
+        step_primary_menu_filter();
+    require(!menu_filter_running && !story_menu_filter_active(), "filter did not finish under the picker");
+    back_out();
+    require(screen == VERBS, "picker did not return to the action menu");
+    require(action_count > early_count, "returned menu kept the early progressive list");
+    bool light = false;
+    for (unsigned i = 0; i < action_count; i++)
+        if (action_list[i].name && text_equal(action_list[i].name, "Light")) light = true;
+    require(light, "returned menu is missing an action the filter accepted");
+}
+
 int main(int argc, char **argv) {
     if (argc == 4) {
         run_gallery(argv[1], argv[2], argv[3]);
@@ -1506,6 +1534,7 @@ int main(int argc, char **argv) {
     check_mirror_rotation();
     check_story_restart_resets_port_state();
     check_content_clipping();
+    check_filter_finishes_while_picker_open();
     check_full_hint_guides();
     check_context_ship_visibility();
     check_cross_room_next_steps();

@@ -52,6 +52,8 @@ typedef enum {
 
 typedef struct { Screen screen; unsigned row; } MenuCursor;
 
+static void choose_action_list(Screen next, ActionGroup group);
+
 static Screen screen, command_back;
 static MenuCursor object_origin, room_menu_origin, category_origin, argument_origin, speech_origin;
 static unsigned chapter, focus, selected, room_object;
@@ -1058,6 +1060,12 @@ static void open_menu(Screen next) {
 static void return_to(MenuCursor saved) {
     screen = saved.screen;
     selected = saved.row;
+    if (saved.screen == VERBS) {
+        // The filter may have finished while a picker owned the screen; load the
+        // cached final list instead of leaving the early progressive rows visible.
+        choose_action_list(VERBS, PRIMARY);
+        if (selected >= action_count) selected = action_count ? action_count - 1 : 0;
+    }
 }
 
 static void collect_paths(void) {
