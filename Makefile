@@ -45,6 +45,7 @@ CFLAGS = -mcpu=arm7tdmi -marm -O2 -std=c11 -Wall -Wextra -Werror \
 PROFILE_FLAGS := $(if $(PROFILE), -DPROFILE)$(if $(PROFILE_TRACE), -DPROFILE_TRACE)
 CFLAGS += $(PROFILE_FLAGS)
 CONFIG_STAMP := build/.config
+STORY_DUMP_STAMP := build/story-dump/.stamp
 
 .DELETE_ON_ERROR:
 .PHONY: all test test-transcripts test-buttons test-button-screens test-action-profiles FORCE
@@ -66,7 +67,7 @@ test-action-profiles: build/transcript-replay-test
 		> build/action-profiles-check.log
 	diff -u tests/fixtures/action-profiles.tsv build/action-profiles-check.tsv
 
-test-button-screens: build/button-replay-test
+test-button-screens: build/button-replay-test build/trilogy.elf $(STORY_DUMP_STAMP)
 	$(PYTHON) qa/mgba-room-gallery/build_plan.py --button-plan > build/button-screen-plan.tsv
 	$< build/button-screen-plan.tsv build/button-examine-results.tsv \
 		build/button-object-action-results.tsv > build/button-screen-results.tsv
@@ -140,6 +141,10 @@ build/%.o: src/%.S $(CONFIG_STAMP) | build
 $(CONFIG_STAMP): FORCE | build
 	@printf '%s\n' '$(PROFILE_FLAGS)' > $@.tmp
 	@if cmp -s $@.tmp $@; then rm -f $@.tmp; else mv $@.tmp $@; fi
+
+$(STORY_DUMP_STAMP): stories/zork1.z3 stories/zork2.z3 stories/zork3.z3 tools/dump_rooms.py | build
+	$(PYTHON) tools/dump_rooms.py
+	@touch $@
 
 FORCE:
 

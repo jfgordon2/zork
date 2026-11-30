@@ -233,7 +233,7 @@ The five failure modes most likely to bite a player even after the listed tests 
   - **Test first:** the new check fails against today's fixture and passes after regen.
   - **Verify:** `make test` and the new target in CI.
 
-- [ ] **CR-14 · Make `test-button-screens` build and refresh its inputs** — `P2` · build
+- [x] **CR-14 · Make `test-button-screens` build and refresh its inputs** — `P2` · build
   - **Files:** `Makefile:66-69`, `qa/mgba-room-gallery/build_plan.py:336-337,576-578`.
   - **Problem:** the target reads `build/trilogy.elf` via `nm` but does not depend on it;
     fresh checkouts fail and stale offsets can be used. Story dumps are only generated
@@ -577,3 +577,4 @@ Append one line per completed item: `CR-XX — <commit sha> — <one-line result
 - CR-11 — `build/.config` records the profile flags; switching `PROFILE`/`PROFILE_TRACE` rebuilds every object, and repeating the same configuration stays up to date.
 - CR-12 — `build/transcript-replay-test` now depends on `vendor/mojozork/mojozork.c`, matching the other two suites.
 - CR-13 — `make test-action-profiles` diffs a fresh dump against the committed fixture; CI runs it, and the conflict count remains a report (92 widened keys in the full sweep).
+- CR-14 — gallery target depends on `build/trilogy.elf` and a story-dump stamp; `make test-button-screens` runs end to end (537 states). A CR-05 refinement keeps normal Back from reloading the menu.
