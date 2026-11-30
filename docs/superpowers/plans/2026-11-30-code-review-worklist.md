@@ -409,7 +409,7 @@ The five failure modes most likely to bite a player even after the listed tests 
     drawn behind the cage.
   - **Verify:** mGBA Jewel Room check with a jewel visible behind bars.
 
-- [ ] **CR-31 · Stop the hint footer labels overlapping** — `P3` · UI layout
+- [x] **CR-31 · Stop the hint footer labels overlapping** — `P3` · UI layout
   - **Files:** `src/trilogy.c:1480-1482,331-339`.
   - **Problem:** "Text" ends around x=128 and the `<` hint starts at x=127 when
     `hint_step > 1`.
@@ -592,3 +592,4 @@ Append one line per completed item: `CR-XX — <commit sha> — <one-line result
 - CR-26 — `assets/z3_*.png` joins the wildcard, so an imported Z3 background gets a build rule.
 - CR-27 — `--tokens` outside 1..128 is rejected; unit test covers the error.
 - CR-28 — controls help is 12 rows ending at y=134, above the y=145 footer; the blank line and overflow copy are gone.
+- CR-31 — the Previous hint starts at x=131, clear of the Text label at long-clue page 2+.

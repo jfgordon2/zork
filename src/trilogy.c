@@ -1502,7 +1502,7 @@ static void draw_hints(void) {
     footer();
     if (hint_step < hint_count()) key_hint(6, "A", hint_step ? "Next hint" : "Reveal hint");
     if (hint_offset || next_hint_page(message, hint_offset) != hint_offset) vertical_hint(82, "Text");
-    if (hint_step > 1) key_hint(127, "<", "Previous");
+    if (hint_step > 1) key_hint(131, "<", "Previous");
     key_hint(185, "B", "Back");
 }
 
