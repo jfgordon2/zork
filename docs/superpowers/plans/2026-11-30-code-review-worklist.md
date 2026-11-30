@@ -350,7 +350,7 @@ The five failure modes most likely to bite a player even after the listed tests 
   - **Test first:** a unit test feeds `-1` and expects a nonzero exit and message.
   - **Verify:** normal fixture generation still matches.
 
-- [ ] **CR-25 · Fail when an item sheet is missing** — `P3` · tooling
+- [x] **CR-25 · Fail when an item sheet is missing** — `P3` · tooling
   - **Files:** `tools/item_import.py:41-61`.
   - **Problem:** if `frames.json` has cells but the PNG is missing, the else branch
     replaces all poses with only the new one, silently losing data.
@@ -359,7 +359,7 @@ The five failure modes most likely to bite a player even after the listed tests 
     rewrite.
   - **Verify:** normal import still updates the expected pose.
 
-- [ ] **CR-26 · Discover imported Zork III backgrounds** — `P3` · build
+- [x] **CR-26 · Discover imported Zork III backgrounds** — `P3` · build
   - **Files:** `Makefile:17`, `tools/import_art.py`.
   - **Problem:** Z1/Z2 use `$(wildcard assets/z*_*.png)`; Z3 uses only the hardcoded
     `Z3_SCENES`, so an imported `z3_*.png` is silently not built.
@@ -369,7 +369,7 @@ The five failure modes most likely to bite a player even after the listed tests 
     rule; remove it.
   - **Verify:** `make all` with the real assets unchanged.
 
-- [ ] **CR-27 · Cap `train_transcript_tokens.py --tokens` at 128** — `P3` · tooling
+- [x] **CR-27 · Cap `train_transcript_tokens.py --tokens` at 128** — `P3` · tooling
   - **Files:** `tools/train_transcript_tokens.py:122-136`.
   - **Problem:** `--tokens 200` prints 200 entries, which cannot compile because
     `_Static_assert(TOKEN_COUNT == 128)`.
@@ -588,3 +588,6 @@ Append one line per completed item: `CR-XX — <commit sha> — <one-line result
 - CR-22 — transcript flags bits 3-7 carry `TRANSCRIPT_CODEC_VERSION`; a future vocabulary change drops old logs instead of decoding them incorrectly.
 - CR-23 — IWRAM now ends at `0x03007F00`, reserving the 256 bytes below the startup stack; both ROMs link.
 - CR-24 — `action_profiles.py` rejects negative game/room/object/parent/carried fields; unit test covers the error.
+- CR-25 — a missing item sheet with existing poses raises instead of replacing the manifest; unit test covers it.
+- CR-26 — `assets/z3_*.png` joins the wildcard, so an imported Z3 background gets a build rule.
+- CR-27 — `--tokens` outside 1..128 is rejected; unit test covers the error.

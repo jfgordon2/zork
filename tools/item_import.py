@@ -38,7 +38,10 @@ def import_sprite(image, assets, name, pose, width, height):
         frames = json.loads(manifest.read_text())
         cells = frames.get(name, {}).get('cells', [])
         existing = next((c for c in cells if c['pose'] == pose), None)
-        if cells and sheet_path.exists():
+        if cells and not sheet_path.exists():
+            raise ValueError(f"{name} has existing poses but {sheet_path} is missing; "
+                             "restore the sheet or remove the poses first")
+        if cells:
             sheet = Image.open(sheet_path).convert('RGBA')
             if existing:
                 # Replace this pose in place; other poses on the sheet are untouched.
