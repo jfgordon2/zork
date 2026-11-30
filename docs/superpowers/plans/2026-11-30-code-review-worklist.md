@@ -331,7 +331,7 @@ The five failure modes most likely to bite a player even after the listed tests 
 
 ## Phase 5 — Tooling and linker hygiene
 
-- [ ] **CR-23 · Reserve the stack in the IWRAM region** — `P3` · linker
+- [x] **CR-23 · Reserve the stack in the IWRAM region** — `P3` · linker
   - **Files:** `src/gba.ld:6-8,33-39`, `src/start.S:11`.
   - **Problem:** IWRAM is declared to `0x03008000` while the startup SP is `0x03007F00`;
     current use ends at `0x03005a00`, but the linker is not stopped from overlapping the
@@ -586,3 +586,4 @@ Append one line per completed item: `CR-XX — <commit sha> — <one-line result
 - CR-20 — documented the integer-only precondition: no FP value may cross the probe setjmp; no FP code runs there on ARM7.
 - CR-21 — documented the stack image as cartridge-local native order (little-endian GBA); saves are not exchanged with big-endian builds.
 - CR-22 — transcript flags bits 3-7 carry `TRANSCRIPT_CODEC_VERSION`; a future vocabulary change drops old logs instead of decoding them incorrectly.
+- CR-23 — IWRAM now ends at `0x03007F00`, reserving the 256 bytes below the startup stack; both ROMs link.

@@ -5,7 +5,8 @@ ENTRY(_start)
 MEMORY {
     ROM (rx) : ORIGIN = 0x08000000, LENGTH = 32M
     EWRAM (rw) : ORIGIN = 0x02000000, LENGTH = 256K
-    IWRAM (rw) : ORIGIN = 0x03000000, LENGTH = 32K
+    /* Leave the 256 bytes below the 0x03007F00 stack top for BIOS state and pushes. */
+    IWRAM (rw) : ORIGIN = 0x03000000, LENGTH = 0x7F00
 }
 
 SECTIONS {
