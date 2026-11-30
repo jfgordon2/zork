@@ -200,7 +200,7 @@ The five failure modes most likely to bite a player even after the listed tests 
 
 ## Phase 3 — Build integrity
 
-- [ ] **CR-11 · Make profile builds actually rebuild** — `P2` · build
+- [x] **CR-11 · Make profile builds actually rebuild** — `P2` · build
   - **Files:** `Makefile:44-49,130-134`, Docker/CI if paths change.
   - **Problem:** `PROFILE=1`/`PROFILE_TRACE=1` only add `CFLAGS`; after a normal build
     `make PROFILE=1 zork-trilogy.gba` says "up to date" and ships without the overlay.
@@ -574,3 +574,4 @@ Append one line per completed item: `CR-XX — <commit sha> — <one-line result
 - CR-08 — an unresolved climb target is skipped instead of enqueuing a NULL action; capacity audit asserts every PRIMARY row has a name.
 - CR-09 — filtered the two unambiguous Royal Puzzle wall refusals (Climb, Pull); the state-dependent Move/Press replies are split into CR-48.
 - CR-10 — a state row without VROUTE now drops that key's route mask; focused generator tests added.
+- CR-11 — `build/.config` records the profile flags; switching `PROFILE`/`PROFILE_TRACE` rebuilds every object, and repeating the same configuration stays up to date.

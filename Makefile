@@ -41,15 +41,13 @@ CFLAGS = -mcpu=arm7tdmi -marm -O2 -std=c11 -Wall -Wextra -Werror \
          -ffreestanding -fno-builtin -ffunction-sections -fdata-sections -MMD -MP
 # Profiling ROM: make PROFILE=1 zork-trilogy.gba. Adds the primary-menu
 # timing/probe overlay only; normal and VISUAL_QA builds are unchanged.
-ifdef PROFILE
-CFLAGS += -DPROFILE
-endif
-ifdef PROFILE_TRACE
-CFLAGS += -DPROFILE_TRACE
-endif
+# The generated stamp makes a configuration switch rebuild every object.
+PROFILE_FLAGS := $(if $(PROFILE), -DPROFILE)$(if $(PROFILE_TRACE), -DPROFILE_TRACE)
+CFLAGS += $(PROFILE_FLAGS)
+CONFIG_STAMP := build/.config
 
 .DELETE_ON_ERROR:
-.PHONY: all test test-transcripts test-buttons test-button-screens
+.PHONY: all test test-transcripts test-buttons test-button-screens FORCE all
 all: zork-trilogy.gba zork-white-house.gba
 
 test: build/story-test build/transcript-replay-test build/button-replay-test
@@ -127,11 +125,17 @@ zork-white-house.gba: build/zork.elf tools/rom.py
 build/zork.elf: $(DEMO) src/gba.ld
 	$(CC) -mcpu=arm7tdmi -marm -nostdlib -T src/gba.ld -Wl,--gc-sections $(DEMO) -o $@
 
-build/%.o: src/%.c | build
+build/%.o: src/%.c $(CONFIG_STAMP) | build
 	$(CC) $(CFLAGS) -c $< -o $@
 
-build/%.o: src/%.S | build
+build/%.o: src/%.S $(CONFIG_STAMP) | build
 	$(CC) -mcpu=arm7tdmi -marm -c $< -o $@
+
+$(CONFIG_STAMP): FORCE | build
+	@printf '%s\n' '$(PROFILE_FLAGS)' > $@.tmp
+	@if cmp -s $@.tmp $@; then rm -f $@.tmp; else mv $@.tmp $@; fi
+
+FORCE:
 
 build/interaction.o: CFLAGS += -Ibuild
 build/interaction.o: build/action_profiles.inc
