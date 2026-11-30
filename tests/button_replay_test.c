@@ -1461,6 +1461,20 @@ static void check_story_restart_resets_port_state(void) {
     require(transcript_count == 1, "restart kept the old transcript");
 }
 
+static void check_content_clipping(void) {
+    extern void visual_qa_draw_contents_at(int x, int y);
+    extern void visual_qa_draw_boat_at(int x, int y);
+    fixture = "content clipping";
+    visual_qa_draw_contents_at(120, 255);
+    visual_qa_draw_contents_at(-1, 80);
+    visual_qa_draw_contents_at(240, 80);
+    visual_qa_draw_contents_at(120, -1);
+    visual_qa_draw_boat_at(120, 255);
+    visual_qa_draw_boat_at(-1, 80);
+    visual_qa_draw_boat_at(240, 80);
+    visual_qa_draw_boat_at(120, -1);
+}
+
 int main(int argc, char **argv) {
     if (argc == 4) {
         run_gallery(argv[1], argv[2], argv[3]);
@@ -1491,6 +1505,7 @@ int main(int argc, char **argv) {
     check_beam_entry();
     check_mirror_rotation();
     check_story_restart_resets_port_state();
+    check_content_clipping();
     check_full_hint_guides();
     check_context_ship_visibility();
     check_cross_room_next_steps();

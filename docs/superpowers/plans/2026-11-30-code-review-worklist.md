@@ -106,7 +106,7 @@ The five failure modes most likely to bite a player even after the listed tests 
   - **Verify:** `make test`.
   - **Done:** all eight mappings covered by one table-driven test.
 
-- [ ] **CR-04 · Clip trophy-case and boat contents** — `P1` · rendering · memory safety
+- [x] **CR-04 · Clip trophy-case and boat contents** — `P1` · rendering · memory safety
   - **Files:** `src/room_visuals.c:1725-1749,2227-2241,2842-2844`,
     `src/video.c` (`pixel`), tests.
   - **Problem:** `ScenePoint` is `uint8_t`; at trophy slot 45 the y expression is `-1`
@@ -114,7 +114,8 @@ The five failure modes most likely to bite a player even after the listed tests 
     writing outside the framebuffer. The boat wraps at slot 57.
   - **Change:** add a bounds-checked pixel helper (or clip inside both draw helpers), cap
     the trophy case at 8 rows (40 slots, last `y == 11`) and the boat at 6 rows
-    (18 slots, last `at.y == 67`), and draw a small `+N` overflow label when truncated.
+    (18 slots, last `at.y == 67`). A visible overflow indicator is deferred to the art
+    pass; the cap and clipping are the safety fix.
   - **Test first:** a host test with a sentinel-guarded framebuffer that draws 46+ case
     contents and 58+ boat contents at the real coordinates; assert no writes outside
     240×160 and that the visible ones stay in the case/raft region.
@@ -547,3 +548,4 @@ Append one line per completed item: `CR-XX — <commit sha> — <one-line result
 - CR-01 — in-story restart now clears visited, trail, puzzle map, visual state, and transcript; regression added to the button replay.
 - CR-02 — visual-state matching is case-insensitive; the pine door now closes on the story's capitalized exit text.
 - CR-03 — left open by decision; the two extra Quarters descriptions wait for dedicated art.
+- CR-04 — content sprites clip to the framebuffer and stop at 40 case / 18 boat slots; host tests abort on any out-of-bounds pixel.

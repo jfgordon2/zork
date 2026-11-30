@@ -148,6 +148,10 @@ void ground_shadow(int x, int y, int width) {
 }
 
 void pixel(int x, int y, Color color) {
+#ifdef VISUAL_QA
+    extern void visual_qa_abort(void) __attribute__((noreturn));
+    if ((unsigned)x >= SCREEN_W || (unsigned)y >= SCREEN_H) visual_qa_abort();
+#endif
     framebuffer[y * SCREEN_W + x] = color;
 }
 

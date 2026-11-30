@@ -1635,6 +1635,10 @@ static void draw_room_item(unsigned focused_object, const SceneSprite *art,
     }
 }
 
+static void content_pixel(int x, int y, Color color) {
+    if ((unsigned)x < SCREEN_W && (unsigned)y < SCREEN_H) pixel(x, y, color);
+}
+
 static void draw_boat_cargo(unsigned focused_object, const SceneSprite *art, ScenePoint at, bool selected) {
     unsigned largest = art->width > art->height ? art->width : art->height;
     unsigned shift = largest > 28 ? 2 : largest > 14;
@@ -1645,7 +1649,7 @@ static void draw_boat_cargo(unsigned focused_object, const SceneSprite *art, Sce
         const Color *source = art->pixels + row * step * art->width;
         for (int col = 0; col < width; col++) {
             Color sample = source[col * step];
-            if (sample & 0x8000) pixel(x + col, y + row, sample & 0x7fff);
+            if (sample & 0x8000) content_pixel(x + col, y + row, sample & 0x7fff);
         }
     }
     if (selected) {
@@ -1732,7 +1736,7 @@ static void draw_contents_sprite(unsigned object, const SceneSprite *art, SceneP
     for (int row = 0; row < height; row++) {
         for (int col = 0; col < width; col++) {
             Color sample = art->pixels[row * step * art->width + col * step];
-            if (sample & 0x8000) pixel(x + col, y + row, sample & 0x7fff);
+            if (sample & 0x8000) content_pixel(x + col, y + row, sample & 0x7fff);
         }
     }
     if (selected) {
@@ -1741,9 +1745,21 @@ static void draw_contents_sprite(unsigned object, const SceneSprite *art, SceneP
     }
 }
 
+#ifdef VISUAL_QA
+// Host-test hooks: draw one opaque pixel through the content paths at a chosen
+// anchor so the replay tests can prove they clip instead of touching memory.
+static const Color qa_content_pixel = 0x8000u | RGB(255, 255, 255);
+static const SceneSprite qa_content_sprite = {1, 1, &qa_content_pixel};
+void visual_qa_draw_contents_at(int x, int y) {
+    draw_contents_sprite(0, &qa_content_sprite, (ScenePoint){(uint8_t)x, (uint8_t)y}, 5, 5, false);
+}
+void visual_qa_draw_boat_at(int x, int y) {
+    draw_boat_cargo(0, &qa_content_sprite, (ScenePoint){(uint8_t)x, (uint8_t)y}, false);
+}
+#endif
+
 static ItemBounds contents_bounds(const SceneSprite *art, ScenePoint at,
-                                  unsigned max_width, unsigned max_height) {
-    unsigned step = 1, shift = 0;
+                                  unsigned max_width, unsigned max_height) {    unsigned step = 1, shift = 0;
     while (((art->width + step - 1) >> shift) > max_width ||
            ((art->height + step - 1) >> shift) > max_height) { step <<= 1; shift++; }
     int width = (art->width + step - 1) >> shift, height = (art->height + step - 1) >> shift;
@@ -2233,6 +2249,7 @@ static void draw_zork1_trophy_case(const Targets *targets, unsigned focused) {
         if (object == 24) continue; // The ancient map has its own full-size case placement.
         const SceneSprite *art = item_pose(0, object);
         if (!art) continue;
+        if (slot >= 40) break;
         unsigned column = slot % 5, row = slot / 5;
         draw_contents_sprite(object, art, (ScenePoint){187 + (int)column * 7, 53 - (int)row * 6},
                              5, 5, object == focused);
@@ -2839,6 +2856,7 @@ static void draw_zork1_boat_pov(unsigned room, const Targets *targets, unsigned 
         if (z_parent(child) != 208) continue;
         const SceneSprite *art = child == 180 ? &ArtBoatLabelTan : item_pose(0, child);
         if (!art) continue;
+        if (slot >= 18) break;
         ScenePoint at = {120 + (int)(slot % 3) * 10 - 10, 87 - (int)(slot / 3) * 4};
         draw_boat_cargo(child, art, at, child == focused);
         slot++;
