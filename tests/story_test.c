@@ -606,6 +606,16 @@ static void check_visual_save(void) {
     assert(restore_vm() && visual_state_save() == QUARTERS_UNKNOWN);
 }
 
+static void check_mirror_door_text(void) {
+    visual_state_reset();
+    const char *opened = "The pine wall swings open.";
+    const char *closed = "As you leave, the door swings shut.";
+    visual_state_observe(2, 160, opened, strlen(opened));
+    assert(visual_state_mirror_pine_open());
+    visual_state_observe(2, 160, closed, strlen(closed));
+    assert(!visual_state_mirror_pine_open());
+}
+
 static void check_wrap_progress(void) {
     // A line narrower than one glyph must still advance, one glyph per row.
     const char *text = "AB C", *end;
@@ -857,6 +867,7 @@ int main(void) {
     assert(z_global(0) == 51 && z_parent(149) == 40);
     check_gazebo_targets();
     check_visual_save();
+    check_mirror_door_text();
 
     start(2);
     assert(z_global(0) == 211 && !save_exists(sram, 2));

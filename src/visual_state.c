@@ -13,10 +13,13 @@ static uint16_t wizard_spells;
 static char line[192];
 static unsigned used;
 
+static char lower(char ch) { return ch >= 'A' && ch <= 'Z' ? ch + ('a' - 'A') : ch; }
+
 static int contains(const char *text, const char *part) {
+    if (!*part) return 1;
     for (; *text; text++) {
         unsigned i = 0;
-        while (part[i] && text[i] == part[i]) i++;
+        while (part[i] && text[i] && lower(part[i]) == lower(text[i])) i++;
         if (!part[i]) return 1;
     }
     return 0;

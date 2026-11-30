@@ -77,7 +77,7 @@ The five failure modes most likely to bite a player even after the listed tests 
   - **Verify:** `make test`; `make all` if the platform struct changes layout.
   - **Done:** failing test reproduces stale state before the change; route replays pass.
 
-- [ ] **CR-02 · Close the mirror door on capitalized exit text** — `P1` · visual state
+- [x] **CR-02 · Close the mirror door on capitalized exit text** — `P1` · visual state
   - **Files:** `src/visual_state.c:16-23,129`, `tests/story_test.c`.
   - **Problem:** `contains` is case-sensitive; the story prints
     `As you leave, the door swings shut.` but the pattern is lowercase, so the
@@ -544,3 +544,4 @@ Append one line per completed item: `CR-XX — <commit sha> — <one-line result
 - (none yet)
 
 - CR-01 — in-story restart now clears visited, trail, puzzle map, visual state, and transcript; regression added to the button replay.
+- CR-02 — visual-state matching is case-insensitive; the pine door now closes on the story's capitalized exit text.
