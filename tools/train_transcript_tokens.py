@@ -122,6 +122,8 @@ def main() -> None:
     parser.add_argument("--corpus-dir", required=True, type=Path)
     parser.add_argument("--tokens", default=128, type=int)
     args = parser.parse_args()
+    if not 1 <= args.tokens <= 128:
+        parser.error("--tokens must be between 1 and 128 (the runtime table is fixed at 128)")
 
     corpora = load_corpora(args.corpus_dir)
     runtime_source = Path(__file__).resolve().parents[1] / "src/transcript_codec.c"
