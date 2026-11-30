@@ -342,7 +342,7 @@ The five failure modes most likely to bite a player even after the listed tests 
     test blob pushes past the reserve.
   - **Verify:** `make all`.
 
-- [ ] **CR-24 · Reject negative fields in `action_profiles.py`** — `P3` · tooling
+- [x] **CR-24 · Reject negative fields in `action_profiles.py`** — `P3` · tooling
   - **Files:** `tools/action_profiles.py:34-39`, tests.
   - **Problem:** only upper bounds are checked; `-1` wraps to 65535/255 in the emitted
     `uint16_t`/`uint8_t` fields.
@@ -587,3 +587,4 @@ Append one line per completed item: `CR-XX — <commit sha> — <one-line result
 - CR-21 — documented the stack image as cartridge-local native order (little-endian GBA); saves are not exchanged with big-endian builds.
 - CR-22 — transcript flags bits 3-7 carry `TRANSCRIPT_CODEC_VERSION`; a future vocabulary change drops old logs instead of decoding them incorrectly.
 - CR-23 — IWRAM now ends at `0x03007F00`, reserving the 256 bytes below the startup stack; both ROMs link.
+- CR-24 — `action_profiles.py` rejects negative game/room/object/parent/carried fields; unit test covers the error.

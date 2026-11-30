@@ -39,7 +39,21 @@ def test_verified_vroutes_intersect():
     assert "{2, 194, 257, 0, 0, 1, 0x00000000u}," in text, text
 
 
+def test_negative_fields_rejected():
+    with tempfile.TemporaryDirectory() as directory:
+        source = pathlib.Path(directory) / "profiles.tsv"
+        output = pathlib.Path(directory) / "profiles.inc"
+        source.write_text("-1\t-5\t-3\t-1\t0\t00000000\t0\n", encoding="utf-8")
+        result = subprocess.run(
+            [sys.executable, str(ROOT / "tools" / "action_profiles.py"), str(source),
+             str(output), str(ROOT / "src" / "action_probe_verbs.def")],
+            text=True, capture_output=True,
+        )
+        assert result.returncode != 0, result.stdout + result.stderr
+
+
 if __name__ == "__main__":
     test_mixed_vroute_drops_the_mask()
     test_verified_vroutes_intersect()
+    test_negative_fields_rejected()
     print("action_profiles tests passed.")
