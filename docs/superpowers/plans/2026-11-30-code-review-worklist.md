@@ -188,7 +188,7 @@ The five failure modes most likely to bite a player even after the listed tests 
     the standard trailing entry.
   - **Verify:** `make test`; re-run the off-route profile dump.
 
-- [ ] **CR-10 · Treat missing VROUTE as unverified** — `P2` · generator
+- [x] **CR-10 · Treat missing VROUTE as unverified** — `P2` · generator
   - **Files:** `tools/action_profiles.py:66-73`, tests.
   - **Problem:** rows without VROUTE are skipped in the intersection, so a key with mixed
     rows claims a direction never verified in every occurrence (25 current keys).
@@ -573,3 +573,4 @@ Append one line per completed item: `CR-XX — <commit sha> — <one-line result
 - CR-07 — vertical route rows stop at `MAX_ACTIONS - 1`, reserving the trailing More slot; capacity regression added.
 - CR-08 — an unresolved climb target is skipped instead of enqueuing a NULL action; capacity audit asserts every PRIMARY row has a name.
 - CR-09 — filtered the two unambiguous Royal Puzzle wall refusals (Climb, Pull); the state-dependent Move/Press replies are split into CR-48.
+- CR-10 — a state row without VROUTE now drops that key's route mask; focused generator tests added.

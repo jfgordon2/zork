@@ -27,6 +27,7 @@ def main(source, destination, verb_def):
     state_row_masks = {}
     conflicting_states = set()
     vertical_route_masks = {}
+    unverified_vertical_routes = set()
     with open(source, newline="", encoding="utf-8") as stream:
         for row in csv.reader(stream, delimiter="\t"):
             if len(row) < 7:
@@ -71,6 +72,13 @@ def main(source, destination, verb_def):
                     vertical_route_masks[state_key] & route_mask
                     if state_key in vertical_route_masks else route_mask
                 )
+            else:
+                # A state reached without a VROUTE record is unverified; do not
+                # claim a direction that was only measured in another occurrence.
+                unverified_vertical_routes.add(state_key)
+
+    for state_key in unverified_vertical_routes:
+        vertical_route_masks.pop(state_key, None)
 
     lines = [
         "/* Generated from tests/fixtures/action-profiles.tsv by tools/action_profiles.py. */",
