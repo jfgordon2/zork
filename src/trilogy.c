@@ -82,6 +82,7 @@ static PrimaryMenuCache primary_menu_cache[2];
 static unsigned primary_menu_recent;
 static uint32_t primary_menu_generation;
 static bool menu_filter_running, menu_filter_armed;
+static bool primary_menu_refresh_needed;
 static uint32_t menu_filter_ticks;
 static struct {
     unsigned chapter, id;
@@ -92,6 +93,7 @@ static void invalidate_primary_menu_cache(void) {
     // A command can change any room/object/action interaction state; one
     // generation bump retires both entries without walking the array.
     primary_menu_generation++;
+    primary_menu_refresh_needed = false;
     if (story_menu_filter_active()) story_menu_filter_cancel();
     menu_filter_running = false;
     menu_filter_armed = false;
@@ -1060,9 +1062,10 @@ static void open_menu(Screen next) {
 static void return_to(MenuCursor saved) {
     screen = saved.screen;
     selected = saved.row;
-    if (saved.screen == VERBS) {
-        // The filter may have finished while a picker owned the screen; load the
-        // cached final list instead of leaving the early progressive rows visible.
+    if (saved.screen == VERBS && primary_menu_refresh_needed) {
+        // The filter finished while a picker owned the screen; load the cached
+        // final list instead of leaving the early progressive rows visible.
+        primary_menu_refresh_needed = false;
         choose_action_list(VERBS, PRIMARY);
         if (selected >= action_count) selected = action_count ? action_count - 1 : 0;
     }
@@ -2273,6 +2276,7 @@ static void step_primary_menu_filter(void) {
             if (done) {
                 menu_filter_running = false;
                 menu_filter_armed = false;
+                if (screen != VERBS) primary_menu_refresh_needed = true;
                 remember_primary_menu();
                 if (screen == VERBS)
                     selected = selected < action_count ? selected :
