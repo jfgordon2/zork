@@ -34,6 +34,7 @@ Build both ROMs into the checkout with the devkitPro devkitARM container.
 ```sh
 docker build -t zork-gba-builder .
 docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/workspace" zork-gba-builder
+docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/workspace" zork-gba-builder test
 ```
 
 For a local build, install GNU Make, devkitARM, Python 3, and Pillow, then run `make all`. Set `CROSS` and `PYTHON` if your toolchain prefix or Python executable differs from the Makefile defaults.

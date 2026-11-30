@@ -1,7 +1,7 @@
 FROM devkitpro/devkitarm:20260610
 
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends python3-pil \
+    && apt-get install -y --no-install-recommends python3-pil gcc libc6-dev \
     && rm -rf /var/lib/apt/lists/*
 
 ENV DEVKITARM=/opt/devkitpro/devkitARM \

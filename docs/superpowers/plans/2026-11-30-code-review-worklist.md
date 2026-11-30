@@ -245,7 +245,7 @@ The five failure modes most likely to bite a player even after the listed tests 
     `make -n -W src/trilogy.c test-button-screens` shows a rebuild.
   - **Verify:** `make test-button-screens`.
 
-- [ ] **CR-15 · Let the documented Docker image run tests** — `P2` · tooling
+- [x] **CR-15 · Let the documented Docker image run tests** — `P2` · tooling
   - **Files:** `Dockerfile`, `README.md`.
   - **Problem:** the image installs only `python3-pil`; CI installs `gcc libc6-dev` first,
     so `docker run … zork-gba-builder` works for building but not for `make test`.
@@ -578,3 +578,4 @@ Append one line per completed item: `CR-XX — <commit sha> — <one-line result
 - CR-12 — `build/transcript-replay-test` now depends on `vendor/mojozork/mojozork.c`, matching the other two suites.
 - CR-13 — `make test-action-profiles` diffs a fresh dump against the committed fixture; CI runs it, and the conflict count remains a report (92 widened keys in the full sweep).
 - CR-14 — gallery target depends on `build/trilogy.elf` and a story-dump stamp; `make test-button-screens` runs end to end (537 states). A CR-05 refinement keeps normal Back from reloading the menu.
+- CR-15 — the Docker image installs `gcc`/`libc6-dev`; the README documents `docker run … test`. Docker was unavailable here, so the image build itself is unverified.
