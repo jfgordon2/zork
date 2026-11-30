@@ -14,7 +14,7 @@ EXTRA_SCENES = barrow stairway cavern water hall forest troll_room riddle_room r
                hades hades_inside engravings cliff_top cliff_base junction technology_museum \
                museum_entrance museum_entrance_open
 ART = $(SCENES:%=build/%.rgb555)
-EXTRA_SCENES += $(patsubst assets/%.png,%,$(wildcard assets/z1_*.png assets/z2_*.png))
+EXTRA_SCENES += $(patsubst assets/%.png,%,$(wildcard assets/z1_*.png assets/z2_*.png assets/z3_*.png))
 Z3_SCENES = z3_aqueduct z3_aqueduct_view z3_barren_area z3_beam_room z3_button_room \
             z3_creepy_crawl z3_crystal_grotto z3_damp_passage z3_dead_end z3_east_corridor \
             z3_endless_stair z3_foggy_room z3_great_door z3_guardian_hallway_v3 \
