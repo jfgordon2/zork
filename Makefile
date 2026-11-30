@@ -47,7 +47,7 @@ CFLAGS += $(PROFILE_FLAGS)
 CONFIG_STAMP := build/.config
 
 .DELETE_ON_ERROR:
-.PHONY: all test test-transcripts test-buttons test-button-screens FORCE all
+.PHONY: all test test-transcripts test-buttons test-button-screens test-action-profiles FORCE
 all: zork-trilogy.gba zork-white-house.gba
 
 test: build/story-test build/transcript-replay-test build/button-replay-test
@@ -60,6 +60,11 @@ test-transcripts: build/transcript-replay-test
 
 test-buttons: build/button-replay-test
 	$<
+
+test-action-profiles: build/transcript-replay-test
+	build/transcript-replay-test --dump-action-profiles build/action-profiles-check.tsv \
+		> build/action-profiles-check.log
+	diff -u tests/fixtures/action-profiles.tsv build/action-profiles-check.tsv
 
 test-button-screens: build/button-replay-test
 	$(PYTHON) qa/mgba-room-gallery/build_plan.py --button-plan > build/button-screen-plan.tsv

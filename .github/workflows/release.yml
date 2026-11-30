@@ -31,6 +31,9 @@ jobs:
       - name: Test
         run: make test
 
+      - name: Check action profiles
+        run: make test-action-profiles
+
       - name: Build ROMs
         run: make all
 
