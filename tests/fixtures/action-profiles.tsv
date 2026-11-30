@@ -2657,10 +2657,10 @@
 2	188	117	41	0	00004000	5	Examine	examine	-	0	Open	open	-	0	Take	take	-	0	Smell	smell	-	0	More actions...	-	-	8
 2	188	154	41	0	00804000	5	Examine	examine	-	0	Go up	up	-	1	Take	take	-	0	Smell	smell	-	0	More actions...	-	-	8
 2	192	195	192	0	00030000	6	Examine	examine	-	0	Read	read	-	0	Take	take	-	0	Enter	enter	-	0	Smell	smell	-	0	More actions...	-	-	8
-2	194	257	0	0	00000000	9	Examine	examine	-	0	Push	push	-	0	Take	take	-	0	Climb	climb	-	0	Pull	pull	-	0	Move	move	-	0	Press	press	-	0	Smell	smell	-	0	More actions...	-	-	8
-2	194	258	0	0	00000000	9	Examine	examine	-	0	Push	push	-	0	Take	take	-	0	Climb	climb	-	0	Pull	pull	-	0	Move	move	-	0	Press	press	-	0	Smell	smell	-	0	More actions...	-	-	8
-2	194	259	0	0	00000000	9	Examine	examine	-	0	Push	push	-	0	Take	take	-	0	Climb	climb	-	0	Pull	pull	-	0	Move	move	-	0	Press	press	-	0	Smell	smell	-	0	More actions...	-	-	8
-2	194	260	0	0	00000000	9	Examine	examine	-	0	Push	push	-	0	Take	take	-	0	Climb	climb	-	0	Pull	pull	-	0	Move	move	-	0	Press	press	-	0	Smell	smell	-	0	More actions...	-	-	8
+2	194	257	0	0	00000000	6	Examine	examine	-	0	Push	push	-	0	Take	take	-	0	Press	press	-	0	Smell	smell	-	0	More actions...	-	-	8
+2	194	258	0	0	00000000	6	Examine	examine	-	0	Push	push	-	0	Take	take	-	0	Press	press	-	0	Smell	smell	-	0	More actions...	-	-	8
+2	194	259	0	0	00000000	6	Examine	examine	-	0	Push	push	-	0	Take	take	-	0	Press	press	-	0	Smell	smell	-	0	More actions...	-	-	8
+2	194	260	0	0	00000000	6	Examine	examine	-	0	Push	push	-	0	Take	take	-	0	Press	press	-	0	Smell	smell	-	0	More actions...	-	-	8
 2	203	156	41	0	00000000	4	Examine	examine	-	0	Take	take	-	0	Smell	smell	-	0	More actions...	-	-	8
 2	203	71	41	0	00000000	4	Examine	examine	-	0	Take	take	-	0	Smell	smell	-	0	More actions...	-	-	8
 2	203	198	41	0	00000000	17	Examine	examine	-	0	Take	take	-	0	Open	open	-	0	Read	read	-	0	Eat	eat	-	0	Drink	drink	-	0	Light	light	-	0	Extinguish	extinguish	-	0	Fill	fill	-	0	Wind	wind	-	0	Ring	ring	-	0	Knock on	knock on	-	0	Climb	climb	-	0	Enter	enter	-	0	Cross	cross	-	0	Pull	pull	-	0	More actions...	-	-	8
@@ -2971,17 +2971,17 @@
 2	143	195	35	1	00030200	7	Examine	examine	-	0	Read	read	-	0	Drop	drop	-	0	Put in...	put	in	2	Shake	shake	-	0	Smell	smell	-	0	More actions...	-	-	8
 2	143	90	35	1	00020208	6	Examine	examine	-	0	Drop	drop	-	0	Put in...	put	in	2	Shake	shake	-	0	Smell	smell	-	0	More actions...	-	-	8
 2	143	111	35	1	00022208	6	Examine	examine	-	0	Drop	drop	-	0	Put in...	put	in	2	Shake	shake	-	0	Smell	smell	-	0	More actions...	-	-	8
-2	194	257	0	0	00000000	9	Examine	examine	-	0	Push	push	-	0	Take	take	-	0	Climb	climb	-	0	Pull	pull	-	0	Move	move	-	0	Press	press	-	0	Smell	smell	-	0	More actions...	-	-	8
-2	194	258	0	0	00000000	9	Examine	examine	-	0	Push	push	-	0	Take	take	-	0	Climb	climb	-	0	Pull	pull	-	0	Move	move	-	0	Press	press	-	0	Smell	smell	-	0	More actions...	-	-	8
-2	194	259	0	0	00000000	9	Examine	examine	-	0	Push	push	-	0	Take	take	-	0	Climb	climb	-	0	Pull	pull	-	0	Move	move	-	0	Press	press	-	0	Smell	smell	-	0	More actions...	-	-	8
-2	194	260	0	0	00000000	9	Examine	examine	-	0	Push	push	-	0	Take	take	-	0	Climb	climb	-	0	Pull	pull	-	0	Move	move	-	0	Press	press	-	0	Smell	smell	-	0	More actions...	-	-	8
-2	194	213	35	1	00020200	7	Examine	examine	-	0	Drop	drop	-	0	Put in...	put	in	2	Climb	climb	-	0	Shake	shake	-	0	Smell	smell	-	0	More actions...	-	-	8
-2	194	99	35	1	00120200	9	Examine	examine	-	0	Eat	eat	-	0	Drop	drop	-	0	Put in...	put	in	2	Drink	drink	-	0	Climb	climb	-	0	Shake	shake	-	0	Smell	smell	-	0	More actions...	-	-	8
-2	194	18	35	1	820a0200	8	Examine	examine	-	0	Switch off	turn off	-	0	Drop	drop	-	0	Put in...	put	in	2	Climb	climb	-	0	Shake	shake	-	0	Smell	smell	-	0	More actions...	-	-	8
-2	194	13	35	1	00020200	7	Examine	examine	-	0	Drop	drop	-	0	Put in...	put	in	2	Climb	climb	-	0	Shake	shake	-	0	Smell	smell	-	0	More actions...	-	-	8
-2	194	195	35	1	00030200	8	Examine	examine	-	0	Read	read	-	0	Drop	drop	-	0	Put in...	put	in	2	Climb	climb	-	0	Shake	shake	-	0	Smell	smell	-	0	More actions...	-	-	8
-2	194	90	35	1	00020208	7	Examine	examine	-	0	Drop	drop	-	0	Put in...	put	in	2	Climb	climb	-	0	Shake	shake	-	0	Smell	smell	-	0	More actions...	-	-	8
-2	194	111	35	1	00022208	7	Examine	examine	-	0	Drop	drop	-	0	Put in...	put	in	2	Climb	climb	-	0	Shake	shake	-	0	Smell	smell	-	0	More actions...	-	-	8
+2	194	257	0	0	00000000	6	Examine	examine	-	0	Push	push	-	0	Take	take	-	0	Press	press	-	0	Smell	smell	-	0	More actions...	-	-	8
+2	194	258	0	0	00000000	6	Examine	examine	-	0	Push	push	-	0	Take	take	-	0	Press	press	-	0	Smell	smell	-	0	More actions...	-	-	8
+2	194	259	0	0	00000000	6	Examine	examine	-	0	Push	push	-	0	Take	take	-	0	Press	press	-	0	Smell	smell	-	0	More actions...	-	-	8
+2	194	260	0	0	00000000	6	Examine	examine	-	0	Push	push	-	0	Take	take	-	0	Press	press	-	0	Smell	smell	-	0	More actions...	-	-	8
+2	194	213	35	1	00020200	6	Examine	examine	-	0	Drop	drop	-	0	Put in...	put	in	2	Shake	shake	-	0	Smell	smell	-	0	More actions...	-	-	8
+2	194	99	35	1	00120200	8	Examine	examine	-	0	Eat	eat	-	0	Drop	drop	-	0	Put in...	put	in	2	Drink	drink	-	0	Shake	shake	-	0	Smell	smell	-	0	More actions...	-	-	8
+2	194	18	35	1	820a0200	7	Examine	examine	-	0	Switch off	turn off	-	0	Drop	drop	-	0	Put in...	put	in	2	Shake	shake	-	0	Smell	smell	-	0	More actions...	-	-	8
+2	194	13	35	1	00020200	6	Examine	examine	-	0	Drop	drop	-	0	Put in...	put	in	2	Shake	shake	-	0	Smell	smell	-	0	More actions...	-	-	8
+2	194	195	35	1	00030200	7	Examine	examine	-	0	Read	read	-	0	Drop	drop	-	0	Put in...	put	in	2	Shake	shake	-	0	Smell	smell	-	0	More actions...	-	-	8
+2	194	90	35	1	00020208	6	Examine	examine	-	0	Drop	drop	-	0	Put in...	put	in	2	Shake	shake	-	0	Smell	smell	-	0	More actions...	-	-	8
+2	194	111	35	1	00022208	6	Examine	examine	-	0	Drop	drop	-	0	Put in...	put	in	2	Shake	shake	-	0	Smell	smell	-	0	More actions...	-	-	8
 2	194	77	194	0	00030000	8	Examine	examine	-	0	Read	read	-	0	Take	take	-	0	Open	open	-	0	Climb	climb	-	0	Enter	enter	-	0	Smell	smell	-	0	More actions...	-	-	8
 2	194	77	35	1	00030200	9	Examine	examine	-	0	Read	read	-	0	Drop	drop	-	0	Put in...	put	in	2	Open	open	-	0	Climb	climb	-	0	Shake	shake	-	0	Smell	smell	-	0	More actions...	-	-	8
 2	194	85	49	0	00000000	17	Examine	examine	-	0	Take	take	-	0	Open	open	-	0	Read	read	-	0	Eat	eat	-	0	Drink	drink	-	0	Wind	wind	-	0	Ring	ring	-	0	Knock on	knock on	-	0	Enter	enter	-	0	Cross	cross	-	0	Push	push	-	0	Pull	pull	-	0	Lift	lift	-	0	Lower	lower	-	0	Move	move	-	0	More actions...	-	-	8	VROUTE	0

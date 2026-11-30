@@ -171,7 +171,11 @@ The five failure modes most likely to bite a player even after the listed tests 
     (Zork I 43/59/88/98/107/118/177/231, Zork II 180) and assert every entry has a name.
   - **Verify:** `make test`.
 
-- [ ] **CR-09 · Filter no-effect verbs on Royal Puzzle walls** — `P2` · action menus
+- [x] **CR-09 · Filter no-effect verbs on Royal Puzzle walls** — `P2` · action menus
+  - **Done:** the two unambiguous refusals (`The exit is too far above your head.` and
+    `You can't grab the wall to pull it.`) are global no-effect patterns; Climb and Pull
+    no longer appear on the walls. `The wall doesn't budge.` and `kckhfb` are
+    state-dependent on other targets and are tracked separately in CR-48.
   - **Files:** `src/interaction.c:180-202` (`no_effect_patterns`), fixture generator,
     tests.
   - **Problem:** walls 257-260 offer Climb/Pull/Move/Press whose replies are refusals
@@ -530,6 +534,20 @@ The five failure modes most likely to bite a player even after the listed tests 
 
 ---
 
+- [ ] **CR-48 · Filter state-dependent Royal Puzzle wall refusals** — `P3` · action menus
+  - **Files:** `src/interaction.c` (`no_effect_patterns`), `tests/fixtures/action-profiles.tsv`.
+  - **Problem:** `The wall doesn't budge.` and `kckhfb` are no-effect replies on the
+    Royal Puzzle walls, but the same text can be a real outcome elsewhere (a stone door
+    that eventually opens). Adding them globally changed stone-door menus and broke the
+    recorded button routes; scoping them by object made the incremental and
+    non-incremental filters disagree because the mask fixture keys states too coarsely.
+  - **Change:** make the action-profile mask state-aware enough to carry a target-scoped
+    no-effect set (or record the replies per state), then filter these two only for room
+    194 walls 257-260 without changing other menus.
+  - **Test first:** room 194 walls offer Examine/Push only; the stone door in room 179
+    keeps its full menu; all six route fixtures still pass.
+  - **Done:** the mask audit is exact for both states and the button routes are unchanged.
+
 ## Working order
 
 1. **CR-01 → CR-05** (player-visible correctness and the only OOB write).
@@ -554,3 +572,4 @@ Append one line per completed item: `CR-XX — <commit sha> — <one-line result
 - CR-06 — one `story_parser_rejected` predicate is shared by chapter and interaction; the action-profile fixture was regenerated for the stricter menus.
 - CR-07 — vertical route rows stop at `MAX_ACTIONS - 1`, reserving the trailing More slot; capacity regression added.
 - CR-08 — an unresolved climb target is skipped instead of enqueuing a NULL action; capacity audit asserts every PRIMARY row has a name.
+- CR-09 — filtered the two unambiguous Royal Puzzle wall refusals (Climb, Pull); the state-dependent Move/Press replies are split into CR-48.

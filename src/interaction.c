@@ -191,6 +191,7 @@ static const char *const no_effect_patterns[] = {
     "the stairs are endless", "doesn't look like he'll let you past",
     "climbing the walls is to no avail", "doesn't lead upward", "don't lead upward",
     "does not lead upward", "doesn't lead downward", "don't lead downward",
+    "the exit is too far above your head", "you can't grab the wall to pull it",
     "does not lead downward", "you can't go that way", "you cannot go that way"
 };
 
@@ -909,8 +910,7 @@ static bool list_has_probe_verb(const Action *list, unsigned count, const char *
 }
 
 static bool resolve_probe_candidate(Action action, unsigned id, const char *noun_hint,
-                                    char noun[Z_NAME_MAX], char reply[ACTION_REPLY_SIZE]) {
-    noun[0] = 0;
+                                    char noun[Z_NAME_MAX], char reply[ACTION_REPLY_SIZE]) {    noun[0] = 0;
     bool resolved = noun_hint[0] && probe_action_form(action, NULL, noun_hint, reply);
     if (resolved) append_text(noun, Z_NAME_MAX, noun_hint);
     else if (noun_hint[0] && reply_allows_noun_fallback(reply))
