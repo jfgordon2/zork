@@ -151,7 +151,7 @@ The five failure modes most likely to bite a player even after the listed tests 
     non-rejection replies.
   - **Verify:** `make test`; regenerate profiles only if menus change (CR-13).
 
-- [ ] **CR-07 · Cap `append_vertical_route_actions` writes** — `P2` · action lists
+- [x] **CR-07 · Cap `append_vertical_route_actions` writes** — `P2` · action lists
   - **Files:** `src/interaction.c:592-609`, tests.
   - **Problem:** it writes up to two rows without checking the caller's capacity; safe
     only because callers pass `count` 0 or 1.
@@ -552,3 +552,4 @@ Append one line per completed item: `CR-XX — <commit sha> — <one-line result
 - CR-04 — content sprites clip to the framebuffer and stop at 40 case / 18 boat slots; host tests abort on any out-of-bounds pixel.
 - CR-05 — returning from a picker reloads the cached filtered menu; regression holds the filter open under `SECOND_OBJECT`.
 - CR-06 — one `story_parser_rejected` predicate is shared by chapter and interaction; the action-profile fixture was regenerated for the stricter menus.
+- CR-07 — vertical route rows stop at `MAX_ACTIONS - 1`, reserving the trailing More slot; capacity regression added.

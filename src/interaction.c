@@ -594,12 +594,23 @@ static unsigned append_vertical_route_actions(unsigned chapter, unsigned id, boo
         if (z_property(room, path_properties[8], &exit)) directions |= VERTICAL_ROUTE_UP;
         if (z_property(room, path_properties[9], &exit)) directions |= VERTICAL_ROUTE_DOWN;
     }
-    if (directions & VERTICAL_ROUTE_UP)
+    // Leave the final slot for "More actions..."; never write past it.
+    unsigned capacity = MAX_ACTIONS - 1;
+    if (count >= capacity) return 0;
+    if ((directions & VERTICAL_ROUTE_UP) && count + added < capacity)
         list[count + added++] = (Action)SENTENCE("Go up", "up");
-    if (directions & VERTICAL_ROUTE_DOWN)
+    if ((directions & VERTICAL_ROUTE_DOWN) && count + added < capacity)
         list[count + added++] = (Action)SENTENCE("Go down", "down");
     return added;
 }
+
+#ifdef VISUAL_QA
+unsigned visual_qa_vertical_routes(unsigned chapter, unsigned id, unsigned count) {
+    Action list[MAX_ACTIONS + 2];
+    for (unsigned i = 0; i < MAX_ACTIONS + 2; i++) list[i] = (Action){0};
+    return append_vertical_route_actions(chapter, id, false, list, count);
+}
+#endif
 
 static unsigned story_actions_internal(unsigned chapter, unsigned id, bool carried,
                                        ActionGroup group, Action list[MAX_ACTIONS],

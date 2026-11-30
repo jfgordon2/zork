@@ -1503,6 +1503,26 @@ static void check_filter_finishes_while_picker_open(void) {
     require(light, "returned menu is missing an action the filter accepted");
 }
 
+static void check_vertical_route_capacity(void) {
+    extern unsigned visual_qa_vertical_routes(unsigned chapter, unsigned id, unsigned count);
+    fixture = "vertical route capacity";
+    start_story(0, 7);
+    send_command("south");
+    finish_turn();
+    send_command("east");
+    finish_turn();
+    send_command("open window");
+    finish_turn();
+    send_command("enter window");
+    finish_turn();
+    send_command("west");
+    finish_turn();
+    require(room_object == 75, "did not reach the Living Room");
+    require(visual_qa_vertical_routes(0, 177, 0) > 0, "the stairs offered no vertical route");
+    require(visual_qa_vertical_routes(0, 177, MAX_ACTIONS - 1) == 0,
+            "vertical routes wrote past the action capacity");
+}
+
 int main(int argc, char **argv) {
     if (argc == 4) {
         run_gallery(argv[1], argv[2], argv[3]);
@@ -1535,6 +1555,7 @@ int main(int argc, char **argv) {
     check_story_restart_resets_port_state();
     check_content_clipping();
     check_filter_finishes_while_picker_open();
+    check_vertical_route_capacity();
     check_full_hint_guides();
     check_context_ship_visibility();
     check_cross_room_next_steps();
