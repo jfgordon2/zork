@@ -129,6 +129,17 @@ static ZProbeWorkingRuntime probe_work_runtime Z_PROBE_WORK_SECTION;
 static uint8_t probe_work_dynamic[Z_DYNAMIC_MAX] Z_PROBE_WORK_SECTION;
 
 static const char *probe_last_line;
+static char probe_line_copy[256];
+static void set_probe_line(const char *line) {
+    size_t i = 0;
+    if (!line) { probe_last_line = NULL; return; }
+    while (line[i] && i + 1 < sizeof(probe_line_copy)) {
+        probe_line_copy[i] = line[i];
+        i++;
+    }
+    probe_line_copy[i] = 0;
+    probe_last_line = probe_line_copy;
+}
 const char *z_probe_last_line(void) { return probe_last_line; }
 
 // A probe runs story code speculatively, so a story bug triggered by a probe
@@ -582,7 +593,7 @@ static bool z_probe_run(const char *line, char *reply, size_t capacity, unsigned
     probe_reply = reply;
     probe_size = 0;
     probe_capacity = capacity - 1;
-    probe_last_line = line;
+    set_probe_line(line);
     volatile bool answered = false;
 #if defined(__aarch64__) || defined(__arm__) || (defined(__x86_64__) && !defined(_WIN32))
     probe_guarded = true;
@@ -767,7 +778,7 @@ ZProbeStep z_probe_menu_begin(const char *line, char *reply, size_t capacity,
     probe_reply = reply;
     probe_size = 0;
     probe_capacity = capacity - 1;
-    probe_last_line = line;
+    set_probe_line(line);
     z_load(&probe_session.state, scratch_dynamic, scratch_stack);
     if (!probe_submit_guarded(line)) {
         probe_session.answered = false;

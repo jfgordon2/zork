@@ -607,6 +607,20 @@ static void check_visual_save(void) {
     assert(restore_vm() && visual_state_save() == QUARTERS_UNKNOWN);
 }
 
+static void check_probe_line_copy(void) {
+    char reply[256], line[16] = "look";
+    start(0);
+    story_menu_probe_begin();
+    ZProbeStep step = z_probe_menu_begin(line, reply, sizeof(reply), 20000, 64);
+    while (step == Z_PROBE_BUSY) step = z_probe_menu_continue(64);
+    assert(step == Z_PROBE_DONE);
+    memset(line, 'x', sizeof(line) - 1);
+    line[sizeof(line) - 1] = 0;
+    assert(!strcmp(z_probe_last_line(), "look"));
+    z_probe_menu_abort();
+    story_menu_probe_end();
+}
+
 static void check_probe_incomplete_effect(void) {
     char reply[256];
     ZProbeEffect effect;
@@ -909,6 +923,7 @@ int main(void) {
     check_mirror_door_text();
     check_parser_rejection_predicate();
     check_probe_incomplete_effect();
+    check_probe_line_copy();
 
     start(2);
     assert(z_global(0) == 211 && !save_exists(sram, 2));
