@@ -89,17 +89,18 @@ The five failure modes most likely to bite a player even after the listed tests 
   - **Verify:** `make test`.
   - **Done:** test fails on the old lowercase-only match and passes after.
 
-- [ ] **CR-03 · Classify all eight Wizard's Quarters descriptions** — `P1` · visual state
+- [ ] **CR-03 · Classify all eight Wizard's Quarters descriptions** — `P1` · visual state · **BLOCKED: needs dedicated art**
+  - **Status:** open by decision on 2026-11-30. Do not map the spaceship or cloud-stuffs
+    descriptions to existing looks; wait until the two dedicated backgrounds can be
+    drawn, then reopen this item.
   - **Files:** `src/visual_state.c:98-104`, `src/visual_state.h:8`, `src/chapter.c:266`,
     `tests/story_test.c`.
   - **Problem:** two story descriptions are unmapped, so the previous 3-bit variant is
     kept and saved; `QUARTERS_UNKNOWN` on first look falls through to the cave art.
-  - **Change:** add patterns for `plastic and metal … control deck of a spaceship` and
-    `delicate and wispy cloud-stuffs`. Map the spaceship text to `QUARTERS_AUSTERE` and
-    the cloud-stuffs text to `QUARTERS_ARABIAN` (closest existing looks; the later art
-    pass may retarget them). On an unrecognized "The room is …" line, reset to
-    `QUARTERS_CAVE` rather than keeping the previous value; record both choices in a
-    comment.
+  - **Change (when unblocked):** draw or add dedicated looks for `plastic and metal …
+    control deck of a spaceship` and `delicate and wispy cloud-stuffs`, then map each to
+    its own variant. On an unrecognized "The room is …" line, reset to `QUARTERS_CAVE`
+    rather than keeping the previous value. Record both choices in a comment.
   - **Test first:** replay all eight descriptions in sequence and assert a defined,
     stable variant after each; assert an unknown description does not inherit the prior.
   - **Verify:** `make test`.
@@ -545,3 +546,4 @@ Append one line per completed item: `CR-XX — <commit sha> — <one-line result
 
 - CR-01 — in-story restart now clears visited, trail, puzzle map, visual state, and transcript; regression added to the button replay.
 - CR-02 — visual-state matching is case-insensitive; the pine door now closes on the story's capitalized exit text.
+- CR-03 — left open by decision; the two extra Quarters descriptions wait for dedicated art.
