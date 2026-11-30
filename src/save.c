@@ -1,4 +1,5 @@
 #include "save.h"
+#include "transcript_codec.h"
 #include "zmachine.h"
 #include "visual_state.h"
 
@@ -114,7 +115,8 @@ static void write_trail(volatile uint8_t *slot, unsigned end, uint32_t sequence,
         volatile uint8_t *log_data = log_header + TRANSCRIPT_HEADER_SIZE;
         for (unsigned i = 0; i < transcript_length; i++) log_data[i] = transcript[transcript_start + i];
         put(log_header + 2, transcript_length, 2);
-        put(log_header + 4, ((transcript_trimmed || transcript_start != 0) ? 1 : 0) | 4, 2);
+        put(log_header + 4, ((transcript_trimmed || transcript_start != 0) ? 1 : 0) | 4 |
+                            (TRANSCRIPT_CODEC_VERSION << 3), 2);
         put(log_header + 6, hash(log_data, transcript_length) ^ sequence, 4);
         put(log_header, TRANSCRIPT_MAGIC, 2);
     }
@@ -147,6 +149,7 @@ static void read_trail(const volatile uint8_t *slot, unsigned end, Trail *trail,
         (hash(log_data, length) ^ get(slot + 4, 4)) != get(log_header + 6, 4)) return;
     unsigned flags = get(log_header + 4, 2);
     if (!(flags & 4)) return;
+    if (((flags >> 3) & 0x1f) != TRANSCRIPT_CODEC_VERSION) return;
     unsigned copy = transcript ? length : 0;
     if (transcript) {
         if (copy > transcript_capacity) return;
@@ -238,6 +241,9 @@ bool save_write_with_transcript(volatile uint8_t *sram, unsigned chapter, const 
     put(payload + 17, presentation, 1);
     for (unsigned i = 0; i < VISITED_BYTES; i++) payload[RESUME_SIZE + i] = seen[i];
     unsigned end = RESUME_SIZE + VISITED_BYTES;
+    // Saves are cartridge-local: the Z-machine stack image is stored in the
+    // target's native byte order (little-endian on the GBA). Do not exchange a
+    // save with a big-endian build; every other field is explicit little-endian.
     if (!encode(&end, z_dynamic(), z_original(), z_dynamic_size()) ||
         !encode(&end, z_stack_bytes(), 0, state.sp * 2u)) return false;
     if (wizard_spells) {

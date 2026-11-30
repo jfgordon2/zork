@@ -289,7 +289,7 @@ The five failure modes most likely to bite a player even after the listed tests 
     `action_done` and assert the session is restored.
   - **Verify:** `make test`; transcript-replay still matches.
 
-- [ ] **CR-19 · Stop keeping a pointer to a caller stack line** — `P3` · probe API
+- [x] **CR-19 · Stop keeping a pointer to a caller stack line** — `P3` · probe API
   - **Files:** `src/zmachine.c:769`, `src/interaction.c:1360-1364`.
   - **Problem:** `probe_last_line` points at a stack buffer that goes out of scope after
     `z_probe_menu_begin`, so the diagnostic accessor can read freed stack.
@@ -310,7 +310,7 @@ The five failure modes most likely to bite a player even after the listed tests 
     the value after `probe_longjmp`.
   - **Verify:** host test plus `make all`.
 
-- [ ] **CR-21 · Version or normalize the saved Z-machine stack** — `P3` · save
+- [x] **CR-21 · Version or normalize the saved Z-machine stack** — `P3` · save
   - **Files:** `src/save.c:242,307`, `src/zmachine.c:848`.
   - **Problem:** stack bytes are saved host-endian while every other field is explicit
     little-endian. Correct for GBA and LE hosts only.
@@ -582,3 +582,6 @@ Append one line per completed item: `CR-XX — <commit sha> — <one-line result
 - CR-16 — `make clean` removes `build/` and both ROMs but keeps QA saves and the SDD ledger; a clean `make test` regenerates everything.
 - CR-17 — art and host scene rules depend on the Makefile, so a source/flip change rebuilds the affected `.rgb555`.
 - CR-18 — `z_probe_menu_complete` no longer fabricates a fingerprint without a hash, and a failed hash restores the session; regression covers normalize-without-hash.
+- CR-19 — `probe_last_line` copies into a static buffer; the diagnostic no longer points at a caller stack frame.
+- CR-20 — documented the integer-only precondition: no FP value may cross the probe setjmp; no FP code runs there on ARM7.
+- CR-21 — documented the stack image as cartridge-local native order (little-endian GBA); saves are not exchanged with big-endian builds.
