@@ -82,6 +82,7 @@ build/transcript-replay-test: tests/transcript_replay_test.c tests/fixtures/zork
 	                             src/room_visuals.c src/room_visuals.h src/visual_state.c src/visual_state.h \
 	                             src/video.c src/video.h src/transcript_codec.c src/transcript_codec.h \
 	                             tests/story_stubs.c build/trilogy-scenes-host.o build/encounter_art.h build/item_art.h \
+	                             vendor/mojozork/mojozork.c \
 	                             stories/zork1.z3 stories/zork2.z3 stories/zork3.z3 | build
 	$(HOST_CC) -O2 -std=c11 -Wall -Wextra -Werror -fno-builtin -DVISUAL_QA -Isrc -Ibuild \
 		tests/transcript_replay_test.c src/zmachine.c src/chapter.c src/interaction.c src/room_visuals.c src/visual_state.c \

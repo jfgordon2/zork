@@ -212,7 +212,7 @@ The five failure modes most likely to bite a player even after the listed tests 
     be up to date.
   - **Verify:** `make all`, `make PROFILE=1`, `make PROFILE_TRACE=1`.
 
-- [ ] **CR-12 · Add the missing interpreter prerequisite** — `P2` · build
+- [x] **CR-12 · Add the missing interpreter prerequisite** — `P2` · build
   - **Files:** `Makefile:79-91`.
   - **Problem:** `build/transcript-replay-test` omits `vendor/mojozork/mojozork.c`
     (included by `src/zmachine.c`), so interpreter edits leave a stale test binary.
@@ -575,3 +575,4 @@ Append one line per completed item: `CR-XX — <commit sha> — <one-line result
 - CR-09 — filtered the two unambiguous Royal Puzzle wall refusals (Climb, Pull); the state-dependent Move/Press replies are split into CR-48.
 - CR-10 — a state row without VROUTE now drops that key's route mask; focused generator tests added.
 - CR-11 — `build/.config` records the profile flags; switching `PROFILE`/`PROFILE_TRACE` rebuilds every object, and repeating the same configuration stays up to date.
+- CR-12 — `build/transcript-replay-test` now depends on `vendor/mojozork/mojozork.c`, matching the other two suites.
