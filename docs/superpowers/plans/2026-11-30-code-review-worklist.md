@@ -379,7 +379,7 @@ The five failure modes most likely to bite a player even after the listed tests 
 
 ## Phase 6 — UI code
 
-- [ ] **CR-28 · Keep the controls help above the footer** — `P2` · UI layout
+- [x] **CR-28 · Keep the controls help above the footer** — `P2` · UI layout
   - **Files:** `src/trilogy.c:9,1280-1298,319-322`.
   - **Problem:** 14 rows at 10px from y=24 reach y=154; the footer fills y=145-159, so the
     last lines are clipped or hidden.
@@ -591,3 +591,4 @@ Append one line per completed item: `CR-XX — <commit sha> — <one-line result
 - CR-25 — a missing item sheet with existing poses raises instead of replacing the manifest; unit test covers it.
 - CR-26 — `assets/z3_*.png` joins the wildcard, so an imported Z3 background gets a build rule.
 - CR-27 — `--tokens` outside 1..128 is rejected; unit test covers the error.
+- CR-28 — controls help is 12 rows ending at y=134, above the y=145 footer; the blank line and overflow copy are gone.

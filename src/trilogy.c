@@ -1305,7 +1305,7 @@ static void draw_launcher(void) {
 static void draw_controls(void) {
     header("Controls", NULL);
     fill(0, ART_Y, SCREEN_W, FOOT_Y - ART_Y, PANEL);
-    paragraph(8, 24, 224, 14,
+    paragraph(8, 24, 224, 12,
         "Up in a room: Open Paths.\n"
         "In Paths: D-pad chooses; A travels.\n"
         "Left / Right: Page through text.\n"
@@ -1316,9 +1316,8 @@ static void draw_controls(void) {
         "A: Act or confirm.\n"
         "B: Look or go back.\n"
         "Select: Open your bag.\n"
-        "Start: Pause menu has Story so far.\n\n"
-        "Room actions: Nearby objects,\n"
-        "speech, and other commands.", PAPER);
+        "Start: Pause menu has Story so far.\n"
+        "Room actions: objects and speech.", PAPER);
     footer();
     key_hint(6, "B", "Back");
 }
