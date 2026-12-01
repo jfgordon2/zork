@@ -804,22 +804,43 @@ static void visible_places(void) {
     }
 }
 
-static unsigned map_exit(unsigned direction) {
-    if (direction >= GRAPH_DIR_OTHER || !map_room) return 0;
+static uint8_t graph_style(unsigned from, unsigned dir, unsigned to) {
+    for (unsigned i = 0; i < graph.count; i++) {
+        const GraphEdge *edge = &graph.edges[i];
+        if (edge->from != from || (edge->dir_flags & 0x0f) != dir || edge->to != to) continue;
+        if (edge->dir_flags & GRAPH_ONE_WAY) return MAP_STYLE_ONE_WAY;
+        if (edge->dir_flags & GRAPH_CONDITIONAL) return MAP_STYLE_CONDITIONAL;
+        if (edge->dir_flags & GRAPH_UNRETURNED) return MAP_STYLE_UNRETURNED;
+        return MAP_STYLE_TWO_WAY;
+    }
+    return MAP_STYLE_STATIC;
+}
+
+static MapCell map_exit(unsigned direction) {
+    MapCell cell = {0, MAP_STYLE_NONE};
+    if (direction >= GRAPH_DIR_OTHER || !map_room) return cell;
     unsigned room = world_graph_destination(&graph, map_room, direction);
-    if (room_seen(room)) return room;
+    if (room_seen(room)) {
+        cell.room = (uint8_t)room;
+        cell.style = graph_style(map_room, direction, room);
+        return cell;
+    }
     const uint8_t *exit;
-    if (z_property(map_room, path_properties[direction], &exit) == 1 && room_seen(exit[0])) return exit[0];
-    return 0;
+    if (z_property(map_room, path_properties[direction], &exit) == 1 && room_seen(exit[0])) {
+        cell.room = exit[0];
+        cell.style = MAP_STYLE_STATIC;
+    }
+    return cell;
 }
 
 static void draw_map(void) {
     header("Explored rooms", map_vertical ? "Up / Down / In / Out" : "Compass");
-    uint8_t rooms[MAP_CELLS];
+    MapCell cells[MAP_CELLS];
     for (unsigned i = 0; i < MAP_CELLS; i++) {
-        rooms[i] = i == MAP_CENTER ? map_room : map_exit(map_direction(map_vertical, i));
+        cells[i] = i == MAP_CENTER ? (MapCell){(uint8_t)map_room, MAP_STYLE_TWO_WAY}
+                                   : map_exit(map_direction(map_vertical, i));
     }
-    draw_room_map(rooms, map_vertical, map_cursor, room_object);
+    draw_room_map(cells, map_vertical, map_cursor, room_object);
     footer();
     key_hint(5, "PAD", "Move");
     key_hint(59, "A", "View");
@@ -850,7 +871,7 @@ static void map_pressed(uint16_t pressed) {
     else if ((pressed & KEY_LEFT) && map_cursor != 0 && map_cursor != 3 && map_cursor != 6) map_cursor--;
     else if ((pressed & KEY_RIGHT) && map_cursor != 2 && map_cursor != 5 && map_cursor != 8) map_cursor++;
     else if (pressed & KEY_A) {
-        unsigned next = map_exit(map_direction(map_vertical, map_cursor));
+        unsigned next = map_exit(map_direction(map_vertical, map_cursor)).room;
         if (next) {
             map_room = next;
             map_cursor = MAP_CENTER;

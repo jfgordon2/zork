@@ -23,14 +23,30 @@ unsigned map_direction(bool vertical, unsigned cell) {
 static int node_x(unsigned cell) { return 8 + (int)(cell % 3) * 81; }
 static int node_y(unsigned cell) { return 21 + (int)(cell / 3) * 34; }
 
-static void route_line(int x, int y, int tx, int ty) {
+static void route_line(int x, int y, int tx, int ty, unsigned style) {
     int dx = tx > x ? tx - x : x - tx, dy = ty > y ? ty - y : y - ty;
     int step_x = x < tx ? 1 : -1, step_y = y < ty ? 1 : -1;
     int error = dx - dy;
     int steps = dx > dy ? dx : dy;
+    Color color = style == MAP_STYLE_STATIC ? DIM :
+                  style == MAP_STYLE_CONDITIONAL ? GOLD : LINE;
     for (int i = 0; i <= steps; i++) {
-        pixel(x, y, LINE);
-        if (x == tx && y == ty) return;
+        bool draw = style != MAP_STYLE_UNRETURNED && style != MAP_STYLE_ONE_WAY &&
+                    style != MAP_STYLE_CONDITIONAL;
+        if (style == MAP_STYLE_UNRETURNED || style == MAP_STYLE_ONE_WAY)
+            draw = (i / 3) % 2 == 0;
+        else if (style == MAP_STYLE_CONDITIONAL) draw = i % 3 == 0;
+        if (draw) pixel(x, y, color);
+        if (x == tx && y == ty) {
+            if (style == MAP_STYLE_ONE_WAY) {
+                for (int a = -2; a <= 2; a++) {
+                    int ax = tx - step_x * 3 + a * step_y;
+                    int ay = ty - step_y * 3 + a * step_x;
+                    if ((unsigned)ax < SCREEN_W && (unsigned)ay < SCREEN_H) pixel(ax, ay, color);
+                }
+            }
+            return;
+        }
         int twice = 2 * error;
         if (twice > -dy) { error -= dy; x += step_x; }
         if (twice < dx) { error += dx; y += step_y; }
@@ -47,12 +63,12 @@ static void route_badge(bool vertical, unsigned cell, int x, int y) {
     label(x - width / 2 + 3, y - 3, name, DIM);
 }
 
-void draw_room_map(const uint8_t rooms[MAP_CELLS], bool vertical, unsigned cursor, unsigned current) {
+void draw_room_map(const MapCell cells[MAP_CELLS], bool vertical, unsigned cursor, unsigned current) {
     fill(0, 15, SCREEN_W, 130, PANEL);
     for (int x = 8; x < 236; x += 8) {
         for (int y = 19; y < 116; y += 8) pixel(x, y, GRID);
     }
-    if (!rooms[MAP_CENTER]) {
+    if (!cells[MAP_CENTER].room) {
         label(12, 53, "Explore a lit room to start mapping.", PAPER);
         return;
     }
@@ -60,31 +76,31 @@ void draw_room_map(const uint8_t rooms[MAP_CELLS], bool vertical, unsigned curso
     int cx = node_x(MAP_CENTER) + CELL_WIDTH / 2;
     int cy = node_y(MAP_CENTER) + CELL_HEIGHT / 2;
     for (unsigned i = 0; i < MAP_CELLS; i++) {
-        if (!rooms[i] || i == MAP_CENTER) continue;
+        if (!cells[i].room || i == MAP_CENTER) continue;
         int x = node_x(i) + CELL_WIDTH / 2;
         int y = node_y(i) + CELL_HEIGHT / 2;
-        route_line(cx, cy, x, y);
+        route_line(cx, cy, x, y, cells[i].style);
         route_badge(vertical, i, (cx + x) / 2, (cy + y) / 2);
     }
 
     char name[Z_NAME_MAX];
     for (unsigned i = 0; i < MAP_CELLS; i++) {
         int x = node_x(i), y = node_y(i);
-        if (!rooms[i]) {
+        if (!cells[i].room) {
             if (cursor == i) box(x + 23, y + 6, 16, 12, PANEL, LINE);
             continue;
         }
-        bool here = rooms[i] == current;
+        bool here = cells[i].room == current;
         Color edge = here || cursor == i ? GOLD : LINE;
         box(x, y, CELL_WIDTH, CELL_HEIGHT, i == MAP_CENTER ? INK : ROOM, edge);
         if (here) {
             fill(x + 2, y + 3, 2, CELL_HEIGHT - 6, GOLD);
         }
-        z_name(rooms[i], name, sizeof(name));
+        z_name(cells[i].room, name, sizeof(name));
         paragraph(x + 7, y + 3, CELL_WIDTH - 11, 2, name, here ? GOLD : PAPER);
     }
 
-    unsigned room = rooms[cursor];
+    unsigned room = cells[cursor].room;
     if (room) z_name(room, name, sizeof(name));
     else {
         name[0] = 0;

@@ -1460,6 +1460,18 @@ static void check_story_log_pagination(void) {
     expect_screen(PAUSE);
 }
 
+static void check_map_styles(void) {
+    MapCell cells[MAP_CELLS];
+    for (unsigned i = 0; i < MAP_CELLS; i++) {
+        cells[i].room = (uint8_t)(63 + i);
+        cells[i].style = (uint8_t)(MAP_STYLE_TWO_WAY + i % 5);
+    }
+    draw_room_map(cells, false, MAP_CENTER, 64);
+    draw_room_map(cells, true, 1, 67);
+    cells[MAP_CENTER].room = 0;
+    draw_room_map(cells, false, MAP_CENTER, 64);
+}
+
 static void check_world_graph_capture(void) {
     fixture = "world graph capture";
     start_story(0, 7);
@@ -1740,6 +1752,7 @@ int main(int argc, char **argv) {
     check_pause_restore_continues();
     check_command_keyboard();
     check_world_graph_capture();
+    check_map_styles();
     check_story_log_pagination();
     check_content_clipping();
     check_filter_finishes_while_picker_open();
