@@ -1448,11 +1448,39 @@ static void check_story_log_pagination(void) {
     expect_screen(STORY_LOG);
     unsigned first = transcript_page;
     require(first == 0, "story log did not start at the newest page");
+    tap_button('>');
+    require(transcript_page == first + 1, "Right did not advance the story log");
+    tap_button('<');
+    require(transcript_page == first, "Left did not return to the previous log page");
     tap_button('r');
     require(transcript_page == first + 1, "R did not advance the story log");
     tap_button('l');
     require(transcript_page == first, "L did not return to the previous log page");
     require(!transcript_trimmed, "a short log was reported as trimmed");
+    tap_button('b');
+    expect_screen(PAUSE);
+}
+
+static void check_last_response_paging(void) {
+    fixture = "last response paging";
+    start_story(0, 7);
+    char long_text[900];
+    unsigned length = 0;
+    const char *sentence = "The quick brown fox jumps over the lazy dog. ";
+    while (length + 45 < sizeof(long_text) - 1) {
+        for (const char *c = sentence; *c; c++) long_text[length++] = *c;
+    }
+    long_text[length] = 0;
+    set_response(long_text);
+    text_pages();
+    require(page_count > 1, "long response did not paginate");
+    page_before_review = 0;
+    page = 0;
+    screen = TEXT_REVIEW;
+    tap_button('>');
+    require(page == 1, "Right did not advance the last response");
+    tap_button('<');
+    require(page == 0, "Left did not return to the previous response page");
     tap_button('b');
     expect_screen(PAUSE);
 }
@@ -1873,6 +1901,7 @@ int main(int argc, char **argv) {
     check_map_unvisited_vertical();
     check_map_static_vertical_return();
     check_story_log_pagination();
+    check_last_response_paging();
     check_content_clipping();
     check_filter_finishes_while_picker_open();
     check_vertical_route_capacity();

@@ -2213,8 +2213,8 @@ static void update(uint16_t pressed) {
     if (screen == STORY_LOG) {
         if (pressed & KEY_B) back_out();
         else if (pressed & KEY_START) { screen = PAUSE; selected = 1; }
-        else if ((pressed & KEY_R) && transcript_page + 1 < transcript_page_count()) transcript_page++;
-        else if ((pressed & KEY_L) && transcript_page) transcript_page--;
+        else if ((pressed & (KEY_R | KEY_RIGHT)) && transcript_page + 1 < transcript_page_count()) transcript_page++;
+        else if ((pressed & (KEY_L | KEY_LEFT)) && transcript_page) transcript_page--;
         return;
     }
     if (screen == COMMAND) { keyboard_pressed(pressed); return; }
@@ -2281,8 +2281,8 @@ static void update(uint16_t pressed) {
         return;
     }
     if (screen == FINISHED) {
-        if (pressed & KEY_R && page + 1 < page_count) page++;
-        else if (pressed & KEY_L && page) page--;
+        if (pressed & (KEY_R | KEY_RIGHT) && page + 1 < page_count) page++;
+        else if (pressed & (KEY_L | KEY_LEFT) && page) page--;
         else if (pressed & (KEY_A | KEY_B)) {
             if (page + 1 < page_count) {
                 if (pressed & KEY_A) page++;
@@ -2433,7 +2433,10 @@ static uint16_t repeat_dpad(uint16_t held) {
         countdown = DPAD_REPEAT_DELAY;
     }
     if (!countdown || !direction || (direction & (direction - 1))) return 0;
-    bool paging = screen == EXPLORE && page_count > 1 && (direction & (KEY_LEFT | KEY_RIGHT));
+    bool paging = (screen == EXPLORE || screen == TEXT_REVIEW || screen == FINISHED) &&
+                  page_count > 1 && (direction & (KEY_LEFT | KEY_RIGHT));
+    if (screen == STORY_LOG && transcript_page_count() > 1 &&
+        (direction & (KEY_LEFT | KEY_RIGHT))) paging = true;
     if (!paging && !list_count() && screen != LAUNCHER && screen != FINISHED_MENU &&
         screen != MAP && screen != COMMAND && screen != LETTERS &&
         screen != WORDS && screen != DIAL) return 0;

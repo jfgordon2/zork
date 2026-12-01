@@ -16,7 +16,7 @@ In **Paths**, look for **Way back** beside the known return route and **Conditio
 
 ## Story history
 
-Choose **Start → Story so far** to review commands and story responses, newest first. Use **R** for older pages, **L** for newer pages, and **B** to return to the pause menu. The game keeps as much recent transcript as fits in memory and in your save. Older entries are trimmed when space runs out.
+Choose **Start → Story so far** to review commands and story responses, newest first. Use **R** or **Right** for older pages, **L** or **Left** for newer pages, and **B** to return to the pause menu. **Start → Read last response** pages through the current story response the same way. The game keeps as much recent transcript as fits in memory and in your save. Older entries are trimmed when space runs out.
 
 ## Hints
 
