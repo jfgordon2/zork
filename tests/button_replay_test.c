@@ -1500,6 +1500,9 @@ static void check_map_vertical_navigation(void) {
     tap_button('a');
     expect_screen(MAP);
     render();
+    unsigned living = world_node_index(75);
+    require(living < world_count && (world_nodes[living].flags & 0x03) == 0x03,
+            "known up/down edges did not draw their shadows");
     tap_button('>');
     require(world_selected == 27, "D-pad did not move focus to the east room");
     tap_button('a');
@@ -1534,6 +1537,9 @@ static void check_map_unknown_vertical(void) {
     tap_button('a');
     expect_screen(MAP);
     render();
+    unsigned living = world_node_index(75);
+    require(living < world_count && (world_nodes[living].flags & 0x06) == 0,
+            "a routine-only exit drew a shadow");
     tap_button('r');
     require(map_unknown && map_room == 0, "R did not open a ? room");
     tap_button('a');

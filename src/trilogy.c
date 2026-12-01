@@ -869,8 +869,20 @@ static void build_world_view(void) {
             unsigned direction = 8 + bit;
             bool known = world_graph_destination(&graph, world_nodes[i].room, direction) != 0;
             if (!known) {
+                unsigned opposite = world_graph_opposite(direction);
+                for (unsigned e = 0; e < graph.count; e++) {
+                    const GraphEdge *edge = &graph.edges[e];
+                    if (edge->to == world_nodes[i].room &&
+                        (edge->dir_flags & GRAPH_DIRECTION_MASK) == opposite) {
+                        known = true;
+                        break;
+                    }
+                }
+            }
+            if (!known) {
                 const uint8_t *exit;
-                known = z_property(world_nodes[i].room, path_properties[direction], &exit) != 0;
+                known = z_property(world_nodes[i].room, path_properties[direction], &exit) == 1 &&
+                        exit[0] != 0;
             }
             if (known) ports |= (uint8_t)(1u << bit);
         }
