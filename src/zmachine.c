@@ -243,9 +243,9 @@ static void probe_longjmp(ProbeJump *j __attribute__((unused))) {
 }
 #elif defined(__x86_64__) && !defined(_WIN32)
 // SysV x86-64 host builds (including macOS and Linux). Save the callee-saved
-// registers and the entry stack pointer; ret from longjmp resumes the call
-// site with a nonzero return value, just like setjmp/longjmp.
-typedef struct { uint64_t rbx, rbp, r12, r13, r14, r15, rsp; } ProbeJump;
+// registers, the caller's stack pointer, and the return address. The
+// stack slot holding the return address can be reused after setjmp returns.
+typedef struct { uint64_t rbx, rbp, r12, r13, r14, r15, rsp, rip; } ProbeJump;
 static ProbeJump probe_jump;
 static bool probe_guarded;
 
@@ -258,7 +258,10 @@ static int probe_setjmp(ProbeJump *j __attribute__((unused))) {
         "movq %r13, 24(%rdi)\n\t"
         "movq %r14, 32(%rdi)\n\t"
         "movq %r15, 40(%rdi)\n\t"
-        "movq %rsp, 48(%rdi)\n\t"
+        "leaq 8(%rsp), %rax\n\t"
+        "movq %rax, 48(%rdi)\n\t"
+        "movq (%rsp), %rax\n\t"
+        "movq %rax, 56(%rdi)\n\t"
         "xorl %eax, %eax\n\t"
         "ret\n\t");
 }
@@ -274,7 +277,7 @@ static void probe_longjmp(ProbeJump *j __attribute__((unused))) {
         "movq 40(%rdi), %r15\n\t"
         "movq 48(%rdi), %rsp\n\t"
         "movl $1, %eax\n\t"
-        "ret\n\t");
+        "jmp *56(%rdi)\n\t");
 }
 #else
 #error "Probe fatal recovery is not implemented for this ABI"
