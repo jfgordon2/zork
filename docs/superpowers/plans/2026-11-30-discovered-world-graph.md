@@ -10,6 +10,11 @@
 
 **Spec:** `docs/superpowers/specs/2026-11-30-discovered-world-graph-design.md`
 
+**Status:** implemented 2026-11-30. `make test`, `make test-roms`,
+`make test-action-profiles`, `make test-button-screens`, and `make all` pass. mGBA
+verified the world view and frontier stubs; the red one-way warning route is covered by
+host pathfinding tests but has not been captured in mGBA yet.
+
 ## Global Constraints
 
 - No `malloc`, no floating point, no libc calls in cartridge code.
