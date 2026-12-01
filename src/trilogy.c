@@ -923,10 +923,10 @@ static void draw_map(void) {
                    world_route_warning);
     footer();
     key_hint(5, "PAD", "Move");
-    key_hint(55, "L", "Up");
-    key_hint(83, "R", "Down");
-    key_hint(128, "A", "Here");
-    key_hint(198, "B", "Back");
+    key_hint(62, "L", "Up");
+    key_hint(94, "R", "Down");
+    key_hint(138, "A", "Reset");
+    key_hint(200, "B", "Back");
 }
 
 static void open_map(void) {

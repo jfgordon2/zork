@@ -26,7 +26,7 @@ The complete original InvisiClues guides are available online for [Zork I](https
 
 ## Map
 
-Choose **Start → Map** to open the discovered world map. The D-pad pans the view, **L** loads the Up/Out room, **R** loads the Down/In room, **A** recenters on the player’s current room, and **B** returns to the pause menu. The map is for review only; move from the main screen.
+Choose **Start → Map** to open the discovered world map. The D-pad pans the view, **L** loads the Up/Out room, **R** loads the Down/In room, **A** resets the map to the player’s current room, and **B** returns to the pause menu. The map is for review only; move from the main screen.
 
 - Solid edges are two-way, dashed edges have only been walked one way, dotted edges are conditional, and an arrow marks a refused return. A `?` box is a room you have seen an exit toward but not entered.
 - Vertical exits appear as same-size shadow copies behind each visible room: **Down/In** use a filled bottom-right shadow, **Up/Out** use an outline-only top-left shadow. There is no text in the shadow.
