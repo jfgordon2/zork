@@ -109,7 +109,7 @@ drop the oldest. This preserves the immediate way back.
 Replace the trail section with a graph section. Layout after the story snapshot:
 
 ```
-GRAPH_HEADER (8 bytes): magic 2, length 2, hash 4
+GRAPH_HEADER (11 bytes): magic 2, length 2, hash 4, last_from 1, last_dir 1, last_to 1
 GRAPH_DATA:
   u16 edge_count
   for each room with edges, sorted by room:
@@ -124,7 +124,9 @@ TRANSCRIPT_HEADER + TRANSCRIPT_DATA (existing format)
 - Worst case 512 edges: 2 + 2 bytes/edge + 2 bytes/room = ~1.5 KiB.
 - The graph hash is XORed with the bank sequence like the trail hash.
 - New saves write `GRAPH_MAGIC`; old saves with `TRAIL_MAGIC` are converted on read
-  (each trail link becomes an `UNRETURNED` edge). Old saves stay playable.
+  (each trail link becomes an `UNRETURNED` edge). Old saves stay playable. A malformed
+  graph section is treated as an empty graph and the transcript is skipped; the story
+  snapshot still loads.
 - Story snapshot validation (`save_exists`) is unchanged; a save without a graph section
   is still valid.
 - `save_write_*`/`save_read_*` take `const WorldGraph *` instead of `const Trail *`.
