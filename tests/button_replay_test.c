@@ -1258,11 +1258,19 @@ static void check_hint_section(unsigned *topics, unsigned *clues, unsigned *long
                 (*clues)++;
                 if (next_hint_page(hint_text(), 0)) {
                     (*long_clues)++;
+                    render();
+                    require(!footer_has_color(82, 11, GOLD), "hint back arrow stayed gold on the first page");
+                    require(footer_has_color(82, 11, DIM), "hint back arrow was not dimmed on the first page");
+                    require(footer_has_color(95, 11, GOLD), "hint forward arrow was dim with more pages");
                     while (next_hint_page(hint_text(), hint_offset) != hint_offset) {
                         unsigned previous = hint_offset;
                         tap_button('>');
                         require(hint_offset > previous, "Right did not page the long clue forward");
                     }
+                    render();
+                    require(!footer_has_color(95, 11, GOLD), "hint forward arrow stayed gold on the last page");
+                    require(footer_has_color(95, 11, DIM), "hint forward arrow was not dimmed on the last page");
+                    require(footer_has_color(82, 11, GOLD), "hint back arrow was dim on the last page");
                     while (hint_offset) {
                         unsigned previous = hint_offset;
                         tap_button('<');

@@ -363,9 +363,9 @@ static void vertical_hint(int x, const char *action) {
     direction_hint(x + 13, KEY_DOWN, action);
 }
 
-static void horizontal_hint(int x, const char *action) {
-    direction_hint(x, KEY_LEFT, "");
-    direction_hint(x + 13, KEY_RIGHT, action);
+static void horizontal_hint(int x, const char *action, bool previous, bool next) {
+    direction_hint_enabled(x, KEY_LEFT, "", previous);
+    direction_hint_enabled(x + 13, KEY_RIGHT, action, next);
 }
 
 static void text_reset(void) {
@@ -1707,7 +1707,8 @@ static void draw_hints(void) {
     paragraph(8, 68, 224, HINT_TEXT_LINES, message + hint_offset, PAPER);
     footer();
     if (hint_step < hint_count()) key_hint(6, "A", hint_step ? "Next hint" : "Reveal hint");
-    if (hint_offset || next_hint_page(message, hint_offset) != hint_offset) horizontal_hint(82, "Text");
+    horizontal_hint(82, "Text", hint_offset > 0,
+                    next_hint_page(message, hint_offset) != hint_offset);
     if (hint_step > 1) key_hint(131, "L", "Previous");
     key_hint(185, "B", "Back");
 }
