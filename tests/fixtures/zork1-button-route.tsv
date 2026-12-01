@@ -112,7 +112,7 @@
 120	85	rradddadaddda	take match
 224	85	radda>>>>>>>>>>>>>addddddddat	north
 224	85	rrrrrrrradddaada	take wrench
-224	85	rrrrrrradddadddddadddda	press yellow button
+224	85	rrrrrrradddadddddaddda	press yellow button
 120	85	rradda>>>>>>>>>>>>>>>>>>adddddddddddddddddddddddddddddddddddddddddddddddddddddddat	south
 178	85	radda>>>>>>>>>>>>>>>>>>adddddddddddddddddddddddddddddddddddddddddddddddddddddddat	south
 178	85	rrrrradddadddaddddaddddadddddddaa	turn bolt with wrench
@@ -167,7 +167,7 @@
 82	120	adddddda	look
 82	130	adddadddada	take chalice
 82	130	rrrradddadadda	take egg
-82	136	sdadddddaddadddddddddda	take golden clockwork canary
+82	136	sdaddddaddadddddddddda	take golden clockwork canary
 78	136	ua	down
 117	136	radda>>>>adat	east
 75	136	adda>>>>adat	east
@@ -186,7 +186,7 @@
 75	151	sdaddaddddda	put golden clockwork canary in trophy case
 75	152	saddaddddda	put beautiful brass bauble in trophy case
 75	152	sdddadda	drop nasty knife
-75	152	rrrrrrrrrrrrrrradddaddddadddddddddadaddddddddddddddda	open trap door
+75	152	rrrrrrrrrrrrrrradddaddddaddddddddadaddddddddddddddda	open trap door
 33	152	udda	down
 127	152	rrradda>>>>>>>>>>>>>addddddddat	north
 130	152	radda>>>>adat	east
@@ -364,7 +364,7 @@
 89	289	rradddadada	open machine
 89	289	sdaddada	put small pile of coal in machine
 89	289	rradddadada	close machine
-89	289	radddaadddaddddadddddddaa	turn switch with screwdriver
+89	289	radddaaddaddddadddddddaa	turn switch with screwdriver
 89	289	rradddadada	open machine
 89	299	rradddaddada	take huge diamond
 249	299	rradda>>>>>>>>>>>>>addddddddat	north
@@ -398,7 +398,7 @@
 75	314	sddaddaddddddda	put jade figurine in trophy case
 75	319	sdaddaddddddda	put sapphire-encrusted bracelet in trophy case
 75	319	rrrrrrrrrrrrrrrrrrrrrrrrradddaada	take pump
-75	319	rrrrrrrrrrrrrrrrrrrrrrrradddaddddadddddddddadaddddddddddddddda	open trap door
+75	319	rrrrrrrrrrrrrrrrrrrrrrrradddaddddaddddddddadaddddddddddddddda	open trap door
 33	319	udda	down
 127	319	rrradda>>>>>>>>>>>>>addddddddat	north
 130	319	radda>>>>adat	east

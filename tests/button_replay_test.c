@@ -29,6 +29,25 @@ static void require(bool condition, const char *message) {
     if (!condition) fail(message);
 }
 
+static bool frame_has_label(int x, int y, const char *text, Color color) {
+    Color actual[7][SCREEN_W];
+    int width = label_width(text);
+    for (int row = 0; row < 7; row++)
+        for (int col = 0; col < width; col++)
+            actual[row][col] = visual_qa_pixel(x + col, y + row);
+    fill(x, y, width, 7, PANEL);
+    label(x, y, text, color);
+    bool matches = true;
+    for (int row = 0; row < 7; row++) {
+        for (int col = 0; col < width; col++) {
+            if (visual_qa_pixel(x + col, y + row) == color && actual[row][col] != color)
+                matches = false;
+            pixel(x + col, y + row, actual[row][col]);
+        }
+    }
+    return matches;
+}
+
 void visual_qa_abort(void) {
     fail("cartridge reported a fatal story error");
 }
@@ -508,7 +527,7 @@ static unsigned exploration_row(unsigned target, const char *name) {
     static const struct { const char *verb; bool control_only; } choices[] = {
         {"read plaque", false}, {"read", false}, {"turn on", false}, {"turn off", false},
         {"open", false}, {"close", false}, {"press", true}, {"push", true}, {"pull", true},
-        {"take", false}
+        {"take", false}, {"look in", false}, {"look under", false}
     };
     bool control = text_has(name, "button") || text_has(name, "lever") ||
                    text_has(name, "switch") || text_has(name, "panel");
@@ -789,6 +808,167 @@ static void check_learned_spells(void) {
     require(speech_command(WORDS_SAY, spell, expected), "could not build the spell command");
     finish_command(expected);
     puts("Zork II button replay passed learning, saving, restoring, and selecting a Wizard spell.");
+}
+
+static void check_place_mat_actions(void) {
+    fixture = "place mat key discovery";
+    fixture_line = 0;
+    restore_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-art/re-audit/keyhole-knocked.sav");
+    open_target(100);
+    require(action_count == 7 && text_equal(action_list[2].name, "Pull") &&
+            text_equal(action_list[3].name, "Move"),
+            "the hidden key did not enable both actions that move the mat");
+    choose_verb("pull");
+    finish_command("pull place mat");
+    require(text_has(response, "rusty iron key falls from it"), "pulling the mat failed to reveal the key");
+    open_target(100);
+    require(action_count == 5 && text_equal(action_list[2].name, "Smell") &&
+            text_equal(action_list[3].name, "Look inside"),
+            "the menu kept the key-discovery actions after revealing the key");
+}
+
+static void check_bulk_story_commands(void) {
+    fixture = "bulk story commands";
+    fixture_line = 0;
+    restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/living-dropped.sav");
+    send_command("take all");
+    finish_turn();
+    unsigned player = chapters[chapter].player;
+    require(z_parent(227) == player && z_parent(146) == player &&
+            text_has(response, "the rug is extremely heavy") &&
+            text_has(response, "the trophy case is securely fastened"),
+            "ordinary refusals discarded successful bulk pickups");
+
+    restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/route-27-lit.sav");
+    send_command("take all");
+    finish_turn();
+    require(z_parent(138) == player && z_parent(186) == 138 &&
+            text_has(response, "brown sack: Taken."),
+            "bulk pickup did not preserve the contents of the bottle");
+    send_command("drop all except bottle");
+    finish_turn();
+    require(z_parent(138) == player && z_parent(186) == 138 &&
+            text_has(response, "brown sack: Dropped."),
+            "bulk drop did not honor the exception and its contents");
+    puts("Zork I bulk commands preserved successful actions, exceptions, and nested contents.");
+}
+
+static void check_recovered_turn_save(void) {
+    static uint8_t saved_transcript[sizeof(transcript)];
+    uint8_t encoded_graph[GRAPH_ENCODED_MAX], restored_graph[GRAPH_ENCODED_MAX];
+    unsigned saved_size = transcript_used, saved_room = room_object, saved_moves = z_global(2);
+    unsigned saved_graph_size = world_graph_encode(&graph, encoded_graph, sizeof(encoded_graph));
+    require(saved_graph_size != 0 && graph.count != 0 && transcript_count != 0,
+            "missing story log or map before save");
+    unsigned last = transcript_count - 1;
+    unsigned expanded = 0;
+    require(transcript_codec_expand((const uint8_t *)transcript + transcript_start[last], transcript_length[last],
+                                    transcript_expanded, sizeof(transcript_expanded), &expanded) &&
+            text_has(transcript_expanded, "Nothing was dropped."),
+            "the failed command was missing from the story log");
+    memcpy(saved_transcript, transcript, saved_size);
+
+    tap_button('t');
+    expect_screen(PAUSE);
+    select_row(2);
+    tap_button('a');
+    require(has_progress && text_has(response, "Game saved."), "save failed after command recovery");
+
+    send_command("down");
+    finish_turn();
+    require(!has_progress && room_object != saved_room, "did not move away from the recovered state");
+    tap_button('t');
+    expect_screen(PAUSE);
+    select_row(3);
+    tap_button('a');
+    expect_screen(RESTORE_CONFIRM);
+    select_row(1);
+    tap_button('a');
+    finish_turn();
+    expect_screen(EXPLORE);
+    require(has_progress && room_object == saved_room && z_global(2) == saved_moves,
+            "restore did not recover the saved prompt and save status");
+    require(transcript_used >= saved_size && !memcmp(transcript, saved_transcript, saved_size),
+            "restore lost the story log through the failed command");
+    require(world_graph_encode(&graph, restored_graph, sizeof(restored_graph)) == saved_graph_size &&
+            !memcmp(encoded_graph, restored_graph, saved_graph_size),
+            "restore changed the saved map");
+}
+
+static void check_failed_story_turn_recovery(void) {
+    static const struct {
+        const char *save, *first, *second;
+    } cases[] = {
+        {"checkpoints/zork-1-room-86.sav",
+         "throw brass lantern at ground", "eat magic boat"},
+        {"route-data/zork-i-mine-audit/cargo-downstream.sav",
+         "take water", "eat magic boat"},
+        {"route-data/zork-i-mine-audit/cargo-downstream.sav",
+         "burn tan label", "eat magic boat"},
+        {"route-data/zork-i-mine-audit/cargo-downstream.sav",
+         "eat clove of garlic", "eat magic boat"},
+        {"checkpoints/zork-1-room-166.sav",
+         "throw brass lantern at ground", "eat magic boat"},
+        {"route-data/zork-i-mine-audit/egg-in-nest.sav",
+         "take all", "drop all"},
+        {"route-data/zork-i-mine-audit/route-5-lit.sav",
+         "take all", "drop all"},
+        {"route-data/zork-i-mine-audit/route-174-lit.sav",
+         "throw brass lantern at ground", "eat magic boat"},
+        {"route-data/zork-i-mine-audit/route-45-lit.sav",
+         "throw brass lantern at ground", "eat magic boat"},
+    };
+    static uint8_t dynamic[Z_DYNAMIC_MAX], stack[Z_STACK_WORDS * 2];
+    fixture = "failed story turn recovery";
+    fixture_line = 0;
+    for (unsigned i = 0; i < sizeof(cases) / sizeof(*cases); i++) {
+        char save[160];
+        snprintf(save, sizeof(save), "qa/mgba-room-gallery/%s", cases[i].save);
+        restore_checkpoint(0, save);
+        bool drop_all = text_equal(cases[i].second, "drop all");
+        if (drop_all && !graph.count) {
+            unsigned tree_room = room_object;
+            send_command("down");
+            finish_turn();
+            send_command("up");
+            finish_turn();
+            require(room_object == tree_room && graph.count != 0,
+                    "could not chart a path before the recovery case");
+        }
+        send_command(cases[i].first);
+        finish_turn();
+
+        ZResume before = z_resume();
+        unsigned dynamic_size = z_dynamic_size(), stack_size = before.sp * 2u;
+        memcpy(dynamic, z_dynamic(), dynamic_size);
+        memcpy(stack, z_stack_bytes(), stack_size);
+        send_command(cases[i].second);
+        finish_turn();
+
+        ZResume after = z_resume();
+        const char *feedback = drop_all ? "DROP ALL did not work. Nothing was dropped." :
+                                        "That command did not work. Your progress is unchanged.";
+        require(screen == EXPLORE && after.waiting && text_has(response, feedback),
+                "failed command did not return to the story prompt");
+        require(after.pc == before.pc && after.random == before.random &&
+                after.sp == before.sp && after.bp == before.bp &&
+                after.input == before.input && after.parse == before.parse &&
+                !memcmp(dynamic, z_dynamic(), dynamic_size) &&
+                !memcmp(stack, z_stack_bytes(), stack_size),
+                "failed command changed the story state");
+        if (drop_all) check_recovered_turn_save();
+        send_command("look");
+        finish_turn();
+        require(z_resume().waiting && response_size && !text_has(response, "did not work."),
+                "could not continue after a failed command");
+        if (drop_all) {
+            send_command("drop nest");
+            finish_turn();
+            require(text_has(response, "the egg spills out of it"),
+                    "dropping the nest individually did not complete");
+        }
+    }
+    puts("Zork I recovered from nine failed story turns and continued at the prompt.");
 }
 
 static void check_boat_launch(void) {
@@ -1176,6 +1356,7 @@ static void run_gallery(const char *plan, const char *examine_path, const char *
           "dark_before\tdark_after\tresponse\n", action_report);
     unsigned cases = 0, ending_screens = 0, total_examined = 0, total_items = 0;
     unsigned total_explored = 0;
+    unsigned chapter_cases[CHAPTERS] = {0}, chapter_explored[CHAPTERS] = {0};
     char line[1024];
     puts("screen\tstatus\tpaths\ttarget_menus\tlook_room\tlook_response\titems\texamined\tobject_actions");
     fflush(stdout);
@@ -1188,6 +1369,7 @@ static void run_gallery(const char *plan, const char *examine_path, const char *
         require(sscanf(line, "%u\t%u\t%u\t%15s\t%255s\t%255s%n",
                        &game, &start_room, &room, view, save, screenshot, &end) == 6,
                 "invalid gallery button plan row");
+        require(game < CHAPTERS, "invalid gallery plan chapter");
         fixture = screenshot;
         const char *step = line + end;
         if (!strcmp(screenshot, "zork-iii/states/ending-story.png") ||
@@ -1215,6 +1397,8 @@ static void run_gallery(const char *plan, const char *examine_path, const char *
         total_examined += examined;
         total_items += room_items.count;
         total_explored += explored;
+        chapter_explored[game] += explored;
+        chapter_cases[game]++;
         printf("%s\t%s\t%u\t%u\t%u\t%s\t%u\t%u\t%u\n",
                screenshot, examined == room_items.count ? "passed" : "missing-examine",
                paths, targets, look_room, look_response ? "text" : "empty",
@@ -1234,7 +1418,12 @@ static void run_gallery(const char *plan, const char *examine_path, const char *
             cases + ending_screens, ending_screens);
     fixture = examine_path;
     fixture_line = 0;
-    require(total_explored >= cases, "exploratory actions disappeared from the gallery");
+    for (unsigned game = 0; game < CHAPTERS; game++) {
+        fprintf(stderr, "Zork %u: %u exploratory actions across %u playable gallery states.\n",
+                game + 1, chapter_explored[game], chapter_cases[game]);
+        require(chapter_cases[game] && chapter_explored[game] >= chapter_cases[game],
+                "chapter averages fewer than one exploratory action per playable gallery state");
+    }
     require(total_examined == total_items, "one or more Nearby targets have no selectable Examine action");
 }
 
@@ -1488,6 +1677,14 @@ static void check_story_log_pagination(void) {
     require(footer_has_color(64, 76, DIM), "R was not dimmed on the oldest log page");
     require(footer_has_color(0, 60, GOLD), "L was dim on the oldest log page");
     require(!transcript_trimmed, "a short log was reported as trimmed");
+    transcript_discard_oldest();
+    require(transcript_trimmed, "dropping an entry did not mark the log trimmed");
+    unsigned rows = transcript_count - 1;
+    for (unsigned i = 0; i < transcript_count; i++) rows += transcript_entry_rows(i);
+    while (transcript_page + 1 < transcript_page_count()) tap_button('>');
+    render();
+    require(frame_has_label(8, 30 + 10 * (int)(rows % LOG_SCREEN_LINES), "Earlier text trimmed.", DIM),
+            "trimmed log notice was missing from the oldest page");
     tap_button('b');
     expect_screen(PAUSE);
 }
@@ -1788,6 +1985,112 @@ static void check_pause_restore_continues(void) {
     require(!busy && screen == EXPLORE, "the next command after restore did not complete");
 }
 
+static void check_pause_restore_root_frame(void) {
+    fixture = "pause restore at the root frame";
+    start_story(0, 7);
+    uint8_t *dynamic, *stack;
+    z_scratch(&dynamic, &stack);
+    memcpy(dynamic, z_original(), z_dynamic_size());
+    unsigned entry = ((unsigned)dynamic[6] << 8) | dynamic[7];
+    unsigned pc = 0x38; // Unused header bytes in the bundled version 3 story.
+    // Two branch descriptors let z_load set up a root-frame save and
+    // independently let the restore take the successful save branch.
+    dynamic[pc] = dynamic[pc + 1] = 0xc2;
+    dynamic[pc + 2] = 0x8c; // jump to the real story entry point
+    unsigned offset = entry - (pc + 3);
+    dynamic[pc + 3] = offset >> 8;
+    dynamic[pc + 4] = offset;
+    ZResume state = z_resume();
+    state.pc = pc;
+    state.waiting = false;
+    state.sp = state.bp = 0;
+    z_load(&state, dynamic, stack);
+    require(!z_resume().waiting && z_resume().bp == 0 && z_resume().pc == pc + 1,
+            "expected a root-frame save branch");
+    require(write_progress(), "could not save the root-frame state");
+    has_progress = false;
+    tap_button('t');
+    expect_screen(PAUSE);
+    select_row(3);
+    tap_button('a');
+    expect_screen(RESTORE_CONFIRM);
+    select_row(1);
+    tap_button('a');
+    require(busy && z_resume().pc == pc + 2, "restore did not take the saved branch");
+    finish_turn();
+    expect_screen(EXPLORE);
+    require(room_object == 64 && z_resume().waiting, "restore did not reach the story prompt");
+    send_command("south");
+    finish_turn();
+    require(room_object == 209, "next command failed after the root-frame restore");
+}
+
+static void check_hint_word_fingerprints(void) {
+    static const struct {
+        const char *checkpoint;
+        const char *command;
+        const char *expected;
+        const char *equivalent;
+    } probes[] = {
+        {"route-64-lit", "zork", "At your service!", NULL},
+        {"route-64-lit", "xyzzy", "Fool.", "plugh"},
+        {"route-64-lit", "walk around house", "North of House", NULL},
+        {"route-64-lit", "find house", "It's right here!", NULL},
+        {"route-64-lit", "find hands", "Within six feet of your head", NULL},
+        {"route-64-lit", "find teeth", "You find it.", NULL},
+        {"route-64-lit", "find me", "You're around here somewhere", NULL},
+        {"route-64-lit", "chomp", "Preposterous!", NULL},
+        {"route-64-lit", "win", "Naturally!", NULL},
+        {"route-64-lit", "mumble", "You'll have to speak up", "sigh"},
+        {"route-64-lit", "repent", "too late", NULL},
+        {"route-64-lit", "what is grue", "sinister, lurking presence", NULL},
+        {"route-64-lit", "what is zorkmid", "unit of currency", NULL},
+        {"route-64-lit", "yell", "Aaaarrrrgggghhhh!", "scream"},
+        {"route-64-lit", "smell house", "smells like a white house", NULL},
+        {"route-27-lit", "walk around house", "can't see any house here", NULL},
+        {"route-178-lit", "oil bolt", "oil the bolt with?", NULL},
+        {"route-178-lit", "lubricate bolt", "lubricate the bolt with?", NULL},
+        {"grating-buried", "count leaves", "69,105 leaves", NULL},
+        {"route-129-lit", "count candles", "objects in a pair", NULL},
+        {"route-129-lit", "count matches", "You have 5 matches", NULL},
+        {"troll-armed", "hello troll", "troll bows his head", NULL},
+        {"troll-armed", "listen to troll", "in his guttural tongue", NULL},
+        {"route-82-lit", "hello thief", "thief bows his head", NULL},
+        {"route-82-lit", "listen to thief", "not been formally introduced", NULL},
+        {"route-78-lit", "hello cyclops", "cyclops bows his head", NULL},
+        {"route-78-lit", "listen to cyclops", "stomach rumbling", NULL},
+        {"qa/mgba-room-gallery/checkpoints/zork-1-room-32.sav",
+         "walk around forest", "dimly lit forest", NULL},
+    };
+    const char *checkpoint = "";
+    for (unsigned i = 0; i < sizeof(probes) / sizeof(*probes); i++) {
+        fixture = probes[i].command;
+        fixture_line = 0;
+        if (strcmp(checkpoint, probes[i].checkpoint)) {
+            checkpoint = probes[i].checkpoint;
+            char path[160];
+            snprintf(path, sizeof(path), "qa/mgba-room-gallery/route-data/zork-i-mine-audit/%s.sav",
+                     checkpoint);
+            restore_checkpoint(0, strchr(checkpoint, '/') ? checkpoint : path);
+        }
+        unsigned saved_room = z_global(0);
+        char reply[1024];
+        ZProbeEffect effect;
+        require(z_probe_with_effect(probes[i].command, reply, sizeof(reply), 200000, &effect) &&
+                effect.valid && text_has(reply, probes[i].expected),
+                "hint command did not produce its expected reply and fingerprint");
+        if (probes[i].equivalent) {
+            char alias_reply[1024];
+            ZProbeEffect alias;
+            require(z_probe_with_effect(probes[i].equivalent, alias_reply, sizeof(alias_reply),
+                                        200000, &alias) &&
+                    alias.valid && alias.first == effect.first && alias.second == effect.second &&
+                    !strcmp(alias_reply, reply), "hint alias produced a different reply or fingerprint");
+        }
+        require(z_global(0) == saved_room, "hint probe changed the live room");
+    }
+}
+
 static void check_story_restart_resets_port_state(void) {
     fixture = "in-story restart";
     start_story(2, 15);
@@ -1805,6 +2108,19 @@ static void check_story_restart_resets_port_state(void) {
     send_command("restart");
     finish_turn();
     require(text_has(response, "Do you wish to restart?"), "the story did not offer its restart prompt");
+    unsigned saved_room = room_object, saved_edges = graph.count, saved_turns = transcript_count;
+    char reply[1024];
+    require(z_probe("y", reply, sizeof(reply), 200000) && text_has(reply, "Restarting."),
+            "restart confirmation probe did not reach the restart");
+    z_probe_batch_begin();
+    ZProbeStep step = z_probe_menu_begin("y", reply, sizeof(reply), 200000, 128);
+    while (step == Z_PROBE_BUSY) step = z_probe_menu_continue(128);
+    require(step == Z_PROBE_DONE && z_probe_menu_complete(NULL) && text_has(reply, "Restarting."),
+            "sliced restart confirmation probe did not reach the restart");
+    z_probe_batch_end();
+    require(z_global(0) == saved_room && room_object == saved_room && room_seen(64) &&
+            graph.count == saved_edges && puzzle_map.valid && visual_state_mirror_pine_open() &&
+            transcript_count == saved_turns, "restart probe changed live port state");
     send_command("y");
     finish_turn();
     require(io.restarted == story_restarted, "the production platform does not reset on restart");
@@ -1837,7 +2153,136 @@ static void check_content_clipping(void) {
     visual_qa_draw_boat_at(120, -1);
 }
 
+static void set_fixture_parent(uint8_t *dynamic, unsigned object, unsigned parent) {
+    unsigned table = ((unsigned)dynamic[10] << 8) | dynamic[11];
+    dynamic[table + 62 + 9 * (object - 1) + 4] = parent;
+}
+
+static void check_crowded_contents(void) {
+    static Color before[SCREEN_H][SCREEN_W];
+    static const struct {
+        unsigned room, container, slots, left, top, right, bottom;
+    } cases[] = {
+        {75, 197, 40, 154, 18, 204, 44},
+        {40, 208, 18, 89, 68, 151, 90},
+    };
+    fixture = "crowded trophy case and boat";
+    for (unsigned i = 0; i < sizeof(cases) / sizeof(*cases); i++) {
+        start_story(0, 7);
+        unsigned room = cases[i].room, container = cases[i].container, slots = cases[i].slots;
+        uint8_t *dynamic, *stack;
+        z_scratch(&dynamic, &stack);
+        memcpy(dynamic, z_dynamic(), z_dynamic_size());
+        ZResume state = z_resume();
+        memcpy(stack, z_stack_bytes(), state.sp * 2);
+        set_fixture_parent(dynamic, container, room);
+        if (container == 208) set_fixture_parent(dynamic, chapters[0].player, container);
+        set_fixture_parent(dynamic, 91, container);
+        z_load(&state, dynamic, stack);
+        const Color *art = story_scene(0, "West of House");
+        Targets targets = {.id = {container}, .count = slots};
+        // Repeat a real drawable item to exercise layout independently of game inventory limits.
+        for (unsigned j = 1; j <= slots + 1; j++) targets.id[j] = 91;
+        fill(0, 0, SCREEN_W, SCREEN_H, BLACK);
+        draw_room_details(0, room, art, &targets, 0);
+        for (int y = 0; y < SCREEN_H; y++)
+            for (int x = 0; x < SCREEN_W; x++) before[y][x] = visual_qa_pixel(x, y);
+        targets.count++;
+        fill(0, 0, SCREEN_W, SCREEN_H, BLACK);
+        draw_room_details(0, room, art, &targets, 0);
+        bool last_slot_drawn = false;
+        for (unsigned y = 0; y < SCREEN_H; y++)
+            for (unsigned x = 0; x < SCREEN_W; x++) {
+                if (before[y][x] == visual_qa_pixel(x, y)) continue;
+                require(x >= cases[i].left && x < cases[i].right &&
+                        y >= cases[i].top && y < cases[i].bottom, "last slot escaped its container");
+                last_slot_drawn = true;
+            }
+        require(last_slot_drawn, "last supported slot drew no pixels");
+        for (int y = 0; y < SCREEN_H; y++)
+            for (int x = 0; x < SCREEN_W; x++) before[y][x] = visual_qa_pixel(x, y);
+        targets.count++;
+        fill(0, 0, SCREEN_W, SCREEN_H, BLACK);
+        draw_room_details(0, room, art, &targets, 0);
+        for (int y = 0; y < SCREEN_H; y++)
+            for (int x = 0; x < SCREEN_W; x++)
+                require(before[y][x] == visual_qa_pixel(x, y), "overflow slot changed the screen");
+    }
+}
+
+static void check_layout_pixels(void) {
+    fixture = "controls and hint footer pixels";
+    start_story(0, 7);
+    screen = CONTROLS;
+    render();
+    require(frame_has_label(8, 134, "Room actions: objects and speech.", PAPER),
+            "last controls row was clipped");
+    require(frame_has_label(6 + label_width("B") + 10, 150, "Back", PAPER),
+            "controls text displaced the footer");
+
+    static const char *const clues[] = {"First clue.",
+        ("First line.\nSecond line.\nThird line.\nFourth line.\nFifth line.\n"
+         "Sixth line.\nSeventh line.\nEighth line.\nNinth line."), "Third clue."};
+    static const HintEntry topic = {.title = "Long clue", .clues = clues, .count = 3};
+    hint_topic = &topic;
+    hint_context_label = NULL;
+    hint_step = 2;
+    hint_offset = next_hint_page(clues[1], 0);
+    require(hint_offset > 0, "test clue did not paginate");
+    screen = HINTS;
+    render();
+    require(frame_has_label(110, 150, "Text", DIM), "Text footer label was clipped or overpainted");
+    require(frame_has_label(131 + label_width("L") + 10, 150, "Previous", PAPER),
+            "Previous footer label was clipped or overpainted");
+    for (int y = 148; y < 159; y++)
+        require(visual_qa_pixel(130, y) == INK, "hint footer labels have no gap");
+    hint_topic = NULL;
+}
+
+static void check_jewel_cage_pixels(void) {
+    fixture = "jewel cage layers";
+    restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/route-16-lit.sav");
+    require(room_object == ZORK3_JEWEL_947, "wrong jewel room checkpoint");
+    const Color *art = story_scene(2, room_name);
+    Targets jewels = {.id = {61, 111, 174, 180}, .count = 4};
+    scene_rows(ART_Y, art + 10 * SCREEN_W, ART_HEIGHT);
+    draw_room_details(2, room_object, art, &jewels, 0);
+    bool visible_jewel = false;
+    for (int y = 61; y <= 71; y++)
+        for (int x = 91; x <= 124; x++) {
+            Color original = art[(y - 5) * SCREEN_W + x];
+            Color actual = visual_qa_pixel(x, y);
+            if ((x >= 98 && x <= 100) || (x >= 111 && x <= 113) || x >= 122)
+                require(actual == original, "jewel painted over a foreground cage bar");
+            else if (actual != original) visible_jewel = true;
+        }
+    require(visible_jewel, "cage test showed no jewel pixels");
+}
+
+static void check_verified_primary_menu(void) {
+    fixture = "verified primary menu";
+    restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/route-75-lit.sav");
+    pick_object(100);
+    require(screen == VERBS && !menu_filter_running && !story_menu_filter_active(),
+            "verified wooden door menu started a probe");
+    require(action_count == 6 && action_list[5].kind == SHOW_CATEGORIES,
+            "verified wooden door menu did not include all rows");
+
+    restore_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-finish/re-audit/route-16-lit.sav");
+    char reply[256];
+    unsigned parent = 0;
+    require(z_probe_with_room_and_parent("take table", reply, sizeof(reply), 20000, 178, NULL, &parent) &&
+            parent == 16, "Gazebo table changed parent after Take");
+    pick_object(178);
+    require(screen == VERBS && !menu_filter_running && !story_menu_filter_active(),
+            "fixed Gazebo table started an unnecessary probe");
+    require(action_count == 4 && action_list[3].kind == SHOW_CATEGORIES,
+            "Gazebo table did not keep its four verified rows");
+    back_out();
+}
+
 static void check_filter_finishes_while_picker_open(void) {
+    extern void visual_qa_menu_timer_set_ticks_per_poll(uint16_t ticks);
     fixture = "filter under picker";
     start_story(0, 7);
     send_command("open mailbox");
@@ -1853,6 +2298,15 @@ static void check_filter_finishes_while_picker_open(void) {
     selected = put_in;
     handle_verb();
     require(screen == SECOND_OBJECT, "Put in... did not open the picker");
+    if (!menu_filter_armed) step_primary_menu_filter();
+    // Two equal slices should exhaust the frame budget. Reading the timer
+    // must not stop it after the first slice, and stopping freezes it.
+    visual_qa_menu_timer_set_ticks_per_poll(MENU_FILTER_BUDGET_TICKS / 2);
+    step_primary_menu_filter();
+    require(menu_filter_running && story_menu_filter_active(), "budgeted batch did not yield");
+    require(menu_budget_timer_read() == MENU_FILTER_BUDGET_TICKS, "batch timer did not accumulate and stop");
+    require(!z_probe_menu_is_live() && z_probe_menu_state_is_base(), "budget yield leaked probe state");
+    visual_qa_menu_timer_set_ticks_per_poll(0);
     unsigned frames = 0;
     for (; menu_filter_running && story_menu_filter_active() && frames < 2048; frames++) {
         step_primary_menu_filter();
@@ -1936,13 +2390,18 @@ int main(int argc, char **argv) {
     check_riddle_retry();
     check_puzzle_wall();
     check_boat_launch();
+    check_place_mat_actions();
+    check_bulk_story_commands();
+    check_failed_story_turn_recovery();
     check_bat_routes();
     check_well_bucket();
     check_aquarium_sphere();
     check_beam_entry();
     check_mirror_rotation();
+    check_hint_word_fingerprints();
     check_story_restart_resets_port_state();
     check_pause_restore_continues();
+    check_pause_restore_root_frame();
     check_command_keyboard();
     check_world_graph_capture();
     check_world_view();
@@ -1952,6 +2411,10 @@ int main(int argc, char **argv) {
     check_story_log_pagination();
     check_last_response_paging();
     check_content_clipping();
+    check_crowded_contents();
+    check_layout_pixels();
+    check_jewel_cage_pixels();
+    check_verified_primary_menu();
     check_filter_finishes_while_picker_open();
     check_vertical_route_capacity();
     check_dpad_repeat_across_screen();

@@ -1004,20 +1004,20 @@ static uintptr decode_zscii(const uint8 *_str, const int abbr, char *buf, uintpt
     return str - _str;
 }
 
-static uintptr print_zscii(const uint8 *_str, const int abbr)
+static uintptr print_zscii(const uint8 *_str, bool inline_text)
 {
-    if (probe_silent) {
+    if (port_probe_discards_screen_text()) {
+        // Only embedded text needs to be walked to locate the next opcode.
+        if (!inline_text) return 0;
         uintptr consumed = 0;
-        uint16 word;
         do {
-            word = (uint16)((_str[consumed] << 8) | _str[consumed + 1]);
             consumed += 2;
-        } while (!(word & 0x8000));
+        } while (!(_str[consumed - 2] & 0x80));
         return consumed;
     }
     static char buffer[4096];
     uintptr length = sizeof(buffer);
-    uintptr consumed = decode_zscii(_str, abbr, buffer, &length);
+    uintptr consumed = decode_zscii(_str, 0, buffer, &length);
     if (length > sizeof(buffer)) GState->die("Story text exceeds output buffer");
     GState->writestr(buffer, length);
     return consumed;
@@ -1025,16 +1025,18 @@ static uintptr print_zscii(const uint8 *_str, const int abbr)
 
 static void opcode_print(void)
 {
-    GState->pc += print_zscii(GState->pc, 0);
+    GState->pc += print_zscii(GState->pc, true);
 }
 
 static void opcode_print_num(void)
 {
-    port_print_number((sint16) GState->operands[0]);
+    if (!port_probe_discards_screen_text())
+        port_print_number((sint16) GState->operands[0]);
 }
 
 static void opcode_print_char(void)
 {
+    if (port_probe_discards_screen_text()) return;
     const char ch = decode_zscii_char(GState->operands[0]);
     if (ch) {
         GState->writestr(&ch, 1);
@@ -1043,8 +1045,8 @@ static void opcode_print_char(void)
 
 static void opcode_print_ret(void)
 {
-    GState->pc += print_zscii(GState->pc, 0);
-    GState->writestr("\n", 1);
+    GState->pc += print_zscii(GState->pc, true);
+    if (!port_probe_discards_screen_text()) GState->writestr("\n", 1);
     doReturn(1);
 }
 
@@ -1055,7 +1057,7 @@ static void opcode_print_obj(void)
     if (GState->header.version <= 3) {
         ptr += 7;  // skip to properties field.
         const uint16 addr = READUI16(ptr);  // dereference to get to property table.
-        print_zscii(GState->story + addr + 1, 0);
+        print_zscii(GState->story + addr + 1, false);
     } else {
         GState->die("write me");
     }
@@ -1063,7 +1065,7 @@ static void opcode_print_obj(void)
 
 static void opcode_print_addr(void)
 {
-    print_zscii(GState->story + GState->operands[0], 0);
+    print_zscii(GState->story + GState->operands[0], false);
 }
 
 static void opcode_print_paddr(void)
@@ -1073,7 +1075,7 @@ static void opcode_print_paddr(void)
     if (GState->operands[0] * 2u + 1 >= GState->story_len) {
         GState->writestr("something", 9);
     } else {
-        print_zscii(unpackAddress(GState->operands[0]), 0);
+        print_zscii(unpackAddress(GState->operands[0]), false);
     }
 }
 
@@ -1123,7 +1125,8 @@ static void dictionary_cache_clear(void)
 }
 
 static uint16 dictionary_word(const uint8 *word, unsigned length,
-                              const uint8 *dictionary, unsigned stride, unsigned entries)
+                              const uint8 *dictionary, unsigned stride, unsigned entries,
+                              bool sorted)
 {
     uint8 zchars[9] = {5, 5, 5, 5, 5, 5};
     unsigned used = 0;
@@ -1152,6 +1155,21 @@ static uint16 dictionary_word(const uint8 *word, unsigned length,
             return dictionary_cache[i].result;
     }
     uint16 result = 0;
+    if (sorted) {
+        // Find the first matching entry, as the linear search does.
+        unsigned lo = 0, hi = entries;
+        while (lo < hi) {
+            unsigned mid = lo + (hi - lo) / 2;
+            const uint8 *entry = dictionary + mid * stride;
+            uint16 key = read_word(entry);
+            if (key < first || (key == first && read_word(entry + 2) < second))
+                lo = mid + 1;
+            else
+                hi = mid;
+        }
+        dictionary += lo * stride;
+        entries = lo < entries;
+    }
     for (unsigned i = 0; i < entries; i++, dictionary += stride) {
         if (read_word(dictionary) == first && read_word(dictionary + 2) == second) {
             result = (uint16)(dictionary - GState->story);
@@ -1182,6 +1200,7 @@ static void tokenizeUserInput(void)
     const uint8 *dictionary = separators + count;
     unsigned stride = *dictionary++;
     int entries = (sint16)read_word(dictionary);
+    bool sorted = entries >= 0;
     if (entries < 0) entries = -entries;
     dictionary += 2;
 
@@ -1197,7 +1216,8 @@ static void tokenizeUserInput(void)
                    !is_dictionary_separator(input[offset], separators, count)) offset++;
         }
         uint8 *token = parse + 2 + 4 * words++;
-        write_word(token, dictionary_word(input + start, offset - start, dictionary, stride, entries));
+        write_word(token, dictionary_word(input + start, offset - start, dictionary, stride,
+                                          entries, sorted));
         token[2] = offset - start;
         token[3] = start + 1;
     }

@@ -716,6 +716,8 @@ static void begin_story(bool restore) {
     busy = true;
 }
 
+static bool progress_before_command;
+
 static void send_command(const char *line) {
     invalidate_primary_menu_cache();
     unsigned length = 0;
@@ -724,7 +726,7 @@ static void send_command(const char *line) {
         length++;
     }
     pending_command[length] = 0;
-    if (!z_submit(line)) {
+    if (!z_submit_player_command(line)) {
         set_response("That command is too long or empty.");
         text_pages();
         transcript_record_current();
@@ -741,6 +743,7 @@ static void send_command(const char *line) {
         }
     }
     text_reset();
+    progress_before_command = has_progress;
     has_progress = false;
     finished_prompt = successful_ending = false;
     screen = EXPLORE;
@@ -783,9 +786,21 @@ static unsigned infer_move_direction(unsigned from, unsigned to) {
 }
 
 static void complete_turn(void) {
-    ZResult result = z_run(6000);
+    ZResult result = z_run_player_command(6000);
     if (result == Z_BUSY) return;
     busy = false;
+    if (result == Z_RECOVERED) {
+        travel_room = turn_room = 0;
+        has_progress = progress_before_command;
+        text_reset();
+        if (text_equal(pending_command, "drop all"))
+            set_response("DROP ALL did not work. Nothing was dropped. Try dropping items one at a time.");
+        else
+            set_response("That command did not work. Your progress is unchanged. Try a different action.");
+        text_pages();
+        transcript_record_current();
+        return;
+    }
     if (chapter == 0 && text_has(response, "Commandment #12592"))
         visual_state_mark_cyclops_clue_read();
     if (chapter == 1) learn_wizard_spells();
@@ -1866,9 +1881,16 @@ static bool action_equal(Action a, Action b) {
     return true;
 }
 
-static void refresh_filter_menu(void) {
+static bool refresh_filter_menu(void) {
     Action previous = selected < action_count ? action_list[selected] : (Action){0};
-    action_count = story_menu_filter_display(action_list, MAX_ACTIONS);
+    Action next[MAX_ACTIONS];
+    unsigned count = story_menu_filter_display(next, MAX_ACTIONS);
+    bool changed = count != action_count;
+    for (unsigned i = 0; i < count; i++) {
+        if (!changed && !action_equal(action_list[i], next[i])) changed = true;
+        action_list[i] = next[i];
+    }
+    action_count = count;
     unsigned found = action_count;
     if (action_count) {
         for (unsigned i = 0; i < action_count; i++) {
@@ -1877,16 +1899,22 @@ static void refresh_filter_menu(void) {
         if (found == action_count)
             found = selected < action_count ? selected : action_count - 1;
     } else found = 0;
+    changed |= found != selected;
     selected = found;
+    return changed;
 }
 
 static void choose_action_list(Screen next, ActionGroup group) {
     open_menu(next);
     if (group == PRIMARY) {
         PrimaryMenuCache *cached = cached_primary_menu();
-        if (cached) {
-            action_count = cached->count;
-            for (unsigned i = 0; i < action_count; i++) action_list[i] = cached->actions[i];
+        unsigned verified = cached ? 0 : story_verified_primary_menu(chapter, action_object,
+                                                                       verb_is_bag, action_list);
+        if (cached || verified) {
+            if (verified && story_menu_filter_active()) story_menu_filter_cancel();
+            action_count = cached ? cached->count : verified;
+            if (cached)
+                for (unsigned i = 0; i < action_count; i++) action_list[i] = cached->actions[i];
             menu_filter_running = false;
             menu_filter_armed = false;
 #ifdef PROFILE
@@ -1895,7 +1923,7 @@ static void choose_action_list(Screen next, ActionGroup group) {
             menu_profile.probes = 0;
             menu_profile.effects = 0;
             menu_profile.offers = (uint8_t)action_count;
-            menu_profile.cache_hit = 1;
+            menu_profile.cache_hit = cached != NULL;
             menu_profile.builds++;
 #endif
             return;
@@ -1970,9 +1998,10 @@ static void collect_second(Action action) {
     const Targets *last = tools_first ? &nearby : &carried;
     for (unsigned i = 0; i < first->count; i++) add_target(first->id[i]);
     if (chapter == 1 && room_object == 91 && action_object == 229) {
-        add_target(166); // Menhir
-        add_target(208); // Three-headed dog
-        add_target(222); // Wizard's trophy cabinet
+        // The saved exploration map records rooms the player has seen in light.
+        if (room_seen(159)) add_target(166); // Menhir Room
+        if (room_seen(162)) add_target(208); // Cerberus Room
+        if (room_seen(63)) add_target(222);  // Trophy Room
     }
     for (unsigned i = 0; i < last->count; i++) add_target(last->id[i]);
 }
@@ -2466,11 +2495,12 @@ static uint16_t repeat_dpad(uint16_t held) {
     return direction;
 }
 
-enum { MENU_FILTER_BUDGET_TICKS = 164, MENU_FILTER_MAX_STEPS = 128 };
+// Target 30 ms per batch. An individual step can overrun the timer.
+enum { MENU_FILTER_BUDGET_TICKS = 492, MENU_FILTER_MAX_STEPS = 128 };
 
-static void step_primary_menu_filter(void) {
-    if (!menu_filter_running || !story_menu_filter_active()) return;
-    if (!menu_filter_armed) { menu_filter_armed = true; return; }
+static bool step_primary_menu_filter(void) {
+    if (!menu_filter_running || !story_menu_filter_active()) return false;
+    if (!menu_filter_armed) { menu_filter_armed = true; return false; }
 
     story_menu_filter_batch_begin();
     menu_budget_timer_start();
@@ -2492,9 +2522,10 @@ static void step_primary_menu_filter(void) {
         steps++;
     } while (!done && steps < MENU_FILTER_MAX_STEPS &&
              menu_budget_timer_read() < MENU_FILTER_BUDGET_TICKS);
+    menu_budget_timer_stop();
     story_menu_filter_batch_end();
 
-    if (screen == VERBS) refresh_filter_menu();
+    bool changed = screen == VERBS && refresh_filter_menu();
     if (done) {
         menu_filter_running = false;
         menu_filter_armed = false;
@@ -2509,6 +2540,7 @@ static void step_primary_menu_filter(void) {
         menu_profile.builds++;
 #endif
     }
+    return changed || (done && screen == VERBS);
 }
 
 int main(void) {
@@ -2516,8 +2548,10 @@ int main(void) {
     render();
     present();
     uint16_t previous = buttons();
+    bool continue_filter = false;
     for (;;) {
-        wait_frame();
+        if (!continue_filter) wait_frame();
+        continue_filter = false;
         entropy_state++;
         uint16_t held_keys = buttons();
         uint16_t pressed = held_keys & ~previous;
@@ -2528,10 +2562,18 @@ int main(void) {
                         room_visuals_animate(chapter, room_object, scene_animation_stage());
         bool filtering = story_menu_filter_active();
         if (!busy && !pressed && !animated && !filtering) continue;
+        bool redraw = busy || pressed || animated;
         if (!busy) update(pressed);
         if (busy) complete_turn();
-        step_primary_menu_filter();
-        render();
+        bool drawer_changed = step_primary_menu_filter();
+        if (redraw) render();
+        else if (drawer_changed) draw_drawer();
+        else {
+            // The display is unchanged. Let the next batch start after the
+            // next input poll without waiting for another VBlank.
+            continue_filter = screen == VERBS && menu_filter_running && !held_keys;
+            continue;
+        }
         present();
     }
 }

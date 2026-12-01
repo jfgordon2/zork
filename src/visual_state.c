@@ -105,6 +105,9 @@ void visual_state_observe(unsigned chapter, unsigned room, const char *text, siz
             else if (contains(line, "hammock")) quarters = QUARTERS_HAMMOCK;
             else if (contains(line, "monkish")) quarters = QUARTERS_AUSTERE;
             else if (contains(line, "seraglio")) quarters = QUARTERS_ARABIAN;
+            else if (contains(line, "control deck of a spaceship")) quarters = QUARTERS_SPACESHIP;
+            else if (contains(line, "delicate and wispy cloud-stuffs")) quarters = QUARTERS_CLOUDS;
+            else if (contains(line, "The room is ")) quarters = QUARTERS_CAVE;
         } else if (mist_line) {
             if (contains(line, "You see only darkness.")) mist_view_dark = true;
             else if (contains(line, "You see a small room with a sign")) mist_view_dark = false;
@@ -135,6 +138,9 @@ void visual_state_observe(unsigned chapter, unsigned room, const char *text, siz
 }
 
 uint8_t visual_state_save(void) {
+    // Zork II never uses the Zork III vista bits. Mark clouds with bit 3
+    // alongside the spaceship code so old saves retain their existing looks.
+    if (quarters == QUARTERS_CLOUDS) return QUARTERS_SPACESHIP | 0x08 | (mist_view_dark ? 0x40 : 0);
     return (quarters & 7) | ((vista & 7) << 3) | (mist_view_dark ? 0x40 : 0) |
            (troll_disappeared ? 0x80 : 0);
 }
@@ -143,8 +149,9 @@ void visual_state_restore(uint8_t saved) {
     visual_state_reset();
     uint8_t saved_quarters = saved & 7;
     uint8_t saved_vista = (saved >> 3) & 7;
-    if (saved_quarters <= QUARTERS_ARABIAN) quarters = saved_quarters;
-    if (saved_vista <= VISTA_IV) vista = saved_vista;
+    quarters = saved_quarters;
+    if (saved_quarters == QUARTERS_SPACESHIP && saved_vista == VISTA_I) quarters = QUARTERS_CLOUDS;
+    else if (saved_vista <= VISTA_IV) vista = saved_vista;
     mist_view_dark = (saved & 0x40) != 0;
     troll_disappeared = (saved & 0x80) != 0;
 }

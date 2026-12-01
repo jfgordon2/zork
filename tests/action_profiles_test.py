@@ -61,8 +61,58 @@ def test_negative_fields_rejected():
             assert result.returncode != 0, (row, result.stdout + result.stderr)
 
 
+def test_verified_menu_requires_full_agreement():
+    key = "0\t75\t100\t75\t0\t00415000"
+    more = "\tMore actions...\t-\t-\t8"
+    complete = key + "\t2\tRead\tread\t-\t0" + more
+    changed = key + "\t2\tRead...\tread\t-\t2" + more
+    assert '(const Action[]){' in generate([complete, complete])
+    assert '(const Action[]){' not in generate([complete, changed])
+
+
+def test_gazebo_table_only_probes_the_optional_take():
+    key = "1\t16\t178\t16\t0\t00044900"
+    examine = "\tExamine\texamine\t-\t0"
+    more = "\tMore actions...\t-\t-\t8"
+    with_take = key + "\t3" + examine + "\tTake\ttake\t-\t0" + more
+    without_take = key + "\t2" + examine + more
+    assert "0x00000002u, (const Action[]){" in generate([with_take, without_take])
+    assert "0x00000000u, (const Action[]){" in generate([without_take])
+    assert "(const Action[]){" not in generate([with_take])
+    changed = key + "\t2\tSmell\tsmell\t-\t0" + more
+    assert "(const Action[]){" not in generate([with_take, without_take, changed])
+
+
+def test_place_mat_revalidates_move_and_take():
+    key = "1\t46\t100\t46\t0\t00064904"
+    base = "\tExamine\texamine\t-\t0\tTake\ttake\t-\t0"
+    moving = "\tPull\tpull\t-\t0\tMove\tmove\t-\t0"
+    end = "\tSmell\tsmell\t-\t0\tMore actions...\t-\t-\t8"
+    with_key = key + "\t6" + base + moving + end
+    without_key = key + "\t4" + base + end
+    assert "0x0000000eu, (const Action[]){" in generate([with_key, without_key])
+    assert "(const Action[]){" not in generate([with_key])
+    changed = without_key.replace("Smell\tsmell", "Read\tread")
+    assert "(const Action[]){" not in generate([with_key, without_key, changed])
+
+
+def test_carried_lookup_requires_agreement_across_rooms():
+    menu = ("\t6\tExamine\texamine\t-\t0\tDrop\tdrop\t-\t0"
+            "\tPut in...\tput\tin\t2\tShake\tshake\t-\t0\tSmell\tsmell\t-\t0"
+            "\tMore actions...\t-\t-\t8")
+    first = "0\t64\t96\t4\t1\t00020000" + menu
+    second = "0\t75\t96\t4\t1\t00020000" + menu
+    assert generate([first, second]).count("(const Action[]){") == 2
+    assert "(const Action[]){" not in generate([first])
+    assert "(const Action[]){" not in generate([first, second.replace("Shake\tshake", "Read\tread")])
+
+
 if __name__ == "__main__":
     test_mixed_vroute_drops_the_mask()
     test_verified_vroutes_intersect()
     test_negative_fields_rejected()
+    test_verified_menu_requires_full_agreement()
+    test_gazebo_table_only_probes_the_optional_take()
+    test_place_mat_revalidates_move_and_take()
+    test_carried_lookup_requires_agreement_across_rooms()
     print("action_profiles tests passed.")

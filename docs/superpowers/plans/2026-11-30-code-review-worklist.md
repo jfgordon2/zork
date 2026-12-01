@@ -90,22 +90,22 @@ The five failure modes most likely to bite a player even after the listed tests 
   - **Verify:** `make test`.
   - **Done:** test fails on the old lowercase-only match and passes after.
 
-- [ ] **CR-03 · Classify all eight Wizard's Quarters descriptions** — `P1` · visual state · **BLOCKED: needs dedicated art**
-  - **Status:** open by decision on 2026-11-30. Do not map the spaceship or cloud-stuffs
-    descriptions to existing looks; wait until the two dedicated backgrounds can be
-    drawn, then reopen this item.
+- [x] **CR-03 · Classify all eight Wizard's Quarters descriptions** — `P1` · visual state
+  - **Status:** added dedicated spaceship and cloud-stuffs backgrounds on December 1.
+    Both preserve the far-left exit and clear foreground of the existing variants.
   - **Files:** `src/visual_state.c:98-104`, `src/visual_state.h:8`, `src/chapter.c:266`,
     `tests/story_test.c`.
   - **Problem:** two story descriptions are unmapped, so the previous 3-bit variant is
     kept and saved; `QUARTERS_UNKNOWN` on first look falls through to the cave art.
-  - **Change (when unblocked):** draw or add dedicated looks for `plastic and metal …
+  - **Change:** add dedicated looks for `plastic and metal …
     control deck of a spaceship` and `delicate and wispy cloud-stuffs`, then map each to
     its own variant. On an unrecognized "The room is …" line, reset to `QUARTERS_CAVE`
     rather than keeping the previous value. Record both choices in a comment.
   - **Test first:** replay all eight descriptions in sequence and assert a defined,
     stable variant after each; assert an unknown description does not inherit the prior.
   - **Verify:** `make test`.
-  - **Done:** all eight mappings covered by one table-driven test.
+  - **Done:** all eight mappings and save/restore round trips pass one table-driven test.
+    Live `look` output from the bundled story selects both new backgrounds in the host renderer.
 
 - [x] **CR-04 · Clip trophy-case and boat contents** — `P1` · rendering · memory safety
   - **Files:** `src/room_visuals.c:1725-1749,2227-2241,2842-2844`,
@@ -550,37 +550,46 @@ The five failure modes most likely to bite a player even after the listed tests 
 
 ## Final-review follow-ups (November 30)
 
-These are test-strength gaps the final reviewer found in items already marked done. The
-behavior is verified, but these conditions would not fail a future regression.
+These were coverage gaps in items marked done. The new checks also caught content
+slots that escaped their containers and an untracked live probe slice.
 
-- [ ] **CR-49 · Stress the content caps** — `P3` · tests
+- [x] **CR-49 · Stress the content caps** — `P3` · tests
   - **Files:** `tests/button_replay_test.c`, `src/room_visuals.c:2252,2859`.
   - **Test:** draw 41 case contents and 19 boat contents through the real layout, assert
     no out-of-bounds pixel and that slot 40/18 still draws inside the case/raft.
-- [ ] **CR-50 · Observe probe-session restore** — `P3` · tests
+  - **Done:** compacted both layouts within the visible containers and checked that
+    filling the final slot changes pixels only inside the container. Extra cargo leaves the frame intact.
+- [x] **CR-50 · Observe probe-session restore** — `P3` · tests
   - **Files:** `tests/story_test.c`, `src/zmachine.c`.
   - **Test:** after chunk 0 and a failed hash, start a fresh probe without an abort and
     assert it works; this fails if the restore path is skipped.
-- [ ] **CR-51 · Pin the full transcript token table** — `P3` · tests
+  - **Done:** marked a newly submitted slice live and suspend live slices before rendering,
+    including when only interpreter registers have changed. The test checks the resumed
+    VM registers and reruns a probe without an explicit abort.
+- [x] **CR-51 · Pin the full transcript token table** — `P3` · tests
   - **Files:** `tests/story_test.c`, `src/transcript_codec.c`.
   - **Test:** expose a token-table hash (or one golden vector per table region) so any
     vocabulary edit fails, not only edits that touch `look/taken` bytes.
-- [ ] **CR-52 · Exact save payload boundaries** — `P3` · tests
+  - **Done:** hashed the decoded output of each of the 128 byte IDs in order.
+- [x] **CR-52 · Exact save payload boundaries** — `P3` · tests
   - **Files:** `tests/story_test.c`, `src/save.c`.
   - **Test:** construct `end == sizeof(payload)` and an `end` leaving exactly
     `TRAIL_HEADER_SIZE`, and assert clean accept/reject without changing the header.
-- [ ] **CR-53 · Add a CRLF route fixture** — `P3` · tests
+  - **Done:** tested a full payload, header-only trail space, room for an empty trail,
+    and a payload one byte too large. Save rejection and reads preserve the checked bytes.
+- [x] **CR-53 · Add a CRLF route fixture** — `P3` · tests
   - **Files:** `tests/fixtures/`, route parsers.
-  - **Test:** replay one short route saved with CRLF line endings.
-- [ ] **CR-54 · Pixel-test UI layout** — `P3` · tests
+  - **Done:** the transcript parser stops at either line ending. The transcript suite
+    replays two Zork I route commands with literal CRLF endings and verifies the destination.
+- [x] **CR-54 · Pixel-test UI layout** — `P3` · tests
   - **Files:** `tests/button_replay_test.c`, `src/trilogy.c`.
   - **Test:** assert controls text stays above `FOOT_Y`, the hint labels do not overlap,
     and cage bars remain on top of a jewel.
-- [ ] **CR-55 · Check the ROM logo independently** — `P3` · tests
+- [x] **CR-55 · Check the ROM logo independently** — `P3` · tests
   - **Files:** `tests/rom_header_test.py`, `tools/rom.py`.
   - **Test:** validate the boot logo against a hard-coded hash, not the same `LOGO`
     constant the writer uses.
-- [ ] **CR-56 · Cover the remaining state spans** — `P3` · tests
+- [x] **CR-56 · Cover the remaining state spans** — `P3` · tests
   - **Files:** `tests/button_replay_test.c`, `src/trilogy.c`.
   - **Test:** story-log "Earlier text trimmed" note and a pause restore with
     `waiting == 0, bp == 0`.
@@ -603,7 +612,7 @@ Append one line per completed item: `CR-XX — <commit sha> — <one-line result
 
 - CR-01 — in-story restart now clears visited, trail, puzzle map, visual state, and transcript; regression added to the button replay.
 - CR-02 — visual-state matching is case-insensitive; the pine door now closes on the story's capitalized exit text.
-- CR-03 — left open by decision; the two extra Quarters descriptions wait for dedicated art.
+- CR-03 — initially deferred for artwork. Both backgrounds and their story-state mappings are now implemented.
 - CR-04 — content sprites clip to the framebuffer and stop at 40 case / 18 boat slots; host tests abort on any out-of-bounds pixel.
 - CR-05 — returning from a picker reloads the cached filtered menu and keeps the selected row; regression holds the filter open under `SECOND_OBJECT`.
 - CR-06 — one `story_parser_rejected` predicate is shared by chapter and interaction; the action-profile fixture was regenerated for the stricter menus.

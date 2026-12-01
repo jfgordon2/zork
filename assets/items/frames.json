@@ -1494,6 +1494,17 @@
       }
     ]
   },
+  "room8_exit": {
+    "cells": [
+      {
+        "pose": "Blurred",
+        "x": 0,
+        "y": 0,
+        "width": 49,
+        "height": 52
+      }
+    ]
+  },
   "attic_railing": {
     "cells": [
       {

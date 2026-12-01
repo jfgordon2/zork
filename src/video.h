@@ -18,6 +18,7 @@ void video_profile_timer_start(void);
 uint16_t video_profile_timer_read(void);
 void menu_budget_timer_start(void);
 uint16_t menu_budget_timer_read(void);
+void menu_budget_timer_stop(void);
 void video_profile_token_timer_start(void);
 uint16_t video_profile_token_timer_read(void);
 void video_profile_trace_start(void);

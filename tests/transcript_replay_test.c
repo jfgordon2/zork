@@ -9,6 +9,7 @@
 #include "chapter.h"
 #include "interaction.h"
 #include "room_visuals.h"
+#include "save.h"
 #include "visual_state.h"
 
 enum {
@@ -196,6 +197,12 @@ static void qa_dump_action_profile(unsigned room_id, unsigned object, bool carri
 static void qa_check_masked_menu(unsigned room_id, unsigned object, bool carried,
                                  const Action *reference, unsigned reference_count) {
     Action masked[MAX_ACTIONS];
+    unsigned verified_count = story_verified_primary_menu(chapter, object, carried, masked);
+    if (verified_count) {
+        assert(verified_count == reference_count);
+        for (unsigned i = 0; i < verified_count; i++)
+            assert(qa_action_equal(reference[i], masked[i]));
+    }
     story_menu_probe_begin();
     story_menu_probe_set_budget(STORY_MENU_PROBE_BUDGET);
     unsigned candidate_count = story_actions(chapter, object, carried, PRIMARY, masked);
@@ -214,7 +221,20 @@ static void qa_check_masked_menu(unsigned room_id, unsigned object, bool carried
     Action incremental[MAX_ACTIONS];
     unsigned static_count = story_actions(chapter, object, carried, PRIMARY, incremental);
     story_menu_filter_begin(chapter, object, carried, incremental, static_count);
-    while (!story_menu_filter_step()) {}
+    ZResume base = z_resume();
+    bool done;
+    do {
+        story_menu_filter_batch_begin();
+        for (unsigned step = 0; step < 7; step++) {
+            done = story_menu_filter_step();
+            if (done) break;
+        }
+        story_menu_filter_batch_end();
+        ZResume restored = z_resume();
+        assert(z_probe_menu_state_is_base() && restored.pc == base.pc &&
+               restored.waiting == base.waiting && restored.random == base.random &&
+               restored.sp == base.sp && restored.bp == base.bp);
+    } while (!done);
     unsigned incremental_count = story_menu_filter_display(incremental, MAX_ACTIONS);
     unsigned incremental_probes = story_menu_probes_used();
     unsigned incremental_effects = story_menu_effect_probes_used();
@@ -1573,6 +1593,26 @@ static unsigned check_action_capacity(unsigned game, unsigned peak) {
     return peak;
 }
 
+static bool parse_route_row(const char *line, unsigned *room, unsigned *score, char command[768]) {
+    return sscanf(line, "%u\t%u\t%767[^\r\n]", room, score, command) == 3;
+}
+
+static void check_crlf_route(size_t story_size) {
+    static const char *const route[] = {"64\t0\tsouth\r\n", "209\t0\teast\r\n"};
+    response_reset();
+    z_start(story, story_size, &platform);
+    assert(z_run(1000000) == Z_PROMPT);
+    for (unsigned i = 0; i < sizeof(route) / sizeof(*route); i++) {
+        unsigned room, score;
+        char command[768];
+        assert(parse_route_row(route[i], &room, &score, command));
+        assert(z_global(0) == room && z_global(1) == score);
+        response_reset();
+        assert(z_submit(command) && z_run(1000000) == Z_PROMPT);
+    }
+    assert(z_global(0) == 85 && z_global(1) == 0);
+}
+
 static void run_game(unsigned game, unsigned final_room, unsigned final_score) {
     chapter = game;
     static const unsigned seeds[] = {7, 4372, 15};
@@ -1587,6 +1627,7 @@ static void run_game(unsigned game, unsigned final_room, unsigned final_score) {
     size_t story_size = fread(story, 1, sizeof(story), story_file);
     assert(!ferror(story_file) && !fclose(story_file));
     assert(story_size > 0 && story_size < sizeof(story));
+    if (game == 0) check_crlf_route(story_size);
 
     RetainedEntry retained[ROUTE_ENTRY_LIMIT] = {{0}};
     unsigned retained_head = 0, retained_count = 0, retained_encoded = 0, retained_plain = 0;
@@ -1596,6 +1637,11 @@ static void run_game(unsigned game, unsigned final_room, unsigned final_score) {
     response_reset();
     z_start(story, story_size, &platform);
     assert(z_run(1000000) == Z_PROMPT && !response_overflow);
+    for (unsigned object = 1; object <= z_object_count(); object++) {
+        uint32_t mask = z_attr_mask(object);
+        for (unsigned attribute = 0; attribute < 32; attribute++)
+            assert(((mask >> attribute) & 1u) == z_attr(object, attribute));
+    }
     response_trim();
     account_entry(NULL, response, response_size, &plain_total, &encoded_total,
                   retained, &retained_head, &retained_count, &retained_encoded, &retained_plain);
@@ -1613,8 +1659,7 @@ static void run_game(unsigned game, unsigned final_room, unsigned final_score) {
     while (fgets(line, sizeof(line), route)) {
         if (line[0] == '#' || line[0] == '\n' || line[0] == '\r') continue;
         unsigned expected_room, expected_score;
-        int parsed = sscanf(line, "%u\t%u\t%767[^\n]", &expected_room, &expected_score, command);
-        assert(parsed == 3);
+        assert(parse_route_row(line, &expected_room, &expected_score, command));
         if (refresh_route_states) {
             fprintf(refreshed_route, "%u\t%u\t%s\n", z_global(0), z_global(1), command);
         } else if (z_global(0) != expected_room || z_global(1) != expected_score) {
@@ -1654,6 +1699,297 @@ static void run_game(unsigned game, unsigned final_room, unsigned final_score) {
            retained_plain, plain_total, retained_count, retained_encoded);
 }
 
+static void restore_profile_checkpoint(unsigned game, const char *path) {
+    static uint8_t sram[SRAM_SIZE];
+    FILE *save = fopen(path, "rb");
+    assert(save && fread(sram, 1, sizeof(sram), save) == sizeof(sram));
+    assert(fgetc(save) == EOF && !ferror(save) && !fclose(save));
+    uint8_t seen[VISITED_BYTES];
+    visual_state_reset();
+    assert(save_read(sram, game, seen, NULL, NULL) && z_resume().waiting);
+}
+
+static void audit_checkpoint_target(unsigned game, unsigned object, bool carried) {
+    Targets nearby, bag;
+    story_targets(game, &nearby, &bag);
+    const Targets *targets = carried ? &bag : &nearby;
+    bool visible = false;
+    for (unsigned i = 0; i < targets->count; i++) visible |= targets->id[i] == object;
+    assert(visible);
+    unsigned room = z_global(0);
+    bool *already_checked = carried ? &qa_carried_action_menu_checked[game][room][object]
+                                   : &qa_action_menu_checked[game][room][object];
+    *already_checked = false;
+    audit_default_action_menu(room, object, carried);
+}
+
+static void profile_branch_command(const char *command) {
+    response_reset();
+    assert(z_submit(command) && z_run(1000000) == Z_PROMPT && !response_overflow);
+}
+
+static void audit_profile_pickup(unsigned game, unsigned object, const char *command) {
+    audit_checkpoint_target(game, object, false);
+    profile_branch_command(command);
+    audit_checkpoint_target(game, object, true);
+}
+
+static void audit_damaged_equipment_profiles(unsigned game) {
+    if (game == 0) {
+        restore_profile_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/route-191-lit.sav");
+        profile_branch_command("take pump");
+        profile_branch_command("south");
+        profile_branch_command("south");
+        profile_branch_command("east");
+        profile_branch_command("down");
+        profile_branch_command("inflate plastic with pump");
+        profile_branch_command("enter boat");
+        audit_profile_pickup(0, 68, "take punctured boat");
+
+        restore_profile_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/boat-on-land.sav");
+        profile_branch_command("throw lantern at ground");
+        audit_profile_pickup(0, 163, "take broken lantern");
+    } else if (game == 1) {
+        restore_profile_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-art/re-audit/aquarium-intact.sav");
+        profile_branch_command("throw lantern at ground");
+        audit_profile_pickup(1, 167, "take broken lantern");
+    } else {
+        restore_profile_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/cliff-man.sav");
+        profile_branch_command("tie rope to chest");
+        for (unsigned i = 0; i < 3; i++) profile_branch_command("wait");
+        profile_branch_command("grab rope");
+        profile_branch_command("throw staff off cliff");
+        profile_branch_command("down");
+        audit_profile_pickup(2, 83, "take broken staff");
+
+        restore_profile_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/lamp-carried.sav");
+        profile_branch_command("throw lamp at ground");
+        audit_profile_pickup(2, 145, "take broken lantern");
+    }
+}
+
+static void audit_zork1_profile_branches(void) {
+    restore_profile_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/route-224-lit.sav");
+    profile_branch_command("open tube");
+    audit_checkpoint_target(0, 136, false); // Viscous material
+    profile_branch_command("take tube");
+    audit_checkpoint_target(0, 136, true);
+
+    restore_profile_checkpoint(0, "qa/mgba-room-gallery/checkpoints/zork-1-room-141.sav");
+    profile_branch_command("open egg with sword");
+    audit_checkpoint_target(0, 115, true); // Broken egg
+    audit_checkpoint_target(0, 149, true); // Broken canary
+    profile_branch_command("drop egg");
+    audit_checkpoint_target(0, 115, false);
+    audit_checkpoint_target(0, 149, false);
+    restore_profile_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/route-89-lit.sav");
+    profile_branch_command("close lid");
+    profile_branch_command("turn switch with screwdriver");
+    profile_branch_command("open lid");
+    audit_checkpoint_target(0, 142, false); // Vitreous slag
+    puts("Zork I profile branches: seven target states checked.");
+}
+
+static void audit_submerged_equipment_profiles(void) {
+    restore_profile_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/route-124-lit.sav");
+    profile_branch_command("north");
+    profile_branch_command("enter lake");
+    profile_branch_command("down");
+    audit_checkpoint_target(2, 168, false); // Burned-out torch
+
+    restore_profile_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/route-102-lit.sav");
+    profile_branch_command("enter lake");
+    profile_branch_command("down");
+    audit_checkpoint_target(2, 185, false); // Waterlogged lantern
+}
+
+static void audit_balloon_wreck_profile(void) {
+    restore_profile_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-art/re-audit/balloon-air.sav");
+    // Keep the balloon in the lower air rooms until the fuel burns out.
+    for (unsigned i = 0; i < 80 && z_global(0) != 176; i++) {
+        if (z_global(0) == 113 && z_attr(126, ATTR_OPEN))
+            profile_branch_command("close receptacle");
+        if (z_global(0) == 34 && !z_attr(126, ATTR_OPEN))
+            profile_branch_command("open receptacle");
+        profile_branch_command("wait");
+    }
+    assert(z_global(0) == 176);
+    audit_checkpoint_target(1, 60, false); // Broken balloon
+}
+
+static void audit_zork3_puzzle_and_vial_profiles(void) {
+    restore_profile_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/puzzle-initial.sav");
+    profile_branch_command("push south wall");
+    profile_branch_command("southeast");
+    profile_branch_command("south");
+    profile_branch_command("south");
+    profile_branch_command("push east wall");
+    profile_branch_command("south");
+    audit_checkpoint_target(2, 149, false); // Royal Puzzle exit slot
+
+    restore_profile_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/guardians-before-potion.sav");
+    profile_branch_command("open vial");
+    audit_checkpoint_target(2, 201, true); // Liquid in the vial
+    profile_branch_command("drop vial");
+    audit_checkpoint_target(2, 201, false);
+}
+
+// These gallery saves expose targets absent from the winning routes and the
+// initial-room sweep. Re-audit every saved variation against the full filter.
+static void audit_gallery_action_variants(unsigned game) {
+    static const struct {
+        unsigned game, object;
+        bool carried;
+        const char *save;
+    } cases[] = {
+        {0, 65, false,
+         "route-data/zork-i-mine-audit/window-open.sav"},
+        {1, 24, true,
+         "checkpoints/zork-2-room-95.sav"},
+        {1, 24, true,
+         "checkpoints/zork-2-room-226.sav"},
+        {1, 150, false,
+         "route-data/zork-ii-art/re-audit/princess-awake.sav"},
+        {2, 137, false,
+         "route-data/zork-iii-audit/cliff-man.sav"},
+        {0, 138, true,
+         "route-data/zork-i-mine-audit/bottle-carried.sav"},
+        {0, 138, true,
+         "route-data/zork-i-mine-audit/cyclops-food-start.sav"},
+        {0, 186, true,
+         "route-data/zork-i-mine-audit/bottle-carried.sav"},
+        {0, 186, true,
+         "route-data/zork-i-mine-audit/cyclops-food-start.sav"},
+        {0, 230, false,
+         "route-data/zork-i-mine-audit/mailbox-empty-open.sav"},
+        {0, 230, false,
+         "route-data/zork-i-mine-audit/mailbox-open-with-leaflet.sav"},
+        {1, 23, true,
+         "checkpoints/zork-2-room-142.sav"},
+        {1, 23, true,
+         "checkpoints/zork-2-room-185.sav"},
+        {1, 23, true,
+         "checkpoints/zork-2-room-226.sav"},
+        {1, 23, true,
+         "checkpoints/zork-2-room-95.sav"},
+        {1, 23, true,
+         "route-data/zork-ii-art/re-audit/balloon-unlit.sav"},
+        {1, 23, true,
+         "route-data/zork-ii-art/re-audit/bomb-ready.sav"},
+        {1, 58, false,
+         "route-data/zork-ii-art/re-audit/cerberus-collared.sav"},
+        {1, 100, false,
+         "route-data/zork-ii-art/re-audit/keyhole-knocked.sav"},
+        {1, 137, false,
+         "route-data/zork-ii-art/re-audit/keyhole-knocked.sav"},
+        {1, 214, true,
+         "checkpoints/zork-2-room-226.sav"},
+        {1, 214, true,
+         "checkpoints/zork-2-room-95.sav"},
+        {0, 240, false,
+         "route-data/zork-i-mine-audit/shortcut-from-house.sav"},
+        {0, 138, false,
+         "route-data/zork-i-mine-audit/cyclops-sleep.sav"},
+        {1, 181, true,
+         "route-data/zork-ii-finish/re-audit/route-117-lit.sav"},
+        {1, 181, true,
+         "checkpoints/zork-2-room-142.sav"},
+        {1, 100, false,
+         "route-data/zork-ii-art/re-audit/wooden-door-open.sav"},
+        {1, 181, true,
+         "route-data/zork-ii-finish/re-audit/route-63-lit.sav"},
+        {1, 23, true,
+         "route-data/zork-ii-finish/re-audit/route-63-lit.sav"},
+        {1, 181, true,
+         "route-data/zork-ii-finish/re-audit/quarters-5.sav"},
+        {2, 77, true,
+         "route-data/zork-iii-audit/route-100-lit.sav"},
+        {2, 77, true,
+         "route-data/zork-iii-audit/route-119-lit.sav"},
+        {2, 77, true,
+         "route-data/zork-iii-audit/route-134-lit.sav"},
+        {2, 77, true,
+         "checkpoints/zork-iii-narrow-161.sav"},
+        {2, 77, true,
+         "route-data/zork-iii-audit/route-162-lit.sav"},
+        {2, 77, true,
+         "checkpoints/zork-iii-narrow-178.sav"},
+        {2, 77, true,
+         "route-data/zork-iii-audit/route-186-lit.sav"},
+        {2, 77, true,
+         "route-data/zork-iii-audit/route-221-lit.sav"},
+        {2, 77, true,
+         "route-data/zork-iii-audit/route-224-lit.sav"},
+        {2, 77, true,
+         "route-data/zork-iii-audit/route-23-lit.sav"},
+        {2, 77, true,
+         "route-data/zork-iii-audit/route-44-lit.sav"},
+        {2, 77, true,
+         "checkpoints/zork-iii-narrow-51.sav"},
+        {2, 77, true,
+         "route-data/zork-iii-audit/guardians-after-potion.sav"},
+        {2, 77, true,
+         "checkpoints/zork-iii-narrow-58.sav"},
+        {2, 77, true,
+         "route-data/zork-iii-audit/route-8-lit.sav"},
+        {2, 50, false,
+         "route-data/zork-iii-audit/route-81-lit.sav"},
+    };
+    for (unsigned i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
+        if (cases[i].game != game) continue;
+        char path[160];
+        snprintf(path, sizeof(path), "qa/mgba-room-gallery/%s", cases[i].save);
+        restore_profile_checkpoint(game, path);
+        audit_checkpoint_target(game, cases[i].object, cases[i].carried);
+    }
+}
+
+static void audit_gallery_profile_gaps(unsigned game) {
+    static const char *const directories[] = {
+        "zork-i-mine-audit", "zork-ii-art/re-audit", "zork-iii-audit"
+    };
+    static const struct {
+        unsigned game, object;
+        bool carried;
+        const char *save;
+    } cases[] = {
+        {0, 29, false, "grating-exposed.sav"},
+        {0, 29, false, "grating-locked-below.sav"},
+        {0, 29, false, "grating-open-above.sav"},
+        {0, 29, false, "grating-open-below.sav"},
+        {0, 29, false, "grating-return.sav"},
+        {0, 76, true, "mailbox-closed.sav"},
+        {0, 76, true, "mailbox-empty-open.sav"},
+        {0, 76, false, "mailbox-open-with-leaflet.sav"},
+        {0, 49, false, "maintenance-flooding.sav"},
+        {0, 76, true, "window-jammed.sav"},
+        {0, 76, true, "window-open.sav"},
+        {1, 133, false, "banker-timeout.sav"},
+        {1, 115, false, "banker-timeout.sav"},
+        {1, 239, false, "volcano-gnome-offer.sav"},
+        {2, 22, true, "guardians-after-potion.sav"},
+        {2, 22, true, "guardians-before-potion.sav"},
+        {2, 22, true, "route-105-lit.sav"},
+        {2, 22, true, "route-119-lit.sav"},
+        {2, 22, true, "route-221-lit.sav"},
+        {2, 22, true, "route-224-lit.sav"},
+        {2, 22, true, "route-44-lit.sav"},
+        {2, 22, true, "route-54-lit.sav"},
+        {2, 214, false, "sailor-visible.sav"},
+    };
+    unsigned checked = 0;
+    for (unsigned i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
+        if (cases[i].game != game) continue;
+        char path[160];
+        snprintf(path, sizeof(path), "qa/mgba-room-gallery/route-data/%s/%s",
+                 directories[game], cases[i].save);
+        restore_profile_checkpoint(game, path);
+        audit_checkpoint_target(game, cases[i].object, cases[i].carried);
+        checked++;
+    }
+    printf("Zork %u gallery profile gaps: %u saved target states checked.\n", game + 1, checked);
+}
+
 int main(int argc, char **argv) {
     assert(argc == 1 || (argc == 2 && !strcmp(argv[1], "--refresh-route-states")) ||
            (argc == 3 && !strcmp(argv[1], "--dump-action-profiles")));
@@ -1663,8 +1999,21 @@ int main(int argc, char **argv) {
         assert(qa_action_profile_output);
     }
     run_game(0, 244, 350);
+    audit_gallery_profile_gaps(0);
+    audit_gallery_action_variants(0);
+    audit_zork1_profile_branches();
+    audit_damaged_equipment_profiles(0);
     run_game(1, 230, 400);
+    audit_gallery_profile_gaps(1);
+    audit_gallery_action_variants(1);
+    audit_damaged_equipment_profiles(1);
+    audit_balloon_wreck_profile();
     run_game(2, 46, 7);
+    audit_gallery_profile_gaps(2);
+    audit_gallery_action_variants(2);
+    audit_damaged_equipment_profiles(2);
+    audit_submerged_equipment_profiles();
+    audit_zork3_puzzle_and_vial_profiles();
     report_target_box_gaps();
     puts("All full-route transcript entries decoded byte-for-byte and reached their expected endings.");
     if (qa_action_profile_output) assert(!fclose(qa_action_profile_output));

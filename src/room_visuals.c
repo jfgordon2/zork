@@ -2250,9 +2250,9 @@ static void draw_zork1_trophy_case(const Targets *targets, unsigned focused) {
         const SceneSprite *art = item_pose(0, object);
         if (!art) continue;
         if (slot >= 40) break;
-        unsigned column = slot % 5, row = slot / 5;
-        draw_contents_sprite(object, art, (ScenePoint){187 + (int)column * 7, 53 - (int)row * 6},
-                             5, 5, object == focused);
+        unsigned column = slot % 8, row = slot / 8;
+        draw_contents_sprite(object, art, (ScenePoint){158 + (int)column * 6, 43 - (int)row * 5},
+                             5, 4, object == focused);
         slot++;
     }
 }
@@ -2340,21 +2340,6 @@ static void draw_z3_cliff_rope(unsigned room, const Targets *targets) {
         scene_segment((ScenePoint){179, 36}, (ScenePoint){174, 40}, RGB(224, 177, 116));
         draw_hanging_rope(174, 40, end);
         focus_feature_box(137, 170, 33, 13, end - 30, 3);
-    }
-}
-
-static void draw_bank_sign(int x, int y, const char *text) {
-    box(x, y, label_width(text) + 8, 11, RGB(61, 51, 36), RGB(139, 114, 75));
-    label(x + 4, y + 2, text, RGB(222, 199, 145));
-}
-
-static void draw_bank_signs(unsigned room) {
-    if (room == 92) {
-        draw_bank_sign(9, 29, "< VIEWING");
-        draw_bank_sign(134, 29, "VIEWING >");
-    } else if (room == 152 || room == 243) {
-        draw_bank_sign(room == 152 ? 102 : 88, 21, "VIEWING");
-        draw_bank_sign(room == 152 ? 5 : 196, 16, "STAFF");
     }
 }
 
@@ -2857,24 +2842,11 @@ static void draw_zork1_boat_pov(unsigned room, const Targets *targets, unsigned 
         const SceneSprite *art = child == 180 ? &ArtBoatLabelTan : item_pose(0, child);
         if (!art) continue;
         if (slot >= 18) break;
-        ScenePoint at = {120 + (int)(slot % 3) * 10 - 10, 87 - (int)(slot / 3) * 4};
-        draw_boat_cargo(child, art, at, child == focused);
+        ScenePoint at = {95 + (int)(slot % 6) * 10, 88 - (int)(slot / 6) * 6};
+        draw_contents_sprite(child, art, at, 9, 6, child == focused);
         slot++;
     }
     if (focused == 208) focus_feature_box(208, 0, 68, 240, 23, 3);   // boat seen from inside: rows 68-90, the bottom of the art band
-}
-
-static void draw_z3_room8_temporal_exit(void) {
-    unsigned phase = (visual_frame >> 2) & 7;
-    tint_rect(203, 34, 21, 37, RGB(72, 98, 97), 2);
-    for (int i = 0; i < 8; i++) {
-        int y = 35 + i * 4;
-        int dx = (int)((i + phase) % 5) - 2;
-        Color pale = (i & 1) ? RGB(148, 167, 153) : RGB(119, 153, 158);
-        Color cool = (i & 1) ? RGB(93, 137, 143) : RGB(148, 159, 134);
-        scene_segment((ScenePoint){205 + dx, y}, (ScenePoint){210 + dx, y + 2}, pale);
-        scene_segment((ScenePoint){215 - dx, y + 1}, (ScenePoint){218 - dx, y + 3}, cool);
-    }
 }
 
 static void draw_z3_manhole(unsigned focused) {
@@ -3094,7 +3066,9 @@ void draw_room_details(unsigned chapter, unsigned room, const Color *background,
         draw_z3_beam(room, targets);
         draw_jewel_room_door(room, focused);
         if (room == ZORK3_PUZZLE_ENTRANCE) draw_puzzle_entrance_sandstone();
-        if (room == ZORK3_ROOM_8) draw_z3_room8_temporal_exit();
+        // Only Zork III has the blurred east exit in this shared cave.
+        if (room == ZORK3_ROOM_8)
+            draw_scaled_scene_sprite(&ArtRoom8ExitBlurred, 188, 26, 49, 52);
         if (room == 39) draw_z3_manhole(focused);
         if (room == ZORK3_PARAPET) draw_z3_parapet();
         if (room == 160) draw_z3_mirror_cues();
@@ -3116,7 +3090,6 @@ void draw_room_details(unsigned chapter, unsigned room, const Color *background,
         }
     }
     if (chapter == 1 && room == 159) draw_menhir(focused);
-    if (chapter == 1) draw_bank_signs(room);
     if (chapter == 0) {
         if (room == 33) draw_cellar_chute(focused);
         if (room == 18 && z_global(ZORK1_ROPE_TIED)) draw_hanging_rope(113, 15, 44);

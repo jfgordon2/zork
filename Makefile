@@ -96,10 +96,10 @@ TEST_SOURCES += tests/scene_stubs.c tests/z3_scene_stubs.c
 TEST_HEADERS = src/zmachine.h src/save.h src/chapter.h src/interaction.h src/action_probe_verbs.def src/puzzle_map.h src/video.h src/world_graph.h src/world_map.h src/visual_state.h src/transcript_codec.h
 TEST_HEADERS += src/zork1_scenes.h src/zork1_scenes.def src/zork2_scenes.h src/zork2_scenes.def
 
-build/world-graph-test: tests/world_graph_test.c src/world_graph.c src/world_graph.h
+build/world-graph-test: tests/world_graph_test.c src/world_graph.c src/world_graph.h | build
 	$(HOST_CC) -O2 -std=c11 -Wall -Wextra -Werror -Isrc tests/world_graph_test.c src/world_graph.c -o $@
 
-build/world-map-test: tests/world_map_test.c src/world_map.c src/world_map.h src/world_graph.c src/world_graph.h src/video.c src/video.h
+build/world-map-test: tests/world_map_test.c src/world_map.c src/world_map.h src/world_graph.c src/world_graph.h src/video.c src/video.h | build
 	$(HOST_CC) -O2 -std=c11 -Wall -Wextra -Werror -Isrc tests/world_map_test.c src/world_map.c src/world_graph.c src/video.c -o $@
 
 build/story-test: $(TEST_SOURCES) $(TEST_HEADERS) build/action_profiles.inc vendor/mojozork/mojozork.c | build
@@ -156,6 +156,8 @@ zork-white-house.gba: build/zork.elf tools/rom.py
 
 build/zork.elf: $(DEMO) src/gba.ld
 	$(CC) -mcpu=arm7tdmi -marm -nostdlib -T src/gba.ld -Wl,--gc-sections $(DEMO) -o $@
+
+build/zmachine.o: vendor/mojozork/mojozork.c
 
 build/%.o: src/%.c $(CONFIG_STAMP) | build
 	$(CC) $(CFLAGS) -c $< -o $@

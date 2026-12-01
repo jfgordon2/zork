@@ -6,7 +6,7 @@
 #include <stdint.h>
 
 enum { Z_DYNAMIC_MAX = 12800, Z_STACK_WORDS = 2048, Z_NAME_MAX = 48, Z_WORD_MAX = 10 };
-typedef enum { Z_BUSY, Z_PROMPT, Z_ENDED } ZResult;
+typedef enum { Z_BUSY, Z_PROMPT, Z_ENDED, Z_RECOVERED } ZResult;
 
 typedef struct {
     uint32_t pc, random;
@@ -33,6 +33,9 @@ typedef struct {
 void z_start(const uint8_t *story, size_t size, const ZPlatform *platform);
 ZResult z_run(unsigned budget);
 bool z_submit(const char *line);
+// Player commands can rewind a failed turn to the preceding prompt.
+bool z_submit_player_command(const char *line);
+ZResult z_run_player_command(unsigned budget);
 unsigned z_input_limit(void);
 uint16_t z_global(unsigned number);
 unsigned z_object_count(void);
@@ -40,6 +43,7 @@ uint8_t z_parent(unsigned object);
 uint8_t z_child(unsigned object);
 uint8_t z_sibling(unsigned object);
 bool z_attr(unsigned object, unsigned attribute);
+uint32_t z_attr_mask(unsigned object);
 size_t z_property(unsigned object, unsigned property, const uint8_t **bytes);
 void z_name(unsigned object, char *text, size_t capacity);
 unsigned z_dictionary_size(void);

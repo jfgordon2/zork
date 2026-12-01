@@ -192,7 +192,9 @@ static const char *const no_effect_patterns[] = {
     "climbing the walls is to no avail", "doesn't lead upward", "don't lead upward",
     "does not lead upward", "doesn't lead downward", "don't lead downward",
     "the exit is too far above your head", "you can't grab the wall to pull it",
-    "does not lead downward", "you can't go that way", "you cannot go that way"
+    "does not lead downward", "you can't go that way", "you cannot go that way",
+    "what a concept", "you can't be serious", "you can't even do that",
+    "such an action is beyond your capabilities", "it is impossible to read in the dark"
 };
 
 bool action_reply_is_no_effect(const char *reply) {
@@ -206,6 +208,61 @@ bool action_reply_is_no_effect(const char *reply) {
 bool story_action_reply_is_no_effect(unsigned chapter, unsigned id, const char *verb,
                                      const char *reply) {
     if (action_reply_is_no_effect(reply)) return true;
+    // These story handlers return prose for declined actions, sometimes
+    // followed by unrelated turn events. Keep the refusals scoped to targets.
+    if (chapter == 0) {
+        if (verb && text_equal(verb, "climb") &&
+            text_has(reply, "You can't get up there with what you're carrying.")) return true;
+        if (id == 208 && verb && text_equal(verb, "light") &&
+            text_has(reply, "If you wish to burn the magic boat, you should say so.")) return true;
+        // The house parser accepts OPEN as a synonym for ENTER at the window.
+        if (id == 65 && verb && text_equal(verb, "open") && z_global(0) == 85) return true;
+    } else if (chapter == 1) {
+        if (id == 24 && verb && text_equal(verb, "wave") &&
+            (text_has(reply, "At what?") ||
+             text_has(reply, "A magic wand takes a while to recharge after use!"))) return true;
+        if ((id == 52 || id == 169) && verb && text_equal(verb, "take") &&
+            text_has(reply, "You're inside of it!")) return true;
+        if (id == 58 && text_has(reply, "The three-headed dog snaps at you viciously!")) return true;
+        if (id == 150 && text_has(reply, "She's in a trance!")) return true;
+        if (id == 154 && (text_has(reply, "Unicorn? What unicorn?") ||
+                         text_has(reply, "The unicorn is way up at the north end of the garden.")))
+            return true;
+        // The initial in the portrait's name terminates first-sentence matching.
+        if (id == 56 && (text_has(reply, "Pushing the portrait of J. Pierpont Flathead has no effect.") ||
+                         text_has(reply, "Pushing the portrait of J. Pierpont Flathead doesn't seem to work.") ||
+                         text_has(reply, "Moving the portrait of J. Pierpont Flathead reveals nothing.") ||
+                         text_has(reply, "The portrait of J. Pierpont Flathead makes no sound."))) return true;
+        if (id == 20 && text_has(reply, "Your hand seems to go through it")) return true;
+        if (id == 115 && text_has(reply, "The gnome clutches it possessively.")) return true;
+        if (id == 133 && text_has(reply, "The gnome appears increasingly impatient.")) return true;
+        if (id == 239 && text_has(reply, "The gnome appears increasingly nervous.")) return true;
+        if (id == 131 && verb) {
+            // Eating can implicitly pick up the candy before the refusal.
+            if (text_equal(verb, "open") &&
+                text_has(reply, "Such rich food would probably not be good for you")) return true;
+            if (text_equal(verb, "eat") && z_parent(id) == chapters[chapter].player &&
+                text_has(reply, "Such rich food would probably not be good for you")) return true;
+            if (text_equal(verb, "drink") && (text_has(reply, "How can you drink that?") ||
+                                             text_has(reply, "You're not holding that."))) return true;
+        }
+    } else if (chapter == 2) {
+        if (verb && (text_equal(verb, "pull") || text_equal(verb, "move")) &&
+            text_has(reply, "You might be able to move the machine by pushing it.")) return true;
+        if (id == 11 && (text_has(reply, "The dungeon master isn't here.") ||
+                         text_has(reply, "He is not here."))) return true;
+        if (id == 85 && text_has(reply, "Come, come!")) return true;
+        if (id == 220 && text_has(reply, "The cliff is above you!")) return true;
+        if (id == 106 && text_has(reply, "You don't see a way to open the mirror here.")) return true;
+        if (id == 29 && text_has(reply, "You don't see a way to open the panel here.")) return true;
+        if ((id == 92 || id == 132) && (text_has(reply, "It's massive and cannot even be moved.") ||
+                                       text_has(reply, "It's too heavy to be pushed."))) return true;
+        if (id == 2 && text_has(reply, "The pole cannot be lowered further.")) return true;
+        if (id == 146 && text_has(reply, "The stone is far too massive to be moved.")) return true;
+        // The grotto formation is fixed scenery. TAKE returns a fragment
+        // of a refusal and leaves it where it is.
+        if (id == 50 && verb && text_equal(verb, "take")) return true;
+    }
     // These two replies are refusals for Move/Press on the Royal Puzzle walls,
     // but Push uses a different reply and the same text can be a real outcome
     // elsewhere. Keep both the target and the verb in the scope.
@@ -372,6 +429,10 @@ static bool is_vertical_route_action(Action action) {
     return action.verb && (text_equal(action.verb, "up") || text_equal(action.verb, "down"));
 }
 
+static bool is_time_machine_seat(unsigned game, unsigned id) {
+    return game == 2 && (id == 25 || id == 121) && z_parent(id) == 122;
+}
+
 static const Action inspect[] = {
     OBJECT("Look under", "look under"), OBJECT("Look inside", "look in"),
     OBJECT("Search", "search"), OBJECT("Smell", "smell"), OBJECT("Listen to", "listen to"),
@@ -459,11 +520,35 @@ static uint32_t find_action_object_candidate_mask(unsigned game, unsigned id) {
     return UINT32_MAX;
 }
 
-static uint32_t action_object_attributes(unsigned id) {
-    uint32_t attributes = 0;
-    for (unsigned attribute = 0; attribute < 32; attribute++)
-        if (z_attr(id, attribute)) attributes |= 1u << attribute;
-    return attributes;
+static const VerifiedPrimaryMenu *find_verified_primary_menu(unsigned game, unsigned id, bool carried) {
+    unsigned room = z_global(0);
+    if (game >= 3 || room > 255 || id > 255) return NULL;
+    unsigned key = (game << 16) | (room << 8) | id;
+    unsigned end = sizeof(verified_primary_menus) / sizeof(*verified_primary_menus) - 1;
+    unsigned low = 0, high = end;
+    while (low < high) {
+        unsigned mid = low + (high - low) / 2;
+        const VerifiedPrimaryMenu *entry = &verified_primary_menus[mid];
+        unsigned entry_key = ((unsigned)entry->game << 16) | ((unsigned)entry->room << 8) |
+                             entry->object;
+        if (entry_key < key) low = mid + 1;
+        else high = mid;
+    }
+    for (unsigned i = low; i < end; i++) {
+        if (verified_primary_menus[i].game != game || verified_primary_menus[i].room != room ||
+            verified_primary_menus[i].object != id) break;
+        if (verified_primary_menus[i].carried != carried ||
+            verified_primary_menus[i].parent != z_parent(id) ||
+            verified_primary_menus[i].attributes != z_attr_mask(id)) continue;
+        return &verified_primary_menus[i];
+    }
+    return NULL;
+}
+
+unsigned story_verified_primary_menu(unsigned game, unsigned id, bool carried,
+                                     Action list[MAX_ACTIONS]) {
+    const VerifiedPrimaryMenu *menu = find_verified_primary_menu(game, id, carried);
+    return menu && !menu->probe_rows ? copy_actions(list, menu->actions, menu->count) : 0;
 }
 
 // Route masks are generated from interpreter probes over the full route audit.
@@ -472,7 +557,7 @@ static bool find_action_vertical_route_mask(unsigned game, unsigned id, bool car
                                             uint8_t *directions) {
     unsigned room = z_global(0);
     unsigned parent = z_parent(id);
-    uint32_t attributes = action_object_attributes(id);
+    uint32_t attributes = z_attr_mask(id);
     unsigned low = 0, high = ACTION_VERTICAL_ROUTE_MASK_COUNT;
     while (low < high) {
         unsigned mid = low + (high - low) / 2;
@@ -507,7 +592,7 @@ static bool find_action_vertical_route_mask(unsigned game, unsigned id, bool car
 static uint32_t find_action_candidate_mask(unsigned game, unsigned id, bool carried) {
     unsigned room = z_global(0);
     unsigned parent = z_parent(id);
-    uint32_t attributes = action_object_attributes(id);
+    uint32_t attributes = z_attr_mask(id);
     unsigned low = 0, high = sizeof(action_candidate_state_masks) /
                          sizeof(action_candidate_state_masks[0]);
     while (low < high) {
@@ -699,6 +784,7 @@ static unsigned story_actions_internal(unsigned chapter, unsigned id, bool carri
     if (chapter == 2 && text_equal(name, "seat") && z_parent(id) == 122 &&
         z_parent(chapters[chapter].player) != 122)
         ADD(OBJECT("Enter", "get in"));
+    if (is_time_machine_seat(chapter, id)) ADD(OBJECT("Look under", "look under"));
     if (!(chapter == 2 && id == 122) && text_has(name, "boat")) {
         if (z_parent(chapters[chapter].player) == id) ADD(OBJECT("Get out", "get out of"));
         else ADD(OBJECT("Enter", "enter"));
@@ -830,7 +916,7 @@ static const ProbeStateGate probe_state_gates[] = {
 
 static ActionStateSnapshot capture_action_state(unsigned game, unsigned id, bool carried) {
     ActionStateSnapshot state = {0};
-    state.attributes = action_object_attributes(id);
+    state.attributes = z_attr_mask(id);
     state.object_parent = z_parent(id);
     state.carried = carried;
     if (game < 3) {
@@ -886,6 +972,21 @@ static bool action_state_allows(unsigned game, unsigned id, const ActionStateSna
 static bool probe_verb_allowed(unsigned game, unsigned id,
                                const ActionStateSnapshot *state, const char *verb) {
     if (!action_state_allows(game, id, state, verb)) return false;
+    // TM-SEAT-F sends these three forms through the same branch as Look under,
+    // including when it retrieves the concealed ring.
+    if (is_time_machine_seat(game, id) &&
+        (text_equal(verb, "pull") || text_equal(verb, "lift") || text_equal(verb, "move")))
+        return false;
+    // PLID-FCN uses Open/Raise/Move for opening and Close/Lower for closing.
+    // Keep the canonical Open or Close command and its live state check.
+    if (game == 1 && ((id == 112 && state->object_parent == 46) ||
+                      (id == 109 && state->object_parent == 59)) &&
+        (text_equal(verb, "pull") || text_equal(verb, "lift") ||
+         text_equal(verb, "move") || text_equal(verb, "lower"))) return false;
+    // In Zork II the Gazebo table has no action handler or TAKEBIT.
+    // ITAKE picks a random refusal for it, which can resemble a successful reply.
+    if (game == 1 && id == 178 && state->object_parent == 16 && z_global(0) == 16 &&
+        !(state->attributes & (1u << ATTR_PORTABLE)) && text_equal(verb, "take")) return false;
     if (text_equal(verb, "climb") && state->vertical_routes_known) return false;
     if (state->vertical_routes_profiled &&
         (text_equal(verb, "up") || text_equal(verb, "down")))
@@ -1147,6 +1248,7 @@ typedef struct {
     unsigned chapter, id;
     ActionStateSnapshot state;
     unsigned static_count, probe_count, candidate_count, cursor;
+    uint32_t profiled_probe_rows;
     unsigned accepted_count, result_count;
     unsigned collapse_cursor, collapse_j, collapse_out;
     Action static_actions[MAX_ACTIONS];
@@ -1424,7 +1526,8 @@ static void candidate_start(unsigned index) {
             j->stage = CAND_FINISH;
             return;
         }
-        if (action_state_prevalidated(menu_filter.chapter, menu_filter.id,
+        if ((menu_filter.profiled_probe_rows && !(menu_filter.profiled_probe_rows & (1u << index))) ||
+            action_state_prevalidated(menu_filter.chapter, menu_filter.id,
                                       &menu_filter.state, j->action)) {
             j->accepted = true;
             j->stage = CAND_FINISH;
@@ -1684,13 +1787,19 @@ bool story_menu_filter_begin(unsigned chapter, unsigned id, bool carried,
     menu_filter.carried = carried;
     menu_filter.state = capture_action_state(chapter, id, carried);
 
+    const VerifiedPrimaryMenu *profile = find_verified_primary_menu(chapter, id, carried);
+    if (profile && profile->probe_rows) {
+        count = copy_actions(list, profile->actions, profile->count);
+        menu_filter.profiled_probe_rows = profile->probe_rows;
+    }
     menu_filter.has_menu = count && list[count - 1].kind == SHOW_CATEGORIES;
     if (menu_filter.has_menu) count--;
     if (count > MAX_ACTIONS) count = MAX_ACTIONS;
     for (unsigned i = 0; i < count; i++) menu_filter.static_actions[i] = list[i];
     menu_filter.static_count = count;
 
-    uint32_t mask = chapter < 3 ? find_action_candidate_mask(chapter, id, carried) : UINT32_MAX;
+    uint32_t mask = menu_filter.profiled_probe_rows ? 0 :
+                    chapter < 3 ? find_action_candidate_mask(chapter, id, carried) : UINT32_MAX;
     for (unsigned i = 0; i < MENU_FILTER_PROBES; i++) {
         if (!(mask & (1u << i))) continue;
         if (!probe_verb_allowed(chapter, id, &menu_filter.state, probe_verbs[i].verb)) continue;
@@ -1759,6 +1868,8 @@ unsigned story_menu_filter_display(Action list[MAX_ACTIONS], unsigned capacity) 
                                                &menu_filter.state, action.verb))
             continue;
         bool in_flight = menu_filter.job.active && menu_filter.job.index == i;
+        if ((menu_filter.profiled_probe_rows & (1u << i)) && !menu_filter.accepted_flags[i])
+            continue;
         if (menu_filter.accepted_flags[i] || in_flight || i >= menu_filter.cursor)
             list[n++] = action;
     }

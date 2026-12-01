@@ -147,13 +147,21 @@ static void check_transcript_codec(void) {
     assert(!transcript_codec_expand(truncated_escape, sizeof(truncated_escape), expanded,
                                     sizeof(expanded), &expanded_size));
 
-    // Golden vector: pins the 128-token table. If the vocabulary changes, this
-    // must be updated together with TRANSCRIPT_CODEC_VERSION.
+    // Pin a representative encoding as well as the meaning of every saved token ID.
     const char golden[] = "look\ntaken\n";
     static const uint8_t golden_bytes[] = {0xa9, 0x6f, 0x6b, 0x0a, 0xfd, 0x6b, 0x8f, 0x0a};
     assert(transcript_codec_encode(golden, strlen(golden), encoded, sizeof(encoded), &encoded_size));
     assert(encoded_size == sizeof(golden_bytes) &&
            !memcmp(encoded, golden_bytes, sizeof(golden_bytes)));
+    uint32_t vocabulary = 2166136261u;
+    for (unsigned id = 0x80; id <= 0xff; id++) {
+        uint8_t token = id;
+        assert(transcript_codec_expand(&token, 1, expanded, sizeof(expanded), &expanded_size));
+        for (unsigned i = 0; i <= expanded_size; i++)
+            vocabulary = (vocabulary ^ (uint8_t)expanded[i]) * 16777619u;
+    }
+    // Update the fingerprint and codec version together when changing the vocabulary.
+    assert(vocabulary == 0xf7b6694bu);
 }
 
 static void check_transcript_save(void) {
@@ -613,6 +621,33 @@ static void check_visual_save(void) {
     assert(save_vm()); // Reserved-byte zero is the previous cartridge's format.
     visual_state_observe(1, 69, "a hammock", 9);
     assert(restore_vm() && visual_state_save() == QUARTERS_UNKNOWN);
+
+    static const struct {
+        const char *description;
+        uint8_t variant;
+    } quarters[] = {
+        {"The room is strewn with furs and old bones.", QUARTERS_CAVE},
+        {"The room is decorated in the Louis XIV style.", QUARTERS_LOUIS},
+        {"The room is furnished with bunk beds.", QUARTERS_BUNKS},
+        {"The room is furnished with a hammock.", QUARTERS_HAMMOCK},
+        {"The room is monkish.", QUARTERS_AUSTERE},
+        {"The room is decorated like a seraglio.", QUARTERS_ARABIAN},
+        {"The room is furnished in plastic and metal and looks like the control deck of a spaceship.",
+         QUARTERS_SPACESHIP},
+        {"The room is constructed of delicate and wispy cloud-stuffs.", QUARTERS_CLOUDS},
+    };
+    for (unsigned i = 0; i < sizeof(quarters) / sizeof(*quarters); i++) {
+        const char *line = quarters[i].description;
+        const char *unknown = "The room is decorated in an unfamiliar style.";
+        visual_state_observe(1, 69, "\n", 1);
+        for (; *line; line++) visual_state_observe(1, 69, line, 1);
+        assert(visual_state_quarters() == quarters[i].variant);
+        assert(save_vm());
+        visual_state_observe(1, 69, "\n", 1);
+        visual_state_observe(1, 69, unknown, strlen(unknown));
+        assert(visual_state_quarters() == QUARTERS_CAVE);
+        assert(restore_vm() && visual_state_quarters() == quarters[i].variant);
+    }
 }
 
 static void check_probe_failure_paths(void) {
@@ -622,11 +657,24 @@ static void check_probe_failure_paths(void) {
     story_menu_probe_begin();
     assert(z_probe_menu_begin("look", reply, sizeof(reply), 0, 64) == Z_PROBE_FAILED);
     assert(z_probe_menu_begin("look", reply, sizeof(reply), 20000, 0) == Z_PROBE_FAILED);
-    ZProbeStep step = z_probe_menu_begin("look", reply, sizeof(reply), 20000, 64);
+    assert(z_probe_menu_state_is_base() && !z_probe_last_line());
+    ZResume base = z_resume();
+    unsigned room = z_global(0);
+    z_probe_menu_set_hot(true);
+    ZProbeStep step = z_probe_menu_begin("south", reply, sizeof(reply), 20000, 64);
     while (step == Z_PROBE_BUSY) step = z_probe_menu_continue(64);
-    assert(step == Z_PROBE_DONE);
+    assert(step == Z_PROBE_DONE && z_probe_menu_is_live() && z_global(0) != room);
     assert(z_probe_menu_hash(&effect) == Z_PROBE_FAILED); // Not normalized yet.
-    z_probe_menu_abort();
+    assert(!z_probe_menu_is_live() && z_probe_menu_state_is_base() && z_global(0) == room);
+    ZResume restored = z_resume();
+    assert(restored.waiting && restored.pc == base.pc && restored.sp == base.sp &&
+           restored.bp == base.bp && restored.random == base.random);
+    assert(!z_probe_last_line());
+    step = z_probe_menu_begin("look", reply, sizeof(reply), 20000, 64);
+    while (step == Z_PROBE_BUSY) step = z_probe_menu_continue(64);
+    assert(step == Z_PROBE_DONE && z_probe_menu_complete(NULL));
+    assert(z_global(0) == room);
+    z_probe_menu_set_hot(false);
     story_menu_probe_end();
 }
 
@@ -661,6 +709,29 @@ static void check_probe_incomplete_effect(void) {
     story_menu_probe_end();
 }
 
+static void check_probe_truncated_output(void) {
+    for (unsigned game = 0; game < 3; game++) {
+        char full[512], prefix[8];
+        ZProbeEffect reference, effect;
+        start(game);
+        assert(z_probe_with_effect("look", full, sizeof(full), 20000, &reference));
+        assert(strlen(full) >= sizeof(prefix) && reference.valid);
+        story_menu_probe_begin();
+        ZProbeStep step = z_probe_menu_begin("look", prefix, sizeof(prefix), 20000, 64);
+        while (step == Z_PROBE_BUSY) step = z_probe_menu_continue(64);
+        assert(step == Z_PROBE_DONE);
+        step = z_probe_menu_normalize(64);
+        while (step == Z_PROBE_BUSY) step = z_probe_menu_continue(64);
+        assert(step == Z_PROBE_DONE);
+        assert(z_probe_menu_hash(&effect) == Z_PROBE_DONE);
+        assert(z_probe_menu_complete(&effect) && effect.valid);
+        assert(effect.first == reference.first && effect.second == reference.second);
+        full[sizeof(prefix) - 1] = 0;
+        assert(!strcmp(prefix, full));
+        story_menu_probe_end();
+    }
+}
+
 static void check_save_corruption_bounds(void) {
     start(0);
     command("look");
@@ -674,6 +745,46 @@ static void check_save_corruption_bounds(void) {
         sram[i] = saved;
     }
     assert(restore_vm());
+}
+
+static void check_exact_save_boundaries(void) {
+    enum { BANK_BYTES = 5120, HEADER_BYTES = 16, GRAPH_HEADER_BYTES = 11 };
+    static const struct { unsigned changed, remaining; } cases[] = {
+        {4965, 0}, {4954, GRAPH_HEADER_BYTES}, {4952, GRAPH_HEADER_BYTES + 2},
+    };
+    static uint8_t slots[SRAM_SIZE], saved_slots[SRAM_SIZE];
+    start(0);
+    ZResume state = z_resume();
+    state.sp = state.bp = 0; // The synthetic snapshot is inspected, never executed.
+    uint8_t *dynamic, *stack;
+    z_scratch(&dynamic, &stack);
+    for (unsigned i = 0; i < sizeof(cases) / sizeof(*cases); i++) {
+        // A literal XOR run followed by unchanged bytes gives exact payload sizes.
+        memcpy(dynamic, z_original(), z_dynamic_size());
+        for (unsigned j = 0; j < cases[i].changed; j++) dynamic[j] ^= 1;
+        z_load(&state, dynamic, stack);
+        memset(slots, 0xa5, sizeof(slots));
+        assert(save_write(slots, 0, visited, NULL, NULL));
+        unsigned size = slots[8] | (unsigned)slots[9] << 8;
+        assert(size == BANK_BYTES - HEADER_BYTES - cases[i].remaining);
+        if (cases[i].remaining == GRAPH_HEADER_BYTES)
+            for (unsigned j = HEADER_BYTES + size; j < BANK_BYTES; j++) assert(slots[j] == 0xa5);
+        if (cases[i].remaining == GRAPH_HEADER_BYTES + 2) {
+            assert(slots[BANK_BYTES - 13] == 0x57 && slots[BANK_BYTES - 12] == 0x47);
+            assert(slots[BANK_BYTES - 2] == 0 && slots[BANK_BYTES - 1] == 0);
+        }
+        for (unsigned j = BANK_BYTES; j < sizeof(slots); j++) assert(slots[j] == 0xa5);
+        memcpy(saved_slots, slots, sizeof(slots));
+        assert(save_read(slots, 0, visited, &graph, NULL));
+        assert(z_dynamic()[cases[i].changed - 1] == (uint8_t)(z_original()[cases[i].changed - 1] ^ 1));
+        assert(!memcmp(slots, saved_slots, sizeof(slots)));
+    }
+    memcpy(dynamic, z_original(), z_dynamic_size());
+    for (unsigned j = 0; j < 4966; j++) dynamic[j] ^= 1;
+    z_load(&state, dynamic, stack);
+    assert(!save_write(slots, 0, visited, NULL, NULL));
+    assert(!memcmp(slots, saved_slots, sizeof(slots)));
+    start(0);
 }
 
 static void check_z3_visual_roundtrip(void) {
@@ -713,6 +824,7 @@ static void check_parser_rejection_predicate(void) {
     static const char *const rejected[] = {
         "I don't know the word \"frotz\".",
         "You used the word \"answer\" in a way that I don't understand.",
+        "You can't use multiple direct objects with \"open\".",
         "I don't understand that sentence.",
         "That sentence isn't one I recognize.",
         "That sentence is not one I recognize.",
@@ -1061,9 +1173,11 @@ int main(void) {
     check_z3_visual_roundtrip();
     check_graph_capacity();
     check_save_corruption_bounds();
+    check_exact_save_boundaries();
     check_mirror_door_text();
     check_parser_rejection_predicate();
     check_probe_incomplete_effect();
+    check_probe_truncated_output();
     check_probe_line_copy();
     check_probe_failure_paths();
 

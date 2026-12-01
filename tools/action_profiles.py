@@ -2,6 +2,7 @@
 """Compile route-audited menus into object-wide and state-specific verb masks."""
 
 import csv
+import json
 import pathlib
 import re
 import sys
@@ -28,6 +29,11 @@ def main(source, destination, verb_def):
     conflicting_states = set()
     vertical_route_masks = {}
     unverified_vertical_routes = set()
+    verified_menus = {}
+    carried_menus = {}
+    # A matching structural key alone is insufficient for objects that
+    # depend on hidden flags. Opt in only after auditing those differences.
+    lookup_objects = {(0, 75, 100), (1, 16, 178), (1, 46, 100)}
     with open(source, newline="", encoding="utf-8") as stream:
         for row in csv.reader(stream, delimiter="\t"):
             if len(row) < 7:
@@ -60,6 +66,12 @@ def main(source, destination, verb_def):
             object_key = (game, obj)
             object_masks[object_key] = object_masks.get(object_key, 0) | verb_mask
             state_key = (game, room, obj, parent, carried, attributes)
+            if (game, room, obj) in lookup_objects or carried:
+                menu = tuple(tuple(row[at:at + 4]) for at in range(7, action_end, 4))
+                if (game, room, obj) in lookup_objects:
+                    verified_menus.setdefault(state_key, set()).add(menu)
+                if carried:
+                    carried_menus.setdefault(object_key, {}).setdefault(state_key, set()).add(menu)
             state_masks[state_key] = state_masks.get(state_key, 0) | verb_mask
             previous_mask = state_row_masks.get(state_key)
             if previous_mask is not None and previous_mask != verb_mask:
@@ -81,6 +93,22 @@ def main(source, destination, verb_def):
 
     for state_key in unverified_vertical_routes:
         vertical_route_masks.pop(state_key, None)
+
+    # The ordinary bag menu has no clue words, travel, item-use commands,
+    # or state-changing toggles. Require complete agreement across at least
+    # two rooms and emit only exact observed keys.
+    ordinary_bag_menu = (
+        ("Examine", "examine", "-", "0"),
+        ("Drop", "drop", "-", "0"),
+        ("Put in...", "put", "in", "2"),
+        ("Shake", "shake", "-", "0"),
+        ("Smell", "smell", "-", "0"),
+        ("More actions...", "-", "-", "8"),
+    )
+    for states in carried_menus.values():
+        if len({key[1] for key in states}) >= 2 and all(
+                menus == {ordinary_bag_menu} for menus in states.values()):
+            verified_menus.update(states)
 
     lines = [
         "/* Generated from tests/fixtures/action-profiles.tsv by tools/action_profiles.py. */",
@@ -125,6 +153,50 @@ def main(source, destination, verb_def):
         f"#define ACTION_VERTICAL_ROUTE_MASK_COUNT {len(vertical_route_masks)}u",
         "",
     ])
+    lines.extend([
+        "typedef struct {",
+        "    uint16_t game, room, object;",
+        "    uint8_t parent, carried, count;",
+        "    uint32_t attributes, probe_rows;",
+        "    const Action *actions;",
+        "} VerifiedPrimaryMenu;",
+        "static const VerifiedPrimaryMenu verified_primary_menus[] = {",
+    ])
+    for key, variants in sorted(verified_menus.items()):
+        game, room, obj, parent, carried, attributes = key
+        menu = max(variants, key=lambda value: (len(value), value))
+        if room > 255 or obj > 255 or not menu or menu[-1][3] != "8" or len(menu) > 18:
+            continue
+        probe_rows = 0
+        if (game, room, obj) == (1, 16, 178) and len(variants) > 1:
+            # Only the Gazebo table's optional Take has been verified as
+            # independent of the other actions. Anything else needs the full filter.
+            without_take = tuple(row for row in menu if row != ("Take", "take", "-", "0"))
+            if len(without_take) != len(menu) - 1 or variants != {menu, without_take}:
+                continue
+            probe_rows = 1 << menu.index(("Take", "take", "-", "0"))
+        elif (game, room, obj) == (1, 16, 178) and any(row[1] == "take" for row in menu):
+            continue
+        elif (game, room, obj) == (1, 46, 100):
+            # The object under the mat is tracked separately from the mat.
+            # Probe both ways of moving it, and Take can also fail when loaded.
+            movable = {("Pull", "pull", "-", "0"), ("Move", "move", "-", "0")}
+            take = ("Take", "take", "-", "0")
+            with_take = tuple(row for row in menu if row not in movable)
+            if (carried or parent != room or take not in with_take or
+                    len(menu) - len(with_take) != len(movable) or
+                    variants != {menu, with_take}):
+                continue
+            probe_rows = sum(1 << menu.index(row) for row in movable | {take})
+        elif len(variants) > 1:
+            continue
+        lines.append(f"    {{{game}, {room}, {obj}, {parent}, {carried}, {len(menu)}, "
+                     f"0x{attributes:08x}u, 0x{probe_rows:08x}u, (const Action[]){{")
+        for name, verb, argument, kind in menu:
+            fields = ["NULL" if value == "-" else json.dumps(value) for value in (name, verb, argument)]
+            lines.append("        {" + ", ".join([*fields, str(int(kind))]) + "},")
+        lines.append("    }},")
+    lines.extend(["    {0, 0, 0, 0, 0, 0, 0, 0, NULL},", "};", ""])
     pathlib.Path(destination).write_text("\n".join(lines), encoding="utf-8")
 
 

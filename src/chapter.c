@@ -267,7 +267,8 @@ static const Color *zork2_location_art(void) {
         case 69: {
             static const Color *const looks[] = {art_z2_quarters_cave, art_z2_quarters_cave,
                 art_z2_quarters_louis, art_z2_quarters_bunks, art_z2_quarters_hammock,
-                art_z2_quarters_austere, art_z2_quarters_arabian};
+                art_z2_quarters_austere, art_z2_quarters_arabian, art_z2_quarters_spaceship,
+                art_z2_quarters_clouds};
             return looks[visual_state_quarters()];
         }
         case 82: return z_parent(39) == 82 ? art_z2_pool : art_z2_pool_dry;
@@ -480,7 +481,7 @@ void story_noun(unsigned id, char buffer[Z_NAME_MAX]) {
         {"priceless zorkmid", "coin"}, {"heavy but invisible liquid", "potion"},
         {"huge red dragon", "dragon"},
         {"number of ghosts", "ghosts"}, {"Gnome of Zurich", "gnome"},
-        {"Guardians of Zork", "guardians"}
+        {"Guardians of Zork", "guardians"}, {"rock structure", "crystal"}
     };
     raw_noun(id, buffer);
     for (unsigned i = 0; i < sizeof(aliases) / sizeof(aliases[0]); i++) {
@@ -564,6 +565,7 @@ void story_name(unsigned chapter, unsigned id, char buffer[Z_NAME_MAX]) {
 bool story_parser_rejected(const char *reply) {
     return text_has(reply, "I don't know the word") ||
            text_has(reply, "You used the word") ||
+           text_has(reply, "You can't use multiple direct objects with") ||
            text_has(reply, "I don't understand that sentence") ||
            text_has(reply, "That sentence isn't one I recognize") ||
            text_has(reply, "That sentence is not one I recognize");

@@ -260,6 +260,11 @@ flushes once before the frame renders, and a TM2 millisecond budget
 (`MENU_FILTER_BUDGET_TICKS`, 10 ms) lets cheap steps run together while still
 stopping after any single step that exceeds the budget.
 
+The timer now keeps counting across every poll and stops once the batch exits.
+The host replay verifies that a budget reached on the second poll yields with
+the base story state restored. The budget is checked between steps, so a
+single expensive step can still exceed it.
+
 Measured on the PROFILE ROM in Z1's Living Room with the brass lantern:
 
 | Variant | Total filter work | Peak step |

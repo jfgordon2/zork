@@ -2,6 +2,13 @@
 
 November 24, 2026
 
+**December 1 recheck.** Replayed 33 gallery states through the current renderer
+and inspected the resulting art at GBA size. The Torch Room rope, Shaft Room
+pulley, Bank signs, Menhir Room debris, Ice Room climb, Cliff Ledge rope, and
+Museum Entrance cleft are present in the checked states. The findings recorded
+below describe the original captures. The implemented fixes are listed under
+Cleanup and connected-room verification and Follow-up fixes.
+
 ## Cleanup and connected-room verification
 
 | Scene family | Implemented change and state checks |

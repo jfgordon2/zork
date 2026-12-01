@@ -11,6 +11,11 @@ turns every finding and coverage gap below into one tracked item (`CR-01`…`CR-
 blocked on dedicated Wizard's Quarters art. The final review added test-strength
 follow-ups CR-49…CR-56 (see the worklist).
 
+**December 1 follow-up.** CR-03 is complete. Wizard's Quarters now has dedicated
+[spaceship](../../assets/z2_quarters_spaceship.png) and
+[cloud-stuffs](../../assets/z2_quarters_clouds.png) backgrounds selected by the story
+description. The test covers all eight variants, including save and restore.
+
 Baseline: `make test` passes on this checkout (story tests, all six route replays,
 save/restore, transcripts, hints, and the scene/action audits). No blocking crash was
 found in a normal playthrough. The November 19 review (`code-review.md`) issues are

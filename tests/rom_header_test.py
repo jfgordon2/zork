@@ -1,20 +1,18 @@
 #!/usr/bin/env python3
 """Validate the GBA headers of the two built ROMs."""
 
+import hashlib
 import pathlib
 import sys
 
-ROOT = pathlib.Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
-
-from tools.rom import LOGO  # noqa: E402
+GBA_LOGO_SHA256 = "08a0153cfd6b0ea54b938f7d209933fa849da0d56f5a34c481060c9ff2fad818"
 
 
 def check(path, title, game_code):
     rom = pathlib.Path(path).read_bytes()
     assert len(rom) >= 0xC0, f"{path}: too short"
     assert rom[3] == 0xEA, f"{path}: missing ARM entry branch"
-    assert rom[4:0xA0] == LOGO, f"{path}: boot logo mismatch"
+    assert hashlib.sha256(rom[4:0xA0]).hexdigest() == GBA_LOGO_SHA256, f"{path}: boot logo mismatch"
     assert rom[0xA0:0xA0 + len(title)] == title, f"{path}: title mismatch"
     assert rom[0xAC:0xB0] == game_code, f"{path}: game code mismatch"
     assert rom[0xB2] == 0x96, f"{path}: fixed byte mismatch"

@@ -26,6 +26,8 @@ static uint8_t scratch_dynamic[Z_DYNAMIC_MAX] __attribute__((aligned(4)));
 static uint8_t scratch_stack[Z_STACK_WORDS * 2];
 static ZResume probe_batch_state;
 static bool probe_batch_active;
+static ZResume player_prompt;
+static bool player_prompt_saved, player_command_guarded;
 
 typedef struct {
     bool active, answered, action_done, normalize, normalize_done;
@@ -45,12 +47,15 @@ static char *probe_reply;
 static size_t probe_size, probe_capacity;
 static bool probe_silent;
 
+// These aligned accesses intentionally read or write objects of other types.
+typedef uint32_t AliasWord __attribute__((may_alias));
+
 void *memset(void *dst, int value, size_t count) {
     unsigned char *bytes = dst;
     unsigned char byte = (unsigned char)value;
     uint32_t word = (uint32_t)byte * 0x01010101u;
     if (((size_t)bytes & 3u) == 0) {
-        uint32_t *out = (uint32_t *)bytes;
+        AliasWord *out = (AliasWord *)bytes;
         while (count >= 4) { *out++ = word; count -= 4; }
         bytes = (unsigned char *)out;
     }
@@ -62,8 +67,8 @@ void *memcpy(void *dst, const void *src, size_t count) {
     unsigned char *out = dst;
     const unsigned char *in = src;
     if ((((size_t)out | (size_t)in) & 3u) == 0) {
-        uint32_t *fast_out = (uint32_t *)out;
-        const uint32_t *fast_in = (const uint32_t *)in;
+        AliasWord *fast_out = (AliasWord *)out;
+        const AliasWord *fast_in = (const AliasWord *)in;
         while (count >= 4) { *fast_out++ = *fast_in++; count -= 4; }
         out = (unsigned char *)fast_out;
         in = (const unsigned char *)fast_in;
@@ -74,6 +79,28 @@ void *memcpy(void *dst, const void *src, size_t count) {
 
 static uint16_t read_word(const uint8_t *p) { return (uint16_t)(p[0] << 8 | p[1]); }
 static void write_word(uint8_t *p, unsigned word) { p[0] = word >> 8; p[1] = word; }
+
+static void copy_dynamic_memory(uint8_t *dest, const uint8_t *source, unsigned size) {
+#if defined(__arm__) && !defined(VISUAL_QA)
+    if (size >= 4 && (((uintptr_t)dest | (uintptr_t)source) & 3u) == 0) {
+        unsigned aligned_size = size & ~3u;
+        // Rendering also uses DMA3. Both transfers finish before returning,
+        // so the interpreter can safely use it between draws.
+        volatile uint32_t *dma = (volatile uint32_t *)0x040000D4;
+        dma[0] = (uint32_t)(uintptr_t)source;
+        dma[1] = (uint32_t)(uintptr_t)dest;
+        __asm__ volatile("" ::: "memory");
+        dma[2] = 0x84000000u | (aligned_size / 4);
+        __asm__ volatile("nop\n\tnop" ::: "memory");
+        while (dma[2] & 0x80000000u) {}
+        __asm__ volatile("" ::: "memory");
+        dest += aligned_size;
+        source += aligned_size;
+        size -= aligned_size;
+    }
+#endif
+    if (size) memcpy(dest, source, size);
+}
 
 /* Z-machine arithmetic is on 16-bit operands. The GBA has no hardware divide. */
 static unsigned divide_word(unsigned numerator, unsigned denominator, unsigned *remainder) {
@@ -103,6 +130,7 @@ static int port_signed_divide(int16_t n, int16_t d, bool mod) {
 }
 
 static void port_print_number(int value);
+static bool port_probe_discards_screen_text(void);
 static bool port_print_missing_object(unsigned address);
 static uint32_t port_entropy(void);
 static void port_screen_enabled(bool enabled);
@@ -131,7 +159,7 @@ typedef struct {
     bool screen_enabled;
 } ZProbeWorkingRuntime;
 static ZProbeWorkingRuntime probe_work_runtime Z_PROBE_WORK_SECTION;
-static uint8_t probe_work_dynamic[Z_DYNAMIC_MAX] Z_PROBE_WORK_SECTION;
+static uint8_t probe_work_dynamic[Z_DYNAMIC_MAX] Z_PROBE_WORK_SECTION __attribute__((aligned(4)));
 
 static const char *probe_last_line;
 static char probe_line_copy[256];
@@ -256,8 +284,9 @@ static void fatal(const char *reason, ...) __attribute__((noreturn));
 static void fatal(const char *reason, ...) {
     unsigned pc = GState->logical_pc;
 #if defined(__aarch64__) || defined(__arm__) || (defined(__x86_64__) && !defined(_WIN32))
-    if (probe_guarded) {
+    if (probe_guarded || (player_command_guarded && player_prompt_saved)) {
         probe_guarded = false;
+        player_command_guarded = false;
         probe_longjmp(&probe_jump);
     }
 #endif
@@ -276,6 +305,13 @@ static void output(const char *text, size_t size) {
         if (!probe_reply) platform->text(text, size);
         else for (size_t i = 0; i < size && probe_size < probe_capacity; i++) probe_reply[probe_size++] = text[i];
     }
+}
+
+static bool port_probe_discards_screen_text(void) {
+    // Stream 3 writes to story memory, even while screen output is suppressed.
+    return probe_session.active && !depth &&
+           (probe_silent || probe_size >= probe_capacity ||
+            !screen_enabled || vm.current_window);
 }
 
 static bool port_print_missing_object(unsigned address) {
@@ -308,7 +344,11 @@ static void port_open_stream(uint16_t address) {
     write_word(memory + address, 0);
 }
 static void port_close_stream(void) { if (depth) depth--; }
-static bool port_save(void) { return platform->save && platform->save(); }
+static bool port_save(void) {
+    bool saved = platform->save && platform->save();
+    if (saved) player_prompt_saved = false;
+    return saved;
+}
 static bool port_restore(void) { return platform->restore && platform->restore(); }
 
 static void port_restart(void) {
@@ -317,7 +357,11 @@ static void port_restart(void) {
     initStory(memory, original_size);
     screen_enabled = true;
     depth = 0;
-    if (platform->restarted) platform->restarted();
+    // A captured probe can restart its scratch VM without resetting the port.
+    if (!probe_reply) {
+        player_prompt_saved = false;
+        if (platform->restarted) platform->restarted();
+    }
 }
 
 void z_start(const uint8_t *story, size_t size, const ZPlatform *io) {
@@ -398,6 +442,29 @@ bool z_submit(const char *line) {
     return true;
 }
 
+bool z_submit_player_command(const char *line) {
+    if (!vm.waiting_for_line) return false;
+    player_prompt = z_resume();
+    copy_dynamic_memory(scratch_dynamic, memory, vm.header.staticmem_addr);
+    memcpy(scratch_stack, vm.stack, player_prompt.sp * 2u);
+    player_prompt_saved = z_submit(line);
+    return player_prompt_saved;
+}
+
+ZResult z_run_player_command(unsigned budget) {
+    if (!player_prompt_saved) return z_run(budget);
+    if (probe_setjmp(&probe_jump)) {
+        player_prompt_saved = false;
+        z_load(&player_prompt, scratch_dynamic, scratch_stack);
+        return Z_RECOVERED;
+    }
+    player_command_guarded = true;
+    ZResult result = z_run(budget);
+    player_command_guarded = false;
+    if (result != Z_BUSY) player_prompt_saved = false;
+    return result;
+}
+
 uint16_t z_global(unsigned number) { return number < 240 ? read_word(memory + vm.header.globals_addr + 2 * number) : 0; }
 unsigned z_object_count(void) { return objects; }
 static bool valid_object(unsigned id) { return id && id <= objects; }
@@ -407,6 +474,17 @@ uint8_t z_child(unsigned id) { return valid_object(id) ? getObjectPtr(id)[6] : 0
 
 bool z_attr(unsigned id, unsigned attr) {
     return valid_object(id) && attr < 32 && (getObjectPtr(id)[attr >> 3] & (0x80 >> (attr & 7)));
+}
+
+uint32_t z_attr_mask(unsigned id) {
+    if (!valid_object(id)) return 0;
+    const uint8_t *row = getObjectPtr(id);
+    uint32_t mask = (uint32_t)row[0] | (uint32_t)row[1] << 8 |
+                    (uint32_t)row[2] << 16 | (uint32_t)row[3] << 24;
+    // Reverse the bits within each byte so attribute n occupies bit n.
+    mask = (mask & 0x55555555u) << 1 | (mask >> 1 & 0x55555555u);
+    mask = (mask & 0x33333333u) << 2 | (mask >> 2 & 0x33333333u);
+    return (mask & 0x0f0f0f0fu) << 4 | (mask >> 4 & 0x0f0f0f0fu);
 }
 
 size_t z_property(unsigned id, unsigned property, const uint8_t **bytes) {
@@ -427,18 +505,19 @@ void z_name(unsigned id, char *text, size_t capacity) {
     text[size < capacity ? size : capacity - 1] = 0;
 }
 
-static const uint8_t *dictionary(unsigned *stride, unsigned *entries) {
+static const uint8_t *dictionary(unsigned *stride, unsigned *entries, bool *sorted) {
     const uint8_t *table = memory + vm.header.dict_addr;
     const uint8_t *head = table + 1 + table[0];
     *stride = head[0];
     int count = (int16_t)read_word(head + 1);
+    if (sorted) *sorted = count >= 0;
     *entries = count < 0 ? -count : count;
     return head + 3;
 }
 
 unsigned z_dictionary_size(void) {
     unsigned stride, entries;
-    dictionary(&stride, &entries);
+    dictionary(&stride, &entries, NULL);
     return entries;
 }
 
@@ -446,7 +525,8 @@ unsigned z_story_generation(void) { return story_generation; }
 
 bool z_dictionary_phrase_known(const char *phrase) {
     unsigned stride, entries;
-    const uint8_t *words = dictionary(&stride, &entries);
+    bool sorted;
+    const uint8_t *words = dictionary(&stride, &entries, &sorted);
     const uint8_t *separators = memory + vm.header.dict_addr;
     unsigned separator_count = *separators++;
     bool any = false;
@@ -470,7 +550,8 @@ bool z_dictionary_phrase_known(const char *phrase) {
             token[i] = ch >= 'A' && ch <= 'Z' ? ch + ('a' - 'A') : ch;
         }
         token[length] = 0;
-        if (!dictionary_word((const uint8_t *)token, (unsigned)length, words, stride, entries)) return false;
+        if (!dictionary_word((const uint8_t *)token, (unsigned)length, words, stride,
+                             entries, sorted)) return false;
         any = true;
     }
     return any;
@@ -478,7 +559,7 @@ bool z_dictionary_phrase_known(const char *phrase) {
 
 void z_dictionary_word(unsigned index, char word[Z_WORD_MAX]) {
     unsigned stride, entries;
-    const uint8_t *table = dictionary(&stride, &entries);
+    const uint8_t *table = dictionary(&stride, &entries, NULL);
     word[0] = 0;
     if (index >= entries || stride < 4) return;
     const uint8_t *entry = table + stride * index;
@@ -489,6 +570,8 @@ void z_dictionary_word(unsigned index, char word[Z_WORD_MAX]) {
 }
 
 void z_scratch(uint8_t **dynamic, uint8_t **stack) {
+    // Restore borrows these buffers and may replace the live story.
+    player_prompt_saved = false;
     *dynamic = scratch_dynamic;
     *stack = scratch_stack;
 }
@@ -496,7 +579,7 @@ void z_scratch(uint8_t **dynamic, uint8_t **stack) {
 void z_probe_batch_begin(void) {
     if (probe_batch_active || !vm.waiting_for_line) return;
     probe_batch_state = z_resume();
-    memcpy(scratch_dynamic, memory, vm.header.staticmem_addr);
+    copy_dynamic_memory(scratch_dynamic, memory, vm.header.staticmem_addr);
     memcpy(scratch_stack, vm.stack, probe_batch_state.sp * 2u);
     probe_batch_active = true;
 }
@@ -546,7 +629,7 @@ static bool probe_parser_global(unsigned global) {
 }
 
 // The fingerprint only needs bytes that changed from the batch snapshot. Test
-// two bytes at a time so the common unchanged word costs no transient-address
+// four bytes at a time so the common unchanged word costs no transient-address
 // or parser-global work; the changed-byte hash order and values are unchanged.
 static void effect_hash_byte(ZProbeEffect *effect, const ZResume *state, unsigned address) {
     if (memory[address] == scratch_dynamic[address]) return;
@@ -560,12 +643,11 @@ static void effect_hash_byte(ZProbeEffect *effect, const ZResume *state, unsigne
 static ZProbeEffect probe_effect_after_run(const ZResume *state) {
     ZProbeEffect effect = {2166136261u, 0x9e3779b9u, true};
     unsigned dynamic_size = vm.header.staticmem_addr;
+    const AliasWord *live = (const AliasWord *)memory;
+    const AliasWord *base = (const AliasWord *)scratch_dynamic;
     unsigned address = 0;
     for (; address + 3 < dynamic_size; address += 4) {
-        if (memory[address] == scratch_dynamic[address] &&
-            memory[address + 1] == scratch_dynamic[address + 1] &&
-            memory[address + 2] == scratch_dynamic[address + 2] &&
-            memory[address + 3] == scratch_dynamic[address + 3]) continue;
+        if (live[address / 4] == base[address / 4]) continue;
         effect_hash_byte(&effect, state, address);
         effect_hash_byte(&effect, state, address + 1);
         effect_hash_byte(&effect, state, address + 2);
@@ -592,7 +674,7 @@ static bool z_probe_run(const char *line, char *reply, size_t capacity, unsigned
     if (!vm.waiting_for_line) return false;
     ZResume state = probe_batch_active ? probe_batch_state : z_resume();
     if (!probe_batch_active) {
-        memcpy(scratch_dynamic, memory, vm.header.staticmem_addr);
+        copy_dynamic_memory(scratch_dynamic, memory, vm.header.staticmem_addr);
         memcpy(scratch_stack, vm.stack, state.sp * 2u);
     }
     probe_reply = reply;
@@ -685,7 +767,10 @@ static void probe_session_restore(void) {
 #ifdef PROFILE
     video_profile_token_timer_start();
 #endif
-    z_load(&probe_session.state, scratch_dynamic, scratch_stack);
+    // A suspended slice already restored the live story state. Only a live
+    // slice or an early failure before suspension needs to rewind it here.
+    if (probe_live || !probe_session.working_valid)
+        z_load(&probe_session.state, scratch_dynamic, scratch_stack);
 #ifdef PROFILE
     uint16_t restore_ticks = video_profile_token_timer_read();
     if (restore_ticks > z_profile_restore_ticks) z_profile_restore_ticks = restore_ticks;
@@ -697,13 +782,24 @@ static void probe_session_restore(void) {
     probe_last_line = NULL;
 }
 
+static void copy_probe_machine(ZMachineState *dest, const ZMachineState *source,
+                               unsigned stack_words) {
+    memcpy(dest, source, offsetof(ZMachineState, stack));
+    memcpy(dest->stack, source->stack, stack_words * sizeof(*dest->stack));
+    // Opcode dispatch and host callbacks are shared by every V3 probe, even
+    // when a scratch restart initializes the same story again.
+    const size_t offset = offsetof(ZMachineState, operands);
+    memcpy((uint8_t *)dest + offset, (const uint8_t *)source + offset,
+           offsetof(ZMachineState, opcodes) - offset);
+}
+
 // Resume an in-flight probe only while its chunk is running. The game resumes
 // from the batch snapshot between chunks, so rendering sees the real story
 // state instead of speculative open/closed and room-transition states.
 static void probe_session_activate(void) {
     if (!probe_session.working_valid || probe_live) return;
-    memcpy(memory, probe_work_dynamic, vm.header.staticmem_addr);
-    vm = probe_work_runtime.machine;
+    copy_dynamic_memory(memory, probe_work_dynamic, vm.header.staticmem_addr);
+    copy_probe_machine(&vm, &probe_work_runtime.machine, probe_session.working_state.sp);
     memcpy(streams, probe_work_runtime.streams, sizeof(streams));
     depth = probe_work_runtime.depth;
     screen_enabled = probe_work_runtime.screen_enabled;
@@ -714,8 +810,8 @@ static void probe_session_activate(void) {
 
 static void probe_session_suspend(void) {
     probe_session.working_state = z_resume();
-    memcpy(probe_work_dynamic, memory, vm.header.staticmem_addr);
-    probe_work_runtime.machine = vm;
+    copy_dynamic_memory(probe_work_dynamic, memory, vm.header.staticmem_addr);
+    copy_probe_machine(&probe_work_runtime.machine, &vm, probe_session.working_state.sp);
     memcpy(probe_work_runtime.streams, streams, sizeof(streams));
     probe_work_runtime.depth = depth;
     probe_work_runtime.screen_enabled = screen_enabled;
@@ -763,6 +859,7 @@ static ZProbeStep probe_run_chunk(unsigned chunk) {
         } else {
             probe_session.action_done = true;
             probe_session.answered = true;
+            probe_session.reply[probe_size] = 0;
         }
         if (!probe_hot) probe_session_suspend();
         return Z_PROBE_DONE;
@@ -784,8 +881,8 @@ void z_probe_menu_set_hot(bool hot) {
 static bool probe_memory_differs(void) {
     unsigned size = vm.header.staticmem_addr;
     unsigned words = size / 4;
-    const uint32_t *live = (const uint32_t *)memory;
-    const uint32_t *base = (const uint32_t *)scratch_dynamic;
+    const AliasWord *live = (const AliasWord *)memory;
+    const AliasWord *base = (const AliasWord *)scratch_dynamic;
     for (unsigned i = 0; i < words; i++) if (live[i] != base[i]) return true;
     for (unsigned i = words * 4; i < size; i++)
         if (memory[i] != scratch_dynamic[i]) return true;
@@ -794,17 +891,22 @@ static bool probe_memory_differs(void) {
 
 void z_probe_menu_flush(void) {
     if (!probe_batch_active && !probe_session.active && !probe_live) return;
-    if (!probe_memory_differs()) {
-        probe_live = false;
+    // A slice can advance the PC or stack without changing dynamic memory.
+    if (probe_live) {
+        probe_session_suspend();
         return;
     }
-    if (probe_session.active || probe_live) probe_session_suspend();
+    if (!probe_memory_differs()) {
+        return;
+    }
+    if (probe_session.active) probe_session_suspend();
     else if (probe_batch_active) z_load(&probe_batch_state, scratch_dynamic, scratch_stack);
 }
 
 bool z_probe_menu_is_live(void) { return probe_live; }
 
 bool z_probe_menu_state_is_base(void) {
+    if (probe_live) return false;
     if (!probe_batch_active && !probe_session.active) return true;
     return !probe_memory_differs();
 }
@@ -831,6 +933,7 @@ ZProbeStep z_probe_menu_begin(const char *line, char *reply, size_t capacity,
         probe_session_restore();
         return Z_PROBE_FAILED;
     }
+    probe_live = true;
     return probe_run_chunk(chunk);
 }
 
@@ -869,7 +972,9 @@ ZProbeStep z_probe_menu_hash(ZProbeEffect *effect) {
     probe_session_activate();
     probe_session.effect = probe_effect_after_run(&probe_session.state);
     probe_session.effect_ready = probe_session.effect.valid;
-    probe_session_suspend();
+    // A hot batch can complete the probe immediately after hashing. Let the
+    // batch flush handle suspension if the frame instead runs out of time.
+    if (!probe_hot) probe_session_suspend();
 #ifdef PROFILE
     uint16_t hash_ticks = video_profile_token_timer_read();
     if (hash_ticks > z_profile_hash_ticks) z_profile_hash_ticks = hash_ticks;
@@ -917,7 +1022,7 @@ bool z_valid_resume(const ZResume *s) {
 }
 
 void z_load(const ZResume *s, const uint8_t *dynamic, const uint8_t *stack) {
-    memcpy(memory, dynamic, vm.header.staticmem_addr);
+    copy_dynamic_memory(memory, dynamic, vm.header.staticmem_addr);
     memcpy(vm.stack, stack, s->sp * 2u);
     vm.pc = memory + s->pc;
     vm.logical_pc = s->pc;

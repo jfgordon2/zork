@@ -9,7 +9,7 @@
 53	0	uda	sw
 158	0	radda>>>>>>>>>>>>>>>>>>adddddddddddddddddddddddddddddddddddddddddddddddat	south
 234	0	uda	se
-16	0	rrradddaadda	enter gazebo
+16	0	rrradddaada	enter gazebo
 16	0	rrrrrrradddadadda	take teapot
 234	0	rrrrrradda>>>>addddddddddddat	exit
 158	0	rrradda>>>>>>>>>>>>>addddddddddat	north
@@ -68,7 +68,7 @@
 206	85	udddddda	sw
 206	85	radddaada	take black string
 28	85	udda	sw
-28	85	sdddadddddddddadddadddaa	give package of candy to lizard
+28	85	sdddaddddddadddadddaa	give package of candy to lizard
 28	85	sdddada	drop pearl necklace
 28	85	sdada	drop fancy violin
 28	85	sdada	drop red sphere
@@ -77,7 +77,7 @@
 218	85	radda>>>>adat	east
 157	85	rrrradda>>>>>>>>>>>>>addddddddddat	north
 234	85	radda>>>>>>>>>>>>>addddddddddat	north
-16	85	rrradddaadda	enter gazebo
+16	85	rrradddaada	enter gazebo
 16	85	rrrrrradddddddda	take all
 234	85	adda>>>>addddddddddddat	exit
 157	85	rrrrrradda>>>>>>>>>>>>>>>>>>adddddddddddddddddddddddddddddddddddddddddddddddat	south
@@ -95,7 +95,7 @@
 46	85	sada	drop letter opener
 46	85	rrrrrradddaada	take place mat
 46	85	rrrrrrradddaada	take rusty iron key
-46	85	rrrrrrradddaddddaddddaddddaddaa	unlock door with rusty iron key
+46	85	rrrrrrradddaddddadddaddddaddaa	unlock door with rusty iron key
 46	85	rrradddaddddada	open door
 59	85	rrradda>>>>>>>>>>>>>addddddddddat	north
 59	105	rrrrrrradddaada	take blue sphere
@@ -114,7 +114,7 @@
 80	110	radda>>>>>>>>>>>>>addddddddddat	north
 248	110	rradda>>>>>>>>>>>>>addddddddddat	north
 201	110	radda>>>>>>>>>>>>>addddddddddat	north
-201	110	rradddaaddddddddddddddddaddadddda	kiss beautiful princess
+201	110	rradddaadddaddadddda	kiss beautiful princess
 248	110	rradda>>>>>>>>>>>>>>>>>>adddddddddddddddddddddddddddddddddddddddddddddddat	south
 171	110	rradda>>>>adat	east
 124	110	radda>>>>adat	east
@@ -182,7 +182,7 @@
 176	200	rrradddadada	read blue label
 34	200	sadda	drop blue label
 113	200	rrrrrraddddda	wait
-13	200	rrrrrradddaaddddadddddadddddda	land
+13	200	rrrrrradddaadddadddddadddddda	land
 13	200	rrrrrrrradddadddddadddadddaddddddadddddda	tie braided wire to hook
 13	200	rrradddaada	stand
 13	220	rrrrrrrradddaddddddadda	take coin
@@ -195,7 +195,7 @@
 113	230	rraddddda	wait
 86	230	rrrrrraddddda	wait
 177	230	rrrrrraddddda	wait
-143	230	rrrrrradddaaddddadddddadddddda	land
+143	230	rrrrrradddaadddadddddadddddda	land
 143	230	rrrrrrradddadddddadddadddaddddddaddddda	tie braided wire to hook
 143	230	rradddaada	stand
 182	230	rrrrrrradda>>>>>>>>>>>>>>>>>>adddddddddddddddddddddddddddddddddddddddddddddddat	south
@@ -248,9 +248,9 @@
 49	270	rrrradda>>>>>>>>>>>>>>>>>>adddddddddddddddddddddddddddddddddddddddddddddddat	south
 49	290	radddaada	take portrait
 200	290	adda>>>>>>>>>>>>>addddddddddat	north
-64	290	rrrradddadddaddddadddddadda	walk through north wall
-200	290	rrrradddadddaddddadddddadda	walk through south wall
-2	290	rrrradddadddaddddadddddadda	walk through north wall
+64	290	rrrradddadddadddadddddadda	walk through north wall
+200	290	rrrradddadddadddadddddadda	walk through south wall
+2	290	rrrradddadddadddadddddadda	walk through north wall
 2	315	rrrrradddaadda	take stack of zorkmid bills
 200	315	rrrradddaddadddadddddadda	walk through north wall
 200	315	sadda	drop stack of zorkmid bills
@@ -259,7 +259,7 @@
 200	315	adda>>>>adat	east
 200	315	rrrrrradddadadda	take stack of zorkmid bills
 200	315	rrrrradddaada	take portrait
-102	315	rrrradddadddaddddadddddadda	walk through north wall
+102	315	rrrradddadddadddadddddadda	walk through north wall
 92	315	rrrradda>>>>>>>>>>>>>>>>>>adddddddddddddddddddddddddddddddddddddddddddddddat	south
 141	315	adda>>>>adat	east
 248	315	adda>>>>adat	east
@@ -306,7 +306,7 @@
 91	315	rrrrrradddaddddadddaddaddddddddddda	drop delicate gold key
 91	315	rradddadddadddaddaddddddddddda	drop statuette
 91	315	sddddada	drop fancy violin
-91	315	rrrrrrradddadddaddddddddddaddaddddddddddda	drop portrait
+91	315	rrrrrrradddadddadddddaddaddddddddddda	drop portrait
 91	315	rrrradddaddaddddddaddaddddddddddda	drop stack of zorkmid bills
 91	315	sdddada	drop ruby
 91	315	sddada	drop gaudy crown
@@ -367,7 +367,7 @@
 206	365	rradda>>>>>>>>>>>>>addddddddddat	north
 144	365	uda	ne
 159	365	radda>>>>>>>>>>>>>>>>>>adddddddddddddddddddddddddddddddddddddddddddddddat	south
-159	365	sadddddddadddadddddddddddaa	wave wand at menhir
+159	365	saddddddadddadddddddddddaa	wave wand at menhir
 159	365	radaa>>>>>adddddddddddddddddddddat	say "float"
 128	365	udda	sw
 128	380	radddaada	take collar

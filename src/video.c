@@ -22,28 +22,44 @@ static void copy_words(void *dst, const void *src, unsigned words) {
 }
 
 // TM2, prescaler 1024 (~16.384 kHz). Used to bound menu-filter work per frame.
-void menu_budget_timer_start(void) {
 #if defined(VISUAL_QA)
-    return;
+static uint16_t qa_menu_timer_data, qa_menu_timer_control, qa_menu_ticks_per_poll;
+#define MENU_TIMER_DATA qa_menu_timer_data
+#define MENU_TIMER_CONTROL qa_menu_timer_control
+
+void visual_qa_menu_timer_set_ticks_per_poll(uint16_t ticks) {
+    qa_menu_ticks_per_poll = ticks;
+}
 #else
-    REG16(0x0400010A) = 0;      // disable so the next enable resets the counter
-    REG16(0x04000108) = 0;
-    REG16(0x0400010A) = 0x0083; // enable + 1024 prescaler
+#define MENU_TIMER_DATA REG16(0x04000108)
+#define MENU_TIMER_CONTROL REG16(0x0400010A)
 #endif
+
+enum { MENU_TIMER_ENABLE = 0x0080, MENU_TIMER_PRESCALER = 3 };
+
+void menu_budget_timer_start(void) {
+    MENU_TIMER_CONTROL = 0;
+    MENU_TIMER_DATA = 0;
+    MENU_TIMER_CONTROL = MENU_TIMER_ENABLE | MENU_TIMER_PRESCALER;
 }
 
 uint16_t menu_budget_timer_read(void) {
 #if defined(VISUAL_QA)
-    return 0;
-#else
-    uint16_t ticks = REG16(0x04000108);
-    REG16(0x0400010A) = 0;
-    return ticks;
+    if (MENU_TIMER_CONTROL & MENU_TIMER_ENABLE) MENU_TIMER_DATA += qa_menu_ticks_per_poll;
 #endif
+    return MENU_TIMER_DATA;
+}
+
+void menu_budget_timer_stop(void) {
+    MENU_TIMER_CONTROL = 0;
 }
 
 void video_init(void) {
     REG16(0x04000208) = 0;
+    // The ROM is in wait-state area 0. Use standard Game Pak 3/1 timing
+    // and instruction prefetch, keeping the save-memory timing intact.
+    uint16_t wait_control = REG16(0x04000204);
+    REG16(0x04000204) = (wait_control & ~0x001Cu) | 0x4014u;
     REG16(0x04000000) = 0x0080;
 }
 
