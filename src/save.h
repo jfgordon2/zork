@@ -3,10 +3,14 @@
 
 #include <stdbool.h>
 #include <stdint.h>
+#include "audio.h"
 #include "puzzle_map.h"
 #include "world_graph.h"
 
 enum { CHAPTERS = 3, VISITED_BYTES = 32, SRAM_SIZE = 32768 };
+
+bool save_read_audio(const volatile uint8_t *sram, AudioLevel *music, AudioLevel *effects);
+void save_write_audio(volatile uint8_t *sram, AudioLevel music, AudioLevel effects);
 
 bool save_exists(const volatile uint8_t *sram, unsigned chapter);
 bool save_write(volatile uint8_t *sram, unsigned chapter, const uint8_t seen[VISITED_BYTES],

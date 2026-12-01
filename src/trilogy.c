@@ -1,3 +1,4 @@
+#include "audio.h"
 #include "interaction.h"
 #include "room_visuals.h"
 #include "save.h"
@@ -6,6 +7,8 @@
 #include "world_map.h"
 
 static void reset_run_state(bool clear_text);
+static AudioTrack current_audio_track(void);
+static bool room_seen(unsigned id);
 
 enum {
     ART_Y = 15, ART_HEIGHT = 76, TEXT_Y = 91, FOOT_Y = 145,
@@ -47,7 +50,7 @@ typedef enum {
     LAUNCHER, SLOT, EXPLORE, BAG, NEARBY, VERBS, CATEGORIES, GROUP, ORDERS_MENU,
     SECOND_OBJECT, HEADING, DIAL, ROOM_ACTIONS, SPEAK, LETTERS, WORDS,
     PATHS, PAUSE, MAP, TEXT_REVIEW, STORY_LOG, COMMAND, CONTROLS, RETURN_CONFIRM, FINISHED,
-    FINISHED_MENU, RESTORE_CONFIRM, LEARNED_SPELLS, HINTS, HINT_BROWSER, NEXT_STEPS
+    FINISHED_MENU, RESTORE_CONFIRM, LEARNED_SPELLS, HINTS, HINT_BROWSER, NEXT_STEPS, AUDIO_SETTINGS
 } Screen;
 
 typedef struct { Screen screen; unsigned row; } MenuCursor;
@@ -177,9 +180,9 @@ static const char *const category_options[] = {"Inspect", "Handle", "Use", "Comb
 static const ActionGroup groups[] = {INSPECT, HANDLE, USE, COMBINE, TOOLS, MOVE};
 static const char *const pause_options[] = {
     "Resume", "Story so far", "Save game", "Restore game", "Map", "Read last response",
-    "Enter command...", "Controls", "Return to trilogy", "Hints"
+    "Enter command...", "Controls", "Return to trilogy", "Hints", "Audio"
 };
-enum { PAUSE_HINTS_ROW = sizeof(pause_options) / sizeof(pause_options[0]) - 1, HINT_STEPS = 3 };
+enum { PAUSE_HINTS_ROW = 9, PAUSE_AUDIO_ROW = 10, HINT_STEPS = 3 };
 typedef struct {
     uint8_t chapter, room;
     const char *steps[HINT_STEPS];
@@ -450,6 +453,7 @@ static void reset_run_state(bool clear_text) {
 // The story's own restart opcode has already reset the VM; clear the port's
 // map, trail, transcript, and visual state without discarding this turn's text.
 static void story_restarted(void) {
+    audio_clear_effects();
     reset_run_state(false);
 }
 
@@ -610,6 +614,7 @@ static const char *finished_title(void) {
 }
 
 static void fatal_error(const char *message, unsigned pc, unsigned opcode) {
+    audio_shutdown();
     fill(0, 0, SCREEN_W, SCREEN_H, PANEL);
     header("Story error", NULL);
     paragraph(8, 27, 224, 3, message, PAPER);
@@ -656,6 +661,7 @@ static bool restore_progress(void) {
 static void restore_saved_game(void) {
     invalidate_primary_menu_cache();
     if (restore_progress()) {
+        audio_clear_effects();
         // save_read restores the cached Royal Puzzle diagram with the story snapshot.
         finished_prompt = successful_ending = false;
         has_progress = true;
@@ -664,6 +670,7 @@ static void restore_saved_game(void) {
         screen = EXPLORE;
     } else {
         set_response("No save could be restored for this chapter.");
+        audio_play_ui_cue(AUDIO_CUE_ERROR);
         text_pages();
         transcript_record_current();
         if (finished_prompt) {
@@ -707,6 +714,7 @@ static void refresh_scope(void) {
 }
 
 static void begin_story(bool restore) {
+    audio_clear_effects();
     reset_run_state(true);
     const Chapter *data = &chapters[chapter];
     z_start(data->story, (size_t)(data->end - data->story), &io);
@@ -717,6 +725,360 @@ static void begin_story(bool restore) {
 }
 
 static bool progress_before_command;
+static uint8_t sound_state_before[32];
+static const uint8_t sphere_ids[] = {29, 31, 33};
+static uint8_t sphere_parent_before[sizeof(sphere_ids)];
+static bool latch_command;
+static bool grate_unlocked_before;
+static bool cell_door_open_before;
+static bool dome_rope_tied_before;
+static bool teapot_full_before;
+static uint16_t trophy_score_before;
+
+static void capture_sound_state(const char *line) {
+    char verb[8];
+    while (*line == ' ') line++;
+    unsigned length = 0;
+    while (line[length] && line[length] != ' ' && length < sizeof(verb) - 1) {
+        verb[length] = line[length];
+        length++;
+    }
+    verb[length] = 0;
+    latch_command = text_equal(verb, "open") || text_equal(verb, "close") ||
+                    text_equal(verb, "unlock") || text_equal(verb, "lock") ||
+                    text_equal(verb, "shut");
+    if (chapter == 0 && room_object == 216) grate_unlocked_before = z_global(26) != 0;
+    if (chapter == 2 && room_object == 45) cell_door_open_before = z_attr(183, ATTR_OPEN);
+    if (chapter == 0 && room_object == 11) dome_rope_tied_before = z_global(99) != 0;
+    if (chapter == 1) teapot_full_before = z_parent(186) == 107;
+    if (chapter == 0 && room_object == ZORK1_LIVING_ROOM) trophy_score_before = z_global(1);
+    if (chapter == 1 && room_object == 94)
+        for (unsigned i = 0; i < sizeof(sphere_ids); i++)
+            sphere_parent_before[i] = z_parent(sphere_ids[i]);
+    for (unsigned i = 0; i < sizeof(sound_state_before); i++) sound_state_before[i] = 0;
+    if (latch_command) {
+        for (unsigned id = 1, count = z_object_count(); id <= count && id < 256; id++)
+            if (z_attr(id, ATTR_OPEN)) sound_state_before[id >> 3] |= 1u << (id & 7);
+    } else {
+        for (unsigned id = z_child(chapters[chapter].player); id; id = z_sibling(id))
+            sound_state_before[id >> 3] |= 1u << (id & 7);
+    }
+}
+
+static AudioCue first_book_cue(void) {
+    unsigned id;
+    AudioCue cue;
+    if (chapter == 0 && text_has(response, "You are the privileged owner of ZORK I")) {
+        id = 41;
+        cue = AUDIO_CUE_MANUAL;
+    } else if (chapter == 1 && text_has(response, "details the use of various magical objects")) {
+        id = 232;
+        cue = AUDIO_CUE_COLORED_BOOK;
+    } else if (chapter == 1 && text_has(response, "This book is written in a tongue with which I am unfamiliar")) {
+        if (text_has(response, "filled with purple prose")) id = 198;
+        else if (text_has(pending_command, "blue")) id = 61;
+        else if (text_has(pending_command, "green")) id = 41;
+        else {
+            bool green = false, blue = false;
+            for (unsigned i = 0; i < nearby.count; i++) {
+                green |= nearby.id[i] == 41;
+                blue |= nearby.id[i] == 61;
+            }
+            green |= z_parent(41) == chapters[1].player;
+            blue |= z_parent(61) == chapters[1].player;
+            if (green == blue) return AUDIO_CUE_NONE;
+            id = blue ? 61 : 41;
+        }
+        cue = AUDIO_CUE_COLORED_BOOK;
+    } else if (chapter == 2 && text_has(response, "The words seem to change colour as you read them")) {
+        id = 77;
+        cue = AUDIO_CUE_ANCIENT_BOOK;
+    } else return AUDIO_CUE_NONE;
+
+    // These IDs belong to books and can never be room visits in their chapter.
+    // Use their unused bits in the saved room bitmap for first-read markers.
+    uint8_t mask = 1u << (id & 7);
+    if (visited[id >> 3] & mask) return AUDIO_CUE_NONE;
+    visited[id >> 3] |= mask;
+    return cue;
+}
+
+static AudioCue committed_story_cue(unsigned after, bool found_cyclops_clue, bool heard_spell) {
+    if (!turn_room) return AUDIO_CUE_NONE; // Startup and restore have no submitted turn.
+    if ((chapter == 0 && zork1_barrow_finished() && text_has(response, "mastered the first part")) ||
+        (chapter == 1 && after == 230 && text_has(response, "conquered the Wizard of Frobozz")) ||
+        (chapter == 2 && after == ZORK3_TREASURY && text_has(response, "Your potential is")))
+        return AUDIO_CUE_VICTORY;
+    if (chapter == 1 &&
+        (text_has(response, "the balloon did not survive") ||
+         text_has(response, "crash into the jagged cliffs of the Flathead Mountains") ||
+         text_has(response, "Sadly, you were still attached to the ledge")))
+        return AUDIO_CUE_WRECK;
+    if (text_has(response, "You have died")) {
+        if (chapter == 2 && after == ZORK3_ENDLESS_STAIR && text_has(response, "awakening"))
+            return AUDIO_CUE_REVIVAL;
+        return AUDIO_CUE_DEATH;
+    }
+    if (chapter == 0 && turn_room == 127 && after == 127) {
+        if (!z_parent(ZORK1_TROLL) && text_has(response, "the troll breathes his last breath"))
+            return AUDIO_CUE_TROLL_DEFEAT;
+        if (text_has(response, "troll is staggered") || text_has(response, "knocks out the troll"))
+            return AUDIO_CUE_TROLL_HIT;
+    }
+    if (chapter == 0 && turn_room != 127 && after == 127 && !room_seen(127) &&
+        text_has(response, "brandishing a bloody axe, blocks all passages"))
+        return AUDIO_CUE_TROLL_ARRIVAL;
+    if (chapter == 0 && turn_room != 78 && after == 78 && !room_seen(78) &&
+        z_parent(199) == after && text_has(response, "blocks the staircase"))
+        return AUDIO_CUE_CYCLOPS_ARRIVAL;
+    if (chapter == 1 && turn_room != 162 && after == 162 && !room_seen(162) &&
+        z_parent(58) == after && z_parent(72) != 58 &&
+        text_has(response, "vicious-looking dog guarding the entrance"))
+        return AUDIO_CUE_CERBERUS_ARRIVAL;
+    if (chapter == 0 && !z_parent(164) && text_has(response, "the thief breathes his last breath"))
+        return AUDIO_CUE_THIEF_DEFEAT;
+    if (chapter == 0 && turn_room == after && z_parent(164) == after &&
+        (text_has(response, "The thief is staggered") ||
+         text_has(response, "The thief is struck on the arm") ||
+         text_has(response, "knocks out the thief")))
+        return AUDIO_CUE_THIEF_HIT;
+    if (chapter == 0 && z_parent(164) == after &&
+        (text_has(response, "The thief stabs a deep cut in your upper arm") ||
+         text_has(response, "The stiletto touches your forehead, and the blood obscures your vision")))
+        return AUDIO_CUE_THIEF_INJURY;
+    if (chapter == 0 &&
+        (text_has(response, "Someone carrying a large bag is casually leaning") ||
+         text_has(response, "quietly abstracted some valuables") ||
+         text_has(response, "robbed you blind first") ||
+         text_has(response, "appropriated the valuables in the room")))
+        return AUDIO_CUE_THIEF_ARRIVAL;
+    if (chapter == 1 && turn_room == ZORK2_DRAGON_ROOM && after == 80 &&
+        z_parent(ZORK2_DRAGON) == after && text_has(response, "The dragon follows you"))
+        return AUDIO_CUE_DRAGON_PURSUIT;
+    if (chapter == 1 && after == 161 && text_has(response, "He roars a challenge!") &&
+        text_has(response, "melting of the ice has revealed a passage"))
+        return AUDIO_CUE_DRAGON;
+    if (chapter == 1 && turn_room == 238 && after == 238 && z_attr(7, ATTR_OPEN) &&
+        text_has(response, "a deafening clap of thunder and the stone door quietly swings open"))
+        return AUDIO_CUE_RIDDLE;
+    if (chapter == 1 && turn_room == 82 && after == 82 && z_parent(39) != 82 &&
+        text_has(response, "Most of the pool evaporates"))
+        return AUDIO_CUE_POOL_HISS;
+    if (chapter == 1 && turn_room == 87 && after == 87 &&
+        (text_has(response, "A dull thump is heard in the distance.") ||
+         text_has(response, "The whirring increases in intensity.")))
+        return AUDIO_CUE_ROBOT_MACHINE;
+    if (chapter == 0 && turn_room == 11 && after == 11 && !dome_rope_tied_before && z_global(99) &&
+        text_has(response, "The rope drops over the side and comes within ten feet of the floor."))
+        return AUDIO_CUE_ROPE;
+    if (chapter == 2 && turn_room == ZORK3_ENGRAVINGS_ROOM && after == ZORK3_ENGRAVINGS_ROOM &&
+        text_has(response, "you now notice the bare outline of a secret door"))
+        return AUDIO_CUE_SECRET;
+    if (chapter == 2 && turn_room == 45 && after == 45 &&
+        z_attr(183, ATTR_OPEN) != cell_door_open_before &&
+        (text_has(response, "The cell door is now closed.") ||
+         text_has(response, "The cell door is now open.")))
+        return AUDIO_CUE_CELL_DOOR;
+    if (chapter == 0 && turn_room == 178 && after == 178 &&
+        ((z_global(56) && text_has(response, "sluice gates open and water pours")) ||
+         (!z_global(56) && text_has(response, "sluice gates close and water starts to collect"))))
+        return AUDIO_CUE_DAM;
+    if (chapter == 0 && turn_room == 224 &&
+        text_has(response, "a stream of water appears to burst from the east wall"))
+        return AUDIO_CUE_LEAK;
+    if (chapter == 1 && turn_room == 159 && after == 159 &&
+        text_has(response, "The menhir floats majestically into the air"))
+        return AUDIO_CUE_SPELL;
+    if (chapter == 1 && turn_room == 182 && after != 182 &&
+        text_has(response, "explosion nearby"))
+        return AUDIO_CUE_BLAST;
+    if (chapter == 1 && z_parent(chapters[chapter].player) == 52 &&
+        ((turn_room == 119 && after == 8 && text_has(response, "bucket rises")) ||
+         (turn_room == 8 && after == 119 && text_has(response, "bucket descends"))))
+        return AUDIO_CUE_WELL;
+    if (chapter == 1 && !teapot_full_before && z_parent(186) == 107 &&
+        text_has(response, "The teapot is now full of water."))
+        return AUDIO_CUE_FILL;
+    if (chapter == 2 && !z_parent(201) && text_has(response, "the contents in one gulp"))
+        return AUDIO_CUE_DRINK;
+    if (chapter == 2 && turn_room == ZORK3_BEAM_ROOM && after == ZORK3_BEAM_ROOM &&
+        text_has(response, "The beam is now interrupted"))
+        return AUDIO_CUE_BEAM;
+    if (chapter == 2 && turn_room == ZORK3_BUTTON_ROOM && after == ZORK3_BUTTON_ROOM &&
+        zork3_mirror_panel_open() && text_has(response, "Click. Snap!"))
+        return AUDIO_CUE_LATCH;
+    if (chapter == 2 && turn_room == 160 && after == 160 &&
+        (text_has(response, "The structure rotates clockwise") ||
+         text_has(response, "The structure rotates counterclockwise")))
+        return AUDIO_CUE_MIRROR;
+    if (chapter == 1 && turn_room == 91 && after == 91 &&
+        text_has(response, "resolves into a large and somewhat formidable looking demon"))
+        return AUDIO_CUE_DEMON;
+    if (chapter == 1 && turn_room == 91 && after == 91 && text_has(pending_command, "menhir") &&
+        text_has(response, "My little finger alone was enough") &&
+        text_has(response, "his agreement fulfilled"))
+        return AUDIO_CUE_MENHIR;
+    if (chapter == 1 && (turn_room == 13 || turn_room == 143) &&
+        (text_has(response, "balloon is fastened to the hook") ||
+         text_has(response, "wire falls off of the hook")))
+        return AUDIO_CUE_TETHER;
+    if (chapter == 1 && turn_room == 162 && z_parent(72) == 58 &&
+        text_has(response, "The creature whines happily"))
+        return AUDIO_CUE_COLLAR;
+    if (chapter == 1 && turn_room == 94 &&
+        text_has(response, "The three spheres begin to vibrate") &&
+        text_has(response, "rests a strange black sphere"))
+        return AUDIO_CUE_FUSION;
+    if (chapter == 1 && turn_room == 94 && after == 94) {
+        for (unsigned i = 0; i < sizeof(sphere_ids); i++) {
+            unsigned parent = z_parent(sphere_ids[i]);
+            if (parent != sphere_parent_before[i] && (parent == 89 || parent == 99 || parent == 219))
+                return AUDIO_CUE_STAND;
+        }
+    }
+    if (chapter == 0 && turn_room == 111 && after == 37 && z_parent(chapters[0].player) == 208)
+        return AUDIO_CUE_LAKE;
+    if (chapter == 0 && turn_room == 38 &&
+        text_has(response, "the spirits, sensing a greater power, flee through the walls"))
+        return AUDIO_CUE_BANISH;
+    if (chapter == 0 && turn_room == 38 && after == 38 && z_parent(168) == 38 &&
+        text_has(response, "The bell suddenly becomes red hot and falls to the ground"))
+        return AUDIO_CUE_HADES_BELL;
+    if (chapter == 0 && turn_room == 38 && text_has(response, "The candles are lit.") &&
+        text_has(response, "The spirits cower"))
+        return AUDIO_CUE_CANDLES;
+    if (chapter == 1 &&
+        ((turn_room == 54 && after == 106 && text_has(response, "a solid steel cage falls")) ||
+         (turn_room == 106 && after == 54 && text_has(response, "cage shakes and is hurled"))))
+        return AUDIO_CUE_CAGE;
+    if (chapter == 1 &&
+        ((turn_room == 13 && after == 13 &&
+          text_has(response, "Thank you very much for the priceless zorkmid") &&
+          text_has(response, "a door appears on the west end of the ledge")) ||
+         (turn_room == ZORK2_BANK_SMALL_ROOM && after == 92 &&
+          text_has(response, "The gnome carefully places") && text_has(response, "in the deposit box"))))
+        return AUDIO_CUE_GNOME;
+    if (chapter == 0 && turn_room == 216 && after == 216) {
+        // GRUNLOCK is separate from the grating's OPEN attribute.
+        bool unlocked = z_global(26) != 0;
+        if (unlocked != grate_unlocked_before) {
+            if (unlocked && text_has(response, "The grate is unlocked.")) return AUDIO_CUE_LATCH;
+            if (!unlocked && text_has(response, "The grate is locked.")) return AUDIO_CUE_LOCK;
+        }
+    }
+    if (chapter == 2 && turn_room == ZORK3_PRISON_CELL_ALT &&
+        text_has(response, "the massive bolt gives way"))
+        return AUDIO_CUE_LATCH;
+    if (chapter == 1 && turn_room == 182 && text_has(response, "The string starts to burn.") &&
+        zork2_fuse_burning())
+        return AUDIO_CUE_FUSE;
+    if (text_has(response, "One of the matches starts to burn.")) return AUDIO_CUE_MATCH;
+    if (text_has(response, "The lamp is now on.") || text_has(response, "The lamp is now off.") ||
+        text_has(response, "The brass lantern is now on.") ||
+        text_has(response, "The brass lantern is now off."))
+        return AUDIO_CUE_LAMP;
+    if (chapter == 2 && after == ZORK3_LAKE &&
+        (turn_room == ZORK3_LAKE_SHORE || turn_room == ZORK3_WEST_SHORE ||
+         turn_room == ZORK3_SOUTH_SHORE))
+        return AUDIO_CUE_LAKE;
+    if (chapter == 2 && turn_room == ZORK3_WATER_SLIDE && after == ZORK3_DAMP_PASSAGE)
+        return AUDIO_CUE_SLIDE;
+    if (chapter == 2 && zork3_great_door_cleft_open() &&
+        text_has(response, "The entire dungeon shakes violently"))
+        return AUDIO_CUE_QUAKE;
+    if (chapter == 2 && turn_room == ZORK3_CLIFF_LEDGE && after == ZORK3_CLIFF_LEDGE &&
+        text_has(response, "the chest is lifted to the top of the cliff"))
+        return AUDIO_CUE_CHEST;
+    if (chapter == 2 && turn_room == ZORK3_CLIFF_LEDGE && after == ZORK3_CLIFF_LEDGE &&
+        text_has(response, "A few small stones fall near your feet"))
+        return AUDIO_CUE_ROCKFALL;
+    if (chapter == 2 && after != turn_room &&
+        text_has(response, "You experience a brief period of disorientation") &&
+        text_has(response, "When your vision returns"))
+        return AUDIO_CUE_TIME_TRAVEL;
+    if (chapter == 2 && turn_room == ZORK3_DUNGEON_ENTRANCE && after == 159 &&
+        text_has(response, "The knock reverberates along the hall") &&
+        text_has(response, "I am the Master of the Dungeon"))
+        return AUDIO_CUE_KNOCK;
+    if (chapter == 2 && turn_room == 30 && after == 30) {
+        if (text_has(response, "recoil in horror at the sight of your own face"))
+            return AUDIO_CUE_HOOD_REVEAL;
+        if (text_has(response, "hooded figure is hit with a quick slash") ||
+            text_has(response, "hooded figure is badly wounded") ||
+            text_has(response, "Blood trickles down the figure's arm") ||
+            text_has(response, "hooded figure, fatally wounded, slumps"))
+            return AUDIO_CUE_HOOD_HIT;
+    }
+    if (chapter == 0 && turn_room == ZORK1_LOUD_ROOM && after == ZORK1_LOUD_ROOM &&
+        z_global(93) && text_has(response, "The acoustics of the room change subtly."))
+        return AUDIO_CUE_ECHO;
+    if (chapter == 1 && text_has(response, "rusty iron key falls from it")) return AUDIO_CUE_MAT;
+    if (chapter == 2 && turn_room == ROYAL_PUZZLE_ROOM && text_has(response, "wall slides forward"))
+        return AUDIO_CUE_WALL;
+    if (chapter == 1 && text_has(response, "cloth bag inflates as it fills with hot air"))
+        return AUDIO_CUE_IGNITION;
+    if (chapter == 0 && turn_room == 78) {
+        if (z_global(87) && text_has(response, "flees the room by knocking down the wall"))
+            return AUDIO_CUE_CYCLOPS_FLEE;
+        if (text_has(response, "falls fast asleep")) return AUDIO_CUE_CYCLOPS_SLEEP;
+    }
+    if (chapter == 0 && after != turn_room && text_has(response, "bat grabs you by the scruff"))
+        return AUDIO_CUE_BAT;
+    if (chapter == 1 && turn_room == ZORK2_AQUARIUM_ROOM &&
+        z_parent(17) == ZORK2_AQUARIUM_ROOM && text_has(response, "shatters the glass"))
+        return AUDIO_CUE_GLASS;
+    if (found_cyclops_clue) return AUDIO_CUE_BOOK;
+    if (heard_spell) return AUDIO_CUE_SPELL;
+    AudioCue book = first_book_cue();
+    if (book != AUDIO_CUE_NONE) return book;
+    if (latch_command) {
+        if (after != turn_room) return AUDIO_CUE_NONE;
+        if (chapter == 2 && after == ZORK3_ENGRAVINGS_ROOM &&
+            text_has(response, "The massive stone door opens noiselessly"))
+            return AUDIO_CUE_NONE;
+        if (chapter == 0 && (after == ZORK1_LIVING_ROOM || after == 33) &&
+            z_attr(ZORK1_TRAP_DOOR, ATTR_OPEN) !=
+                !!(sound_state_before[ZORK1_TRAP_DOOR >> 3] & (1u << (ZORK1_TRAP_DOOR & 7))))
+            return AUDIO_CUE_TRAP_DOOR;
+        if (chapter == 0 && after == 64 &&
+            z_attr(230, ATTR_OPEN) != !!(sound_state_before[230 >> 3] & (1u << (230 & 7))))
+            return AUDIO_CUE_MAILBOX;
+        for (unsigned id = 1, count = z_object_count(); id <= count && id < 256; id++)
+            if (z_attr(id, ATTR_OPEN) != !!(sound_state_before[id >> 3] & (1u << (id & 7))))
+                return AUDIO_CUE_LATCH;
+        return AUDIO_CUE_NONE;
+    }
+    unsigned player = chapters[chapter].player;
+    if (chapter == 0 && turn_room == ZORK1_LIVING_ROOM && after == ZORK1_LIVING_ROOM &&
+        z_global(1) > trophy_score_before) {
+        for (unsigned id = z_child(197); id; id = z_sibling(id)) {
+            if (sound_state_before[id >> 3] & (1u << (id & 7))) return AUDIO_CUE_TROPHY;
+        }
+    }
+    AudioCue pickup = AUDIO_CUE_NONE;
+    for (unsigned id = z_child(player); id; id = z_sibling(id)) {
+        if (sound_state_before[id >> 3] & (1u << (id & 7))) continue;
+        if (chapter == 1 && (id == 29 || id == 31 || id == 33)) return AUDIO_CUE_GEM;
+        if ((chapter == 0 && id == 97) || (chapter == 1 && id == 246)) return AUDIO_CUE_COINS;
+        if (chapter == 0 && id == 105) return AUDIO_CUE_EGG;
+        if (chapter == 0 && (id == 114 || id == 236)) return AUDIO_CUE_TOOL;
+        if (chapter == 1 && id == 140) return AUDIO_CUE_VIOLIN;
+        if ((chapter == 0 && id == 138) || (chapter == 1 && id == 107))
+            return AUDIO_CUE_CONTAINER;
+        if (chapter == 2 && id == 22) return AUDIO_CUE_VIAL;
+        if (chapter == 2 && id == 59) return AUDIO_CUE_CLOTH;
+        if (chapter == 2 && (turn_room == ZORK3_JEWEL_947 || turn_room == ZORK3_JEWEL_PAST ||
+                             turn_room == ZORK3_JEWEL_PRESENT) && (id == 111 || id == 174 || id == 180))
+            return AUDIO_CUE_JEWEL;
+        pickup = AUDIO_CUE_PICKUP;
+    }
+    if (pickup == AUDIO_CUE_NONE && text_has(response, "Dropped.")) {
+        for (unsigned id = 1, count = z_object_count(); id <= count && id < 256; id++)
+            if ((sound_state_before[id >> 3] & (1u << (id & 7))) && z_parent(id) != player)
+                return AUDIO_CUE_DROP;
+    }
+    return pickup;
+}
 
 static void send_command(const char *line) {
     invalidate_primary_menu_cache();
@@ -728,6 +1090,7 @@ static void send_command(const char *line) {
     pending_command[length] = 0;
     if (!z_submit_player_command(line)) {
         set_response("That command is too long or empty.");
+        audio_play_ui_cue(AUDIO_CUE_ERROR);
         text_pages();
         transcript_record_current();
         screen = EXPLORE;
@@ -735,6 +1098,7 @@ static void send_command(const char *line) {
     }
     travel_room = 0;
     turn_room = room_object;
+    capture_sound_state(line);
     for (unsigned i = 0; i < GRAPH_DIR_OTHER; i++) {
         if (text_equal(line, path_commands[i]) || text_equal(line, path_names[i])) {
             travel_room = room_object;
@@ -790,6 +1154,7 @@ static void complete_turn(void) {
     if (result == Z_BUSY) return;
     busy = false;
     if (result == Z_RECOVERED) {
+        audio_play_ui_cue(AUDIO_CUE_ERROR);
         travel_room = turn_room = 0;
         has_progress = progress_before_command;
         text_reset();
@@ -801,10 +1166,17 @@ static void complete_turn(void) {
         transcript_record_current();
         return;
     }
-    if (chapter == 0 && text_has(response, "Commandment #12592"))
+    bool found_cyclops_clue = chapter == 0 && !visual_state_cyclops_clue_read() &&
+                              text_has(response, "Commandment #12592");
+    if (found_cyclops_clue)
         visual_state_mark_cyclops_clue_read();
+    uint16_t known_spells = visual_state_wizard_spells();
     if (chapter == 1) learn_wizard_spells();
     unsigned after = z_global(0);
+    bool restore_completed = restored_snapshot;
+    bool restore_failed = !turn_room && text_has(response, "Save could not be read. A new game is starting.");
+    AudioCue cue = committed_story_cue(after, found_cyclops_clue,
+                                      known_spells != visual_state_wizard_spells());
     if (turn_room && after != turn_room) {
         world_graph_record(&graph, turn_room,
                            travel_room ? travel_direction : infer_move_direction(turn_room, after),
@@ -823,6 +1195,13 @@ static void complete_turn(void) {
         screen = FINISHED;
     }
     transcript_record_current();
+    if (cue != AUDIO_CUE_NONE) {
+        audio_set_track(current_audio_track());
+        audio_play_story_cue(cue);
+    } else if (restore_completed || restore_failed) {
+        audio_set_track(current_audio_track());
+        audio_play_ui_cue(restore_completed ? AUDIO_CUE_SAVED : AUDIO_CUE_ERROR);
+    }
 }
 
 static bool room_seen(unsigned id) {
@@ -1388,6 +1767,7 @@ static unsigned list_count(void) {
         case ROOM_ACTIONS: return sizeof(room_options) / sizeof(room_options[0]);
         case PATHS: return path_count;
         case PAUSE: return sizeof(pause_options) / sizeof(pause_options[0]);
+        case AUDIO_SETTINGS: return 2;
         case HINT_BROWSER: return hint_browser_count();
         case RETURN_CONFIRM: return 2;
         case RESTORE_CONFIRM: return 2;
@@ -1444,6 +1824,7 @@ static void draw_drawer(void) {
         case ROOM_ACTIONS: title_text = "Room actions"; break;
         case PATHS: title_text = "Paths"; break;
         case PAUSE: title_text = "Paused"; break;
+        case AUDIO_SETTINGS: title_text = "Audio"; break;
         case RETURN_CONFIRM: title_text = "Leave this game?"; break;
         case RESTORE_CONFIRM: title_text = "Lose unsaved progress?"; break;
         default: break;
@@ -1475,6 +1856,14 @@ static void draw_drawer(void) {
             case PAUSE:
                 name = i == 3 && !pause_has_save ? "Restore game (no save)" : pause_options[i];
                 break;
+            case AUDIO_SETTINGS: {
+                static const char *const levels[] = {"Off", "Low", "High"};
+                AudioLevel level = i ? audio_effect_level() : audio_music_level();
+                item[0] = 0;
+                append_text(item, sizeof(item), i ? "Sound effects  " : "Music  ");
+                append_text(item, sizeof(item), levels[level]);
+                break;
+            }
             case RETURN_CONFIRM: name = return_options[i]; break;
             case RESTORE_CONFIRM: name = restore_options[i]; break;
             default: name = "";
@@ -1489,6 +1878,12 @@ static void draw_drawer(void) {
             if (z_property(room_object, path_properties[direction], &exit) == 2)
                 label(165, y, "Conditional", DIM);
         }
+    }
+    if (screen == AUDIO_SETTINGS) {
+        footer();
+        vertical_hint(6, "Select");
+        horizontal_hint(80, "Volume", true, true);
+        key_hint(181, "B", "Back");
     }
 #ifdef PROFILE
     if (screen == VERBS || screen == GROUP) draw_menu_profile();
@@ -2116,12 +2511,15 @@ static void handle_pause(void) {
     switch (selected) {
         case 0: screen = EXPLORE; break;
         case 1: transcript_page = 0; screen = STORY_LOG; break;
-        case 2:
-            set_response(write_progress() ? "Game saved." : "Could not save this game.");
+        case 2: {
+            bool saved = write_progress();
+            set_response(saved ? "Game saved." : "Could not save this game.");
+            audio_play_ui_cue(saved ? AUDIO_CUE_SAVED : AUDIO_CUE_ERROR);
             text_pages();
             transcript_record_current();
             screen = EXPLORE;
             break;
+        }
         case 3:
             if (pause_has_save) {
                 if (has_progress) restore_saved_game();
@@ -2136,6 +2534,7 @@ static void handle_pause(void) {
             if (has_progress) screen = LAUNCHER;
             else { screen = RETURN_CONFIRM; selected = 0; }
             break;
+        case PAUSE_AUDIO_ROW: open_menu(AUDIO_SETTINGS); break;
         case PAUSE_HINTS_ROW:
             hint_menu = 0;
             open_menu(HINT_BROWSER);
@@ -2217,6 +2616,7 @@ static void back_out(void) {
             break;
         case STORY_LOG: screen = PAUSE; selected = 1; break;
         case CONTROLS: screen = PAUSE; selected = 7; break;
+        case AUDIO_SETTINGS: screen = PAUSE; selected = PAUSE_AUDIO_ROW; break;
         case HINTS:
         case NEXT_STEPS: screen = HINT_BROWSER; break;
         case HINT_BROWSER:
@@ -2249,7 +2649,7 @@ static void back_out(void) {
     clamp_action_row();
 }
 
-static void update(uint16_t pressed) {
+static void handle_input(uint16_t pressed) {
     clamp_action_row();
     if (screen == LAUNCHER) {
         if (pressed & (KEY_UP | KEY_LEFT)) rotate(&chapter, CHAPTERS, false);
@@ -2257,6 +2657,20 @@ static void update(uint16_t pressed) {
         else if (pressed & (KEY_A | KEY_START)) {
             selected = save_exists(SRAM, chapter) ? 0 : 1;
             screen = SLOT;
+        }
+        return;
+    }
+    if (screen == AUDIO_SETTINGS && (pressed & (KEY_LEFT | KEY_RIGHT))) {
+        AudioLevel music = audio_music_level(), effects = audio_effect_level();
+        AudioLevel *level = selected ? &effects : &music;
+        AudioLevel previous_level = *level;
+        if ((pressed & KEY_RIGHT) && *level < AUDIO_HIGH) (*level)++;
+        else if ((pressed & KEY_LEFT) && *level > AUDIO_OFF) (*level)--;
+        if (*level != previous_level) {
+            audio_set_levels(music, effects);
+            save_write_audio(SRAM, music, effects);
+            if (selected && effects != AUDIO_OFF) audio_play_ui_cue(AUDIO_CUE_CONFIRM);
+            if (!selected && effects != AUDIO_OFF) audio_play_ui_cue(AUDIO_CUE_MOVE);
         }
         return;
     }
@@ -2420,6 +2834,72 @@ static void update(uint16_t pressed) {
     }
 }
 
+static bool update(uint16_t pressed) {
+    Screen before = screen;
+    unsigned row = selected, old_page = page, old_log_page = transcript_page;
+    unsigned old_hint_step = hint_step, old_hint_offset = hint_offset;
+    unsigned old_key = key_cursor, old_letter = letter_cursor, old_word = word_cursor;
+    unsigned old_spoken_count = spoken_count;
+    unsigned old_focus = focus, old_map_node = world_selected;
+    unsigned old_dial_cursor = dial_cursor;
+    unsigned old_dial_digit = before == DIAL ? digits[dial_cursor] : 0;
+    bool command_had_text = before == COMMAND && command[0];
+    bool save_or_restore = (pressed & KEY_A) &&
+        ((before == PAUSE && (row == 2 || (row == 3 && pause_has_save && has_progress))) ||
+         (before == RESTORE_CONFIRM && row == 1) ||
+         (before == FINISHED_MENU && row == 1) || (before == SLOT && row == 0));
+
+    handle_input(pressed);
+    if (save_or_restore) return true;
+    if (!busy && before != screen && (pressed & KEY_B)) {
+        audio_play_ui_cue(AUDIO_CUE_BACK);
+        return true;
+    }
+    if (busy && (pressed & KEY_START) && (before == COMMAND || before == LETTERS || before == WORDS)) {
+        audio_play_ui_cue(AUDIO_CUE_SEND);
+        return true;
+    }
+    if ((before == EXPLORE && (screen == PAUSE || screen == BAG)) ||
+        (before == PAUSE && (screen == MAP || screen == HINT_BROWSER)) ||
+        (before == ROOM_ACTIONS && (screen == PATHS || screen == NEARBY))) {
+        audio_play_ui_cue(AUDIO_CUE_PANEL);
+        return true;
+    }
+    if (busy || before != screen) return false;
+    if ((screen == EXPLORE && old_focus != focus && (pressed & (KEY_L | KEY_R))) ||
+        (screen == MAP && old_map_node != world_selected &&
+         (pressed & (KEY_UP | KEY_DOWN | KEY_LEFT | KEY_RIGHT | KEY_L | KEY_R)))) {
+        audio_play_ui_cue(AUDIO_CUE_MOVE);
+        return true;
+    }
+    if (screen == WORDS && (pressed & (KEY_L | KEY_R)) && old_word / WORD_PAGE != word_cursor / WORD_PAGE) {
+        audio_play_ui_cue(AUDIO_CUE_PAGE);
+        return true;
+    }
+    bool picker_moved = (pressed & (KEY_UP | KEY_DOWN | KEY_LEFT | KEY_RIGHT)) &&
+        ((screen == COMMAND && key_cursor != old_key) ||
+         (screen == LETTERS && letter_cursor != old_letter) ||
+         (screen == WORDS && word_cursor != old_word) ||
+         (screen == DIAL && (dial_cursor != old_dial_cursor || digits[dial_cursor] != old_dial_digit)));
+    bool word_erased = (screen == LETTERS || screen == WORDS) && spoken_count < old_spoken_count;
+    bool keyboard_erase = screen == COMMAND && (pressed & (KEY_START | KEY_SELECT | KEY_B |
+                          KEY_UP | KEY_DOWN | KEY_LEFT | KEY_RIGHT)) == KEY_B;
+    if (picker_moved || word_erased || (keyboard_erase && command_had_text))
+        audio_play_ui_cue(AUDIO_CUE_MOVE);
+    if (picker_moved || word_erased || keyboard_erase) return true;
+    if (screen == HINTS && hint_step > old_hint_step) {
+        audio_play_ui_cue(AUDIO_CUE_HINT);
+        return true;
+    }
+    if (((screen == EXPLORE || screen == TEXT_REVIEW || screen == FINISHED) && page != old_page) ||
+        (screen == STORY_LOG && transcript_page != old_log_page) ||
+        (screen == HINTS && (hint_step != old_hint_step || hint_offset != old_hint_offset))) {
+        audio_play_ui_cue(AUDIO_CUE_PAGE);
+        return true;
+    }
+    return (pressed & KEY_A) && (screen == HINTS || screen == TEXT_REVIEW);
+}
+
 static unsigned scene_animation_stage(void) {
     if (chapter == 2 && room_object == ZORK3_TREASURY && successful_ending) {
         const char *twins = find_substring(response, "two identical mages");
@@ -2547,8 +3027,82 @@ static bool step_primary_menu_filter(void) {
     return changed || (done && screen == VERBS);
 }
 
+// Each entry applies to every visual state of the room. Unlisted rooms use
+// the exploration bed, including rooms without a gallery checkpoint.
+static const uint8_t room_music[CHAPTERS][256] = {
+    [0] = {
+        [5] = AUDIO_FOREST, [22] = AUDIO_FOREST, [27] = AUDIO_FOREST,
+        [32] = AUDIO_FOREST, [64] = AUDIO_FOREST, [74] = AUDIO_FOREST,
+        [75] = AUDIO_FOREST, [85] = AUDIO_FOREST, [87] = AUDIO_FOREST,
+        [30] = AUDIO_WATER, [37] = AUDIO_WATER, [40] = AUDIO_WATER,
+        [45] = AUDIO_WATER, [47] = AUDIO_WATER, [53] = AUDIO_WATER,
+        [67] = AUDIO_WATER, [86] = AUDIO_WATER, [95] = AUDIO_WATER,
+        [111] = AUDIO_WATER, [123] = AUDIO_WATER, [125] = AUDIO_WATER,
+        [166] = AUDIO_WATER, [174] = AUDIO_WATER, [178] = AUDIO_WATER,
+        [182] = AUDIO_WATER, [184] = AUDIO_WATER, [191] = AUDIO_WATER, [202] = AUDIO_WATER,
+        [128] = AUDIO_FOREST, [137] = AUDIO_FOREST, [160] = AUDIO_FOREST,
+        [167] = AUDIO_FOREST, [187] = AUDIO_FOREST, [209] = AUDIO_FOREST,
+        [221] = AUDIO_FOREST, [238] = AUDIO_FOREST, [244] = AUDIO_FOREST,
+        [13] = AUDIO_OMINOUS, [38] = AUDIO_OMINOUS,
+        [2] = AUDIO_MIRROR, [52] = AUDIO_MIRROR, [110] = AUDIO_MIRROR,
+        [129] = AUDIO_MIRROR,
+    },
+    [1] = {
+        [16] = AUDIO_FOREST, [157] = AUDIO_FOREST, [218] = AUDIO_FOREST, [234] = AUDIO_FOREST,
+        [21] = AUDIO_WATER, [53] = AUDIO_WATER, [80] = AUDIO_WATER,
+        [212] = AUDIO_WATER, [231] = AUDIO_WATER,
+        [91] = AUDIO_OMINOUS, [125] = AUDIO_OMINOUS, [162] = AUDIO_OMINOUS,
+        [194] = AUDIO_OMINOUS, [201] = AUDIO_OMINOUS, [248] = AUDIO_OMINOUS,
+        [45] = AUDIO_MIRROR, [69] = AUDIO_MIRROR, [94] = AUDIO_MIRROR,
+        [224] = AUDIO_MIRROR, [227] = AUDIO_MIRROR, [228] = AUDIO_MIRROR,
+    },
+    [2] = {
+        [ZORK3_LAKE_SHORE] = AUDIO_WATER, [ZORK3_WEST_SHORE] = AUDIO_WATER,
+        [ZORK3_SOUTH_SHORE] = AUDIO_WATER, [ZORK3_LAKE] = AUDIO_WATER,
+        [5] = AUDIO_MIRROR, [8] = AUDIO_MIRROR, [19] = AUDIO_MIRROR,
+        [28] = AUDIO_MIRROR, [43] = AUDIO_MIRROR, [44] = AUDIO_MIRROR,
+        [51] = AUDIO_MIRROR, [54] = AUDIO_MIRROR, [58] = AUDIO_MIRROR,
+        [66] = AUDIO_MIRROR, [100] = AUDIO_MIRROR, [113] = AUDIO_MIRROR,
+        [119] = AUDIO_MIRROR, [124] = AUDIO_MIRROR, [159] = AUDIO_MIRROR,
+        [160] = AUDIO_MIRROR, [161] = AUDIO_MIRROR, [162] = AUDIO_MIRROR,
+        [169] = AUDIO_MIRROR, [173] = AUDIO_MIRROR, [176] = AUDIO_MIRROR,
+        [178] = AUDIO_MIRROR, [190] = AUDIO_MIRROR, [221] = AUDIO_MIRROR,
+        [224] = AUDIO_MIRROR, [227] = AUDIO_MIRROR,
+        [23] = AUDIO_OMINOUS, [30] = AUDIO_OMINOUS, [45] = AUDIO_OMINOUS,
+        [63] = AUDIO_OMINOUS, [69] = AUDIO_OMINOUS, [73] = AUDIO_OMINOUS,
+        [105] = AUDIO_OMINOUS, [109] = AUDIO_OMINOUS, [123] = AUDIO_OMINOUS,
+        [134] = AUDIO_OMINOUS, [170] = AUDIO_OMINOUS, [186] = AUDIO_OMINOUS,
+        [204] = AUDIO_OMINOUS, [218] = AUDIO_OMINOUS,
+    },
+};
+
+static AudioTrack current_audio_track(void) {
+    if (screen == LAUNCHER || screen == SLOT) return AUDIO_TITLE;
+    if (screen == FINISHED || screen == FINISHED_MENU) return AUDIO_SILENCE;
+    if (chapter == 0 && zork1_barrow_finished()) return AUDIO_SILENCE;
+    if (chapter == 0 && room_object == ZORK1_LOUD_ROOM) {
+        // Zork I LOUD-FLAG, GATES-OPEN, and LOW-TIDE match LOUD-ROOM-FCN.
+        bool quiet = z_global(93) || (!z_global(56) && z_global(14));
+        return quiet ? AUDIO_SILENCE : AUDIO_LOUD_ROOM_ROAR;
+    }
+    if (dark) return AUDIO_OMINOUS;
+    if (chapter == 0 && (room_object == 95 || room_object == 123 || room_object == 191) &&
+        z_global(14)) return AUDIO_CAVE; // The reservoir is drained.
+    if (chapter >= CHAPTERS || !room_object || room_object >= 256) return AUDIO_SILENCE;
+    uint8_t track = room_music[chapter][room_object];
+    return track ? (AudioTrack)track : AUDIO_CAVE;
+}
+
+static void init_audio(void) {
+    audio_init();
+    AudioLevel music, effects;
+    if (save_read_audio(SRAM, &music, &effects)) audio_set_levels(music, effects);
+}
+
 int main(void) {
     video_init();
+    init_audio();
+    audio_set_track(AUDIO_TITLE);
     render();
     present();
     uint16_t previous = buttons();
@@ -2559,6 +3113,7 @@ int main(void) {
         entropy_state++;
         uint16_t held_keys = buttons();
         uint16_t pressed = held_keys & ~previous;
+        bool fresh_input = pressed != 0;
         previous = held_keys;
         uint16_t repeated = repeat_dpad(held_keys);
         if (!pressed) pressed = repeated;
@@ -2567,8 +3122,25 @@ int main(void) {
         bool filtering = story_menu_filter_active();
         if (!busy && !pressed && !animated && !filtering) continue;
         bool redraw = busy || pressed || animated;
-        if (!busy) update(pressed);
+        Screen before = screen;
+        unsigned previous_selection = selected;
+        unsigned previous_chapter = chapter;
+        bool accepted_input = !busy && fresh_input;
+        bool feedback = false;
+        if (!busy) {
+            if (!fresh_input && repeated) handle_input(repeated);
+            else feedback = update(pressed);
+        }
         if (busy) complete_turn();
+        if (!busy) {
+            audio_set_track(current_audio_track());
+            bool menu_moved = before == screen &&
+                ((screen == LAUNCHER && chapter != previous_chapter) ||
+                 (screen != EXPLORE && selected != previous_selection));
+            if (accepted_input && !feedback && (pressed & (KEY_A | KEY_B))) audio_confirm();
+            else if (accepted_input && !feedback && (pressed & (KEY_UP | KEY_DOWN | KEY_LEFT | KEY_RIGHT)) &&
+                     (before != screen || menu_moved)) audio_move();
+        }
         bool drawer_changed = step_primary_menu_filter();
         if (redraw) render();
         else if (drawer_changed) draw_drawer();

@@ -13,11 +13,18 @@ static void copy_words(void *dst, const void *src, unsigned words) {
     const uint16_t *in = src;
     for (unsigned i = 0; i < words; i++) out[i] = in[i];
 #else
-    REG32(0x040000D4) = (uint32_t)(uintptr_t)src;
-    REG32(0x040000D8) = (uint32_t)(uintptr_t)dst;
-    __asm__ volatile("" ::: "memory");
-    REG32(0x040000DC) = 0x84000000 | words;
-    __asm__ volatile("" ::: "memory");
+    // Short DMA3 bounds give the audio FIFO interrupt time to run.
+    while (words) {
+        unsigned chunk = words > 512 ? 512 : words;
+        REG32(0x040000D4) = (uint32_t)(uintptr_t)src;
+        REG32(0x040000D8) = (uint32_t)(uintptr_t)dst;
+        __asm__ volatile("" ::: "memory");
+        REG32(0x040000DC) = 0x84000000 | chunk;
+        __asm__ volatile("" ::: "memory");
+        src = (const uint8_t *)src + chunk * 4;
+        dst = (uint8_t *)dst + chunk * 4;
+        words -= chunk;
+    }
 #endif
 }
 

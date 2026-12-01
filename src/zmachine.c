@@ -83,20 +83,23 @@ static void write_word(uint8_t *p, unsigned word) { p[0] = word >> 8; p[1] = wor
 static void copy_dynamic_memory(uint8_t *dest, const uint8_t *source, unsigned size) {
 #if defined(__arm__) && !defined(VISUAL_QA)
     if (size >= 4 && (((uintptr_t)dest | (uintptr_t)source) & 3u) == 0) {
-        unsigned aligned_size = size & ~3u;
-        // Rendering also uses DMA3. Both transfers finish before returning,
-        // so the interpreter can safely use it between draws.
-        volatile uint32_t *dma = (volatile uint32_t *)0x040000D4;
-        dma[0] = (uint32_t)(uintptr_t)source;
-        dma[1] = (uint32_t)(uintptr_t)dest;
-        __asm__ volatile("" ::: "memory");
-        dma[2] = 0x84000000u | (aligned_size / 4);
-        __asm__ volatile("nop\n\tnop" ::: "memory");
-        while (dma[2] & 0x80000000u) {}
-        __asm__ volatile("" ::: "memory");
-        dest += aligned_size;
-        source += aligned_size;
-        size -= aligned_size;
+        // Leave IRQ service points between DMA3 transfers.
+        while (size >= 4) {
+            unsigned aligned_size = size < 2048 ? size & ~3u : 2048;
+            // Rendering also uses DMA3. Both transfers finish before returning,
+            // so the interpreter can safely use it between draws.
+            volatile uint32_t *dma = (volatile uint32_t *)0x040000D4;
+            dma[0] = (uint32_t)(uintptr_t)source;
+            dma[1] = (uint32_t)(uintptr_t)dest;
+            __asm__ volatile("" ::: "memory");
+            dma[2] = 0x84000000u | (aligned_size / 4);
+            __asm__ volatile("nop\n\tnop" ::: "memory");
+            while (dma[2] & 0x80000000u) {}
+            __asm__ volatile("" ::: "memory");
+            dest += aligned_size;
+            source += aligned_size;
+            size -= aligned_size;
+        }
     }
 #endif
     if (size) memcpy(dest, source, size);

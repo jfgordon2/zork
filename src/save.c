@@ -6,9 +6,30 @@
 
 enum {
     BANK_SIZE = 5120, HEADER_SIZE = 16, RESUME_SIZE = 18,
+    AUDIO_PREFS_OFFSET = SRAM_SIZE - 1,
     GRAPH_HEADER_SIZE = 11, GRAPH_MAGIC = 0x4757,
     TRANSCRIPT_HEADER_SIZE = 10, TRANSCRIPT_MAGIC = 0x4c47, TRANSCRIPT_ESCAPE = 0x1b
 };
+_Static_assert(AUDIO_PREFS_OFFSET >= CHAPTERS * 2 * BANK_SIZE,
+               "audio preferences overlap story saves");
+
+bool save_read_audio(const volatile uint8_t *sram, AudioLevel *music, AudioLevel *effects) {
+    unsigned record = sram[AUDIO_PREFS_OFFSET];
+    unsigned levels = record & 15;
+    unsigned music_bits = levels & 3, effects_bits = levels >> 2;
+    if ((record >> 4) != (levels ^ 15) || music_bits > AUDIO_HIGH || effects_bits > AUDIO_HIGH)
+        return false;
+    *music = (AudioLevel)music_bits;
+    *effects = (AudioLevel)effects_bits;
+    return true;
+}
+
+void save_write_audio(volatile uint8_t *sram, AudioLevel music, AudioLevel effects) {
+    // One SRAM byte holds both levels and their inverted bits for validation.
+    unsigned levels = (unsigned)music | ((unsigned)effects << 2);
+    sram[AUDIO_PREFS_OFFSET] = ((levels ^ 15) << 4) | levels;
+}
+
 static const uint32_t signature = 0x31524f5a;  /* ZOR1 */
 static uint8_t payload[BANK_SIZE - HEADER_SIZE];
 #if defined(__arm__) && !defined(__aarch64__)

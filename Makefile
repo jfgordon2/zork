@@ -36,7 +36,8 @@ ITEM_ART = assets/items
 DEMO = build/start.o build/adventure.o build/main.o build/video.o build/scenes.o
 TRILOGY = build/start.o build/trilogy.o build/chapter.o build/interaction.o build/save.o build/zmachine.o \
           build/video.o build/room_visuals.o build/puzzle_map.o build/world_graph.o build/world_map.o \
-          build/trilogy-scenes.o build/stories.o build/visual_state.o build/transcript_codec.o
+          build/trilogy-scenes.o build/stories.o build/visual_state.o build/transcript_codec.o \
+          build/audio.o build/audio_samples.o
 CFLAGS = -mcpu=arm7tdmi -marm -O2 -std=c11 -Wall -Wextra -Werror \
          -ffreestanding -fno-builtin -ffunction-sections -fdata-sections -MMD -MP
 # Profiling ROM: make PROFILE=1 zork-trilogy.gba. Adds the primary-menu
@@ -112,15 +113,15 @@ build/transcript-replay-test: tests/transcript_replay_test.c tests/fixtures/zork
 	                             src/save.c src/puzzle_map.c src/world_graph.c src/world_map.c build/trilogy-qa.o \
 	                             src/room_visuals.c src/room_visuals.h src/visual_state.c src/visual_state.h \
 	                             src/video.c src/video.h src/transcript_codec.c src/transcript_codec.h \
-	                             tests/story_stubs.c build/trilogy-scenes-host.o build/encounter_art.h build/item_art.h \
+	                             tests/story_stubs.c src/audio.c src/audio.h build/trilogy-scenes-host.o build/encounter_art.h build/item_art.h \
 	                             vendor/mojozork/mojozork.c \
 	                             stories/zork1.z3 stories/zork2.z3 stories/zork3.z3 | build
 	$(HOST_CC) -O2 -std=c11 -Wall -Wextra -Werror -fno-builtin -DVISUAL_QA -Isrc -Ibuild \
 		tests/transcript_replay_test.c src/zmachine.c src/chapter.c src/interaction.c src/room_visuals.c src/visual_state.c \
 		src/save.c src/puzzle_map.c src/world_graph.c src/world_map.c src/video.c src/transcript_codec.c \
-		tests/story_stubs.c build/trilogy-scenes-host.o build/trilogy-qa.o -o $@
+		tests/story_stubs.c src/audio.c build/trilogy-scenes-host.o build/trilogy-qa.o -o $@
 
-build/trilogy-qa.o: src/trilogy.c src/room_visuals.h src/chapter.h src/interaction.h src/video.h \
+build/trilogy-qa.o: src/trilogy.c src/audio.h src/room_visuals.h src/chapter.h src/interaction.h src/video.h \
 	                  src/save.h src/world_graph.h src/world_map.h src/puzzle_map.h src/visual_state.h \
 	                  src/transcript_codec.h | build
 	$(HOST_CC) -O2 -std=c11 -Wall -Wextra -Werror -fno-builtin -DVISUAL_QA \
@@ -133,11 +134,11 @@ INVISICLUES_GUIDES = stories/hints/zork1.json stories/hints/zork2.json stories/h
 build/invisiclues.inc: tools/invisiclues.py stories/hints/context.tsv $(INVISICLUES_GUIDES) | build
 	$(PYTHON) tools/invisiclues.py $@ stories/hints/context.tsv $(INVISICLUES_GUIDES)
 
-BUTTON_TEST_SOURCES = tests/button_replay_test.c tests/story_stubs.c src/zmachine.c src/chapter.c \
+BUTTON_TEST_SOURCES = tests/button_replay_test.c tests/story_stubs.c src/audio.c src/zmachine.c src/chapter.c \
                       src/interaction.c src/room_visuals.c src/visual_state.c src/save.c src/puzzle_map.c \
                       src/world_graph.c src/world_map.c src/video.c src/transcript_codec.c
 
-build/button-replay-test: $(BUTTON_TEST_SOURCES) $(TEST_HEADERS) src/trilogy.c src/room_visuals.h \
+build/button-replay-test: $(BUTTON_TEST_SOURCES) $(TEST_HEADERS) src/trilogy.c src/room_visuals.h src/audio.h \
                           build/action_profiles.inc build/trilogy-scenes-host.o build/encounter_art.h \
                           build/item_art.h vendor/mojozork/mojozork.c | build
 	$(HOST_CC) -O2 -std=c11 -Wall -Wextra -Werror -fno-builtin -DVISUAL_QA -Isrc -Ibuild \
@@ -158,6 +159,34 @@ build/zork.elf: $(DEMO) src/gba.ld
 	$(CC) -mcpu=arm7tdmi -marm -nostdlib -T src/gba.ld -Wl,--gc-sections $(DEMO) -o $@
 
 build/zmachine.o: vendor/mojozork/mojozork.c
+
+build/audio_samples.o: assets/audio/title.pcm assets/audio/cave.pcm assets/audio/forest.pcm \
+    assets/audio/ominous.pcm assets/audio/mirror.pcm assets/audio/click.pcm assets/audio/tick.pcm \
+    assets/audio/roar.pcm assets/audio/echo.pcm assets/audio/pickup.pcm assets/audio/latch.pcm \
+    assets/audio/mat.pcm assets/audio/wall.pcm assets/audio/ignition.pcm assets/audio/victory.pcm \
+    assets/audio/book.pcm assets/audio/cyclops_sleep.pcm assets/audio/cyclops_flee.pcm \
+    assets/audio/bat.pcm assets/audio/glass.pcm assets/audio/troll_hit.pcm \
+    assets/audio/troll_defeat.pcm assets/audio/dragon.pcm assets/audio/death.pcm assets/audio/revival.pcm \
+    assets/audio/dam.pcm assets/audio/leak.pcm assets/audio/spell.pcm assets/audio/blast.pcm assets/audio/well.pcm \
+    assets/audio/beam.pcm assets/audio/mirror_rotate.pcm assets/audio/demon.pcm \
+    assets/audio/tether.pcm assets/audio/collar.pcm assets/audio/fusion.pcm assets/audio/banish.pcm \
+    assets/audio/lake.pcm assets/audio/slide.pcm assets/audio/hood_hit.pcm assets/audio/hood_reveal.pcm \
+    assets/audio/cage.pcm assets/audio/candles.pcm assets/audio/gnome.pcm \
+    assets/audio/drop.pcm assets/audio/gem.pcm assets/audio/stand.pcm \
+    assets/audio/lock.pcm assets/audio/match.pcm assets/audio/fuse.pcm assets/audio/lamp.pcm \
+    assets/audio/coins.pcm assets/audio/egg.pcm assets/audio/jewel.pcm assets/audio/menhir.pcm \
+    assets/audio/quake.pcm assets/audio/chest.pcm assets/audio/time_travel.pcm assets/audio/knock.pcm \
+    assets/audio/page.pcm assets/audio/hint.pcm assets/audio/saved.pcm assets/audio/error.pcm \
+    assets/audio/manual.pcm assets/audio/colored_book.pcm assets/audio/ancient_book.pcm \
+    assets/audio/troll_arrival.pcm assets/audio/thief_injury.pcm assets/audio/dragon_pursuit.pcm \
+    assets/audio/riddle.pcm assets/audio/trap_door.pcm assets/audio/mailbox.pcm \
+    assets/audio/robot_machine.pcm assets/audio/rope.pcm assets/audio/secret.pcm \
+    assets/audio/thief_hit.pcm assets/audio/violin.pcm assets/audio/tool.pcm \
+    assets/audio/container.pcm assets/audio/vial.pcm assets/audio/cloth.pcm \
+    assets/audio/cyclops_arrival.pcm assets/audio/cerberus_arrival.pcm \
+    assets/audio/fill.pcm assets/audio/drink.pcm assets/audio/panel.pcm assets/audio/send.pcm \
+    assets/audio/wreck.pcm assets/audio/thief_arrival.pcm assets/audio/rockfall.pcm assets/audio/back.pcm \
+    assets/audio/water.pcm assets/audio/pool_hiss.pcm assets/audio/hades_bell.pcm
 
 build/%.o: src/%.c $(CONFIG_STAMP) | build
 	$(CC) $(CFLAGS) -c $< -o $@

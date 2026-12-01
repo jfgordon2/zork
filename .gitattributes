@@ -1,0 +1,2 @@
+# A final tab in the audio manifest represents an empty notes field.
+assets/audio/manifest.tsv whitespace=-blank-at-eol

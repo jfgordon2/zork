@@ -155,6 +155,7 @@ static void run_route(unsigned game, const char *route, unsigned seed,
     bool read_plaque = false;
     bool used_alternate = false;
     bool checked_hints = false;
+    bool checked_thief_hit = false, checked_thief_defeat = false;
     char line[512];
     while (fgets(line, sizeof(line), file)) {
         fixture_line++;
@@ -175,7 +176,61 @@ static void run_route(unsigned game, const char *route, unsigned seed,
                     fixture, fixture_line, expected_command, pending_command);
             exit(EXIT_FAILURE);
         }
+        bool check_secret_reveal = game == 2 && room_object == ZORK3_ENGRAVINGS_ROOM &&
+                                   !strcmp(expected_command, "give piece of waybread to old man");
+        bool check_secret_open = game == 2 && room_object == ZORK3_ENGRAVINGS_ROOM &&
+                                 !strcmp(expected_command, "open secret door");
+        bool check_thief = game == 0 && room_object == 82 &&
+                           !strcmp(expected_command, "attack thief with nasty knife");
+        bool check_violin = game == 1 && !strcmp(expected_command, "take fancy violin");
+        bool check_teapot = game == 1 && !strcmp(expected_command, "take teapot");
+        bool check_vial = game == 2 && !strcmp(expected_command, "take vial");
+        bool check_cloak = game == 2 && !strcmp(expected_command, "take cloak");
+        bool check_fill = game == 1 && expected_room == 53 && !strcmp(expected_command, "fill teapot");
+        bool check_cyclops_arrival = game == 0 && expected_room == 78 && room_object != 78 && !room_seen(78);
+        bool check_cerberus_arrival = game == 1 && expected_room == 162 && room_object != 162 && !room_seen(162);
+        bool check_tool = game == 0 && (!strcmp(expected_command, "take wrench") ||
+                                         !strcmp(expected_command, "take screwdriver"));
+        if (check_secret_reveal || check_secret_open || check_thief || check_violin || check_tool ||
+            check_teapot || check_vial || check_cloak || check_fill ||
+            check_cyclops_arrival || check_cerberus_arrival)
+            audio_take_story_cue();
         finish_turn();
+        if (check_secret_reveal)
+            require(audio_take_story_cue() == AUDIO_CUE_SECRET, "revealing the secret door did not cue discovery");
+        if (check_secret_open)
+            require(audio_take_story_cue() == AUDIO_CUE_NONE, "the noiseless secret door played an opening cue");
+        if (check_violin)
+            require(audio_take_story_cue() == AUDIO_CUE_VIOLIN, "violin pickup did not cue wood");
+        if (check_tool)
+            require(audio_take_story_cue() == AUDIO_CUE_TOOL, "tool pickup did not play its cue");
+        if (check_teapot)
+            require(audio_take_story_cue() == AUDIO_CUE_CONTAINER, "teapot pickup did not play its cue");
+        if (check_vial)
+            require(audio_take_story_cue() == AUDIO_CUE_VIAL, "vial pickup did not play its cue");
+        if (check_cloak)
+            require(audio_take_story_cue() == AUDIO_CUE_CLOTH, "cloak pickup did not play its cue");
+        if (check_fill)
+            require(audio_take_story_cue() == AUDIO_CUE_FILL, "filling the teapot did not play its cue");
+        if (check_cyclops_arrival)
+            require(audio_take_story_cue() == AUDIO_CUE_CYCLOPS_ARRIVAL, "first Cyclops encounter stayed quiet");
+        if (check_cerberus_arrival)
+            require(audio_take_story_cue() == AUDIO_CUE_CERBERUS_ARRIVAL, "first Cerberus encounter stayed quiet");
+        if (check_thief) {
+            AudioCue cue = audio_take_story_cue();
+            if (text_has(response, "the thief breathes his last breath")) {
+                require(cue == AUDIO_CUE_THIEF_DEFEAT, "defeating the thief did not play its cue");
+                checked_thief_defeat = true;
+            } else if (text_has(response, "The thief is staggered") ||
+                       text_has(response, "The thief is struck on the arm") ||
+                       text_has(response, "knocks out the thief")) {
+                require(cue == AUDIO_CUE_THIEF_HIT, "hitting the thief did not play its cue");
+                checked_thief_hit = true;
+            } else {
+                require(cue != AUDIO_CUE_THIEF_HIT && cue != AUDIO_CUE_THIEF_DEFEAT,
+                        "an unsuccessful thief attack played a success cue");
+            }
+        }
         if (z_global(0) != expected_room || z_global(1) != expected_score) {
             fprintf(stderr, "%s:%u: after '%s', expected room %u and score %u, got %u and %u\n",
                     fixture, fixture_line, expected_command, expected_room, expected_score,
@@ -198,6 +253,7 @@ static void run_route(unsigned game, const char *route, unsigned seed,
     require(z_global(0) == final_room && z_global(1) == final_score, "ending was not reached");
     require(!alternate_command || used_alternate, "replay did not use the required alternate action");
     require(checked_hints, "winning replay did not reach its before-and-after hint check");
+    if (game == 0) require(checked_thief_hit && checked_thief_defeat, "replay did not verify thief combat cues");
     if (game == 2) {
         require(successful_ending, "Zork III successful ending did not appear");
         require(read_plaque, "Zork III route did not read the plaque");
@@ -736,7 +792,11 @@ static void check_cyclops_clue_visibility(void) {
     restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/route-129-lit.sav");
     check_clue_word("odysseus", false);
     check_clue_word("ulysses", false);
+    audio_take_story_cue();
     read_cyclops_clue();
+    require(audio_take_story_cue() == AUDIO_CUE_BOOK, "reading the clue did not play the book cue");
+    send_command("read black book"); finish_turn();
+    require(audio_take_story_cue() == AUDIO_CUE_NONE, "rereading the clue replayed the book cue");
     check_clue_word("odysseus", true);
     check_clue_word("ulysses", true);
 
@@ -773,6 +833,7 @@ static void check_learned_spells(void) {
     tap_button('b');
     tap_button('b');
 
+    audio_take_story_cue();
     for (unsigned i = 0; i < 60 && !visual_state_wizard_spells(); i++) {
         open_room_actions();
         room_option("Wait");
@@ -782,6 +843,7 @@ static void check_learned_spells(void) {
     const char *spell = learned_spell_at(0);
     require(spell && !learned_spell_at(1) && text_has(response, spell),
             "the Wizard's dialogue did not reveal exactly the audible spell");
+    require(audio_take_story_cue() == AUDIO_CUE_SPELL, "learning the spell did not cue magic");
 
     tap_button('t');
     expect_screen(PAUSE);
@@ -823,8 +885,10 @@ static void check_place_mat_actions(void) {
             text_equal(action_list[3].name, "Move"),
             "the hidden key did not enable both actions that move the mat");
     choose_verb("pull");
+    audio_take_story_cue();
     finish_command("pull place mat");
     require(text_has(response, "rusty iron key falls from it"), "pulling the mat failed to reveal the key");
+    require(audio_take_story_cue() == AUDIO_CUE_MAT, "revealing the key did not cue the mat sound");
     open_target(100);
     require(action_count == 5 && text_equal(action_list[2].name, "Smell") &&
             text_equal(action_list[3].name, "Look inside"),
@@ -849,11 +913,13 @@ static void check_bulk_story_commands(void) {
     require(z_parent(138) == player && z_parent(186) == 138 &&
             text_has(response, "brown sack: Taken."),
             "bulk pickup did not preserve the contents of the bottle");
+    audio_take_story_cue();
     send_command("drop all except bottle");
     finish_turn();
     require(z_parent(138) == player && z_parent(186) == 138 &&
             text_has(response, "brown sack: Dropped."),
             "bulk drop did not honor the exception and its contents");
+    require(audio_take_story_cue() == AUDIO_CUE_DROP, "bulk drop did not play its cue");
     puts("Zork I bulk commands preserved successful actions, exceptions, and nested contents.");
 }
 
@@ -877,6 +943,7 @@ static void check_recovered_turn_save(void) {
     select_row(2);
     tap_button('a');
     require(has_progress && text_has(response, "Game saved."), "save failed after command recovery");
+    require(audio_take_ui_cue() == AUDIO_CUE_SAVED, "successful save did not cue completion");
 
     send_command("down");
     finish_turn();
@@ -946,8 +1013,10 @@ static void check_failed_story_turn_recovery(void) {
         unsigned dynamic_size = z_dynamic_size(), stack_size = before.sp * 2u;
         memcpy(dynamic, z_dynamic(), dynamic_size);
         memcpy(stack, z_stack_bytes(), stack_size);
+        audio_take_ui_cue();
         send_command(cases[i].second);
         finish_turn();
+        require(audio_take_ui_cue() == AUDIO_CUE_ERROR, "recovered turn did not play the error cue");
 
         ZResume after = z_resume();
         const char *feedback = drop_all ? "DROP ALL did not work. Nothing was dropped." :
@@ -981,15 +1050,19 @@ static void check_boat_launch(void) {
     restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/boat-on-land.sav");
     unsigned player = chapters[chapter].player;
     require(room_object == 111 && z_parent(player) != 208, "expected to be ashore at Dam Base");
+    require(current_audio_track() == AUDIO_WATER, "Dam Base did not select the water bed");
     open_target(208);
     choose_verb("enter");
     finish_command("enter magic boat");
     require(room_object == 111 && z_parent(player) == 208, "boarding did not put the player in the boat");
     open_room_actions();
     room_option("Launch");
+    audio_take_story_cue();
     finish_command("launch");
     require(room_object == 37 && z_parent(player) == 208 && text_has(response, "Frigid River"),
             "launch did not carry the occupied boat onto the river");
+    require(current_audio_track() == AUDIO_WATER, "the river changed the water bed after launch");
+    require(audio_take_story_cue() == AUDIO_CUE_LAKE, "launching did not play a splash");
     puts("Zork I button replay passed boarding and launching the boat.");
 }
 
@@ -998,9 +1071,11 @@ static void check_bat_routes(void) {
     fixture_line = 0;
     restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/bat-safe.sav");
     require(room_object == 235, "expected the Bat Room with garlic");
+    audio_take_story_cue();
     walk_to(2, 171);
     walk_to(0, 235);
     require(text_has(response, "holding his nose"), "garlic did not deter the bat");
+    require(audio_take_story_cue() == AUDIO_CUE_NONE, "the deterred bat played a carryaway sound");
     walk_to(2, 171);
     open_bag_item("clove of garlic");
     choose_verb("drop");
@@ -1008,6 +1083,7 @@ static void check_bat_routes(void) {
     walk_to(0, 72);
     require(text_has(response, "swoops down") && text_has(response, "Ladder Bottom"),
             "entering without garlic did not trigger the bat carryaway");
+    require(audio_take_story_cue() == AUDIO_CUE_BAT, "the bat carryaway did not play its sound");
     puts("Zork I button replay passed the Bat Room with and without garlic.");
 }
 
@@ -1017,6 +1093,7 @@ static void check_well_bucket(void) {
     restore_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-art/re-audit/bucket-before-rise.sav");
     unsigned player = chapters[chapter].player;
     require(room_object == 119 && z_parent(player) == 52, "expected to be in the bucket at the well bottom");
+    audio_take_story_cue();
     open_bag_item("water");
     choose_group(COMBINE);
     choose_action("pour", "in");
@@ -1024,11 +1101,13 @@ static void check_well_bucket(void) {
     finish_command("pour water in bucket");
     require(room_object == 8 && z_parent(player) == 52 && text_has(response, "bucket rises"),
             "water did not raise the occupied bucket");
+    require(audio_take_story_cue() == AUDIO_CUE_WELL, "raising the well bucket did not cue the chain");
     open_bag_item("teapot");
     choose_verb("fill");
     finish_command("fill teapot");
     require(room_object == 119 && z_parent(player) == 52 && text_has(response, "bucket descends"),
             "recovering the water did not lower the bucket");
+    require(audio_take_story_cue() == AUDIO_CUE_WELL, "lowering the well bucket did not cue the chain");
     open_target(52);
     choose_verb("stand");
     finish_command("stand");
@@ -1046,9 +1125,11 @@ static void check_aquarium_sphere(void) {
     choose_group(COMBINE);
     choose_verb("throw");
     choose_argument("aquarium");
+    audio_take_story_cue();
     finish_command("throw elvish sword at aquarium");
     require(text_has(response, "shatters the glass") && z_parent(17) == room_object,
             "throwing the sword did not break the aquarium and expose the dead serpent");
+    require(audio_take_story_cue() == AUDIO_CUE_GLASS, "breaking the aquarium did not play glass");
     open_target(31);
     choose_verb("take");
     finish_command("take clear sphere");
@@ -1062,6 +1143,12 @@ static void check_beam_entry(void) {
     fixture_line = 0;
     restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/beam-before.sav");
     require(room_object == ZORK3_BEAM_ROOM, "expected the Beam Room");
+    audio_take_story_cue();
+    walk_to(2, ZORK3_BUTTON_ROOM);
+    send_command("push red button"); finish_turn();
+    require(!zork3_mirror_panel_open() && audio_take_story_cue() == AUDIO_CUE_NONE,
+            "the unblocked beam played the successful latch cue");
+    walk_to(0, ZORK3_BEAM_ROOM);
     open_target(27);
     choose_group(TOOLS);
     choose_verb("break");
@@ -1069,11 +1156,13 @@ static void check_beam_entry(void) {
     finish_command("break red beam of light with sword");
     require(z_parent(202) == room_object && text_has(response, "beam is now interrupted"),
             "the sword did not stay on the floor and interrupt the beam");
+    require(audio_take_story_cue() == AUDIO_CUE_BEAM, "interrupting the beam did not play its cue");
     walk_to(2, ZORK3_BUTTON_ROOM);
     open_target(191);
     choose_verb("push");
     finish_command("push red button");
     require(text_has(response, "Click"), "button did not respond to the interrupted beam");
+    require(audio_take_story_cue() == AUDIO_CUE_LATCH, "opening the mirror did not play its latch");
     walk_to(0, ZORK3_BEAM_ROOM);
     walk_to(0, 169);
     walk_to(0, 160);
@@ -1086,10 +1175,12 @@ static void check_mirror_rotation(void) {
     fixture_line = 0;
     restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/mirror-initial.sav");
     require(room_object == 160, "expected to be inside the mirror");
+    audio_take_story_cue();
     open_target(197);
     choose_verb("push");
     finish_command("push red panel");
     require(text_has(response, "doesn't move"), "lowered pole did not block rotation");
+    require(audio_take_story_cue() == AUDIO_CUE_NONE, "blocked rotation played the mirror cue");
     open_target(2);
     choose_verb("lift");
     finish_command("lift short pole");
@@ -1099,6 +1190,7 @@ static void check_mirror_rotation(void) {
     finish_command("push yellow panel");
     require(room_object == 160 && text_has(response, "rotates clockwise") &&
             text_has(response, "indicates northwest"), "mirror did not rotate to northwest");
+    require(audio_take_story_cue() == AUDIO_CUE_MIRROR, "rotating the mirror did not play its cue");
     puts("Zork III button replay passed blocked rotation and rotation after lifting the pole.");
 }
 
@@ -1115,8 +1207,16 @@ static void check_grating_route(void) {
     choose_argument("skeleton key");
     require(busy && !strcmp(pending_command, "unlock grating with skeleton key"),
             "Unlock sent the wrong command");
+    audio_take_story_cue();
     finish_turn();
     require(text_has(response, "grate is unlocked"), "skeleton key did not unlock the grating");
+    require(audio_take_story_cue() == AUDIO_CUE_LATCH, "unlocking did not play the latch cue");
+    send_command("lock grating with skeleton key"); finish_turn();
+    require(audio_take_story_cue() == AUDIO_CUE_LOCK, "locking did not play the lock cue");
+    send_command("lock grating with skeleton key"); finish_turn();
+    require(audio_take_story_cue() == AUDIO_CUE_NONE, "locking an already locked grate played a cue");
+    send_command("unlock grating with skeleton key"); finish_turn();
+    require(audio_take_story_cue() == AUDIO_CUE_LATCH, "unlocking again did not play the latch cue");
     open_target(29);
     choose_verb("open");
     require(busy && !strcmp(pending_command, "open grating"), "Open sent the wrong command");
@@ -1132,6 +1232,7 @@ static void check_safe_blast(void) {
     fixture_line = 0;
     restore_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-art/re-audit/fuse-burning.sav");
     require(room_object == 182, "expected the Dusty Room with the fuse burning");
+    audio_take_story_cue();
     unsigned score = z_global(1), turns = z_global(2);
     open_room_actions();
     room_option("Wait");
@@ -1139,6 +1240,7 @@ static void check_safe_blast(void) {
     finish_turn();
     require(room_object == 224 && text_has(response, "You have died"),
             "waiting by the fuse did not cause the expected death");
+    require(audio_take_story_cue() == AUDIO_CUE_DEATH, "the fatal blast did not play the death cue");
 
     tap_button('t');
     expect_screen(PAUSE);
@@ -1153,6 +1255,7 @@ static void check_safe_blast(void) {
             "Restore did not recover the pre-blast room, score, and turn");
     walk_to(0, 143);
     require(text_has(response, "explosion nearby"), "escaping did not trigger the explosion from safety");
+    require(audio_take_story_cue() == AUDIO_CUE_BLAST, "the safe blast did not cue the explosion");
     walk_to(2, 182);
     require(z_global(1) == score && text_has(response, "door has been blown off"),
             "returning did not reveal the blasted safe at the original score");
@@ -1164,9 +1267,11 @@ static void check_guardian_revival(void) {
     fixture_line = 0;
     restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/guardians-before-potion.sav");
     require(room_object == 54, "expected the approach to the Guardians");
+    audio_take_story_cue();
     walk_to(0, 211);
     require(text_has(response, "You have died") && text_has(response, "awakening"),
             "Guardians did not trigger the expected death and revival");
+    require(audio_take_story_cue() == AUDIO_CUE_REVIVAL, "the Guardians did not play the revival cue");
     expect_screen(EXPLORE);
     look_around();
     require(room_object == 211 && text_has(response, "Endless Stair"),
@@ -1193,8 +1298,13 @@ static void check_cyclops_offerings(void) {
     choose_verb("give");
     choose_argument("glass bottle");
     require(busy && text_has(pending_command, "bottle to cyclops"), "drink offering sent the wrong command");
+    audio_take_story_cue();
     finish_turn();
     require(room_object == 78 && text_has(response, "falls fast asleep"), "Cyclops did not fall asleep");
+    require(audio_take_story_cue() == AUDIO_CUE_CYCLOPS_SLEEP, "the sleeping Cyclops did not play its cue");
+    restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/cyclops-awake.sav");
+    send_command("ulysses"); finish_turn();
+    require(audio_take_story_cue() == AUDIO_CUE_CYCLOPS_FLEE, "the fleeing Cyclops did not play its cue");
     puts("Zork I button replay passed the blocked stair and Cyclops food-and-drink solution.");
 }
 
@@ -1212,13 +1322,16 @@ static void check_riddle_retry(void) {
     unsigned score = z_global(1);
     walk_to(1, 238);
     require(text_has(response, "stone door is closed"), "closed riddle door did not block east");
+    audio_take_story_cue();
     answer_riddle("water");
     require(z_global(1) == score && text_has(response, "hollow laugh"), "wrong answer was not rejected");
+    require(audio_take_story_cue() == AUDIO_CUE_NONE, "wrong riddle answer played the door cue");
     check_replay_hint(&replay_hint_checkpoints[1], true);
     walk_to(1, 238);
     require(text_has(response, "stone door is closed"), "wrong answer opened the door");
     answer_riddle("well");
     require(z_global(1) == score + 5, "correct riddle answer did not award five points");
+    require(audio_take_story_cue() == AUDIO_CUE_RIDDLE, "solving the riddle did not play its cue");
     check_replay_hint(&replay_hint_checkpoints[1], false);
     walk_to(1, 38);
     walk_to(3, 238);
@@ -1245,9 +1358,11 @@ static void check_puzzle_wall(void) {
     open_target(TARGET_EAST_WALL);
     choose_verb("push");
     require(busy && !strcmp(pending_command, "push east wall"), "wall picker sent the wrong command");
+    audio_take_story_cue();
     finish_turn();
     require(text_has(response, "wall slides forward") && z_global(1) == score + 1,
             "pushing the wall did not advance the puzzle");
+    require(audio_take_story_cue() == AUDIO_CUE_WALL, "moving the wall did not cue the stone sound");
     walk_to(2, ROYAL_PUZZLE_ROOM);
     require(puzzle_map.valid && memcmp(original_map.tiles, puzzle_map.tiles, sizeof(puzzle_map.tiles)),
             "wall push and movement did not change the surveyed map");
@@ -1321,7 +1436,9 @@ static void check_puzzle_restore(void) {
     select_row(1);
     tap_button('a');
     require(busy, "confirming Restore did not load the save");
+    audio_take_ui_cue();
     finish_turn();
+    require(audio_take_ui_cue() == AUDIO_CUE_SAVED, "successful restore did not cue completion");
     expect_screen(EXPLORE);
     require(room_object == room && z_global(2) == turns && z_global(1) == score &&
             text_has(response, "Saved game restored."), "Restore did not recover the Royal Puzzle state");
@@ -1589,8 +1706,10 @@ static void check_replay_hint(const ReplayHintCheckpoint *checkpoint, bool befor
         tap_button('a');
         expect_screen(HINTS);
         require(hint_topic == topic && !hint_step && !hint_offset, "opening the topic did not preserve the selected clue");
+        audio_take_ui_cue();
         tap_button('a');
         require(hint_step == 1 && hint_text() == first_clue, "the puzzle did not reveal its first clue");
+        require(audio_take_ui_cue() == AUDIO_CUE_HINT, "revealing a hint did not play its cue");
         render();
         tap_button('b');
         expect_screen(HINT_BROWSER);
@@ -1665,8 +1784,12 @@ static void check_story_log_pagination(void) {
     require(!footer_has_color(0, 60, GOLD), "L stayed gold on the newest log page");
     require(footer_has_color(0, 60, DIM), "L was not dimmed on the newest log page");
     require(footer_has_color(64, 76, GOLD), "R was dim on a newer log page");
+    audio_take_ui_cue();
+    tap_button('<');
+    require(audio_take_ui_cue() == AUDIO_CUE_NONE, "a blocked page change played a cue");
     tap_button('>');
     require(transcript_page == first + 1, "Right did not advance the story log");
+    require(audio_take_ui_cue() == AUDIO_CUE_PAGE, "turning a story log page did not play its cue");
     render();
     require(footer_has_color(0, 60, GOLD), "L stayed dim after paging forward");
     tap_button('<');
@@ -1776,6 +1899,7 @@ static void check_map_vertical_navigation(void) {
             "known up/down edges did not draw their shadows");
     tap_button('>');
     require(world_selected == 27, "D-pad did not move focus to the east room");
+    require(audio_take_ui_cue() == AUDIO_CUE_MOVE, "changing the map node did not play a tick");
     tap_button('a');
     require(map_room == 75, "A did not return to the player's room");
     tap_button('l');
@@ -1796,6 +1920,9 @@ static void check_map_vertical_navigation(void) {
 static void check_map_unvisited_vertical(void) {
     fixture = "map unvisited vertical";
     start_story(0, 7);
+    audio_take_ui_cue();
+    tap_button('r');
+    require(audio_take_ui_cue() == AUDIO_CUE_MOVE, "changing the room target did not play a tick");
     send_command("south"); finish_turn();
     send_command("east"); finish_turn();
     send_command("open window"); finish_turn();
@@ -1934,6 +2061,14 @@ static void check_six_word_command(void) {
     read_cyclops_clue();
     open_room_actions();
     room_option("Choose command words...");
+    audio_take_ui_cue();
+    tap_button('t');
+    require(!busy && audio_take_ui_cue() == AUDIO_CUE_NONE, "empty command played the send cue");
+    tap_button('s');
+    require(audio_take_ui_cue() == AUDIO_CUE_NONE, "erasing an empty word picker played a cue");
+    tap_button('>');
+    require(audio_take_ui_cue() == AUDIO_CUE_MOVE, "moving the letter cursor did not play its tick");
+    tap_button('<');
     for (unsigned i = 0; i < WORDS_PER_COMMAND; i++) append_picker_word("odysseus");
     render();
     require(frame_has_label(12, 36, "odysseus", PAPER), "the command preview did not wrap");
@@ -1949,10 +2084,14 @@ static void check_six_word_command(void) {
     tap_button('a');
     expect_screen(LETTERS);
     require(spoken_count == 6, "a full command should keep all six words");
+    audio_take_ui_cue();
     tap_button('s');
     require(spoken_count == 5, "could not erase the last word");
+    require(audio_take_ui_cue() == AUDIO_CUE_MOVE, "erasing a word did not play its tick");
     append_picker_word("stand");
+    audio_take_ui_cue();
     tap_button('t');
+    require(audio_take_ui_cue() == AUDIO_CUE_SEND, "word picker submission did not cue Send");
     finish_command("put clear sphere on diamon stand");
     require(z_parent(31) != chapters[chapter].player, "the command did not put the sphere on the stand");
 }
@@ -1960,23 +2099,32 @@ static void check_six_word_command(void) {
 static void check_command_keyboard(void) {
     fixture = "command keyboard";
     start_story(0, 7);
+    audio_take_ui_cue();
     tap_button('t');
     expect_screen(PAUSE);
+    require(audio_take_ui_cue() == AUDIO_CUE_PANEL, "Pause did not play its opening cue");
     select_row(6);
     update(KEY_A);
     require(screen == COMMAND, "Enter command did not open the keyboard");
+    update(KEY_UP);
+    require(audio_take_ui_cue() == AUDIO_CUE_NONE, "a blocked keyboard move played a cue");
     update(KEY_A);
     require(!strcmp(command, "a"), "A did not type the selected key");
     update(KEY_B);
     require(!command[0], "B did not erase the last key");
+    require(audio_take_ui_cue() == AUDIO_CUE_MOVE, "erasing a character did not play its tick");
+    update(KEY_B);
+    require(audio_take_ui_cue() == AUDIO_CUE_NONE, "erasing an empty keyboard played a cue");
     update(KEY_A);
     update(KEY_RIGHT);
+    require(audio_take_ui_cue() == AUDIO_CUE_MOVE, "moving the keyboard cursor did not play its tick");
     update(KEY_A);
     require(!strcmp(command, "ab"), "cursor movement typed the wrong key");
     update(KEY_R);
     require(!strcmp(command, "ab "), "R did not insert a space");
     update(KEY_START);
     require(busy && screen == EXPLORE, "Start did not send the typed command");
+    require(audio_take_ui_cue() == AUDIO_CUE_SEND, "keyboard submission did not cue Send");
     finish_turn();
     tap_button('t');
     expect_screen(PAUSE);
@@ -1985,6 +2133,373 @@ static void check_command_keyboard(void) {
     require(screen == COMMAND, "keyboard did not reopen");
     update(KEY_SELECT);
     expect_screen(PAUSE);
+    update(KEY_A);
+    expect_screen(COMMAND);
+    audio_take_ui_cue();
+    update(KEY_START);
+    expect_screen(EXPLORE);
+    require(!busy && audio_take_ui_cue() == AUDIO_CUE_ERROR,
+            "the rejected keyboard submission did not play the error cue");
+}
+
+static void check_audio_settings(void) {
+    fixture = "pause audio controls";
+    start_story(0, 7);
+    qa_sram[SRAM_SIZE - 1] = 0xff; // Erased preference byte in legacy saves.
+    init_audio();
+    open_room_actions();
+    audio_take_ui_cue();
+    room_option("Nearby objects");
+    expect_screen(NEARBY);
+    require(audio_take_ui_cue() == AUDIO_CUE_PANEL, "Nearby did not play its opening cue");
+    tap_button('b');
+    expect_screen(ROOM_ACTIONS);
+    require(audio_take_ui_cue() == AUDIO_CUE_BACK, "returning from Nearby did not play the Back cue");
+    room_option("Paths");
+    expect_screen(PATHS);
+    require(audio_take_ui_cue() == AUDIO_CUE_PANEL, "Paths did not play its opening cue");
+    tap_button('b');
+    expect_screen(ROOM_ACTIONS);
+    tap_button('b');
+    expect_screen(EXPLORE);
+    require(current_audio_track() == AUDIO_FOREST, "West of House lacks the forest bed");
+    send_command("south");
+    finish_turn();
+    require(room_object == 209 && current_audio_track() == AUDIO_FOREST,
+            "South of House changed the White House music zone");
+    tap_button('t');
+    select_row(2);
+    tap_button('a');
+    expect_screen(EXPLORE);
+    require(save_exists(qa_sram, 0), "could not create the pre-preferences story save");
+    tap_button('t');
+    expect_screen(PAUSE);
+    require(current_audio_track() == AUDIO_FOREST, "pausing changed the room's music zone");
+    select_row(PAUSE_AUDIO_ROW);
+    tap_button('a');
+    expect_screen(AUDIO_SETTINGS);
+    require(audio_music_level() == AUDIO_LOW && audio_effect_level() == AUDIO_LOW,
+            "audio defaults did not start at Low");
+    audio_take_ui_cue();
+    tap_button('>');
+    require(audio_take_ui_cue() == AUDIO_CUE_MOVE, "changing music level did not acknowledge the change");
+    tap_button('>');
+    require(audio_take_ui_cue() == AUDIO_CUE_NONE, "the music volume boundary played a cue");
+    tap_button('d');
+    tap_button('<');
+    tap_button('<');
+    require(audio_music_level() == AUDIO_HIGH && audio_effect_level() == AUDIO_OFF,
+            "volume changes did not clamp independently");
+    tap_button('b');
+    expect_screen(PAUSE);
+    require(selected == PAUSE_AUDIO_ROW, "Back did not return to the Audio row");
+    tap_button('b');
+    expect_screen(EXPLORE);
+    require(audio_music_level() == AUDIO_HIGH && audio_effect_level() == AUDIO_OFF,
+            "returning from the pause menu lost volume settings");
+    init_audio();
+    require(audio_music_level() == AUDIO_HIGH && audio_effect_level() == AUDIO_OFF,
+            "volume settings did not survive audio initialization");
+    restore_saved_game();
+    require(busy, "volume settings invalidated the earlier story save");
+    finish_turn();
+    require(room_object == 209 && audio_music_level() == AUDIO_HIGH && audio_effect_level() == AUDIO_OFF,
+            "restoring an earlier story save changed the persisted volume settings");
+    uint8_t valid_preferences = qa_sram[SRAM_SIZE - 1];
+    qa_sram[SRAM_SIZE - 1] ^= 1;
+    init_audio();
+    require(audio_music_level() == AUDIO_LOW && audio_effect_level() == AUDIO_LOW,
+            "corrupt volume settings did not fall back to Low");
+    qa_sram[SRAM_SIZE - 1] = valid_preferences;
+
+    fixture = "music follows the room's light";
+    send_command("east"); finish_turn();
+    send_command("open window"); finish_turn();
+    send_command("enter window"); finish_turn();
+    send_command("west"); finish_turn();
+    send_command("take lamp"); finish_turn();
+    send_command("move rug"); finish_turn();
+    send_command("open trap door"); finish_turn();
+    send_command("down"); finish_turn();
+    require(room_object == 33 && dark && current_audio_track() == AUDIO_OMINOUS,
+            "the dark cellar did not use the ominous track");
+    send_command("turn on lamp"); finish_turn();
+    require(room_object == 33 && !dark && current_audio_track() == AUDIO_CAVE,
+            "lighting the cellar did not restore its regular track");
+    require(audio_take_story_cue() == AUDIO_CUE_LAMP, "switching on the lamp did not cue its click");
+    send_command("turn on lamp"); finish_turn();
+    require(audio_take_story_cue() == AUDIO_CUE_NONE, "switching on an already lit lamp played a cue");
+}
+
+static void check_loud_room_audio(void) {
+    fixture = "Loud Room audio";
+    restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/route-205-lit.sav");
+    require(room_object == ZORK1_LOUD_ROOM && current_audio_track() == AUDIO_LOUD_ROOM_ROAR,
+            "restoring the unsolved Loud Room did not choose the roar");
+    send_command("echo"); finish_turn();
+    require(text_has(response, "The acoustics of the room change subtly.") &&
+            current_audio_track() == AUDIO_SILENCE, "accepted ECHO did not quiet the room");
+    send_command("west"); finish_turn();
+    require(current_audio_track() == AUDIO_CAVE, "the roar interrupted music outside the Loud Room");
+    send_command("east"); finish_turn();
+    require(room_object == ZORK1_LOUD_ROOM && current_audio_track() == AUDIO_SILENCE,
+            "the roar returned after solving the Loud Room");
+}
+
+static void expect_cue_for_command(const char *command, AudioCue expected) {
+    send_command(command);
+    finish_turn();
+    if (audio_take_story_cue() != expected) {
+        fprintf(stderr, "unexpected cue for %s: %s\n", command, response);
+        require(false, "story cue did not match the outcome");
+    }
+}
+
+static void check_story_audio(void) {
+    fixture = "confirmed story sound effects";
+    audio_take_story_cue();
+    restore_checkpoint(0, "qa/mgba-room-gallery/checkpoints/zork-1-room-220.sav");
+    expect_cue_for_command("read manual", AUDIO_CUE_MANUAL);
+    expect_cue_for_command("read manual", AUDIO_CUE_NONE);
+    restore_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-finish/re-audit/route-136-lit.sav");
+    static const char *const books[] = {"green", "blue", "purple", "white"};
+    for (unsigned i = 0; i < 4; i++) {
+        char line[32];
+        snprintf(line, sizeof(line), "read %s book", books[i]);
+        expect_cue_for_command(line, AUDIO_CUE_COLORED_BOOK);
+        expect_cue_for_command(line, AUDIO_CUE_NONE);
+    }
+    require(write_progress(), "could not save the library reads");
+    restore_saved_game(); finish_turn();
+    expect_cue_for_command("read blue book", AUDIO_CUE_NONE);
+    restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/route-105-lit.sav");
+    expect_cue_for_command("read book", AUDIO_CUE_ANCIENT_BOOK);
+    expect_cue_for_command("read book", AUDIO_CUE_NONE);
+    audio_take_story_cue();
+    start_story(0, 7);
+    expect_cue_for_command("take mailbox", AUDIO_CUE_NONE);
+    expect_cue_for_command("open mailbox", AUDIO_CUE_MAILBOX);
+    expect_cue_for_command("open mailbox", AUDIO_CUE_NONE);
+    expect_cue_for_command("take leaflet", AUDIO_CUE_PICKUP);
+    expect_cue_for_command("take leaflet", AUDIO_CUE_NONE);
+    expect_cue_for_command("drop leaflet", AUDIO_CUE_DROP);
+    expect_cue_for_command("drop leaflet", AUDIO_CUE_NONE);
+    expect_cue_for_command("close mailbox", AUDIO_CUE_MAILBOX);
+
+    restore_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-art/re-audit/pool-full.sav");
+    expect_cue_for_command("look", AUDIO_CUE_NONE);
+    expect_cue_for_command("throw red cake in pool", AUDIO_CUE_POOL_HISS);
+    expect_cue_for_command("look", AUDIO_CUE_NONE);
+
+    restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/guardians-before-potion.sav");
+    expect_cue_for_command("drink from vial", AUDIO_CUE_DRINK);
+    expect_cue_for_command("drink from vial", AUDIO_CUE_NONE);
+
+    restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/route-27-lit.sav");
+    expect_cue_for_command("take bottle", AUDIO_CUE_CONTAINER);
+    expect_cue_for_command("take bottle", AUDIO_CUE_NONE);
+
+    restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/route-11-lit.sav");
+    expect_cue_for_command("tie rope to railing", AUDIO_CUE_ROPE);
+    expect_cue_for_command("tie rope to railing", AUDIO_CUE_NONE);
+
+    restore_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-art/re-audit/machine-before.sav");
+    expect_cue_for_command("robot, push round button", AUDIO_CUE_NONE);
+    expect_cue_for_command("robot, push triangular button", AUDIO_CUE_ROBOT_MACHINE);
+    restore_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-art/re-audit/machine-before.sav");
+    expect_cue_for_command("robot, push square button", AUDIO_CUE_ROBOT_MACHINE);
+
+
+    restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/hatch-closed.sav");
+    expect_cue_for_command("open trap door", AUDIO_CUE_TRAP_DOOR);
+    expect_cue_for_command("open trap door", AUDIO_CUE_NONE);
+    expect_cue_for_command("close trap door", AUDIO_CUE_TRAP_DOOR);
+
+    restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/route-45-lit.sav");
+    expect_cue_for_command("master, close door", AUDIO_CUE_CELL_DOOR);
+    expect_cue_for_command("master, close door", AUDIO_CUE_NONE);
+
+    restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/route-136-lit.sav");
+    expect_cue_for_command("wait", AUDIO_CUE_QUAKE);
+    expect_cue_for_command("wait", AUDIO_CUE_NONE);
+
+    restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/cliff-man.sav");
+    expect_cue_for_command("tie rope to sword", AUDIO_CUE_ROCKFALL);
+    expect_cue_for_command("tie rope to chest", AUDIO_CUE_CHEST);
+    expect_cue_for_command("look", AUDIO_CUE_NONE);
+    restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/cliff-man.sav");
+    expect_cue_for_command("take chest", AUDIO_CUE_ROCKFALL);
+
+    restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/machine-entered.sav");
+    expect_cue_for_command("set dial to 776", AUDIO_CUE_NONE);
+    expect_cue_for_command("push button", AUDIO_CUE_TIME_TRAVEL);
+
+    restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/route-105-lit.sav");
+    expect_cue_for_command("knock on door", AUDIO_CUE_KNOCK);
+
+    restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/route-218-lit.sav");
+    expect_cue_for_command("take coins", AUDIO_CUE_COINS);
+    expect_cue_for_command("take coins", AUDIO_CUE_NONE);
+
+    restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/route-5-lit.sav");
+    expect_cue_for_command("take egg", AUDIO_CUE_EGG);
+    send_command("down"); finish_turn();
+    send_command("south"); finish_turn();
+    send_command("east"); finish_turn();
+    send_command("open window"); finish_turn();
+    send_command("west"); finish_turn();
+    send_command("west"); finish_turn();
+    send_command("open case"); finish_turn();
+    audio_take_story_cue();
+    expect_cue_for_command("put egg in case", AUDIO_CUE_TROPHY);
+    expect_cue_for_command("put egg in case", AUDIO_CUE_NONE);
+
+    restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/route-179-lit.sav");
+    expect_cue_for_command("take ring", AUDIO_CUE_JEWEL);
+
+    restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/hades-warded.sav");
+    expect_cue_for_command("ring bell", AUDIO_CUE_HADES_BELL);
+    expect_cue_for_command("take candles", AUDIO_CUE_PICKUP);
+    expect_cue_for_command("light match", AUDIO_CUE_MATCH);
+    expect_cue_for_command("light candles with match", AUDIO_CUE_CANDLES);
+    expect_cue_for_command("look", AUDIO_CUE_NONE);
+
+    restore_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-art/re-audit/bomb-ready.sav");
+    expect_cue_for_command("burn string with match", AUDIO_CUE_FUSE);
+
+    restore_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-art/re-audit/cage-before.sav");
+    expect_cue_for_command("take red sphere", AUDIO_CUE_CAGE);
+    expect_cue_for_command("robot, lift cage", AUDIO_CUE_CAGE);
+    expect_cue_for_command("take red sphere", AUDIO_CUE_GEM);
+
+    restore_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-art/re-audit/volcano-gnome-offer.sav");
+    expect_cue_for_command("take zorkmid", AUDIO_CUE_COINS);
+    expect_cue_for_command("give zorkmid to gnome", AUDIO_CUE_GNOME);
+    restore_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-art/re-audit/banker-appeared.sav");
+    expect_cue_for_command("give portrait to gnome", AUDIO_CUE_NONE);
+    restore_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-art/re-audit/banker-timeout.sav");
+    expect_cue_for_command("give portrait to gnome", AUDIO_CUE_GNOME);
+    require(room_object == 92, "the banker did not return the player to the entrance");
+    expect_cue_for_command("look", AUDIO_CUE_NONE);
+
+    restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/route-102-lit.sav");
+    expect_cue_for_command("look", AUDIO_CUE_NONE);
+    expect_cue_for_command("enter lake", AUDIO_CUE_LAKE);
+    restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/route-163-lit.sav");
+    expect_cue_for_command("look", AUDIO_CUE_NONE);
+    expect_cue_for_command("down", AUDIO_CUE_SLIDE);
+
+    restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/hood-wounded.sav");
+    expect_cue_for_command("take hood", AUDIO_CUE_HOOD_REVEAL);
+    expect_cue_for_command("look", AUDIO_CUE_NONE);
+    restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/hood-wounded.sav");
+    expect_cue_for_command("attack figure with sword", AUDIO_CUE_HOOD_HIT);
+    expect_cue_for_command("attack figure with sword", AUDIO_CUE_NONE);
+
+    restore_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-art/re-audit/balloon-landed.sav");
+    expect_cue_for_command("untie wire", AUDIO_CUE_NONE);
+    restore_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-art/re-audit/balloon-landed.sav");
+    expect_cue_for_command("tie wire to hook", AUDIO_CUE_TETHER);
+    expect_cue_for_command("untie wire", AUDIO_CUE_TETHER);
+
+    restore_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-art/re-audit/cerberus-guarding.sav");
+    expect_cue_for_command("look", AUDIO_CUE_NONE);
+    expect_cue_for_command("put collar on cerberus", AUDIO_CUE_COLLAR);
+    expect_cue_for_command("look", AUDIO_CUE_NONE);
+
+    restore_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-art/re-audit/stands-empty.sav");
+    expect_cue_for_command("put clear sphere on diamond stand", AUDIO_CUE_STAND);
+    expect_cue_for_command("put red sphere on ruby stand", AUDIO_CUE_STAND);
+    expect_cue_for_command("put blue sphere on sapphire stand", AUDIO_CUE_FUSION);
+    expect_cue_for_command("look", AUDIO_CUE_NONE);
+
+    restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/hades-ritual.sav");
+    expect_cue_for_command("read book", AUDIO_CUE_BANISH);
+    expect_cue_for_command("look", AUDIO_CUE_NONE);
+
+    restore_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-art/re-audit/demon-before.sav");
+    expect_cue_for_command("put black sphere in pentagram", AUDIO_CUE_DEMON);
+    expect_cue_for_command("look", AUDIO_CUE_NONE);
+    restore_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-art/re-audit/demon-present.sav");
+    require(audio_take_story_cue() == AUDIO_CUE_NONE, "restoring the demon replayed its arrival");
+    expect_cue_for_command("demon, move menhir", AUDIO_CUE_NONE);
+    restore_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-art/re-audit/demon-paid.sav");
+    expect_cue_for_command("demon, move menhir", AUDIO_CUE_MENHIR);
+
+    restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/dam-before.sav");
+    expect_cue_for_command("turn bolt with knife", AUDIO_CUE_NONE);
+    expect_cue_for_command("turn bolt with wrench", AUDIO_CUE_DAM);
+    expect_cue_for_command("look", AUDIO_CUE_NONE);
+    expect_cue_for_command("turn bolt with wrench", AUDIO_CUE_DAM);
+
+    restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/route-224-lit.sav");
+    expect_cue_for_command("press blue button", AUDIO_CUE_LEAK);
+    expect_cue_for_command("wait", AUDIO_CUE_NONE);
+
+    restore_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-art/re-audit/menhir-unprepared.sav");
+    expect_cue_for_command("say \"float\"", AUDIO_CUE_NONE);
+    restore_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-art/re-audit/menhir-before-float.sav");
+    expect_cue_for_command("say \"float\"", AUDIO_CUE_SPELL);
+
+    restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/troll-armed.sav");
+    require(audio_take_story_cue() == AUDIO_CUE_NONE, "restoring the troll triggered a cue");
+    expect_cue_for_command("kill troll with sword", AUDIO_CUE_TROLL_HIT);
+    expect_cue_for_command("kill troll with sword", AUDIO_CUE_TROLL_HIT);
+    expect_cue_for_command("kill troll with sword", AUDIO_CUE_TROLL_DEFEAT);
+    expect_cue_for_command("kill troll with sword", AUDIO_CUE_NONE);
+
+    restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/route-33-lit.sav");
+    expect_cue_for_command("north", AUDIO_CUE_TROLL_ARRIVAL);
+    expect_cue_for_command("look", AUDIO_CUE_NONE);
+
+    restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/cyclops-ran.sav");
+    expect_cue_for_command("up", AUDIO_CUE_THIEF_INJURY);
+    expect_cue_for_command("give egg to thief", AUDIO_CUE_NONE);
+    expect_cue_for_command("down", AUDIO_CUE_NONE);
+    expect_cue_for_command("east", AUDIO_CUE_THIEF_ARRIVAL);
+
+    restore_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-art/re-audit/balloon-air.sav");
+    bool wrecked = false;
+    for (unsigned i = 0; i < 12 && !wrecked; i++) {
+        send_command("wait"); finish_turn();
+        AudioCue cue = audio_take_story_cue();
+        require(cue == AUDIO_CUE_NONE || cue == AUDIO_CUE_WRECK,
+                "ordinary balloon travel played an unexpected cue");
+        wrecked = cue == AUDIO_CUE_WRECK;
+    }
+    require(wrecked, "uncontrolled balloon flight did not play the wreck cue");
+
+    restore_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-art/re-audit/dragon-provoked.sav");
+    expect_cue_for_command("south", AUDIO_CUE_DRAGON_PURSUIT);
+    expect_cue_for_command("attack dragon with sword", AUDIO_CUE_NONE);
+    expect_cue_for_command("south", AUDIO_CUE_NONE);
+
+    restore_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-art/re-audit/dragon-following.sav");
+    require(audio_take_story_cue() == AUDIO_CUE_NONE, "restoring the dragon triggered a cue");
+    expect_cue_for_command("west", AUDIO_CUE_DRAGON);
+
+    restore_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-art/re-audit/balloon-unlit.sav");
+    require(audio_take_story_cue() == AUDIO_CUE_NONE, "restoring the balloon triggered a cue");
+    expect_cue_for_command("burn newspaper with match", AUDIO_CUE_IGNITION);
+
+    restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/barrow-outside.sav");
+    require(audio_take_story_cue() == AUDIO_CUE_NONE, "restoring outside the Barrow triggered a cue");
+    expect_cue_for_command("enter barrow", AUDIO_CUE_VICTORY);
+    restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/barrow-complete.sav");
+    require(audio_take_story_cue() == AUDIO_CUE_NONE, "restoring a completed chapter replayed victory");
+
+    restore_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-finish/re-audit/route-125-lit.sav");
+    send_command("apply repellent to me"); finish_turn();
+    send_command("turn off lamp"); finish_turn();
+    send_command("open secret door"); finish_turn();
+    audio_take_story_cue();
+    expect_cue_for_command("south", AUDIO_CUE_VICTORY);
+
+    restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/route-204-lit.sav");
+    expect_cue_for_command("unlock bronze door with key", AUDIO_CUE_LATCH);
+    send_command("open bronze door"); finish_turn();
+    audio_take_story_cue();
+    expect_cue_for_command("south", AUDIO_CUE_VICTORY);
 }
 
 static void check_pause_restore_continues(void) {
@@ -2434,6 +2949,9 @@ int main(int argc, char **argv) {
     check_mirror_rotation();
     check_hint_word_fingerprints();
     check_story_restart_resets_port_state();
+    check_audio_settings();
+    check_loud_room_audio();
+    check_story_audio();
     check_pause_restore_continues();
     check_pause_restore_root_frame();
     check_command_keyboard();

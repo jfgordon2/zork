@@ -49,3 +49,4 @@ Every push to `main` runs the tests, builds both ROMs, and publishes a release w
 - [Scene artwork and prompts](assets/README.md)
 - [Story releases and license information](stories/README.md)
 - [InvisiClues sources and credits](stories/hints/README.md)
+- [Music and sound effect credits](assets/audio/README.md)
