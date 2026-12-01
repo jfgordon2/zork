@@ -5,8 +5,9 @@ ENTRY(_start)
 MEMORY {
     ROM (rx) : ORIGIN = 0x08000000, LENGTH = 32M
     EWRAM (rw) : ORIGIN = 0x02000000, LENGTH = 256K
-    /* Leave the 256 bytes below the 0x03007F00 stack top for BIOS state and pushes. */
-    IWRAM (rw) : ORIGIN = 0x03000000, LENGTH = 0x7F00
+    /* The stack top is 0x03007F00 and grows down. End IWRAM at 0x03007E00 so
+       the 256-byte stack reserve (0x03007E00..0x03007EFF) is never linked over. */
+    IWRAM (rw) : ORIGIN = 0x03000000, LENGTH = 0x7E00
 }
 
 SECTIONS {
@@ -38,6 +39,8 @@ SECTIONS {
         . = ALIGN(4);
         __iwram_end = .;
     } > IWRAM
+
+    ASSERT(__iwram_end <= 0x03007F00 - 0x100, "IWRAM overlaps the stack reserve")
 
     /DISCARD/ : { *(.ARM.exidx* .ARM.extab*) }
 }

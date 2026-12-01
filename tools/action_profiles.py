@@ -36,6 +36,7 @@ def main(source, destination, verb_def):
             parent, carried, attributes = int(row[3]), int(row[4]), int(row[5], 16)
             count = int(row[6])
             if (game < 0 or room < 0 or obj < 0 or parent < 0 or carried < 0 or
+                    attributes < 0 or
                     game >= 3 or room > 65535 or obj > 65535 or parent > 255 or
                     carried not in (0, 1) or attributes > 0xFFFFFFFF):
                 raise ValueError(f"profile key is outside mask range: {row[:6]}")

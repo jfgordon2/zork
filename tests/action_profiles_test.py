@@ -40,16 +40,25 @@ def test_verified_vroutes_intersect():
 
 
 def test_negative_fields_rejected():
+    rows = [
+        "-1\t0\t0\t0\t0\t00000000\t0",
+        "0\t-1\t0\t0\t0\t00000000\t0",
+        "0\t0\t-1\t0\t0\t00000000\t0",
+        "0\t0\t0\t-1\t0\t00000000\t0",
+        "0\t0\t0\t0\t-1\t00000000\t0",
+        "0\t0\t0\t0\t0\t-1\t0",
+    ]
     with tempfile.TemporaryDirectory() as directory:
         source = pathlib.Path(directory) / "profiles.tsv"
         output = pathlib.Path(directory) / "profiles.inc"
-        source.write_text("-1\t-5\t-3\t-1\t0\t00000000\t0\n", encoding="utf-8")
-        result = subprocess.run(
-            [sys.executable, str(ROOT / "tools" / "action_profiles.py"), str(source),
-             str(output), str(ROOT / "src" / "action_probe_verbs.def")],
-            text=True, capture_output=True,
-        )
-        assert result.returncode != 0, result.stdout + result.stderr
+        for row in rows:
+            source.write_text(row + "\n", encoding="utf-8")
+            result = subprocess.run(
+                [sys.executable, str(ROOT / "tools" / "action_profiles.py"), str(source),
+                 str(output), str(ROOT / "src" / "action_probe_verbs.def")],
+                text=True, capture_output=True,
+            )
+            assert result.returncode != 0, (row, result.stdout + result.stderr)
 
 
 if __name__ == "__main__":

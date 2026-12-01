@@ -48,13 +48,19 @@ CONFIG_STAMP := build/.config
 STORY_DUMP_STAMP := build/story-dump/.stamp
 
 .DELETE_ON_ERROR:
-.PHONY: all test test-transcripts test-buttons test-button-screens test-action-profiles test-roms FORCE clean distclean
+.PHONY: all test test-tools test-transcripts test-buttons test-button-screens test-action-profiles test-roms FORCE clean distclean
 all: zork-trilogy.gba zork-white-house.gba
 
-test: build/story-test build/transcript-replay-test build/button-replay-test
-	$<
+test: test-tools build/story-test build/transcript-replay-test build/button-replay-test
+	build/story-test
 	build/transcript-replay-test
 	build/button-replay-test
+
+test-tools:
+	$(PYTHON) tests/action_profiles_test.py
+	$(PYTHON) tests/item_import_test.py
+	$(PYTHON) tests/tool_errors_test.py
+	$(PYTHON) tests/train_tokens_test.py
 
 test-transcripts: build/transcript-replay-test
 	$<

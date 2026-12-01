@@ -1541,6 +1541,7 @@ static void check_story_restart_resets_port_state(void) {
     send_command("y");
     finish_turn();
     require(io.restarted == story_restarted, "the production platform does not reset on restart");
+    require(text_has(response, "Restarting."), "restart discarded the current response");
 
     require(room_object == start_room, "restart did not return to the start room");
     require(!room_seen(64), "restart kept an old visited room");
@@ -1548,6 +1549,11 @@ static void check_story_restart_resets_port_state(void) {
     require(!puzzle_map.valid, "restart kept the puzzle map");
     require(!visual_state_mirror_pine_open(), "restart kept the mirror door state");
     require(transcript_count == 1, "restart kept the old transcript");
+
+    require(write_progress(), "save after restart failed");
+    memset(visited, 0, sizeof(visited));
+    require(restore_progress(), "restore after restart failed");
+    require(!room_seen(64), "restart save kept an old visited room");
 }
 
 static void check_content_clipping(void) {
@@ -1586,10 +1592,16 @@ static void check_filter_finishes_while_picker_open(void) {
     back_out();
     require(screen == VERBS, "picker did not return to the action menu");
     require(action_count > early_count, "returned menu kept the early progressive list");
+    require(action_count == 8, "returned menu is not the full filtered list");
     bool light = false;
-    for (unsigned i = 0; i < action_count; i++)
+    unsigned put_in_final = action_count;
+    for (unsigned i = 0; i < action_count; i++) {
         if (action_list[i].name && text_equal(action_list[i].name, "Light")) light = true;
+        if (action_list[i].name && text_equal(action_list[i].name, "Put in...")) put_in_final = i;
+    }
     require(light, "returned menu is missing an action the filter accepted");
+    require(put_in_final < action_count && selected == put_in_final,
+            "returned menu lost the selected action row");
 }
 
 static void check_vertical_route_capacity(void) {

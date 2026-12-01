@@ -1065,9 +1065,10 @@ static void return_to(MenuCursor saved) {
     if (saved.screen == VERBS && primary_menu_refresh_needed) {
         // The filter finished while a picker owned the screen; load the cached
         // final list instead of leaving the early progressive rows visible.
+        unsigned row = saved.row;
         primary_menu_refresh_needed = false;
         choose_action_list(VERBS, PRIMARY);
-        if (selected >= action_count) selected = action_count ? action_count - 1 : 0;
+        selected = row < action_count ? row : (action_count ? action_count - 1 : 0);
     }
 }
 

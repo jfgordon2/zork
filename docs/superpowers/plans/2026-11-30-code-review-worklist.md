@@ -548,6 +548,43 @@ The five failure modes most likely to bite a player even after the listed tests 
     keeps its full menu; all six route fixtures still pass.
   - **Done:** the mask audit is exact for both states and the button routes are unchanged.
 
+## Final-review follow-ups (November 30)
+
+These are test-strength gaps the final reviewer found in items already marked done. The
+behavior is verified, but these conditions would not fail a future regression.
+
+- [ ] **CR-49 · Stress the content caps** — `P3` · tests
+  - **Files:** `tests/button_replay_test.c`, `src/room_visuals.c:2252,2859`.
+  - **Test:** draw 41 case contents and 19 boat contents through the real layout, assert
+    no out-of-bounds pixel and that slot 40/18 still draws inside the case/raft.
+- [ ] **CR-50 · Observe probe-session restore** — `P3` · tests
+  - **Files:** `tests/story_test.c`, `src/zmachine.c`.
+  - **Test:** after chunk 0 and a failed hash, start a fresh probe without an abort and
+    assert it works; this fails if the restore path is skipped.
+- [ ] **CR-51 · Pin the full transcript token table** — `P3` · tests
+  - **Files:** `tests/story_test.c`, `src/transcript_codec.c`.
+  - **Test:** expose a token-table hash (or one golden vector per table region) so any
+    vocabulary edit fails, not only edits that touch `look/taken` bytes.
+- [ ] **CR-52 · Exact save payload boundaries** — `P3` · tests
+  - **Files:** `tests/story_test.c`, `src/save.c`.
+  - **Test:** construct `end == sizeof(payload)` and an `end` leaving exactly
+    `TRAIL_HEADER_SIZE`, and assert clean accept/reject without changing the header.
+- [ ] **CR-53 · Add a CRLF route fixture** — `P3` · tests
+  - **Files:** `tests/fixtures/`, route parsers.
+  - **Test:** replay one short route saved with CRLF line endings.
+- [ ] **CR-54 · Pixel-test UI layout** — `P3` · tests
+  - **Files:** `tests/button_replay_test.c`, `src/trilogy.c`.
+  - **Test:** assert controls text stays above `FOOT_Y`, the hint labels do not overlap,
+    and cage bars remain on top of a jewel.
+- [ ] **CR-55 · Check the ROM logo independently** — `P3` · tests
+  - **Files:** `tests/rom_header_test.py`, `tools/rom.py`.
+  - **Test:** validate the boot logo against a hard-coded hash, not the same `LOGO`
+    constant the writer uses.
+- [ ] **CR-56 · Cover the remaining state spans** — `P3` · tests
+  - **Files:** `tests/button_replay_test.c`, `src/trilogy.c`.
+  - **Test:** story-log "Earlier text trimmed" note and a pause restore with
+    `waiting == 0, bp == 0`.
+
 ## Working order
 
 1. **CR-01 → CR-05** (player-visible correctness and the only OOB write).
@@ -568,7 +605,7 @@ Append one line per completed item: `CR-XX — <commit sha> — <one-line result
 - CR-02 — visual-state matching is case-insensitive; the pine door now closes on the story's capitalized exit text.
 - CR-03 — left open by decision; the two extra Quarters descriptions wait for dedicated art.
 - CR-04 — content sprites clip to the framebuffer and stop at 40 case / 18 boat slots; host tests abort on any out-of-bounds pixel.
-- CR-05 — returning from a picker reloads the cached filtered menu; regression holds the filter open under `SECOND_OBJECT`.
+- CR-05 — returning from a picker reloads the cached filtered menu and keeps the selected row; regression holds the filter open under `SECOND_OBJECT`.
 - CR-06 — one `story_parser_rejected` predicate is shared by chapter and interaction; the action-profile fixture was regenerated for the stricter menus.
 - CR-07 — vertical route rows stop at `MAX_ACTIONS - 1`, reserving the trailing More slot; capacity regression added.
 - CR-08 — an unresolved climb target is skipped instead of enqueuing a NULL action; capacity audit asserts every PRIMARY row has a name.
@@ -586,8 +623,8 @@ Append one line per completed item: `CR-XX — <commit sha> — <one-line result
 - CR-20 — documented the integer-only precondition: no FP value may cross the probe setjmp; no FP code runs there on ARM7.
 - CR-21 — documented the stack image as cartridge-local native order (little-endian GBA); saves are not exchanged with big-endian builds.
 - CR-22 — transcript flags bits 3-7 carry `TRANSCRIPT_CODEC_VERSION`; a future vocabulary change drops old logs instead of decoding them incorrectly.
-- CR-23 — IWRAM now ends at `0x03007F00`, reserving the 256 bytes below the startup stack; both ROMs link.
-- CR-24 — `action_profiles.py` rejects negative game/room/object/parent/carried fields; unit test covers the error.
+- CR-23 — IWRAM ends at `0x03007E00`, and a linker `ASSERT` guarantees `__iwram_end` stays below `0x03007F00 - 0x100`; both ROMs link.
+- CR-24 — `action_profiles.py` rejects negative game/room/object/parent/carried/attributes fields; unit test isolates every field.
 - CR-25 — a missing item sheet with existing poses raises instead of replacing the manifest; unit test covers it.
 - CR-26 — `assets/z3_*.png` joins the wildcard, so an imported Z3 background gets a build rule.
 - CR-27 — `--tokens` outside 1..128 is rejected; unit test covers the error.
