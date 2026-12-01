@@ -12,8 +12,8 @@
 #define DIM RGB(172, 184, 164)
 #define WARN RGB(220, 96, 82)
 
-enum { WORLD_PANEL_Y = 15, WORLD_CELL_W = 58, WORLD_CELL_H = 34, WORLD_CELL_H_PIXELS = 30,
-       WORLD_STEP_X = 66, WORLD_STEP_Y = 40 };
+enum { WORLD_PANEL_Y = 15, WORLD_CELL_W = 62, WORLD_CELL_H = 34, WORLD_CELL_H_PIXELS = 30,
+       WORLD_STEP_X = 81, WORLD_STEP_Y = 40 };
 
 typedef struct { int8_t x, y; } MapVector;
 
@@ -165,10 +165,10 @@ static void edge_endpoint(int cx, int cy, int tx, int ty, int *x, int *y) {
 static void node_segment(const WorldNode *a, const WorldNode *b,
                          int16_t pan_x, int16_t pan_y,
                          int *x1, int *y1, int *x2, int *y2) {
-    int ax = 2 + (a->x - pan_x) * WORLD_STEP_X + WORLD_CELL_W / 2;
-    int ay = 16 + (a->y - pan_y) * WORLD_STEP_Y + WORLD_CELL_H_PIXELS / 2;
-    int bx = 2 + (b->x - pan_x) * WORLD_STEP_X + WORLD_CELL_W / 2;
-    int by = 16 + (b->y - pan_y) * WORLD_STEP_Y + WORLD_CELL_H_PIXELS / 2;
+    int ax = 8 + (a->x - pan_x) * WORLD_STEP_X + WORLD_CELL_W / 2;
+    int ay = 18 + (a->y - pan_y) * WORLD_STEP_Y + WORLD_CELL_H_PIXELS / 2;
+    int bx = 8 + (b->x - pan_x) * WORLD_STEP_X + WORLD_CELL_W / 2;
+    int by = 18 + (b->y - pan_y) * WORLD_STEP_Y + WORLD_CELL_H_PIXELS / 2;
     edge_endpoint(ax, ay, bx, by, x1, y1);
     edge_endpoint(bx, by, ax, ay, x2, y2);
 }
@@ -230,20 +230,20 @@ void draw_world_map(const WorldGraph *graph, const WorldNode *nodes, unsigned co
     }
 
     for (unsigned i = 0; i < count; i++) {
-        int x = 2 + (nodes[i].x - pan_x) * WORLD_STEP_X;
-        int y = 16 + (nodes[i].y - pan_y) * WORLD_STEP_Y;
-        if (x < 0 || y < WORLD_PANEL_Y || x + WORLD_CELL_W - 3 > SCREEN_W ||
+        int x = 8 + (nodes[i].x - pan_x) * WORLD_STEP_X;
+        int y = 18 + (nodes[i].y - pan_y) * WORLD_STEP_Y;
+        if (x < 0 || y < WORLD_PANEL_Y || x + WORLD_CELL_W > SCREEN_W ||
             y + WORLD_CELL_H_PIXELS > 143) continue;
         bool here = nodes[i].room == current;
         bool chosen = nodes[i].room == selected;
         Color background = nodes[i].frontier ? PANEL : (here ? INK : ROOM);
         Color edge = here || chosen ? GOLD : nodes[i].frontier ? DIM : LINE;
-        box(x, y, WORLD_CELL_W - 3, WORLD_CELL_H_PIXELS, background, edge);
+        box(x, y, WORLD_CELL_W, WORLD_CELL_H_PIXELS, background, edge);
         char text[48];
         if (nodes[i].frontier) {
             text[0] = '?'; text[1] = 0;
         } else label_fn(nodes[i].room, text);
-        paragraph(x + 3, y + 2, WORLD_CELL_W - 6, 3, text,
+        paragraph(x + 7, y + 3, WORLD_CELL_W - 11, 3, text,
                   here ? GOLD : nodes[i].frontier ? DIM : PAPER);
         if (here) fill(x + 1, y + 2, 2, WORLD_CELL_H_PIXELS - 4, GOLD);
     }
