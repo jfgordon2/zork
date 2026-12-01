@@ -1802,6 +1802,8 @@ static void draw_dial(void) {
 }
 
 static void render(void) {
+    // A filter batch must never draw from speculative probe state.
+    if (z_probe_menu_is_live()) z_probe_menu_flush();
     if (screen == LAUNCHER || screen == SLOT) draw_launcher();
     else if (screen == COMMAND) draw_keyboard();
     else if (screen == CONTROLS) draw_controls();

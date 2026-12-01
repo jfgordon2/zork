@@ -72,8 +72,11 @@ static void tap_button(char code) {
     update(decode_button(code));
     require(screen != COMMAND, "route opened the keyboard");
     // Allow the action list to settle before choosing its next row.
-    for (unsigned frames = 0; menu_filter_running && story_menu_filter_active() && frames < 2048; frames++)
+    for (unsigned frames = 0; menu_filter_running && story_menu_filter_active() && frames < 2048; frames++) {
         step_primary_menu_filter();
+        require(!z_probe_menu_is_live(), "filter batch left live probe state");
+        require(z_probe_menu_state_is_base(), "filter batch left speculative story state");
+    }
     require(!menu_filter_running || !story_menu_filter_active(), "action menu did not settle");
 }
 
@@ -1851,8 +1854,13 @@ static void check_filter_finishes_while_picker_open(void) {
     handle_verb();
     require(screen == SECOND_OBJECT, "Put in... did not open the picker");
     unsigned frames = 0;
-    for (; menu_filter_running && story_menu_filter_active() && frames < 2048; frames++)
+    for (; menu_filter_running && story_menu_filter_active() && frames < 2048; frames++) {
         step_primary_menu_filter();
+        require(!z_probe_menu_is_live(), "leaflet filter left live probe state");
+        require(z_probe_menu_state_is_base(), "leaflet filter left speculative story state");
+        render();
+        require(z_probe_menu_state_is_base(), "render exposed speculative story state");
+    }
     require(frames < 32, "primary filter processed only one step per frame");
     require(!menu_filter_running && !story_menu_filter_active(), "filter did not finish under the picker");
     back_out();

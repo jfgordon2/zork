@@ -89,6 +89,8 @@ void z_probe_menu_abort(void);
 // rendering so the visible story returns to its real state.
 void z_probe_menu_set_hot(bool hot);
 void z_probe_menu_flush(void);
+bool z_probe_menu_is_live(void);
+bool z_probe_menu_state_is_base(void);
 bool z_probe_with_effect(const char *line, char *reply, size_t capacity,
                          unsigned budget, ZProbeEffect *effect);
 #ifdef PROFILE

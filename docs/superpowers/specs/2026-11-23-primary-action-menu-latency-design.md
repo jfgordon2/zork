@@ -268,8 +268,12 @@ Measured on the PROFILE ROM in Z1's Living Room with the brass lantern:
 | Batched hot probe | 966 ms | 56 ms |
 
 The first menu still appears immediately, and the 2,562-state incremental audit
-still matches the masked reference (max 16 probes, max 3 effect probes). The
-remaining lever is reducing probe count: an object missing from the audit
+still matches the masked reference (max 16 probes, max 3 effect probes). Before
+each render the filter now also compares live dynamic memory with the batch
+snapshot and reloads the snapshot if they differ, so speculative item states
+(lit, open, taken) cannot leak into the room art or HUD between frames.
+
+The remaining lever is reducing probe count: an object missing from the audit
 profiles (for example the Z1 leaflet) still falls back to all 32 discovery
 verbs and takes about 29 probes. Lazy discovery or broader compiled coverage
 would cut that tail.

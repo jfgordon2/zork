@@ -780,8 +780,33 @@ void z_probe_menu_set_hot(bool hot) {
     probe_hot = hot;
 }
 
+static bool probe_memory_differs(void) {
+    unsigned size = vm.header.staticmem_addr;
+    unsigned i = 0;
+    for (; i + 4 <= size; i += 4) {
+        if (memory[i] != scratch_dynamic[i] || memory[i + 1] != scratch_dynamic[i + 1] ||
+            memory[i + 2] != scratch_dynamic[i + 2] || memory[i + 3] != scratch_dynamic[i + 3])
+            return true;
+    }
+    for (; i < size; i++) if (memory[i] != scratch_dynamic[i]) return true;
+    return false;
+}
+
 void z_probe_menu_flush(void) {
-    if (probe_session.active && probe_live) probe_session_suspend();
+    if (!probe_batch_active && !probe_session.active && !probe_live) return;
+    if (!probe_memory_differs()) {
+        probe_live = false;
+        return;
+    }
+    if (probe_session.active || probe_live) probe_session_suspend();
+    else if (probe_batch_active) z_load(&probe_batch_state, scratch_dynamic, scratch_stack);
+}
+
+bool z_probe_menu_is_live(void) { return probe_live; }
+
+bool z_probe_menu_state_is_base(void) {
+    if (!probe_batch_active && !probe_session.active) return true;
+    return !probe_memory_differs();
 }
 
 ZProbeStep z_probe_menu_begin(const char *line, char *reply, size_t capacity,
