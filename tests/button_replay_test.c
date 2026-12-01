@@ -1506,11 +1506,15 @@ static void check_map_vertical_navigation(void) {
     require(map_room == 75, "A did not return to the player's room");
     tap_button('l');
     require(map_room == 5, "L did not load the Up room");
+    tap_button('r');
+    require(map_room == 75, "R did not return by the inverse direction");
     map_room = 75;
     world_selected = 75;
     world_ready = false;
     tap_button('r');
     require(map_room == 33, "R did not load the Down room");
+    tap_button('l');
+    require(map_room == 75, "L did not return by the inverse direction");
     tap_button('b');
     expect_screen(PAUSE);
 }

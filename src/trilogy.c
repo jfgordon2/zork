@@ -886,8 +886,20 @@ static void world_label(uint8_t room, char out[48]) {
     out[n] = 0;
 }
 
+static unsigned inverse_vertical_exit(unsigned focus, unsigned direction) {
+    unsigned opposite = world_graph_opposite(direction);
+    for (unsigned i = graph.count; i > 0; i--) {
+        const GraphEdge *edge = &graph.edges[i - 1];
+        if (edge->to == focus && (edge->dir_flags & GRAPH_DIRECTION_MASK) == opposite)
+            return edge->from;
+    }
+    return 0;
+}
+
 static unsigned vertical_exit(unsigned focus, unsigned direction) {
     unsigned room = world_graph_destination(&graph, focus, direction);
+    if (room) return room;
+    room = inverse_vertical_exit(focus, direction);
     if (room) return room;
     const uint8_t *exit;
     size_t size = z_property(focus, path_properties[direction], &exit);
