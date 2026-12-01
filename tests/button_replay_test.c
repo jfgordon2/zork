@@ -1460,6 +1460,36 @@ static void check_story_log_pagination(void) {
     expect_screen(PAUSE);
 }
 
+static void check_world_view(void) {
+    fixture = "world view";
+    start_story(0, 7);
+    send_command("south");
+    finish_turn();
+    send_command("east");
+    finish_turn();
+    tap_button('t');
+    expect_screen(PAUSE);
+    select_row(4);
+    tap_button('a');
+    expect_screen(MAP);
+    tap_button('r');
+    require(map_view == MAP_VIEW_VERTICAL, "L/R did not reach the vertical map");
+    tap_button('r');
+    require(map_view == MAP_VIEW_WORLD, "L/R did not reach the world map");
+    render();
+    require(world_count > 0, "world map has no discovered rooms");
+    bool frontier = false;
+    for (unsigned i = 0; i < world_count; i++) frontier = frontier || world_nodes[i].frontier;
+    require(frontier, "world map has no frontier stubs for missed rooms");
+    update(KEY_RIGHT);
+    update(KEY_DOWN);
+    render();
+    update(KEY_A);
+    render();
+    tap_button('b');
+    expect_screen(PAUSE);
+}
+
 static void check_map_styles(void) {
     MapCell cells[MAP_CELLS];
     for (unsigned i = 0; i < MAP_CELLS; i++) {
@@ -1753,6 +1783,7 @@ int main(int argc, char **argv) {
     check_command_keyboard();
     check_world_graph_capture();
     check_map_styles();
+    check_world_view();
     check_story_log_pagination();
     check_content_clipping();
     check_filter_finishes_while_picker_open();

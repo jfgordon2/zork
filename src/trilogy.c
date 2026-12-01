@@ -4,6 +4,7 @@
 #include "save.h"
 #include "transcript_codec.h"
 #include "visual_state.h"
+#include "world_map.h"
 
 static void reset_run_state(bool clear_text);
 
@@ -72,6 +73,16 @@ static uint8_t visited[VISITED_BYTES];
 #endif
 static WorldGraph graph GRAPH_STATE_SECTION;
 static unsigned travel_room, travel_direction, turn_room, map_room, map_cursor;
+static unsigned map_view;
+static WorldNode world_nodes[256] GRAPH_STATE_SECTION;
+static unsigned world_count;
+static int16_t world_cx, world_cy;
+static uint8_t world_selected;
+static bool world_ready;
+static uint8_t world_route[256];
+static unsigned world_route_len;
+static bool world_route_warning;
+enum { MAP_VIEW_COMPASS, MAP_VIEW_VERTICAL, MAP_VIEW_WORLD };
 static bool map_vertical;
 static Targets nearby, carried, second;
 static Action action_list[MAX_ACTIONS], pending_action;
@@ -816,6 +827,70 @@ static uint8_t graph_style(unsigned from, unsigned dir, unsigned to) {
     return MAP_STYLE_STATIC;
 }
 
+static bool world_node_present(unsigned room) {
+    for (unsigned i = 0; i < world_count; i++) if (world_nodes[i].room == room) return true;
+    return false;
+}
+
+static unsigned world_node_index(unsigned room) {
+    for (unsigned i = 0; i < world_count; i++) if (world_nodes[i].room == room) return i;
+    return world_count;
+}
+
+static bool world_node_at(int16_t x, int16_t y, unsigned *room) {
+    for (unsigned i = 0; i < world_count; i++) {
+        if (world_nodes[i].x == x && world_nodes[i].y == y) {
+            if (room) *room = world_nodes[i].room;
+            return true;
+        }
+    }
+    return false;
+}
+
+static void world_append_frontier(unsigned room, int16_t x, int16_t y) {
+    static const int8_t offsets[][2] = {
+        {1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {-1, -1}, {1, -1}, {-1, 1},
+        {2, 0}, {-2, 0}, {0, 2}, {0, -2}
+    };
+    if (world_count >= 256) return;
+    for (unsigned i = 0; i < sizeof(offsets) / sizeof(offsets[0]); i++) {
+        int16_t nx = (int16_t)(x + offsets[i][0]), ny = (int16_t)(y + offsets[i][1]);
+        if (!world_node_at(nx, ny, NULL)) { x = nx; y = ny; break; }
+    }
+    world_nodes[world_count++] = (WorldNode){(uint8_t)room, x, y, 0, true};
+}
+
+static void build_world_view(void) {
+    unsigned root = map_room ? map_room : room_object;
+    world_count = world_map_layout(&graph, root, world_nodes, 256);
+    if (!world_count && room_object) {
+        world_nodes[world_count++] = (WorldNode){(uint8_t)room_object, 0, 0, 0, false};
+    }
+    for (unsigned room = 1; room < 256; room++) {
+        if (!room_seen(room)) continue;
+        unsigned index = world_node_index(room);
+        if (index == world_count) continue;
+        for (unsigned direction = 0; direction < GRAPH_DIR_OTHER; direction++) {
+            const uint8_t *exit;
+            if (z_property(room, path_properties[direction], &exit) != 1) continue;
+            unsigned destination = exit[0];
+            if (!destination || room_seen(destination) || world_node_present(destination)) continue;
+            int16_t dx, dy;
+            world_map_offset(direction, &dx, &dy);
+            world_append_frontier(destination, world_nodes[index].x + dx, world_nodes[index].y + dy);
+        }
+    }
+}
+
+static void world_label(uint8_t room, char out[5]) {
+    char full[Z_NAME_MAX];
+    z_name(room, full, sizeof(full));
+    unsigned n = 0;
+    while (full[n] && n < 4) { out[n] = full[n]; n++; }
+    out[n] = 0;
+}
+
+
 static MapCell map_exit(unsigned direction) {
     MapCell cell = {0, MAP_STYLE_NONE};
     if (direction >= GRAPH_DIR_OTHER || !map_room) return cell;
@@ -834,6 +909,37 @@ static MapCell map_exit(unsigned direction) {
 }
 
 static void draw_map(void) {
+    if (map_view == MAP_VIEW_WORLD) {
+        build_world_view();
+        if (!world_ready) {
+            unsigned index = world_node_index(map_room ? map_room : room_object);
+            if (index < world_count) {
+                world_cx = world_nodes[index].x;
+                world_cy = world_nodes[index].y;
+                world_selected = world_nodes[index].room;
+            } else {
+                world_cx = world_cy = 0;
+            }
+            world_ready = true;
+        }
+        char right[16] = "World";
+        if (world_route_len) {
+            append_text(right, sizeof(right), world_route_warning ? " !1-way" : " route");
+        }
+        header("Explored rooms", right);
+        draw_world_map(&graph, world_nodes, world_count, (int16_t)(world_cx - 3),
+                       (int16_t)(world_cy - 2), world_selected, (uint8_t)room_object,
+                       world_label, (uint8_t)room_object, world_route, world_route_len,
+                       world_route_warning);
+        footer();
+        key_hint(5, "PAD", "Move");
+        key_hint(59, "A", "Select");
+        key_hint(97, "L/R", "View");
+        key_hint(142, "SEL", "Rooms");
+        key_hint(199, "B", "Back");
+        return;
+    }
+    map_vertical = map_view == MAP_VIEW_VERTICAL;
     header("Explored rooms", map_vertical ? "Up / Down / In / Out" : "Compass");
     MapCell cells[MAP_CELLS];
     for (unsigned i = 0; i < MAP_CELLS; i++) {
@@ -853,7 +959,9 @@ static void open_map(void) {
     visible_places();
     map_room = room_seen(room_object) ? room_object : place_count ? places[0] : 0;
     map_cursor = MAP_CENTER;
-    map_vertical = false;
+    map_view = MAP_VIEW_COMPASS;
+    world_ready = false;
+    world_route_len = 0;
     screen = MAP;
 }
 
@@ -864,8 +972,31 @@ static void map_pressed(uint16_t pressed) {
         selected = 0;
         for (unsigned i = 0; i < place_count; i++) if (places[i] == map_room) selected = i;
     } else if (pressed & (KEY_L | KEY_R)) {
-        map_vertical = !map_vertical;
+        map_view = map_view == MAP_VIEW_WORLD ? MAP_VIEW_COMPASS : map_view + 1;
+        map_vertical = map_view == MAP_VIEW_VERTICAL;
         map_cursor = MAP_CENTER;
+        world_ready = false;
+        world_route_len = 0;
+    } else if (map_view == MAP_VIEW_WORLD) {
+        if ((pressed & KEY_UP)) world_cy--;
+        else if ((pressed & KEY_DOWN)) world_cy++;
+        else if ((pressed & KEY_LEFT)) world_cx--;
+        else if ((pressed & KEY_RIGHT)) world_cx++;
+        else if (pressed & KEY_A) {
+            unsigned room;
+            if (world_node_at(world_cx, world_cy, &room)) {
+                map_room = room;
+                world_selected = (uint8_t)room;
+                world_route_len = world_graph_path(&graph, room_object, room, world_route,
+                                                   sizeof(world_route), false,
+                                                   &world_route_warning);
+                if (!world_route_len)
+                    world_route_len = world_graph_path(&graph, room_object, room, world_route,
+                                                       sizeof(world_route), true,
+                                                       &world_route_warning);
+                world_ready = false;
+            }
+        }
     } else if ((pressed & KEY_UP) && map_cursor >= 3) map_cursor -= 3;
     else if ((pressed & KEY_DOWN) && map_cursor < 6) map_cursor += 3;
     else if ((pressed & KEY_LEFT) && map_cursor != 0 && map_cursor != 3 && map_cursor != 6) map_cursor--;
@@ -2013,7 +2144,7 @@ static void back_out(void) {
             screen = SPEAK;
             selected = sizeof(speech_options) / sizeof(speech_options[0]);
             break;
-        case PLACES: screen = MAP; break;
+        case PLACES: screen = MAP; world_ready = false; break;
         case STORY_LOG: screen = PAUSE; selected = 1; break;
         case CONTROLS: screen = PAUSE; selected = 7; break;
         case HINTS:
@@ -2210,6 +2341,13 @@ static void update(uint16_t pressed) {
         case PLACES:
             map_room = places[selected];
             map_cursor = MAP_CENTER;
+            world_ready = false;
+            world_selected = (uint8_t)map_room;
+            world_route_len = world_graph_path(&graph, room_object, map_room, world_route,
+                                               sizeof(world_route), false, &world_route_warning);
+            if (!world_route_len)
+                world_route_len = world_graph_path(&graph, room_object, map_room, world_route,
+                                                   sizeof(world_route), true, &world_route_warning);
             screen = MAP;
             break;
         case RETURN_CONFIRM:
