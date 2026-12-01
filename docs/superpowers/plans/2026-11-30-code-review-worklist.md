@@ -534,7 +534,7 @@ The five failure modes most likely to bite a player even after the listed tests 
 
 ---
 
-- [ ] **CR-48 · Filter state-dependent Royal Puzzle wall refusals** — `P3` · action menus
+- [x] **CR-48 · Filter state-dependent Royal Puzzle wall refusals** — `P3` · action menus
   - **Files:** `src/interaction.c` (`no_effect_patterns`), `tests/fixtures/action-profiles.tsv`.
   - **Problem:** `The wall doesn't budge.` and `kckhfb` are no-effect replies on the
     Royal Puzzle walls, but the same text can be a real outcome elsewhere (a stone door

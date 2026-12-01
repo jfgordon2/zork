@@ -7,8 +7,8 @@ findings below are about code behavior and build correctness.
 **Actionable worklist:** [code-review-2026-11-30-worklist.md](../superpowers/plans/2026-11-30-code-review-worklist.md)
 turns every finding and coverage gap below into one tracked item (`CR-01`…`CR-48`).
 
-**Status (same day):** 46 items are complete. Still open: CR-03 (blocked on
-dedicated Quarters art) and CR-48 (state-aware Royal Puzzle wall refusals).
+**Status (same day):** 47 items are complete. Only CR-03 remains open, blocked on
+dedicated Wizard's Quarters art.
 
 Baseline: `make test` passes on this checkout (story tests, all six route replays,
 save/restore, transcripts, hints, and the scene/action audits). No blocking crash was

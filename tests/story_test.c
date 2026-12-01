@@ -237,7 +237,7 @@ static void check_transcript_save(void) {
 static void check_action(unsigned object, ActionGroup group, const char *name, const char *item, const char *expected) {
     Action actions[MAX_ACTIONS];
     unsigned count = story_actions(chapter, object, false, group, actions);
-    if (group == PRIMARY) count = story_filter_defaults(object, actions, count);
+    if (group == PRIMARY) count = story_filter_defaults(chapter, object, actions, count);
     unsigned row = 0;
     while (row < count && strcmp(actions[row].name, name)) row++;
     if (row == count) fprintf(stderr, "missing action %s for object %u in group %u\n", name, object, group);
@@ -268,7 +268,7 @@ static void check_action_phrase(unsigned object, ActionGroup group, const char *
 static void check_action_absent(unsigned object, ActionGroup group, const char *name) {
     Action actions[MAX_ACTIONS];
     unsigned count = story_actions(chapter, object, false, group, actions);
-    if (group == PRIMARY) count = story_filter_defaults(object, actions, count);
+    if (group == PRIMARY) count = story_filter_defaults(chapter, object, actions, count);
     for (unsigned i = 0; i < count; i++) assert(strcmp(actions[i].name, name));
 }
 
@@ -765,6 +765,10 @@ static void check_reply_classification(void) {
     assert(action_reply_is_no_effect("The stairs are endless."));
     assert(action_reply_is_no_effect("The exit is too far above your head."));
     assert(action_reply_is_no_effect("You can't grab the wall to pull it."));
+    assert(story_action_reply_is_no_effect(2, 257, "move", "The wall doesn't budge."));
+    assert(story_action_reply_is_no_effect(2, 260, "press", "kckhfb"));
+    assert(!story_action_reply_is_no_effect(2, 257, "push", "The wall doesn't budge."));
+    assert(!story_action_reply_is_no_effect(0, 257, "move", "The wall doesn't budge."));
     assert(!action_reply_is_no_effect("The rug is too heavy to lift, but in trying to do so you notice a trap door."));
     assert(!action_reply_is_no_effect("The rug is moved to one side, revealing a closed trap door."));
 }
@@ -776,7 +780,7 @@ static void check_primary_enrichment(void) {
     Action actions[MAX_ACTIONS];
     story_menu_probe_begin();
     unsigned count = story_actions(0, 55, false, PRIMARY, actions);
-    count = story_filter_defaults(55, actions, count);
+    count = story_filter_defaults(chapter, 55, actions, count);
     story_menu_probe_end();
     assert(count <= MAX_ACTIONS - 1);
     // The carpet's heuristic list is Examine, Look under, Move. Enrichment must
@@ -793,7 +797,7 @@ static void check_examine_always_offered(void) {
     start(0);
     Action actions[MAX_ACTIONS];
     unsigned count = story_actions(0, 230, false, PRIMARY, actions); // closed mailbox
-    count = story_filter_defaults(230, actions, count);
+    count = story_filter_defaults(chapter, 230, actions, count);
     bool found = false;
     for (unsigned i = 0; i < count; i++) if (!strcmp(actions[i].name, "Examine")) found = true;
     assert(found);
@@ -805,7 +809,7 @@ static void check_carried_item_menu(void) {
     command("take leaflet");
     Action actions[MAX_ACTIONS];
     unsigned count = story_actions(0, 76, true, PRIMARY, actions);
-    count = story_filter_defaults(76, actions, count);
+    count = story_filter_defaults(chapter, 76, actions, count);
     for (unsigned i = 0; i < count; i++)
         assert(strcmp(actions[i].name, "Take")); // You already have it.
 }
@@ -870,7 +874,7 @@ static void check_primary_dedup(void) {
     Action actions[MAX_ACTIONS];
     story_menu_probe_begin();
     unsigned count = story_actions(0, 55, false, PRIMARY, actions);
-    count = story_filter_defaults(55, actions, count);
+    count = story_filter_defaults(chapter, 55, actions, count);
     story_menu_probe_end();
     assert(story_menu_effect_probes_used() > 0 && story_menu_effect_probes_used() <= 24);
     bool has_move = false;

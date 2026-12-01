@@ -203,6 +203,17 @@ bool action_reply_is_no_effect(const char *reply) {
     return false;
 }
 
+bool story_action_reply_is_no_effect(unsigned chapter, unsigned id, const char *verb,
+                                     const char *reply) {
+    if (action_reply_is_no_effect(reply)) return true;
+    // These two replies are refusals for Move/Press on the Royal Puzzle walls,
+    // but Push uses a different reply and the same text can be a real outcome
+    // elsewhere. Keep both the target and the verb in the scope.
+    if (chapter != 2 || id < 257 || id > 260 || !verb) return false;
+    if (!text_equal(verb, "move") && !text_equal(verb, "press")) return false;
+    return text_has(reply, "the wall doesn't budge") || text_has(reply, "kckhfb");
+}
+
 static bool reply_has_no_matching_target(const char *reply) {
     char normalized[ACTION_REPLY_SIZE];
     action_reply_normalized(reply, normalized, sizeof(normalized));
@@ -909,7 +920,8 @@ static bool list_has_probe_verb(const Action *list, unsigned count, const char *
     return false;
 }
 
-static bool resolve_probe_candidate(Action action, unsigned id, const char *noun_hint,
+static bool resolve_probe_candidate(unsigned chapter, Action action, unsigned id,
+                                    const char *noun_hint,
                                     char noun[Z_NAME_MAX], char reply[ACTION_REPLY_SIZE]) {    noun[0] = 0;
     bool resolved = noun_hint[0] && probe_action_form(action, NULL, noun_hint, reply);
     if (resolved) append_text(noun, Z_NAME_MAX, noun_hint);
@@ -922,7 +934,7 @@ static bool resolve_probe_candidate(Action action, unsigned id, const char *noun
         reply_says_climb_direction_fails(reply, false)) return false;
     if (is_vertical_route_action(action) && reply_blocks_vertical_route(reply)) return false;
     return resolved && reply[0] && !reply_disallows_action(action, reply) &&
-           !action_reply_is_no_effect(reply);
+           !story_action_reply_is_no_effect(chapter, id, action.verb, reply);
 }
 
 static unsigned story_filter_defaults_internal(unsigned game, unsigned id, bool carried,
@@ -982,7 +994,8 @@ static unsigned story_filter_defaults_internal(unsigned game, unsigned id, bool 
             else if (noun_hint[0] && reply_allows_noun_fallback(reply))
                 accepted = resolve_action_noun_short_forms(action, NULL, noun_hint, noun, reply);
             else if (!noun_hint[0]) accepted = resolve_action_noun(action, id, NULL, noun, reply);
-            if (accepted && (reply_disallows_action(action, reply) || action_reply_is_no_effect(reply)))
+            if (accepted && (reply_disallows_action(action, reply) ||
+                             story_action_reply_is_no_effect(game, id, action.verb, reply)))
                 accepted = false;
         } else if (action.kind == DO_LITERAL) {
             accepted = probe_action_form(action, NULL, NULL, reply);
@@ -1011,7 +1024,7 @@ static unsigned story_filter_defaults_internal(unsigned game, unsigned id, bool 
         if (!probe_verb_allowed(game, id, &state, probe_verbs[i].verb)) continue;
         Action action = {probe_verbs[i].label, probe_verbs[i].verb, NULL, DO_OBJECT};
         char noun[Z_NAME_MAX], reply[ACTION_REPLY_SIZE];
-        if (!resolve_probe_candidate(action, id, noun_hint, noun, reply)) continue;
+        if (!resolve_probe_candidate(game, action, id, noun_hint, noun, reply)) continue;
         kept[kept_count] = action;
         action_reply_normalized(reply, norm[kept_count], sizeof(norm[0]));
         action_reply_signature(reply, &signatures[kept_count]);
@@ -1078,9 +1091,9 @@ static unsigned story_filter_defaults_internal(unsigned game, unsigned id, bool 
     return out_count;
 }
 
-unsigned story_filter_defaults(unsigned id, Action list[MAX_ACTIONS], unsigned count) {
+unsigned story_filter_defaults(unsigned chapter, unsigned id, Action list[MAX_ACTIONS], unsigned count) {
     bool carried = list_has_verb(list, count, "drop");
-    return story_filter_defaults_internal(3, id, carried, list, count, false, UINT32_MAX,
+    return story_filter_defaults_internal(chapter, id, carried, list, count, false, UINT32_MAX,
                                           ACTION_REFERENCE_PROBE_BUDGET);
 }
 
@@ -1260,14 +1273,17 @@ static bool candidate_check(void) {
         if (j->action.verb && text_equal(j->action.verb, "climb down") &&
             reply_says_climb_direction_fails(j->reply, false)) j->accepted = false;
         if (j->accepted && (reply_disallows_action(j->action, j->reply) ||
-                            action_reply_is_no_effect(j->reply))) j->accepted = false;
+                            story_action_reply_is_no_effect(menu_filter.chapter, menu_filter.id,
+                                                            j->action.verb, j->reply)))
+            j->accepted = false;
     } else if (j->literal) {
         if (reply_disallows_action(j->action, j->reply)) j->accepted = false;
         if (j->accepted && is_vertical_route_action(j->action) &&
             reply_blocks_vertical_route(j->reply)) j->accepted = false;
     } else if (!j->examine) {
         if (reply_disallows_action(j->action, j->reply) ||
-            action_reply_is_no_effect(j->reply)) j->accepted = false;
+            story_action_reply_is_no_effect(menu_filter.chapter, menu_filter.id,
+                                            j->action.verb, j->reply)) j->accepted = false;
     }
     j->stage = CAND_FINISH;
     return candidate_finish();

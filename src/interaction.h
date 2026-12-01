@@ -20,7 +20,7 @@ typedef enum { PRIMARY, INSPECT, HANDLE, USE, COMBINE, TOOLS, MOVE, ORDERS } Act
 
 unsigned story_actions(unsigned chapter, unsigned id, bool carried, ActionGroup group, Action list[MAX_ACTIONS]);
 unsigned story_actions_fast(unsigned chapter, unsigned id, bool carried, ActionGroup group, Action list[MAX_ACTIONS]);
-unsigned story_filter_defaults(unsigned id, Action list[MAX_ACTIONS], unsigned count);
+unsigned story_filter_defaults(unsigned chapter, unsigned id, Action list[MAX_ACTIONS], unsigned count);
 // Unknown state keys fall back to the broader object mask, or all candidate verbs.
 unsigned story_filter_defaults_masked(unsigned chapter, unsigned id, bool carried,
                                      Action list[MAX_ACTIONS], unsigned count);
@@ -40,6 +40,10 @@ unsigned story_menu_probes_used(void);
 unsigned story_menu_effect_probes_used(void);
 void action_reply_normalized(const char *reply, char *out, unsigned capacity);
 bool action_reply_is_no_effect(const char *reply);
+// Context-aware variant for replies that are refusals only for specific
+// targets and verbs (the Royal Puzzle walls' Move/Press responses).
+bool story_action_reply_is_no_effect(unsigned chapter, unsigned id, const char *verb,
+                                     const char *reply);
 bool action_command(Action action, unsigned object, const char *value, char line[COMMAND_SIZE]);
 typedef enum { WORDS_SAY, WORDS_ANSWER, WORDS_COMMAND, WORDS_GREET } WordMode;
 bool speech_command(WordMode mode, const char *phrase, char line[COMMAND_SIZE]);

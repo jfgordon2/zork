@@ -522,7 +522,7 @@ static void audit_default_action_menu(unsigned room_id, unsigned object, bool ca
     story_menu_probe_begin();
     unsigned before = story_actions(chapter, object, carried, PRIMARY, actions);
     memcpy(proposed, actions, before * sizeof(*actions));
-    unsigned count = story_filter_defaults(object, actions, before);
+    unsigned count = story_filter_defaults(chapter, object, actions, before);
     unsigned effect_probes = story_menu_effect_probes_used();
     unsigned reference_probes = story_menu_probes_used();
     qa_total_reference_probes += reference_probes;
@@ -649,7 +649,7 @@ static void audit_enter_exit_menu(unsigned object) {
     unsigned candidate_count = story_actions(chapter, object, false, PRIMARY, candidates);
     Action actions[MAX_ACTIONS];
     unsigned count = story_actions(chapter, object, false, PRIMARY, actions);
-    count = story_filter_defaults(object, actions, count);
+    count = story_filter_defaults(chapter, object, actions, count);
     bool found_expected = false, found_opposite = false;
     for (unsigned i = 0; i < count; i++) {
         if (strcmp(actions[i].name, expected) == 0) found_expected = true;
@@ -817,7 +817,7 @@ static void audit_inout_object(unsigned room_id, unsigned object) {
     Action actions[MAX_ACTIONS];
     story_menu_probe_begin();
     unsigned count = story_actions(chapter, object, false, PRIMARY, actions);
-    count = story_filter_defaults(object, actions, count);
+    count = story_filter_defaults(chapter, object, actions, count);
     story_menu_probe_end();
 
     bool inside = player_parent == object ||
@@ -1011,7 +1011,7 @@ static void audit_opening_action_family(unsigned room_id, unsigned object, bool 
     story_menu_probe_begin();
     unsigned candidate_count = story_actions(chapter, object, carried, PRIMARY, candidates);
     memcpy(visible, candidates, candidate_count * sizeof(*visible));
-    unsigned visible_count = story_filter_defaults(object, visible, candidate_count);
+    unsigned visible_count = story_filter_defaults(chapter, object, visible, candidate_count);
     unsigned reference_probes = story_menu_probes_used();
     story_menu_probe_end();
     qa_total_reference_probes += reference_probes;
@@ -1044,7 +1044,7 @@ static void audit_climb_action_family(unsigned room_id, unsigned object) {
     Action actions[MAX_ACTIONS];
     story_menu_probe_begin();
     unsigned count = story_actions(chapter, object, false, PRIMARY, actions);
-    count = story_filter_defaults(object, actions, count);
+    count = story_filter_defaults(chapter, object, actions, count);
     unsigned reference_probes = story_menu_probes_used();
     story_menu_probe_end();
     qa_total_reference_probes += reference_probes;
