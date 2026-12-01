@@ -30,12 +30,12 @@ void world_graph_reset(WorldGraph *graph);
 unsigned world_graph_opposite(unsigned direction);
 void world_graph_record(WorldGraph *graph, unsigned from, unsigned direction, unsigned to);
 void world_graph_blocked(WorldGraph *graph, unsigned from, unsigned direction);
+bool world_graph_evict_one(WorldGraph *graph, unsigned current);
 uint8_t world_graph_destination(const WorldGraph *graph, unsigned from, unsigned direction);
 unsigned world_graph_path(const WorldGraph *graph, unsigned from, unsigned to,
                           uint8_t *directions, unsigned capacity,
                           bool allow_one_way, bool *used_one_way);
 unsigned world_graph_encode(const WorldGraph *graph, uint8_t *out, unsigned capacity);
 bool world_graph_decode(WorldGraph *graph, const uint8_t *in, unsigned size);
-void world_graph_from_links(WorldGraph *graph, const uint8_t *links, unsigned count);
 
 #endif

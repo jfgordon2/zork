@@ -34,6 +34,12 @@ static void evict(WorldGraph *graph, unsigned current) {
     if (graph->count) remove_edge(graph, 0);
 }
 
+bool world_graph_evict_one(WorldGraph *graph, unsigned current) {
+    if (!graph->count) return false;
+    evict(graph, current);
+    return true;
+}
+
 static void mark_conditional(WorldGraph *graph, unsigned from, unsigned dir) {
     for (unsigned i = 0; i < graph->count; i++) {
         GraphEdge *edge = &graph->edges[i];
@@ -244,10 +250,4 @@ bool world_graph_decode(WorldGraph *graph, const uint8_t *in, unsigned size) {
         previous_room = room;
     }
     return pos == size;
-}
-
-void world_graph_from_links(WorldGraph *graph, const uint8_t *links, unsigned count) {
-    for (unsigned i = 0; i < count; i++) {
-        world_graph_record(graph, links[i * 3], links[i * 3 + 1], links[i * 3 + 2]);
-    }
 }

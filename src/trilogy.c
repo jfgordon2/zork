@@ -65,7 +65,12 @@ static bool restored_snapshot;
 static bool finished_prompt, successful_ending;
 static unsigned entropy_state;
 static uint8_t visited[VISITED_BYTES];
-static Trail trail;
+#if defined(__arm__) && !defined(__aarch64__)
+#define GRAPH_STATE_SECTION __attribute__((section(".iwram")))
+#else
+#define GRAPH_STATE_SECTION
+#endif
+static WorldGraph graph GRAPH_STATE_SECTION;
 static unsigned travel_room, travel_direction, map_room, map_cursor;
 static bool map_vertical;
 static Targets nearby, carried, second;
@@ -258,18 +263,16 @@ static void draw_direction_label(int x, int y, unsigned direction, const char *c
 }
 
 static unsigned direction_to_previous_room(void) {
-    if (!trail.count) return TRAIL_DIRECTIONS;
-    const TrailLink *last = &trail.links[trail.count - 1];
-    if (last->to != room_object) return TRAIL_DIRECTIONS;
+    if (!graph.last_to || graph.last_to != room_object) return GRAPH_DIR_OTHER;
 
     for (unsigned i = 0; i < path_count; i++) {
         unsigned direction = path_options[i];
         const uint8_t *exit;
         size_t size = z_property(room_object, path_properties[direction], &exit);
-        if (size == 1 && exit[0] == last->from) return direction;
-        if (trail_destination(&trail, room_object, direction) == last->from) return direction;
+        if (size == 1 && exit[0] == graph.last_from) return direction;
+        if (world_graph_destination(&graph, room_object, direction) == graph.last_from) return direction;
     }
-    return TRAIL_DIRECTIONS;
+    return GRAPH_DIR_OTHER;
 }
 
 static void draw_header(const char *name, const char *right, bool show_exits) {
@@ -280,7 +283,7 @@ static void draw_header(const char *name, const char *right, bool show_exits) {
         "N", "E", "S", "W", "NE", "SE", "SW", "NW", "U", "D", "I", "O"
     };
     int path_width = 0;
-    unsigned back_direction = show_exits ? direction_to_previous_room() : TRAIL_DIRECTIONS;
+    unsigned back_direction = show_exits ? direction_to_previous_room() : GRAPH_DIR_OTHER;
     if (show_exits) {
         for (unsigned i = 0; i < path_count; i++)
             path_width += direction_label_width(path_options[i], directions) + (i ? 4 : 0);
@@ -414,7 +417,7 @@ static void reset_run_state(bool clear_text) {
     nearby.count = carried.count = 0;
     focus = room_object = 0;
     travel_room = travel_direction = 0;
-    trail.count = 0;
+    world_graph_reset(&graph);
     puzzle_map.valid = false;
     restored_snapshot = false;
     finished_prompt = successful_ending = false;
@@ -613,7 +616,7 @@ static void fatal_error(const char *message, unsigned pc, unsigned opcode) {
 
 static uint32_t entropy(void) { return (entropy_state * 747796405u) ^ 29429773u; }
 static bool write_progress(void) {
-    bool ok = save_write_with_transcript(SRAM, chapter, visited, &trail, &puzzle_map,
+    bool ok = save_write_with_transcript(SRAM, chapter, visited, &graph, &puzzle_map,
                                          (const uint8_t *)transcript, transcript_used, transcript_trimmed);
     if (ok) has_progress = true;
     return ok;
@@ -621,7 +624,7 @@ static bool write_progress(void) {
 static bool restore_progress(void) {
     unsigned saved_transcript_size = 0;
     bool saved_transcript_trimmed = false;
-    bool ok = save_read_with_transcript(SRAM, chapter, visited, &trail, &puzzle_map,
+    bool ok = save_read_with_transcript(SRAM, chapter, visited, &graph, &puzzle_map,
                                         (uint8_t *)transcript, sizeof(transcript),
                                         &saved_transcript_size, &saved_transcript_trimmed);
     if (ok) transcript_load_saved(saved_transcript_size, saved_transcript_trimmed);
@@ -709,7 +712,7 @@ static void send_command(const char *line) {
     }
     travel_room = 0;
     if (!dark) {
-        for (unsigned i = 0; i < TRAIL_DIRECTIONS; i++) {
+        for (unsigned i = 0; i < GRAPH_DIR_OTHER; i++) {
             if (text_equal(line, path_commands[i]) || text_equal(line, path_names[i])) {
                 travel_room = room_object;
                 travel_direction = i;
@@ -757,7 +760,7 @@ static void complete_turn(void) {
     if (chapter == 0 && text_has(response, "Commandment #12592"))
         visual_state_mark_cyclops_clue_read();
     if (chapter == 1) learn_wizard_spells();
-    if (travel_room && !story_dark(chapter)) trail_record(&trail, travel_room, travel_direction, z_global(0));
+    if (travel_room && !story_dark(chapter)) world_graph_record(&graph, travel_room, travel_direction, z_global(0));
     travel_room = 0;
     refresh_scope();
     text_pages();
@@ -787,8 +790,8 @@ static void visible_places(void) {
 }
 
 static unsigned map_exit(unsigned direction) {
-    if (direction >= TRAIL_DIRECTIONS || !map_room) return 0;
-    unsigned room = trail_destination(&trail, map_room, direction);
+    if (direction >= GRAPH_DIR_OTHER || !map_room) return 0;
+    unsigned room = world_graph_destination(&graph, map_room, direction);
     if (room_seen(room)) return room;
     const uint8_t *exit;
     if (z_property(map_room, path_properties[direction], &exit) == 1 && room_seen(exit[0])) return exit[0];
@@ -1202,7 +1205,7 @@ static void draw_drawer(void) {
     char object[Z_NAME_MAX], item[Z_NAME_MAX];
     const char *title_text = "";
     unsigned count = list_count(), first = view_start(count);
-    unsigned back_direction = screen == PATHS ? direction_to_previous_room() : TRAIL_DIRECTIONS;
+    unsigned back_direction = screen == PATHS ? direction_to_previous_room() : GRAPH_DIR_OTHER;
     switch (screen) {
         case BAG: title_text = "Carried items"; break;
         case NEARBY: title_text = "Nearby objects"; break;

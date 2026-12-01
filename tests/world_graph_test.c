@@ -88,12 +88,70 @@ static void test_eviction_keeps_current_room(void) {
            graph.edges[graph.count - 1].to == 251);
 }
 
+static bool has_edge(const WorldGraph *graph, unsigned from, unsigned dir, unsigned to,
+                     uint8_t required_flags) {
+    for (unsigned i = 0; i < graph->count; i++) {
+        const GraphEdge *edge = &graph->edges[i];
+        if (edge->from == from && (edge->dir_flags & 0x0f) == dir && edge->to == to &&
+            (edge->dir_flags & required_flags) == required_flags) return true;
+    }
+    return false;
+}
+
+static void test_codec_roundtrip(void) {
+    WorldGraph graph;
+    world_graph_reset(&graph);
+    world_graph_record(&graph, 10, 0, 20);
+    world_graph_record(&graph, 20, 2, 10);
+    world_graph_record(&graph, 30, GRAPH_DIR_OTHER, 40);
+    world_graph_record(&graph, 40, 0, 50);
+    world_graph_blocked(&graph, 50, 2);
+    world_graph_blocked(&graph, 30, GRAPH_DIR_OTHER);
+
+    uint8_t encoded[GRAPH_ENCODED_MAX], again[GRAPH_ENCODED_MAX];
+    unsigned size = world_graph_encode(&graph, encoded, sizeof(encoded));
+    assert(size > 2);
+    assert(world_graph_encode(&graph, again, sizeof(again)) == size);
+    assert(!memcmp(encoded, again, size));
+
+    WorldGraph decoded;
+    assert(world_graph_decode(&decoded, encoded, size));
+    assert(decoded.count == graph.count);
+    for (unsigned i = 0; i < graph.count; i++) {
+        const GraphEdge *edge = &graph.edges[i];
+        assert(has_edge(&decoded, edge->from, edge->dir_flags & 0x0f, edge->to,
+                        edge->dir_flags));
+    }
+    assert(world_graph_encode(&decoded, again, sizeof(again)) == size);
+    assert(!memcmp(encoded, again, size));
+
+    WorldGraph empty;
+    world_graph_reset(&empty);
+    size = world_graph_encode(&empty, encoded, sizeof(encoded));
+    assert(size == 2 && world_graph_decode(&decoded, encoded, size) && decoded.count == 0);
+    assert(world_graph_encode(&graph, encoded, 3) == 0);
+}
+
+static void test_decode_rejects_malformed(void) {
+    WorldGraph graph;
+    static const uint8_t truncated[] = {1, 0};
+    static const uint8_t bad_room[] = {1, 0, 0, 1, 0, 10};   // zero room delta
+    static const uint8_t bad_dir[] = {1, 0, 5, 1, 0x0d, 10}; // direction 13
+    static const uint8_t short_edges[] = {2, 0, 5, 2, 0, 10};
+    assert(!world_graph_decode(&graph, truncated, sizeof(truncated)));
+    assert(!world_graph_decode(&graph, bad_room, sizeof(bad_room)));
+    assert(!world_graph_decode(&graph, bad_dir, sizeof(bad_dir)));
+    assert(!world_graph_decode(&graph, short_edges, sizeof(short_edges)));
+}
+
 int main(void) {
     test_record_reverse_and_dedup();
     test_multiple_destinations_are_conditional();
     test_blocked_and_one_way();
     test_path_prefers_safe();
     test_eviction_keeps_current_room();
+    test_codec_roundtrip();
+    test_decode_rejects_malformed();
     puts("world_graph core tests passed.");
     return 0;
 }

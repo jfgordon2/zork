@@ -1,15 +1,23 @@
 #include "save.h"
 #include "transcript_codec.h"
+#include "world_graph.h"
 #include "zmachine.h"
 #include "visual_state.h"
 
 enum {
     BANK_SIZE = 5120, HEADER_SIZE = 16, RESUME_SIZE = 18,
-    TRAIL_HEADER_SIZE = 8, TRAIL_MAGIC = 0x504d,
+    GRAPH_HEADER_SIZE = 11, GRAPH_MAGIC = 0x4757,
     TRANSCRIPT_HEADER_SIZE = 10, TRANSCRIPT_MAGIC = 0x4c47, TRANSCRIPT_ESCAPE = 0x1b
 };
 static const uint32_t signature = 0x31524f5a;  /* ZOR1 */
 static uint8_t payload[BANK_SIZE - HEADER_SIZE];
+#if defined(__arm__) && !defined(__aarch64__)
+#define GRAPH_SAVE_SECTION __attribute__((section(".iwram")))
+#else
+#define GRAPH_SAVE_SECTION
+#endif
+static uint8_t graph_bytes[GRAPH_ENCODED_MAX] GRAPH_SAVE_SECTION;
+static WorldGraph graph_trim GRAPH_SAVE_SECTION;
 
 static uint32_t get(const volatile uint8_t *p, unsigned bytes) {
     uint32_t value = 0;
@@ -55,20 +63,42 @@ static unsigned transcript_tail_start(const uint8_t *text, unsigned start, unsig
     return boundary;
 }
 
-static void write_trail(volatile uint8_t *slot, unsigned end, uint32_t sequence, const Trail *trail,
-                        const uint8_t *transcript, unsigned transcript_size, bool transcript_trimmed) {
-    unsigned remaining = BANK_SIZE - HEADER_SIZE - end;
-    if (remaining < TRAIL_HEADER_SIZE) return;
+static unsigned encode_graph_for_space(const WorldGraph *graph, unsigned capacity) {
+    if (capacity < 2) return 0;
+    if (!graph) {
+        graph_bytes[0] = graph_bytes[1] = 0;
+        return 2;
+    }
+    unsigned size = world_graph_encode(graph, graph_bytes, sizeof(graph_bytes));
+    if (size && size <= capacity) return size;
 
+    graph_trim.count = graph->count;
+    graph_trim.last_from = graph->last_from;
+    graph_trim.last_dir = graph->last_dir;
+    graph_trim.last_to = graph->last_to;
+    for (unsigned i = 0; i < graph->count; i++) graph_trim.edges[i] = graph->edges[i];
+    while (graph_trim.count) {
+        world_graph_evict_one(&graph_trim, z_global(0));
+        size = world_graph_encode(&graph_trim, graph_bytes, sizeof(graph_bytes));
+        if (size && size <= capacity) return size;
+    }
+    graph_bytes[0] = graph_bytes[1] = 0;
+    return 2;
+}
+
+static void write_graph(volatile uint8_t *slot, unsigned end, uint32_t sequence,
+                        const WorldGraph *graph, const uint8_t *transcript,
+                        unsigned transcript_size, bool transcript_trimmed) {
+    unsigned remaining = BANK_SIZE - HEADER_SIZE - end;
+    if (remaining < GRAPH_HEADER_SIZE + 2) return;
+
+    unsigned graph_size = encode_graph_for_space(graph, remaining - GRAPH_HEADER_SIZE);
+    if (!graph_size) return;
+    unsigned transcript_space = remaining - GRAPH_HEADER_SIZE - graph_size;
     unsigned transcript_start = 0, transcript_length = 0;
     bool write_transcript = false;
-    unsigned route_and_log_space = remaining - TRAIL_HEADER_SIZE;
-    if (transcript && transcript_size && route_and_log_space > TRANSCRIPT_HEADER_SIZE) {
-        unsigned route_reserve = trail ? route_and_log_space / 4 : 0;
-        if (trail && route_reserve > trail->count * 3) route_reserve = trail->count * 3;
-        unsigned max_text = route_and_log_space - TRANSCRIPT_HEADER_SIZE;
-        if (max_text > route_reserve) max_text -= route_reserve;
-        else max_text = 0;
+    if (transcript && transcript_size && transcript_space > TRANSCRIPT_HEADER_SIZE) {
+        unsigned max_text = transcript_space - TRANSCRIPT_HEADER_SIZE;
         unsigned cursor = transcript_size, used = 0;
         while (cursor && max_text) {
             unsigned entry_start = previous_transcript_entry(transcript, cursor);
@@ -94,24 +124,18 @@ static void write_trail(volatile uint8_t *slot, unsigned end, uint32_t sequence,
         }
     }
 
-    unsigned transcript_storage = write_transcript ? TRANSCRIPT_HEADER_SIZE + transcript_length : 0;
-    unsigned count = (remaining - TRAIL_HEADER_SIZE - transcript_storage) / 3;
-    if (!trail) count = 0;
-    else if (count > trail->count) count = trail->count;
     volatile uint8_t *header = slot + HEADER_SIZE + end;
-    volatile uint8_t *data = header + TRAIL_HEADER_SIZE;
-    for (unsigned i = 0; i < count; i++) {
-        const TrailLink *link = &trail->links[trail->count - count + i];
-        *data++ = link->from;
-        *data++ = link->direction;
-        *data++ = link->to;
-    }
-    put(header, TRAIL_MAGIC, 2);
-    put(header + 2, count, 2);
-    put(header + 4, hash(header + TRAIL_HEADER_SIZE, count * 3) ^ sequence, 4);
+    put(header, GRAPH_MAGIC, 2);
+    put(header + 2, graph_size, 2);
+    put(header + 4, hash(graph_bytes, graph_size) ^ sequence, 4);
+    header[8] = graph ? graph->last_from : 0;
+    header[9] = graph ? graph->last_dir : 0;
+    header[10] = graph ? graph->last_to : 0;
+    volatile uint8_t *graph_data = header + GRAPH_HEADER_SIZE;
+    for (unsigned i = 0; i < graph_size; i++) graph_data[i] = graph_bytes[i];
 
     if (write_transcript) {
-        volatile uint8_t *log_header = header + TRAIL_HEADER_SIZE + count * 3;
+        volatile uint8_t *log_header = graph_data + graph_size;
         volatile uint8_t *log_data = log_header + TRANSCRIPT_HEADER_SIZE;
         for (unsigned i = 0; i < transcript_length; i++) log_data[i] = transcript[transcript_start + i];
         put(log_header + 2, transcript_length, 2);
@@ -122,35 +146,42 @@ static void write_trail(volatile uint8_t *slot, unsigned end, uint32_t sequence,
     }
 }
 
-static void read_trail(const volatile uint8_t *slot, unsigned end, Trail *trail, uint8_t *transcript,
-                       unsigned transcript_capacity, unsigned *transcript_size, bool *transcript_trimmed) {
-    if (trail) trail->count = 0;
+static void read_graph(const volatile uint8_t *slot, unsigned end, WorldGraph *graph,
+                       uint8_t *transcript, unsigned transcript_capacity,
+                       unsigned *transcript_size, bool *transcript_trimmed) {
+    if (graph) world_graph_reset(graph);
     if (transcript_size) *transcript_size = 0;
     if (transcript_trimmed) *transcript_trimmed = false;
     unsigned remaining = BANK_SIZE - HEADER_SIZE - end;
-    if (remaining < TRAIL_HEADER_SIZE) return;
+    if (remaining < GRAPH_HEADER_SIZE + 2) return;
     const volatile uint8_t *header = slot + HEADER_SIZE + end;
-    if (get(header, 2) != TRAIL_MAGIC) return;
-    unsigned count = get(header + 2, 2);
-    const volatile uint8_t *data = header + TRAIL_HEADER_SIZE;
-    if (count > TRAIL_CAPACITY || count * 3 > remaining - TRAIL_HEADER_SIZE ||
-        (hash(data, count * 3) ^ get(slot + 4, 4)) != get(header + 4, 4)) return;
-    if (trail) {
-        for (unsigned i = 0; i < count; i++, data += 3) trail_record(trail, data[0], data[1], data[2]);
+    if (get(header, 2) != GRAPH_MAGIC) return;
+    unsigned length = get(header + 2, 2);
+    const volatile uint8_t *data = header + GRAPH_HEADER_SIZE;
+    if (length < 2 || length > remaining - GRAPH_HEADER_SIZE ||
+        (hash(data, length) ^ get(slot + 4, 4)) != get(header + 4, 4)) return;
+    WorldGraph decoded;
+    if (!world_graph_decode(&decoded, (const uint8_t *)data, length)) return;
+    if (graph) {
+        graph->count = decoded.count;
+        for (unsigned i = 0; i < decoded.count; i++) graph->edges[i] = decoded.edges[i];
+        graph->last_from = header[8];
+        graph->last_dir = header[9];
+        graph->last_to = header[10];
     }
 
-    unsigned used = TRAIL_HEADER_SIZE + count * 3;
+    unsigned used = GRAPH_HEADER_SIZE + length;
     if (!transcript_size || remaining < used + TRANSCRIPT_HEADER_SIZE) return;
     const volatile uint8_t *log_header = header + used;
     if (get(log_header, 2) != TRANSCRIPT_MAGIC) return;
-    unsigned length = get(log_header + 2, 2);
+    unsigned transcript_length = get(log_header + 2, 2);
     const volatile uint8_t *log_data = log_header + TRANSCRIPT_HEADER_SIZE;
-    if (length > remaining - used - TRANSCRIPT_HEADER_SIZE ||
-        (hash(log_data, length) ^ get(slot + 4, 4)) != get(log_header + 6, 4)) return;
+    if (transcript_length > remaining - used - TRANSCRIPT_HEADER_SIZE ||
+        (hash(log_data, transcript_length) ^ get(slot + 4, 4)) != get(log_header + 6, 4)) return;
     unsigned flags = get(log_header + 4, 2);
     if (!(flags & 4)) return;
     if (((flags >> 3) & 0x1f) != TRANSCRIPT_CODEC_VERSION) return;
-    unsigned copy = transcript ? length : 0;
+    unsigned copy = transcript ? transcript_length : 0;
     if (transcript) {
         if (copy > transcript_capacity) return;
         for (unsigned i = 0; i < copy; i++) transcript[i] = log_data[i];
@@ -211,7 +242,7 @@ static bool decode(unsigned *pos, unsigned end, uint8_t *a, const uint8_t *base,
 }
 
 bool save_write_with_transcript(volatile uint8_t *sram, unsigned chapter, const uint8_t seen[VISITED_BYTES],
-                                const Trail *trail, const PuzzleMap *puzzle_map,
+                                const WorldGraph *graph, const PuzzleMap *puzzle_map,
                                 const uint8_t *transcript, unsigned transcript_size, bool transcript_trimmed) {
     if (chapter >= CHAPTERS) return false;
     ZResume state = z_resume();
@@ -273,19 +304,19 @@ bool save_write_with_transcript(volatile uint8_t *sram, unsigned chapter, const 
     put(slot + 10, chapter, 2);
     put(slot + 12, hash(payload, end) ^ sequence, 4);
     for (unsigned i = 0; i < end; i++) slot[HEADER_SIZE + i] = payload[i];
-    write_trail(slot, end, sequence, trail, transcript, transcript_size, transcript_trimmed);
+    write_graph(slot, end, sequence, graph, transcript, transcript_size, transcript_trimmed);
     put(slot, signature, 4);
     return get(slot, 4) == signature &&
         (hash(slot + HEADER_SIZE, end) ^ sequence) == get(slot + 12, 4);
 }
 
 bool save_write(volatile uint8_t *sram, unsigned chapter, const uint8_t seen[VISITED_BYTES],
-                const Trail *trail, const PuzzleMap *puzzle_map) {
-    return save_write_with_transcript(sram, chapter, seen, trail, puzzle_map, 0, 0, false);
+                const WorldGraph *graph, const PuzzleMap *puzzle_map) {
+    return save_write_with_transcript(sram, chapter, seen, graph, puzzle_map, 0, 0, false);
 }
 
 bool save_read_with_transcript(const volatile uint8_t *sram, unsigned chapter, uint8_t seen[VISITED_BYTES],
-                               Trail *trail, PuzzleMap *puzzle_map, uint8_t *transcript,
+                               WorldGraph *graph, PuzzleMap *puzzle_map, uint8_t *transcript,
                                unsigned transcript_capacity, unsigned *transcript_size, bool *transcript_trimmed) {
     if (chapter >= CHAPTERS) return false;
     unsigned index = bank_number(sram, chapter);
@@ -312,7 +343,7 @@ bool save_read_with_transcript(const volatile uint8_t *sram, unsigned chapter, u
     if (!z_valid_resume(&state) || !decode(&pos, story_end, dynamic, z_original(), z_dynamic_size()) ||
         !decode(&pos, story_end, stack, 0, state.sp * 2u) || pos != story_end) return false;
     for (unsigned i = 0; i < VISITED_BYTES; i++) seen[i] = payload[RESUME_SIZE + i];
-    read_trail(slot, end, trail, transcript, transcript_capacity, transcript_size, transcript_trimmed);
+    read_graph(slot, end, graph, transcript, transcript_capacity, transcript_size, transcript_trimmed);
     z_load(&state, dynamic, stack);
     uint8_t presentation = chapter == 2 ? payload[17] & 0x38 :
                            chapter == 1 ? payload[17] & 0x7f : payload[17] & 0x80;
@@ -339,6 +370,6 @@ bool save_read_with_transcript(const volatile uint8_t *sram, unsigned chapter, u
 }
 
 bool save_read(const volatile uint8_t *sram, unsigned chapter, uint8_t seen[VISITED_BYTES],
-               Trail *trail, PuzzleMap *puzzle_map) {
-    return save_read_with_transcript(sram, chapter, seen, trail, puzzle_map, 0, 0, 0, 0);
+               WorldGraph *graph, PuzzleMap *puzzle_map) {
+    return save_read_with_transcript(sram, chapter, seen, graph, puzzle_map, 0, 0, 0, 0);
 }

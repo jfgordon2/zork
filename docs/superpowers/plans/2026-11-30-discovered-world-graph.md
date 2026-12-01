@@ -13,7 +13,7 @@
 ## Global Constraints
 
 - No `malloc`, no floating point, no libc calls in cartridge code.
-- Old saves with `TRAIL_MAGIC` must remain readable and convert to `WorldGraph`.
+- Pre-graph saves still load the story with an empty graph; no trail conversion.
 - All graph data is per chapter; new game and in-story restart clear it.
 - `make test`, `make all`, `make test-roms`, `make test-action-profiles`, and
   `make test-button-screens` must stay green.
@@ -100,14 +100,12 @@ unsigned world_graph_path(const WorldGraph *graph, unsigned from, unsigned to,
 enum { GRAPH_ENCODED_MAX = 2 + 2 * GRAPH_EDGE_CAP + 2 * 256 };
 unsigned world_graph_encode(const WorldGraph *graph, uint8_t *out, unsigned capacity);
 bool world_graph_decode(WorldGraph *graph, const uint8_t *in, unsigned size);
-void world_graph_from_links(WorldGraph *graph, const uint8_t *links, unsigned count);
 ```
 
 - [ ] **Step 1: Write failing tests:** round-trip an empty graph and a mixed graph
   (portals, conditional, one-way, 200+ edges); assert byte-for-byte stability and
   `count`/flags preserved. Reject a truncated count, a room delta overflow, an edge
   count past the remaining bytes, `direction > 12`, and duplicate `(from,dir,to)`.
-  Convert three legacy 3-byte links and assert unreturned edges.
 - [ ] **Step 2: Run tests; watch them fail.**
 - [ ] **Step 3: Implement grouped encoding:** `u16 count`, then per room
   `u8 delta, u8 edge_count`, then `u8 dir_flags, u8 to` sorted by direction/to.
@@ -131,19 +129,17 @@ void world_graph_from_links(WorldGraph *graph, const uint8_t *links, unsigned co
 - [ ] **Step 1: Write failing tests** in `tests/story_test.c`:
   - Save a graph with a two-way edge, conditional edge, portal, and last move; read it
     back into a zeroed graph; assert all flags, `last_*`, and transcript.
-  - Load `qa/mgba-room-gallery/route-data/zork-iii-audit/puzzle-initial.sav` through
-    `save_read_with_transcript`; assert graph count > 0 (legacy trail conversion).
   - Corrupt the graph magic/hash/length; assert `save_read_with_transcript` still
     returns true, loads the story snapshot, yields an empty graph, and skips the
     transcript rather than crashing.
+  - Assert an old `TRAIL_MAGIC` checkpoint still loads the story with an empty graph.
 - [ ] **Step 2: Run and watch fail.**
 - [ ] **Step 3: Implement the graph section** after `end`: 11-byte header
   (`magic,length,hash^sequence,last_from,last_dir,last_to`), grouped data, then the
-  existing transcript header/data. Read `GRAPH_MAGIC` first; otherwise parse
-  `TRAIL_MAGIC` and call `world_graph_from_links`. Pack graph before transcript; if the
-  graph does not fit, trim LRU non-current edges and retry; empty graph is allowed.
-  A malformed graph section yields an empty graph, no transcript, and a valid story
-  snapshot.
+  existing transcript header/data. Read `GRAPH_MAGIC`; there is no legacy trail path.
+  Pack graph before transcript; if the graph does not fit, trim LRU non-current edges
+  and retry; empty graph is allowed. A malformed graph section yields an empty graph,
+  no transcript, and a valid story snapshot.
 - [ ] **Step 4: Run tests and suite.**
 - [ ] **Step 5: Commit.** `feat: persist the world graph in saves`
 

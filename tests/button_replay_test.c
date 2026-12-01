@@ -85,7 +85,8 @@ static void start_story(unsigned game, unsigned seed) {
     invalidate_primary_menu_cache();
     screen = EXPLORE;
     room_object = focus = nearby.count = carried.count = 0;
-    trail.count = travel_room = 0;
+    world_graph_reset(&graph);
+    travel_room = 0;
     finished_prompt = successful_ending = puzzle_map.valid = false;
     memset(visited, 0, sizeof(visited));
     text_reset();
@@ -1526,7 +1527,7 @@ static void check_story_restart_resets_port_state(void) {
     start_story(2, 15);
     unsigned start_room = room_object;
     visited[8] |= 1u; // A room that is not the Zork III start room.
-    trail_record(&trail, 211, 0, 212);
+    world_graph_record(&graph, 211, 0, 212);
     puzzle_map.valid = true;
     visual_state_observe(2, 160, "The pine wall swings open.", 26);
     require(visual_state_mirror_pine_open(), "pine door did not open during setup");
@@ -1545,7 +1546,7 @@ static void check_story_restart_resets_port_state(void) {
 
     require(room_object == start_room, "restart did not return to the start room");
     require(!room_seen(64), "restart kept an old visited room");
-    require(trail.count == 0, "restart kept the trail");
+    require(graph.count == 0, "restart kept the trail");
     require(!puzzle_map.valid, "restart kept the puzzle map");
     require(!visual_state_mirror_pine_open(), "restart kept the mirror door state");
     require(transcript_count == 1, "restart kept the old transcript");

@@ -15,7 +15,7 @@ extern const Color art_living_moved[];
 
 static uint8_t story[96 * 1024], sram[SRAM_SIZE], visited[VISITED_BYTES];
 static unsigned chapter;
-static Trail trail;
+static WorldGraph graph;
 static PuzzleMap saved_map;
 static char captured_story_text[8192];
 static unsigned captured_story_size, replay_plain_bytes, replay_encoded_bytes;
@@ -37,8 +37,8 @@ static void fatal(const char *reason, unsigned pc, unsigned opcode) {
     abort();
 }
 static uint32_t entropy(void) { return 7; }
-static bool save_vm(void) { return save_write(sram, chapter, visited, &trail, &saved_map); }
-static bool restore_vm(void) { return save_read(sram, chapter, visited, &trail, &saved_map); }
+static bool save_vm(void) { return save_write(sram, chapter, visited, &graph, &saved_map); }
+static bool restore_vm(void) { return save_read(sram, chapter, visited, &graph, &saved_map); }
 static const ZPlatform io = {ignore_text, fatal, entropy, save_vm, restore_vm, NULL};
 
 static void start(unsigned game) {
@@ -51,7 +51,7 @@ static void start(unsigned game) {
     assert(feof(file)); // The story fits in the fixed test buffer.
     fclose(file);
     chapter = game;
-    trail.count = 0;
+    graph.count = 0;
     saved_map.valid = false;
     memset(visited, 0, sizeof(visited));
     visual_state_reset();
@@ -173,20 +173,20 @@ static void check_transcript_save(void) {
         packed[packed_size++] = 0;
     }
 
-    Trail expected_trail = {0}, restored_trail = {0};
-    trail_record(&expected_trail, 64, 1, 77);
-    trail_record(&expected_trail, 77, 2, 64);
+    WorldGraph expected_graph = {0}, restored_graph = {0};
+    world_graph_record(&expected_graph, 64, 1, 77);
+    world_graph_record(&expected_graph, 77, 2, 64);
     PuzzleMap map = {0}, restored_map = {0};
-    assert(save_write_with_transcript(sram, chapter, visited, &expected_trail, &map,
+    assert(save_write_with_transcript(sram, chapter, visited, &expected_graph, &map,
                                       packed, packed_size, false));
     unsigned restored_size = 0;
     bool trimmed = true;
-    assert(save_read_with_transcript(sram, chapter, visited, &restored_trail, &restored_map,
+    assert(save_read_with_transcript(sram, chapter, visited, &restored_graph, &restored_map,
                                     restored, sizeof(restored), &restored_size, &trimmed));
     assert(restored_size == packed_size && !memcmp(packed, restored, packed_size) && !trimmed);
-    assert(restored_trail.count == expected_trail.count &&
-           trail_destination(&restored_trail, 64, 1) == 77 &&
-           trail_destination(&restored_trail, 77, 2) == 64);
+    assert(restored_graph.count == expected_graph.count &&
+           world_graph_destination(&restored_graph, 64, 1) == 77 &&
+           world_graph_destination(&restored_graph, 77, 2) == 64);
 
     unsigned pos = 0;
     for (unsigned i = 0; i < sizeof(entries) / sizeof(entries[0]); i++) {
@@ -213,17 +213,17 @@ static void check_transcript_save(void) {
     assert(transcript_codec_encode(long_entry, long_length, oversized, sizeof(oversized) - 1,
                                    &oversized_size));
     oversized[oversized_size++] = 0;
-    assert(save_write_with_transcript(sram, chapter, visited, &expected_trail, &map,
+    assert(save_write_with_transcript(sram, chapter, visited, &expected_graph, &map,
                                       oversized, oversized_size, false));
     restored_size = 0;
     trimmed = false;
-    assert(save_read_with_transcript(sram, chapter, visited, &restored_trail, &restored_map,
+    assert(save_read_with_transcript(sram, chapter, visited, &restored_graph, &restored_map,
                                     oversized_restored, sizeof(oversized_restored),
                                     &restored_size, &trimmed));
     assert(trimmed && restored_size > 0 && restored_size < oversized_size);
-    assert(restored_trail.count == expected_trail.count &&
-           trail_destination(&restored_trail, 64, 1) == 77 &&
-           trail_destination(&restored_trail, 77, 2) == 64);
+    assert(restored_graph.count == expected_graph.count &&
+           world_graph_destination(&restored_graph, 64, 1) == 77 &&
+           world_graph_destination(&restored_graph, 77, 2) == 64);
     unsigned tail_length = 0;
     while (tail_length < restored_size && oversized_restored[tail_length]) tail_length++;
     assert(tail_length + 1 == restored_size);
@@ -684,11 +684,11 @@ static void check_z3_visual_roundtrip(void) {
     for (unsigned i = 0; i < 9; i++) saved_map.tiles[i] = (PuzzleTile)(i % 4);
     saved_map.tiles[4] = PUZZLE_PLAYER;
     static uint8_t scratch[SRAM_SIZE];
-    assert(save_write(scratch, 2, visited, &trail, &saved_map));
+    assert(save_write(scratch, 2, visited, &graph, &saved_map));
     visual_state_reset();
     saved_map.valid = false;
     memset(saved_map.tiles, 0, sizeof(saved_map.tiles));
-    assert(save_read(scratch, 2, visited, &trail, &saved_map));
+    assert(save_read(scratch, 2, visited, &graph, &saved_map));
     assert(visual_state_parapet_dial() == 5 && visual_state_mirror_arrow() == 3);
     assert(visual_state_mirror_pole_raised() && visual_state_mirror_pine_open());
     assert(saved_map.valid && saved_map.tiles[4] == PUZZLE_PLAYER);
@@ -696,18 +696,18 @@ static void check_z3_visual_roundtrip(void) {
         if (i != 4) assert(saved_map.tiles[i] == (PuzzleTile)(i % 4));
 }
 
-static void check_trail_capacity(void) {
-    Trail local = {0};
-    for (unsigned i = 0; i < TRAIL_CAPACITY; i++)
-        trail_record(&local, i / TRAIL_DIRECTIONS + 1, i % TRAIL_DIRECTIONS, 200);
-    assert(local.count == TRAIL_CAPACITY);
-    trail_record(&local, 250, 11, 201);
-    assert(local.count == TRAIL_CAPACITY);
+static void check_graph_capacity(void) {
+    WorldGraph local = {0};
+    for (unsigned i = 0; i < GRAPH_EDGE_CAP; i++)
+        world_graph_record(&local, i / 12 + 1, i % 12, 200 + i % 50);
+    assert(local.count == GRAPH_EDGE_CAP);
+    world_graph_record(&local, 250, 0, 251);
+    assert(local.count == GRAPH_EDGE_CAP);
     for (unsigned i = 0; i < local.count; i++)
-        assert(!(local.links[i].from == 1 && local.links[i].direction == 0));
-    assert(local.links[local.count - 1].from == 250 &&
-           local.links[local.count - 1].direction == 11 &&
-           local.links[local.count - 1].to == 201);
+        assert(!(local.edges[i].from == 1 && (local.edges[i].dir_flags & 0x0f) == 0));
+    assert(local.edges[local.count - 1].from == 250 &&
+           (local.edges[local.count - 1].dir_flags & 0x0f) == 0 &&
+           local.edges[local.count - 1].to == 251);
 }
 
 static void check_parser_rejection_predicate(void) {
@@ -727,6 +727,49 @@ static void check_parser_rejection_predicate(void) {
     };
     for (unsigned i = 0; i < sizeof(allowed) / sizeof(allowed[0]); i++)
         assert(!story_parser_rejected(allowed[i]));
+}
+
+static void check_graph_save_roundtrip(void) {
+    start(0);
+    world_graph_reset(&graph);
+    world_graph_record(&graph, 64, 0, 77);
+    world_graph_record(&graph, 77, 2, 64);       // two-way
+    world_graph_record(&graph, 77, 1, 78);       // unreturned
+    world_graph_record(&graph, 77, 1, 79);       // two destinations -> conditional
+    world_graph_record(&graph, 78, GRAPH_DIR_OTHER, 64); // portal
+    world_graph_blocked(&graph, 79, 3);
+    unsigned expected = graph.count;
+    assert(save_vm());
+    world_graph_reset(&graph);
+    assert(restore_vm());
+    assert(graph.count == expected);
+    assert(graph.last_from == 78 && graph.last_dir == GRAPH_DIR_OTHER);
+    assert(world_graph_destination(&graph, 64, 0) == 77);
+    assert(world_graph_destination(&graph, 77, 2) == 64);
+    assert(world_graph_destination(&graph, 78, GRAPH_DIR_OTHER) == 64);
+    bool conditional = false, portal = false;
+    for (unsigned i = 0; i < graph.count; i++) {
+        if (graph.edges[i].from == 77 && (graph.edges[i].dir_flags & 0x0f) == 1)
+            conditional |= (graph.edges[i].dir_flags & GRAPH_CONDITIONAL) != 0;
+        if (graph.edges[i].from == 78 && (graph.edges[i].dir_flags & 0x0f) == GRAPH_DIR_OTHER)
+            portal = true;
+    }
+    assert(conditional && portal);
+    start(0);
+}
+
+static void check_old_checkpoint_loads(void) {
+    static uint8_t old_sram[SRAM_SIZE];
+    FILE *file = fopen("qa/mgba-room-gallery/route-data/zork-iii-audit/puzzle-initial.sav", "rb");
+    assert(file);
+    assert(fread(old_sram, 1, sizeof(old_sram), file) == sizeof(old_sram));
+    fclose(file);
+    start(2);
+    world_graph_record(&graph, 1, 0, 2);
+    assert(save_read_with_transcript(old_sram, 2, visited, &graph, &saved_map,
+                                     0, 0, 0, 0));
+    assert(graph.count == 0); // pre-graph save: story loads, graph starts empty
+    start(2);
 }
 
 static void check_mirror_door_text(void) {
@@ -934,26 +977,26 @@ int main(void) {
     command("take leaflet");
     assert(z_parent(76) == 44);
     visited[8] = 1;
-    trail_record(&trail, 64, 0, 77);
-    trail_record(&trail, 64, 0, 78);
-    assert(trail.count == 1 && trail_destination(&trail, 64, 0) == 78);
+    world_graph_record(&graph, 64, 0, 77);
+    world_graph_record(&graph, 64, 0, 78);
+    assert(graph.count == 2 && world_graph_destination(&graph, 64, 0) == 78);
     assert(save_vm());
     command("north");
     assert(z_global(0) != 64);
-    trail_record(&trail, 64, 0, z_global(0));
-    trail_record(&trail, z_global(0), 2, 64);
+    world_graph_record(&graph, 64, 0, z_global(0));
+    world_graph_record(&graph, z_global(0), 2, 64);
     assert(save_vm());
     // The interrupted/corrupted newer write must leave the older bank usable.
     sram[5120 + 23] ^= 0xff;
     assert(restore_vm());
     assert(z_global(0) == 64 && z_global(2) == 2 && z_parent(76) == 44);
-    assert(trail.count == 1 && trail_destination(&trail, 64, 0) == 78);
-    // A damaged optional trail and a legacy save both retain story progress.
+    assert(graph.count == 2 && world_graph_destination(&graph, 64, 0) == 78);
+    // A damaged graph section leaves the story snapshot usable with an empty graph.
     unsigned extension = 16 + sram[8] + (sram[9] << 8);
-    sram[extension + 8] ^= 1;
-    assert(restore_vm() && trail.count == 0 && z_parent(76) == 44);
+    sram[extension] ^= 1;
+    assert(restore_vm() && graph.count == 0 && z_parent(76) == 44);
     memset(sram + extension, 0xff, 11);
-    assert(restore_vm() && trail.count == 0 && z_parent(76) == 44);
+    assert(restore_vm() && graph.count == 0 && z_parent(76) == 44);
 
     start(0);
     check_distant_scenery();
@@ -996,8 +1039,10 @@ int main(void) {
     assert(z_global(0) == 51 && z_parent(149) == 40);
     check_gazebo_targets();
     check_visual_save();
+    check_graph_save_roundtrip();
+    check_old_checkpoint_loads();
     check_z3_visual_roundtrip();
-    check_trail_capacity();
+    check_graph_capacity();
     check_save_corruption_bounds();
     check_mirror_door_text();
     check_parser_rejection_predicate();

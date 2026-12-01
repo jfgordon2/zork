@@ -27,6 +27,7 @@ marked. A selected destination can be routed back to.
 
 ## Non-goals
 
+- Migrating pre-graph saves. They still load the story, but the graph starts empty.
 - A fully automatic map of the story’s static exits.
 - Revealing names of unvisited rooms.
 - A force-directed or non-deterministic layout.
@@ -123,10 +124,9 @@ TRANSCRIPT_HEADER + TRANSCRIPT_DATA (existing format)
 
 - Worst case 512 edges: 2 + 2 bytes/edge + 2 bytes/room = ~1.5 KiB.
 - The graph hash is XORed with the bank sequence like the trail hash.
-- New saves write `GRAPH_MAGIC`; old saves with `TRAIL_MAGIC` are converted on read
-  (each trail link becomes an `UNRETURNED` edge). Old saves stay playable. A malformed
-  graph section is treated as an empty graph and the transcript is skipped; the story
-  snapshot still loads.
+- New saves write `GRAPH_MAGIC`; pre-graph saves load the story with an empty graph
+  (their trail/transcript tail is ignored). A malformed graph section is treated as an
+  empty graph and the transcript is skipped; the story snapshot still loads.
 - Story snapshot validation (`save_exists`) is unchanged; a save without a graph section
   is still valid.
 - `save_write_*`/`save_read_*` take `const WorldGraph *` instead of `const Trail *`.
