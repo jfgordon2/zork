@@ -2464,38 +2464,48 @@ static uint16_t repeat_dpad(uint16_t held) {
     return direction;
 }
 
+enum { MENU_FILTER_BUDGET_TICKS = 164, MENU_FILTER_MAX_STEPS = 128 };
+
 static void step_primary_menu_filter(void) {
-    if (menu_filter_running && story_menu_filter_active()) {
-        if (!menu_filter_armed) menu_filter_armed = true;
-        else {
+    if (!menu_filter_running || !story_menu_filter_active()) return;
+    if (!menu_filter_armed) { menu_filter_armed = true; return; }
+
+    story_menu_filter_batch_begin();
+    menu_budget_timer_start();
+    bool done = false;
+    unsigned steps = 0;
+    do {
 #ifdef PROFILE
-            video_profile_timer_start();
+        video_profile_timer_start();
 #endif
-            bool done = story_menu_filter_step();
+        done = story_menu_filter_step();
 #ifdef PROFILE
-            uint16_t step_ticks = video_profile_timer_read();
-            menu_filter_ticks += step_ticks;
-            if (step_ticks > menu_profile.peak_ticks) menu_profile.peak_ticks = step_ticks;
-            menu_profile.ticks = menu_filter_ticks > 0xFFFFu ? 0xFFFFu : (uint16_t)menu_filter_ticks;
-            menu_profile.probes = (uint16_t)story_menu_probes_used();
-            menu_profile.effects = (uint16_t)story_menu_effect_probes_used();
+        uint16_t step_ticks = video_profile_timer_read();
+        menu_filter_ticks += step_ticks;
+        if (step_ticks > menu_profile.peak_ticks) menu_profile.peak_ticks = step_ticks;
+        menu_profile.ticks = menu_filter_ticks > 0xFFFFu ? 0xFFFFu : (uint16_t)menu_filter_ticks;
+        menu_profile.probes = (uint16_t)story_menu_probes_used();
+        menu_profile.effects = (uint16_t)story_menu_effect_probes_used();
 #endif
-            if (screen == VERBS) refresh_filter_menu();
-            if (done) {
-                menu_filter_running = false;
-                menu_filter_armed = false;
-                if (screen != VERBS) primary_menu_refresh_needed = true;
-                remember_primary_menu();
-                if (screen == VERBS)
-                    selected = selected < action_count ? selected :
-                               (action_count ? action_count - 1 : 0);
+        steps++;
+    } while (!done && steps < MENU_FILTER_MAX_STEPS &&
+             menu_budget_timer_read() < MENU_FILTER_BUDGET_TICKS);
+    story_menu_filter_batch_end();
+
+    if (screen == VERBS) refresh_filter_menu();
+    if (done) {
+        menu_filter_running = false;
+        menu_filter_armed = false;
+        if (screen != VERBS) primary_menu_refresh_needed = true;
+        remember_primary_menu();
+        if (screen == VERBS)
+            selected = selected < action_count ? selected :
+                       (action_count ? action_count - 1 : 0);
 #ifdef PROFILE
-                menu_profile.offers = primary_menu_cache[primary_menu_recent].count;
-                menu_profile.cache_hit = 0;
-                menu_profile.builds++;
+        menu_profile.offers = primary_menu_cache[primary_menu_recent].count;
+        menu_profile.cache_hit = 0;
+        menu_profile.builds++;
 #endif
-            }
-        }
     }
 }
 

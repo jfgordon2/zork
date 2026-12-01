@@ -30,6 +30,8 @@ unsigned story_filter_defaults_masked(unsigned chapter, unsigned id, bool carrie
 bool story_menu_filter_begin(unsigned chapter, unsigned id, bool carried,
                              Action list[MAX_ACTIONS], unsigned count);
 bool story_menu_filter_step(void);
+void story_menu_filter_batch_begin(void);
+void story_menu_filter_batch_end(void);
 unsigned story_menu_filter_display(Action list[MAX_ACTIONS], unsigned capacity);
 void story_menu_filter_cancel(void);
 bool story_menu_filter_active(void);

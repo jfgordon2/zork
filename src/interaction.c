@@ -1714,6 +1714,12 @@ bool story_menu_filter_begin(unsigned chapter, unsigned id, bool carried,
 
 bool story_menu_filter_active(void) { return menu_filter.active; }
 
+void story_menu_filter_batch_begin(void) { z_probe_menu_set_hot(true); }
+void story_menu_filter_batch_end(void) {
+    z_probe_menu_flush();
+    z_probe_menu_set_hot(false);
+}
+
 bool story_menu_filter_step(void) {
     if (!menu_filter.active) return true;
     if (menu_filter.cursor < menu_filter.candidate_count || menu_filter.job.active) {

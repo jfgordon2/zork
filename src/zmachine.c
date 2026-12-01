@@ -36,6 +36,10 @@ typedef struct {
     ZProbeEffect effect;
 } ZProbeSession;
 static ZProbeSession probe_session;
+// While a menu filter runs a batch of steps inside one frame, keep the probe's
+// working state live instead of copying it out and restoring the base state
+// after every chunk. The batch flushes once before the frame renders.
+static bool probe_hot, probe_live;
 static char *probe_reply;
 static size_t probe_size, probe_capacity;
 static bool probe_silent;
@@ -687,6 +691,7 @@ static void probe_session_restore(void) {
 #endif
     probe_session.active = false;
     probe_session.working_valid = false;
+    probe_live = false;
     probe_reply = NULL;
     probe_last_line = NULL;
 }
@@ -695,7 +700,7 @@ static void probe_session_restore(void) {
 // from the batch snapshot between chunks, so rendering sees the real story
 // state instead of speculative open/closed and room-transition states.
 static void probe_session_activate(void) {
-    if (!probe_session.working_valid) return;
+    if (!probe_session.working_valid || probe_live) return;
     memcpy(memory, probe_work_dynamic, vm.header.staticmem_addr);
     vm = probe_work_runtime.machine;
     memcpy(streams, probe_work_runtime.streams, sizeof(streams));
@@ -703,6 +708,7 @@ static void probe_session_activate(void) {
     screen_enabled = probe_work_runtime.screen_enabled;
     random_seed = probe_session.working_state.random;
     probe_session.working_valid = false;
+    probe_live = true;
 }
 
 static void probe_session_suspend(void) {
@@ -714,6 +720,7 @@ static void probe_session_suspend(void) {
     probe_work_runtime.screen_enabled = screen_enabled;
     probe_session.working_valid = true;
     z_load(&probe_session.state, scratch_dynamic, scratch_stack);
+    probe_live = false;
 }
 
 static ZProbeStep probe_run_chunk(unsigned chunk) {
@@ -756,7 +763,7 @@ static ZProbeStep probe_run_chunk(unsigned chunk) {
             probe_session.action_done = true;
             probe_session.answered = true;
         }
-        probe_session_suspend();
+        if (!probe_hot) probe_session_suspend();
         return Z_PROBE_DONE;
     }
     if (!probe_session.remaining) {
@@ -764,13 +771,23 @@ static ZProbeStep probe_run_chunk(unsigned chunk) {
         probe_session_restore();
         return Z_PROBE_FAILED;
     }
+    if (probe_hot) return Z_PROBE_BUSY;
     probe_session_suspend();
     return Z_PROBE_BUSY;
+}
+
+void z_probe_menu_set_hot(bool hot) {
+    probe_hot = hot;
+}
+
+void z_probe_menu_flush(void) {
+    if (probe_session.active && probe_live) probe_session_suspend();
 }
 
 ZProbeStep z_probe_menu_begin(const char *line, char *reply, size_t capacity,
                               unsigned budget, unsigned chunk) {
     if (!probe_batch_active || !capacity || !vm.waiting_for_line) return Z_PROBE_FAILED;
+    if (probe_live) probe_session_suspend();
     probe_session = (ZProbeSession){0};
     probe_session.active = true;
     probe_session.state = probe_batch_state;

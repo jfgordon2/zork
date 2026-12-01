@@ -21,6 +21,27 @@ static void copy_words(void *dst, const void *src, unsigned words) {
 #endif
 }
 
+// TM2, prescaler 1024 (~16.384 kHz). Used to bound menu-filter work per frame.
+void menu_budget_timer_start(void) {
+#if defined(VISUAL_QA)
+    return;
+#else
+    REG16(0x0400010A) = 0;      // disable so the next enable resets the counter
+    REG16(0x04000108) = 0;
+    REG16(0x0400010A) = 0x0083; // enable + 1024 prescaler
+#endif
+}
+
+uint16_t menu_budget_timer_read(void) {
+#if defined(VISUAL_QA)
+    return 0;
+#else
+    uint16_t ticks = REG16(0x04000108);
+    REG16(0x0400010A) = 0;
+    return ticks;
+#endif
+}
+
 void video_init(void) {
     REG16(0x04000208) = 0;
     REG16(0x04000000) = 0x0080;

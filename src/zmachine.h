@@ -85,6 +85,10 @@ ZProbeStep z_probe_menu_normalize(unsigned chunk);
 ZProbeStep z_probe_menu_hash(ZProbeEffect *effect);
 bool z_probe_menu_complete(ZProbeEffect *effect);
 void z_probe_menu_abort(void);
+// Keep probe working memory live across chunks inside one frame. Flush before
+// rendering so the visible story returns to its real state.
+void z_probe_menu_set_hot(bool hot);
+void z_probe_menu_flush(void);
 bool z_probe_with_effect(const char *line, char *reply, size_t capacity,
                          unsigned budget, ZProbeEffect *effect);
 #ifdef PROFILE

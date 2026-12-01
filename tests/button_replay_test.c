@@ -1850,8 +1850,10 @@ static void check_filter_finishes_while_picker_open(void) {
     selected = put_in;
     handle_verb();
     require(screen == SECOND_OBJECT, "Put in... did not open the picker");
-    for (unsigned frames = 0; menu_filter_running && story_menu_filter_active() && frames < 2048; frames++)
+    unsigned frames = 0;
+    for (; menu_filter_running && story_menu_filter_active() && frames < 2048; frames++)
         step_primary_menu_filter();
+    require(frames < 32, "primary filter processed only one step per frame");
     require(!menu_filter_running && !story_menu_filter_active(), "filter did not finish under the picker");
     back_out();
     require(screen == VERBS, "picker did not return to the action menu");

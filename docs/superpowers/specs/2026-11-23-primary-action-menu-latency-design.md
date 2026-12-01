@@ -250,6 +250,30 @@ menu). `memcpy`/`memset` now copy aligned 32-bit words with a byte fallback:
 The audit is unchanged. The Riddle door's remaining 72 ms peak is its inventory
 normalization; the other menus are near the 40 ms fingerprint frame.
 
+### Batched hot probes (2026-11-30)
+
+The one-step-per-frame loop is no longer the only throughput limit. While a
+filter batch runs inside one frame, the probe now keeps its working state in
+live memory instead of copying it out and restoring the baseline after every
+200-instruction chunk (`z_probe_menu_set_hot` / `z_probe_menu_flush`). A batch
+flushes once before the frame renders, and a TM2 millisecond budget
+(`MENU_FILTER_BUDGET_TICKS`, 10 ms) lets cheap steps run together while still
+stopping after any single step that exceeds the budget.
+
+Measured on the PROFILE ROM in Z1's Living Room with the brass lantern:
+
+| Variant | Total filter work | Peak step |
+| --- | ---: | ---: |
+| Per-step restore (before) | 2,219 ms | 93 ms |
+| Batched hot probe | 966 ms | 56 ms |
+
+The first menu still appears immediately, and the 2,562-state incremental audit
+still matches the masked reference (max 16 probes, max 3 effect probes). The
+remaining lever is reducing probe count: an object missing from the audit
+profiles (for example the Z1 leaflet) still falls back to all 32 discovery
+verbs and takes about 29 probes. Lazy discovery or broader compiled coverage
+would cut that tail.
+
 ### Budget and fixed-cost trims (2026-11-24)
 
 - Probe budget kept at **5,000**. A 4,000 trial passed all 1,003 states but produced
