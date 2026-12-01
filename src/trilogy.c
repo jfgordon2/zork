@@ -71,7 +71,7 @@ static uint8_t visited[VISITED_BYTES];
 #define GRAPH_STATE_SECTION
 #endif
 static WorldGraph graph GRAPH_STATE_SECTION;
-static unsigned travel_room, travel_direction, map_room, map_cursor;
+static unsigned travel_room, travel_direction, turn_room, map_room, map_cursor;
 static bool map_vertical;
 static Targets nearby, carried, second;
 static Action action_list[MAX_ACTIONS], pending_action;
@@ -416,7 +416,7 @@ static void reset_run_state(bool clear_text) {
     screen = EXPLORE;
     nearby.count = carried.count = 0;
     focus = room_object = 0;
-    travel_room = travel_direction = 0;
+    travel_room = travel_direction = turn_room = 0;
     world_graph_reset(&graph);
     puzzle_map.valid = false;
     restored_snapshot = false;
@@ -711,13 +711,12 @@ static void send_command(const char *line) {
         return;
     }
     travel_room = 0;
-    if (!dark) {
-        for (unsigned i = 0; i < GRAPH_DIR_OTHER; i++) {
-            if (text_equal(line, path_commands[i]) || text_equal(line, path_names[i])) {
-                travel_room = room_object;
-                travel_direction = i;
-                break;
-            }
+    turn_room = room_object;
+    for (unsigned i = 0; i < GRAPH_DIR_OTHER; i++) {
+        if (text_equal(line, path_commands[i]) || text_equal(line, path_names[i])) {
+            travel_room = room_object;
+            travel_direction = i;
+            break;
         }
     }
     text_reset();
@@ -753,6 +752,15 @@ static void learn_wizard_spells(void) {
     visual_state_restore_wizard_spells(learned);
 }
 
+static unsigned infer_move_direction(unsigned from, unsigned to) {
+    for (unsigned i = 0; i < GRAPH_DIR_OTHER; i++) {
+        const uint8_t *exit;
+        size_t size = z_property(from, path_properties[i], &exit);
+        if (size == 1 && exit[0] == to) return i;
+    }
+    return GRAPH_DIR_OTHER;
+}
+
 static void complete_turn(void) {
     ZResult result = z_run(6000);
     if (result == Z_BUSY) return;
@@ -760,8 +768,15 @@ static void complete_turn(void) {
     if (chapter == 0 && text_has(response, "Commandment #12592"))
         visual_state_mark_cyclops_clue_read();
     if (chapter == 1) learn_wizard_spells();
-    if (travel_room && !story_dark(chapter)) world_graph_record(&graph, travel_room, travel_direction, z_global(0));
-    travel_room = 0;
+    unsigned after = z_global(0);
+    if (turn_room && after != turn_room) {
+        world_graph_record(&graph, turn_room,
+                           travel_room ? travel_direction : infer_move_direction(turn_room, after),
+                           after);
+    } else if (travel_room) {
+        world_graph_blocked(&graph, travel_room, travel_direction);
+    }
+    travel_room = turn_room = 0;
     refresh_scope();
     text_pages();
     if (result == Z_ENDED) screen = FINISHED;

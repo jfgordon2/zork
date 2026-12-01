@@ -1460,6 +1460,74 @@ static void check_story_log_pagination(void) {
     expect_screen(PAUSE);
 }
 
+static void check_world_graph_capture(void) {
+    fixture = "world graph capture";
+    start_story(0, 7);
+    send_command("south");
+    finish_turn();
+    require(world_graph_destination(&graph, 64, 2) == 209, "south did not graph an edge");
+    bool unreturned = false;
+    for (unsigned i = 0; i < graph.count; i++)
+        if (graph.edges[i].from == 64 && graph.edges[i].to == 209)
+            unreturned = (graph.edges[i].dir_flags & GRAPH_UNRETURNED) != 0;
+    require(unreturned, "first traversal was not marked unreturned");
+    send_command("east");
+    finish_turn();
+    send_command("open window");
+    finish_turn();
+    send_command("enter window");
+    finish_turn();
+    send_command("west");
+    finish_turn();
+    send_command("east");
+    finish_turn();
+    require(world_graph_destination(&graph, 27, 3) == 75, "west did not graph the return");
+    require(world_graph_destination(&graph, 75, 1) == 27, "east did not graph the return");
+    for (unsigned i = 0; i < graph.count; i++)
+        if ((graph.edges[i].from == 75 && graph.edges[i].to == 27) ||
+            (graph.edges[i].from == 27 && graph.edges[i].to == 75))
+            require(!(graph.edges[i].dir_flags & GRAPH_UNRETURNED),
+                    "two-way edge stayed unreturned");
+
+    start_story(0, 7);
+    send_command("south");
+    finish_turn();
+    send_command("east");
+    finish_turn();
+    send_command("open window");
+    finish_turn();
+    send_command("enter window");
+    finish_turn();
+    require(world_graph_destination(&graph, 85, 10) == 27 ||
+            world_graph_destination(&graph, 85, GRAPH_DIR_OTHER) == 27,
+            "enter window did not graph a portal or inferred direction");
+
+    start_story(0, 7);
+    send_command("south");
+    finish_turn();
+    send_command("north");
+    finish_turn();
+    bool marker = false, one_way = false;
+    for (unsigned i = 0; i < graph.count; i++) {
+        if (graph.edges[i].from == 209 && graph.edges[i].to == 0) marker = true;
+        if (graph.edges[i].from == 64 && graph.edges[i].to == 209)
+            one_way = (graph.edges[i].dir_flags & GRAPH_ONE_WAY) != 0;
+    }
+    require(marker && one_way, "a blocked return did not mark the edge one-way");
+
+    start_story(0, 7); // lamp is off: the cellar is dark
+    send_command("south"); finish_turn();
+    send_command("east"); finish_turn();
+    send_command("open window"); finish_turn();
+    send_command("enter window"); finish_turn();
+    send_command("west"); finish_turn();
+    send_command("move rug"); finish_turn();
+    send_command("open trap door"); finish_turn();
+    send_command("down"); finish_turn();
+    require(world_graph_destination(&graph, 75, 9) == 33,
+            "a move into a dark room was not graphed");
+}
+
 static void check_command_keyboard(void) {
     fixture = "command keyboard";
     start_story(0, 7);
@@ -1671,6 +1739,7 @@ int main(int argc, char **argv) {
     check_story_restart_resets_port_state();
     check_pause_restore_continues();
     check_command_keyboard();
+    check_world_graph_capture();
     check_story_log_pagination();
     check_content_clipping();
     check_filter_finishes_while_picker_open();
