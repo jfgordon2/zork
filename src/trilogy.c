@@ -925,7 +925,7 @@ static void draw_map(void) {
     key_hint(5, "PAD", "Move");
     key_hint(62, "L", "Up");
     key_hint(94, "R", "Down");
-    key_hint(138, "A", "Reset");
+    key_hint(138, "A", "Current");
     key_hint(200, "B", "Back");
 }
 
