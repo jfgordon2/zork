@@ -673,14 +673,9 @@ static void choose_argument(const char *name) {
     tap_button('a');
 }
 
-static void submit_spoken_word(unsigned speech_row, const char *word, const char *expected) {
-    open_room_actions();
-    room_option("Speak...");
-    expect_screen(SPEAK);
-    select_row(speech_row);
-    tap_button('a');
+static void append_picker_word(const char *word) {
     expect_screen(LETTERS);
-    for (unsigned i = 0; i < (unsigned)(word[0] - 'a'); i++) tap_button('>');
+    while (letter_cursor != (unsigned)(word[0] - 'a')) tap_button('>');
     tap_button('a');
     expect_screen(WORDS);
     unsigned row = 0;
@@ -693,6 +688,15 @@ static void submit_spoken_word(unsigned speech_row, const char *word, const char
     for (unsigned i = 0; i < row; i++) tap_button('d');
     tap_button('a');
     expect_screen(LETTERS);
+}
+
+static void submit_spoken_word(unsigned speech_row, const char *word, const char *expected) {
+    open_room_actions();
+    room_option("Speak...");
+    expect_screen(SPEAK);
+    select_row(speech_row);
+    tap_button('a');
+    append_picker_word(word);
     tap_button('t');
     finish_command(expected);
 }
@@ -1923,6 +1927,36 @@ static void check_world_graph_capture(void) {
             "a move into a dark room was not graphed");
 }
 
+static void check_six_word_command(void) {
+    fixture = "six-word command picker";
+    fixture_line = 0;
+    restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/route-129-lit.sav");
+    read_cyclops_clue();
+    open_room_actions();
+    room_option("Choose command words...");
+    for (unsigned i = 0; i < WORDS_PER_COMMAND; i++) append_picker_word("odysseus");
+    render();
+    require(frame_has_label(12, 36, "odysseus", PAPER), "the command preview did not wrap");
+
+    restore_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-art/re-audit/spheres-stacked.sav");
+    send_command("take clear sphere");
+    finish_turn();
+    require(z_parent(31) == chapters[chapter].player, "could not take the clear sphere");
+    open_room_actions();
+    room_option("Choose command words...");
+    static const char *const phrase[] = {"put", "clear", "sphere", "on", "diamon", "stand"};
+    for (unsigned i = 0; i < sizeof(phrase) / sizeof(*phrase); i++) append_picker_word(phrase[i]);
+    tap_button('a');
+    expect_screen(LETTERS);
+    require(spoken_count == 6, "a full command should keep all six words");
+    tap_button('s');
+    require(spoken_count == 5, "could not erase the last word");
+    append_picker_word("stand");
+    tap_button('t');
+    finish_command("put clear sphere on diamon stand");
+    require(z_parent(31) != chapters[chapter].player, "the command did not put the sphere on the stand");
+}
+
 static void check_command_keyboard(void) {
     fixture = "command keyboard";
     start_story(0, 7);
@@ -2403,6 +2437,7 @@ int main(int argc, char **argv) {
     check_pause_restore_continues();
     check_pause_restore_root_frame();
     check_command_keyboard();
+    check_six_word_command();
     check_world_graph_capture();
     check_world_view();
     check_map_vertical_navigation();

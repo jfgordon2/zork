@@ -135,7 +135,7 @@ static unsigned key_cursor, dial_digits, dial_cursor, category_row;
 static uint8_t digits[3];
 static WordMode word_mode;
 static unsigned letter_cursor, word_cursor, word_count, spoken_count;
-static uint16_t words[1024], spoken[WORDS_PER_PHRASE];
+static uint16_t words[1024], spoken[WORDS_PER_COMMAND];
 static void collect_paths(void);
 static unsigned hint_browser_count(void);
 
@@ -1747,27 +1747,31 @@ static void draw_keyboard(void) {
     key_hint(166, "START", "Send");
 }
 
-static void phrase_text(char phrase[WORDS_PER_PHRASE * Z_WORD_MAX]) {
+static unsigned speech_word_limit(void) {
+    return word_mode == WORDS_COMMAND ? WORDS_PER_COMMAND : WORDS_PER_PHRASE;
+}
+
+static void phrase_text(char phrase[WORDS_PER_COMMAND * Z_WORD_MAX]) {
     phrase[0] = 0;
     for (unsigned i = 0; i < spoken_count; i++) {
         char word[Z_WORD_MAX];
         speech_word(spoken[i], word);
-        if (i) append_text(phrase, WORDS_PER_PHRASE * Z_WORD_MAX, " ");
-        append_text(phrase, WORDS_PER_PHRASE * Z_WORD_MAX, word);
+        if (i) append_text(phrase, WORDS_PER_COMMAND * Z_WORD_MAX, " ");
+        append_text(phrase, WORDS_PER_COMMAND * Z_WORD_MAX, word);
     }
 }
 
 enum { LETTER_COLUMNS = 9, WORD_ROWS = 6, WORD_PAGE = WORD_ROWS * 2 };
 
 static void draw_speech(void) {
-    char phrase[WORDS_PER_PHRASE * Z_WORD_MAX];
+    char phrase[WORDS_PER_COMMAND * Z_WORD_MAX];
     phrase_text(phrase);
     header(word_titles[word_mode], NULL);
     fill(0, ART_Y, SCREEN_W, FOOT_Y - ART_Y, PANEL);
     box(6, 22, 228, 23, INK, LINE);
-    paragraph(12, 29, 216, 1, *phrase ? phrase : "Choose words, then press Start.", *phrase ? PAPER : DIM);
+    paragraph(12, 26, 216, 2, *phrase ? phrase : "Choose words, then press Start.", *phrase ? PAPER : DIM);
     if (screen == LETTERS) {
-        label(8, 54, spoken_count == WORDS_PER_PHRASE ? "Phrase full. Send or erase a word." : "First letter", DIM);
+        label(8, 54, spoken_count == speech_word_limit() ? "Phrase full. Send or erase a word." : "First letter", DIM);
         for (unsigned i = 0; i < 26; i++) {
             int x = 8 + (i % LETTER_COLUMNS) * 25, y = 68 + (i / LETTER_COLUMNS) * 23;
             bool active = letter_cursor == i;
@@ -2058,7 +2062,7 @@ static void collect_words(void) {
 
 static void speech_pressed(uint16_t pressed) {
     if (pressed & KEY_START) {
-        char phrase[WORDS_PER_PHRASE * Z_WORD_MAX], line[COMMAND_SIZE];
+        char phrase[WORDS_PER_COMMAND * Z_WORD_MAX], line[COMMAND_SIZE];
         phrase_text(phrase);
         if (speech_command(word_mode, phrase, line)) send_command(line);
     } else if (pressed & KEY_B) {
@@ -2071,7 +2075,7 @@ static void speech_pressed(uint16_t pressed) {
         else if (pressed & KEY_RIGHT) rotate(&letter_cursor, 26, true);
         else if ((pressed & KEY_UP) && letter_cursor >= LETTER_COLUMNS) letter_cursor -= LETTER_COLUMNS;
         else if ((pressed & KEY_DOWN) && letter_cursor + LETTER_COLUMNS < 26) letter_cursor += LETTER_COLUMNS;
-        else if ((pressed & KEY_A) && spoken_count < WORDS_PER_PHRASE) collect_words();
+        else if ((pressed & KEY_A) && spoken_count < speech_word_limit()) collect_words();
     } else if (word_count) {
         if (pressed & KEY_UP) rotate(&word_cursor, word_count, false);
         else if (pressed & KEY_DOWN) rotate(&word_cursor, word_count, true);

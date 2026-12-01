@@ -3,7 +3,7 @@
 
 #include "chapter.h"
 
-enum { MAX_ACTIONS = 18, COMMAND_SIZE = 128, WORDS_PER_PHRASE = 3 };
+enum { MAX_ACTIONS = 18, COMMAND_SIZE = 128, WORDS_PER_PHRASE = 3, WORDS_PER_COMMAND = 6 };
 enum { STORY_MENU_PROBE_BUDGET = 5000, STORY_MENU_PROBE_CHUNK = 96 };
 
 typedef enum {
