@@ -51,10 +51,11 @@ STORY_DUMP_STAMP := build/story-dump/.stamp
 .PHONY: all test test-tools test-transcripts test-buttons test-button-screens test-action-profiles test-roms FORCE clean distclean
 all: zork-trilogy.gba zork-white-house.gba
 
-test: test-tools build/story-test build/transcript-replay-test build/button-replay-test
+test: test-tools build/world-graph-test build/story-test build/transcript-replay-test build/button-replay-test
 	build/story-test
 	build/transcript-replay-test
 	build/button-replay-test
+	build/world-graph-test
 
 test-tools:
 	$(PYTHON) tests/action_profiles_test.py
@@ -93,6 +94,9 @@ TEST_SOURCES = tests/story_test.c src/zmachine.c src/save.c src/chapter.c src/in
 TEST_SOURCES += tests/scene_stubs.c tests/z3_scene_stubs.c
 TEST_HEADERS = src/zmachine.h src/save.h src/chapter.h src/interaction.h src/action_probe_verbs.def src/puzzle_map.h src/video.h src/trail.h src/room_map.h src/visual_state.h src/transcript_codec.h
 TEST_HEADERS += src/zork1_scenes.h src/zork1_scenes.def src/zork2_scenes.h src/zork2_scenes.def
+
+build/world-graph-test: tests/world_graph_test.c src/world_graph.c src/world_graph.h
+	$(HOST_CC) -O2 -std=c11 -Wall -Wextra -Werror -Isrc tests/world_graph_test.c src/world_graph.c -o $@
 
 build/story-test: $(TEST_SOURCES) $(TEST_HEADERS) build/action_profiles.inc vendor/mojozork/mojozork.c | build
 	$(HOST_CC) -O2 -std=c11 -Wall -Wextra -Werror -fno-builtin -Isrc -Ibuild $(TEST_SOURCES) -o $@
