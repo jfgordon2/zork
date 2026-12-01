@@ -847,7 +847,7 @@ static bool world_node_at(int16_t x, int16_t y, unsigned *room) {
     return false;
 }
 
-static void world_append_frontier(unsigned room, int16_t x, int16_t y) {
+static void world_append_frontier(unsigned room, unsigned from, int16_t x, int16_t y) {
     static const int8_t offsets[][2] = {
         {1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {-1, -1}, {1, -1}, {-1, 1},
         {2, 0}, {-2, 0}, {0, 2}, {0, -2}
@@ -857,14 +857,14 @@ static void world_append_frontier(unsigned room, int16_t x, int16_t y) {
         int16_t nx = (int16_t)(x + offsets[i][0]), ny = (int16_t)(y + offsets[i][1]);
         if (!world_node_at(nx, ny, NULL)) { x = nx; y = ny; break; }
     }
-    world_nodes[world_count++] = (WorldNode){(uint8_t)room, x, y, 0, true};
+    world_nodes[world_count++] = (WorldNode){(uint8_t)room, x, y, 0, (uint8_t)from, true};
 }
 
 static void build_world_view(void) {
     unsigned root = map_room ? map_room : room_object;
     world_count = world_map_layout(&graph, root, world_nodes, 256);
     if (!world_count && room_object) {
-        world_nodes[world_count++] = (WorldNode){(uint8_t)room_object, 0, 0, 0, false};
+        world_nodes[world_count++] = (WorldNode){(uint8_t)room_object, 0, 0, 0, 0, false};
     }
     for (unsigned room = 1; room < 256; room++) {
         if (!room_seen(room)) continue;
@@ -877,16 +877,17 @@ static void build_world_view(void) {
             if (!destination || room_seen(destination) || world_node_present(destination)) continue;
             int16_t dx, dy;
             world_map_offset(direction, &dx, &dy);
-            world_append_frontier(destination, world_nodes[index].x + dx, world_nodes[index].y + dy);
+            world_append_frontier(destination, room, world_nodes[index].x + dx,
+                                  world_nodes[index].y + dy);
         }
     }
 }
 
-static void world_label(uint8_t room, char out[5]) {
+static void world_label(uint8_t room, char out[48]) {
     char full[Z_NAME_MAX];
     z_name(room, full, sizeof(full));
     unsigned n = 0;
-    while (full[n] && n < 4) { out[n] = full[n]; n++; }
+    while (full[n] && n + 1 < 48) { out[n] = full[n]; n++; }
     out[n] = 0;
 }
 
@@ -927,8 +928,8 @@ static void draw_map(void) {
             append_text(right, sizeof(right), world_route_warning ? " !1-way" : " route");
         }
         header("Explored rooms", right);
-        draw_world_map(&graph, world_nodes, world_count, (int16_t)(world_cx - 3),
-                       (int16_t)(world_cy - 2), world_selected, (uint8_t)room_object,
+        draw_world_map(&graph, world_nodes, world_count, (int16_t)(world_cx - 1),
+                       (int16_t)(world_cy - 1), world_selected, (uint8_t)room_object,
                        world_label, (uint8_t)room_object, world_route, world_route_len,
                        world_route_warning);
         footer();

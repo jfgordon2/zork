@@ -10,10 +10,11 @@ typedef struct {
     uint8_t room;
     int16_t x, y;
     uint8_t flags;
+    uint8_t from;
     bool frontier;
 } WorldNode;
 
-typedef void (*WorldLabelFn)(uint8_t room, char out[5]);
+typedef void (*WorldLabelFn)(uint8_t room, char out[48]);
 
 unsigned world_map_layout(const WorldGraph *graph, unsigned root,
                           WorldNode nodes[256], unsigned capacity);
