@@ -905,6 +905,9 @@ static unsigned inverse_vertical_exit(unsigned focus, unsigned direction) {
 }
 
 static unsigned vertical_exit(unsigned focus, unsigned direction) {
+    // A room we have never entered has no known exits; only the edge we came
+    // through is usable, so a ? room cannot lead to another ? room.
+    if (!room_seen(focus)) return inverse_vertical_exit(focus, direction);
     unsigned room = world_graph_destination(&graph, focus, direction);
     if (room) return room;
     room = inverse_vertical_exit(focus, direction);

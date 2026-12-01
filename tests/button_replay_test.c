@@ -1544,6 +1544,8 @@ static void check_map_unvisited_vertical(void) {
     unsigned index = world_node_index(33);
     require(index < world_count && world_nodes[index].frontier,
             "a known unvisited room was not shown as ?");
+    tap_button('r');
+    require(map_room == 33, "a ? room offered another vertical move");
     tap_button('l');
     require(map_room == 75, "L did not return by the inverse direction");
     tap_button('r');
