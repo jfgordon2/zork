@@ -72,7 +72,7 @@ static unsigned find_node(const WorldNode *nodes, unsigned count, unsigned room)
 }
 
 unsigned world_map_layout(const WorldGraph *graph, unsigned root,
-                          WorldNode nodes[256], unsigned capacity) {
+                          WorldNode *nodes, unsigned capacity) {
     bool placed[256], present[256];
     for (unsigned i = 0; i < 256; i++) placed[i] = present[i] = false;
     for (unsigned i = 0; i < graph->count; i++) {
@@ -93,7 +93,7 @@ unsigned world_map_layout(const WorldGraph *graph, unsigned root,
     while (start_room) {
         unsigned queue[256], head = 0, tail = 0;
         if (count >= capacity) break;
-        nodes[count] = (WorldNode){(uint8_t)start_room, shelf_x, 0, 0, 0, false};
+        nodes[count] = (WorldNode){shelf_x, 0, (uint8_t)start_room, 0, 0, false};
         placed[start_room] = true;
         queue[tail++] = start_room;
         int16_t max_x = shelf_x;
@@ -111,7 +111,7 @@ unsigned world_map_layout(const WorldGraph *graph, unsigned root,
                 int x = nodes[index].x + vector.x;
                 int y = nodes[index].y + vector.y;
                 nudge(nodes, count, &x, &y);
-                nodes[count] = (WorldNode){other, (int16_t)x, (int16_t)y, 0, 0, false};
+                nodes[count] = (WorldNode){(int16_t)x, (int16_t)y, other, 0, 0, false};
                 placed[other] = true;
                 queue[tail++] = other;
                 if (x > max_x) max_x = (int16_t)x;

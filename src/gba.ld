@@ -40,7 +40,8 @@ SECTIONS {
         __iwram_end = .;
     } > IWRAM
 
-    ASSERT(__iwram_end <= 0x03007F00 - 0x100, "IWRAM overlaps the stack reserve")
+    ASSERT(__iwram_end <= 0x03007F00 - 0x1200,
+           "IWRAM leaves less than 4.5 KiB below the stack for the action-menu frame")
 
     /DISCARD/ : { *(.ARM.exidx* .ARM.extab*) }
 }

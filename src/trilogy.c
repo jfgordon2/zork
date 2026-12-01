@@ -72,7 +72,7 @@ static uint8_t visited[VISITED_BYTES];
 #endif
 static WorldGraph graph GRAPH_STATE_SECTION;
 static unsigned travel_room, travel_direction, turn_room, map_room;
-static WorldNode world_nodes[256] GRAPH_STATE_SECTION;
+static WorldNode world_nodes[WORLD_NODE_CAP];
 static unsigned world_count;
 static int16_t world_cx, world_cy;
 static uint8_t world_selected;
@@ -824,19 +824,19 @@ static void world_append_frontier(unsigned room, unsigned from, int16_t x, int16
         {1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {-1, -1}, {1, -1}, {-1, 1},
         {2, 0}, {-2, 0}, {0, 2}, {0, -2}
     };
-    if (world_count >= 256) return;
+    if (world_count >= WORLD_NODE_CAP) return;
     for (unsigned i = 0; i < sizeof(offsets) / sizeof(offsets[0]); i++) {
         int16_t nx = (int16_t)(x + offsets[i][0]), ny = (int16_t)(y + offsets[i][1]);
         if (!world_node_at(nx, ny, NULL)) { x = nx; y = ny; break; }
     }
-    world_nodes[world_count++] = (WorldNode){(uint8_t)room, x, y, 0, (uint8_t)from, true};
+    world_nodes[world_count++] = (WorldNode){x, y, (uint8_t)room, 0, (uint8_t)from, true};
 }
 
 static void build_world_view(void) {
     unsigned root = map_room ? map_room : room_object;
-    world_count = world_map_layout(&graph, root, world_nodes, 256);
+    world_count = world_map_layout(&graph, root, world_nodes, WORLD_NODE_CAP);
     if (!world_count && room_object)
-        world_nodes[world_count++] = (WorldNode){(uint8_t)room_object, 0, 0, 0, 0, false};
+        world_nodes[world_count++] = (WorldNode){0, 0, (uint8_t)room_object, 0, 0, false};
     for (unsigned room = 1; room < 256; room++) {
         if (!room_seen(room)) continue;
         unsigned index = world_node_index(room);
