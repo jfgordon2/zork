@@ -721,6 +721,7 @@ static ZProbeStep probe_run_chunk(unsigned chunk) {
     unsigned run = chunk < probe_session.remaining ? chunk : probe_session.remaining;
     if (!run) {
         probe_session.answered = false;
+        probe_session_restore();
         return Z_PROBE_FAILED;
     }
     volatile bool failed = false;

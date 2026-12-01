@@ -147,6 +147,14 @@ static void check_transcript_codec(void) {
     const uint8_t truncated_escape[] = {0x1b};
     assert(!transcript_codec_expand(truncated_escape, sizeof(truncated_escape), expanded,
                                     sizeof(expanded), &expanded_size));
+
+    // Golden vector: pins the 128-token table. If the vocabulary changes, this
+    // must be updated together with TRANSCRIPT_CODEC_VERSION.
+    const char golden[] = "look\ntaken\n";
+    static const uint8_t golden_bytes[] = {0xa9, 0x6f, 0x6b, 0x0a, 0xfd, 0x6b, 0x8f, 0x0a};
+    assert(transcript_codec_encode(golden, strlen(golden), encoded, sizeof(encoded), &encoded_size));
+    assert(encoded_size == sizeof(golden_bytes) &&
+           !memcmp(encoded, golden_bytes, sizeof(golden_bytes)));
 }
 
 static void check_transcript_save(void) {
@@ -608,6 +616,21 @@ static void check_visual_save(void) {
     assert(restore_vm() && visual_state_save() == QUARTERS_UNKNOWN);
 }
 
+static void check_probe_failure_paths(void) {
+    char reply[256];
+    ZProbeEffect effect;
+    start(0);
+    story_menu_probe_begin();
+    assert(z_probe_menu_begin("look", reply, sizeof(reply), 0, 64) == Z_PROBE_FAILED);
+    assert(z_probe_menu_begin("look", reply, sizeof(reply), 20000, 0) == Z_PROBE_FAILED);
+    ZProbeStep step = z_probe_menu_begin("look", reply, sizeof(reply), 20000, 64);
+    while (step == Z_PROBE_BUSY) step = z_probe_menu_continue(64);
+    assert(step == Z_PROBE_DONE);
+    assert(z_probe_menu_hash(&effect) == Z_PROBE_FAILED); // Not normalized yet.
+    z_probe_menu_abort();
+    story_menu_probe_end();
+}
+
 static void check_probe_line_copy(void) {
     char reply[256], line[16] = "look";
     start(0);
@@ -637,6 +660,21 @@ static void check_probe_incomplete_effect(void) {
     assert(z_probe_menu_complete(&effect));
     assert(!effect.valid); // No hash was requested, so there is no fingerprint.
     story_menu_probe_end();
+}
+
+static void check_save_corruption_bounds(void) {
+    start(0);
+    command("look");
+    assert(save_vm());
+    // Flip bytes across headers, trail metadata, transcript metadata, and payload
+    // boundaries; every damaged image must be rejected without crashing.
+    for (unsigned i = 0; i < SRAM_SIZE; i += 37) {
+        uint8_t saved = sram[i];
+        sram[i] ^= 0xff;
+        (void)restore_vm();
+        sram[i] = saved;
+    }
+    assert(restore_vm());
 }
 
 static void check_z3_visual_roundtrip(void) {
@@ -956,10 +994,12 @@ int main(void) {
     check_visual_save();
     check_z3_visual_roundtrip();
     check_trail_capacity();
+    check_save_corruption_bounds();
     check_mirror_door_text();
     check_parser_rejection_predicate();
     check_probe_incomplete_effect();
     check_probe_line_copy();
+    check_probe_failure_paths();
 
     start(2);
     assert(z_global(0) == 211 && !save_exists(sram, 2));

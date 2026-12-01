@@ -1433,6 +1433,94 @@ static void check_cross_room_next_steps(void) {
     puts("Zork III next steps passed discovery, cross-room suggestions, and puzzle progress.");
 }
 
+static void check_story_log_pagination(void) {
+    fixture = "story log";
+    start_story(0, 7);
+    for (unsigned i = 0; i < 8; i++) {
+        send_command("look");
+        finish_turn();
+    }
+    require(transcript_count >= 8, "story log did not record the turns");
+    unsigned pages = transcript_page_count();
+    require(pages > 1, "story log did not paginate");
+    tap_button('t');
+    expect_screen(PAUSE);
+    select_row(1);
+    tap_button('a');
+    expect_screen(STORY_LOG);
+    unsigned first = transcript_page;
+    require(first == 0, "story log did not start at the newest page");
+    tap_button('r');
+    require(transcript_page == first + 1, "R did not advance the story log");
+    tap_button('l');
+    require(transcript_page == first, "L did not return to the previous log page");
+    require(!transcript_trimmed, "a short log was reported as trimmed");
+    tap_button('b');
+    expect_screen(PAUSE);
+}
+
+static void check_command_keyboard(void) {
+    fixture = "command keyboard";
+    start_story(0, 7);
+    tap_button('t');
+    expect_screen(PAUSE);
+    select_row(6);
+    update(KEY_A);
+    require(screen == COMMAND, "Enter command did not open the keyboard");
+    update(KEY_A);
+    require(!strcmp(command, "a"), "A did not type the selected key");
+    update(KEY_B);
+    require(!command[0], "B did not erase the last key");
+    update(KEY_A);
+    update(KEY_RIGHT);
+    update(KEY_A);
+    require(!strcmp(command, "ab"), "cursor movement typed the wrong key");
+    update(KEY_R);
+    require(!strcmp(command, "ab "), "R did not insert a space");
+    update(KEY_START);
+    require(busy && screen == EXPLORE, "Start did not send the typed command");
+    finish_turn();
+    tap_button('t');
+    expect_screen(PAUSE);
+    select_row(6);
+    update(KEY_A);
+    require(screen == COMMAND, "keyboard did not reopen");
+    update(KEY_SELECT);
+    expect_screen(PAUSE);
+}
+
+static void check_pause_restore_continues(void) {
+    fixture = "pause restore";
+    start_story(0, 7);
+    send_command("south");
+    finish_turn();
+    unsigned room = room_object, moves = z_global(2);
+    tap_button('t');
+    expect_screen(PAUSE);
+    select_row(2);
+    tap_button('a');
+    expect_screen(EXPLORE);
+    require(text_has(response, "Game saved."), "pause menu did not save");
+    send_command("east");
+    finish_turn();
+    require(room_object != room, "the second move did not change rooms");
+    tap_button('t');
+    expect_screen(PAUSE);
+    select_row(3);
+    tap_button('a');
+    expect_screen(RESTORE_CONFIRM);
+    select_row(1);
+    tap_button('a');
+    require(busy, "pause restore did not load the story");
+    finish_turn();
+    expect_screen(EXPLORE);
+    require(room_object == room && z_global(2) == moves,
+            "pause restore did not recover the saved turn");
+    send_command("look");
+    finish_turn();
+    require(!busy && screen == EXPLORE, "the next command after restore did not complete");
+}
+
 static void check_story_restart_resets_port_state(void) {
     fixture = "in-story restart";
     start_story(2, 15);
@@ -1568,6 +1656,9 @@ int main(int argc, char **argv) {
     check_beam_entry();
     check_mirror_rotation();
     check_story_restart_resets_port_state();
+    check_pause_restore_continues();
+    check_command_keyboard();
+    check_story_log_pagination();
     check_content_clipping();
     check_filter_finishes_while_picker_open();
     check_vertical_route_capacity();

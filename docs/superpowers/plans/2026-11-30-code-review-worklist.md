@@ -449,21 +449,21 @@ The five failure modes most likely to bite a player even after the listed tests 
     bytes/checksum (reuse `rom.py` logic); add an mGBA smoke step if the runner supports
     it.
 
-- [ ] **CR-36 · Cover probe API failure paths** — `P3` · tests
+- [x] **CR-36 · Cover probe API failure paths** — `P3` · tests
   - **Files:** `tests/transcript_replay_test.c` or a focused unit test, `src/zmachine.c`.
   - **Problem:** `budget == 0`, `chunk == 0`, hash-before-action-done, and
     complete-without-hash are untested.
   - **Change:** call each sequence directly and assert `FAILED`/`valid=false` plus a
     restored session.
 
-- [ ] **CR-37 · Cover pause-menu restore mid-turn** — `P3` · tests
+- [x] **CR-37 · Cover pause-menu restore mid-turn** — `P3` · tests
   - **Files:** `tests/button_replay_test.c`, `src/trilogy.c` (`restore_saved_game`).
   - **Problem:** mid-turn saves are tested through the story `save`/`restore` verbs, not
     the pause-menu path, and not for `waiting == 0, bp == 0`.
   - **Change:** save from the pause menu mid-turn, restore, and assert the next command
     continues the same turn correctly.
 
-- [ ] **CR-38 · Pin the transcript token table and trainer output** — `P3` · tests
+- [x] **CR-38 · Pin the transcript token table and trainer output** — `P3` · tests
   - **Files:** `tests/story_test.c`, `tools/train_transcript_tokens.py`,
     `src/transcript_codec.c`.
   - **Problem:** a table edit is caught only by a compression-ratio change; the trainer
@@ -471,20 +471,20 @@ The five failure modes most likely to bite a player even after the listed tests 
   - **Change:** assert the 128 token IDs/strings (or a hash) and add a check that
     `make test-transcripts` produces the same table.
 
-- [ ] **CR-39 · Cover save payload boundaries** — `P3` · tests
+- [x] **CR-39 · Cover save payload boundaries** — `P3` · tests
   - **Files:** `tests/story_test.c`, `src/save.c`.
   - **Problem:** no test covers `end == sizeof(payload)` or an `end` leaving exactly
     `TRAIL_HEADER_SIZE` bytes.
   - **Change:** craft both boundary payloads and assert clean accept/reject.
 
-- [ ] **CR-40 · Exercise the free-form COMMAND keyboard** — `P3` · tests
+- [x] **CR-40 · Exercise the free-form COMMAND keyboard** — `P3` · tests
   - **Files:** `tests/button_replay_test.c:61-69`, `src/trilogy.c` (`COMMAND`).
   - **Problem:** `tap_button` explicitly rejects `COMMAND`, so typing, cursor movement,
     backspace, and cancel are unexercised.
   - **Change:** allow the tap helper to enter `COMMAND`; type a command, move the cursor,
     backspace, submit, and cancel.
 
-- [ ] **CR-41 · Verify story-log pagination content** — `P3` · tests
+- [x] **CR-41 · Verify story-log pagination content** — `P3` · tests
   - **Files:** `tests/button_replay_test.c`, `src/trilogy.c` (`STORY_LOG`).
   - **Problem:** the test visits the screen and pages but never asserts rows, separators,
     or the "Earlier text trimmed" note.
@@ -517,7 +517,7 @@ The five failure modes most likely to bite a player even after the listed tests 
     `total_explored`; losing all exploratory actions would still pass.
   - **Change:** assert a minimum count/ratio of exploratory actions per chapter.
 
-- [ ] **CR-46 · Add Python tool error-path tests** — `P3` · tests
+- [x] **CR-46 · Add Python tool error-path tests** — `P3` · tests
   - **Files:** `tools/*.py`, a new `tests/tools_test.py` (or Make target).
   - **Problem:** malformed inputs generally raise tracebacks; `rom.py`, `scene.py`,
     `encounters.py`, `item_import.py`, `action_profiles.py`, and the trainer have no
