@@ -77,6 +77,8 @@ static unsigned world_count;
 static int16_t world_cx, world_cy;
 static uint8_t world_selected;
 static bool world_ready;
+static uint8_t map_return_room;
+static uint16_t map_return_key;
 static uint8_t world_route[256];
 static unsigned world_route_len;
 static bool world_route_warning;
@@ -927,10 +929,18 @@ static unsigned map_vertical_destination(unsigned first, unsigned second) {
 }
 
 static void map_select_room(unsigned room) {
+    map_return_room = 0;
+    map_return_key = 0;
     map_room = room;
     world_selected = (uint8_t)room;
     world_ready = false;
     world_route_len = 0;
+}
+
+static void map_select_room_from(unsigned room, unsigned from, uint16_t back) {
+    map_select_room(room);
+    map_return_room = (uint8_t)from;
+    map_return_key = back;
 }
 
 static void map_update_focus(void) {
@@ -987,6 +997,8 @@ static void draw_map(void) {
 }
 
 static void open_map(void) {
+    map_return_room = 0;
+    map_return_key = 0;
     map_room = room_object;
     world_selected = (uint8_t)room_object;
     world_ready = false;
@@ -997,11 +1009,21 @@ static void open_map(void) {
 static void map_pressed(uint16_t pressed) {
     if (pressed & (KEY_B | KEY_START)) { screen = PAUSE; selected = 4; }
     else if (pressed & KEY_L) {
-        unsigned room = map_vertical_destination(8, 11);
-        if (room) map_select_room(room);
+        if (!room_seen(world_selected) && map_return_room && (KEY_L & map_return_key))
+            map_select_room(map_return_room);
+        else {
+            unsigned from = world_selected ? world_selected : map_room;
+            unsigned room = map_vertical_destination(8, 11);
+            if (room) map_select_room_from(room, from, KEY_R);
+        }
     } else if (pressed & KEY_R) {
-        unsigned room = map_vertical_destination(9, 10);
-        if (room) map_select_room(room);
+        if (!room_seen(world_selected) && map_return_room && (KEY_R & map_return_key))
+            map_select_room(map_return_room);
+        else {
+            unsigned from = world_selected ? world_selected : map_room;
+            unsigned room = map_vertical_destination(9, 10);
+            if (room) map_select_room_from(room, from, KEY_L);
+        }
     } else if (pressed & KEY_UP) map_move_cursor(0, -1);
     else if (pressed & KEY_DOWN) map_move_cursor(0, 1);
     else if (pressed & KEY_LEFT) map_move_cursor(-1, 0);

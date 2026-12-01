@@ -1556,6 +1556,38 @@ static void check_map_unvisited_vertical(void) {
     expect_screen(PAUSE);
 }
 
+static void check_map_static_vertical_return(void) {
+    fixture = "map static vertical return";
+    start_story(0, 7);
+    send_command("south"); finish_turn();
+    send_command("east"); finish_turn();
+    send_command("open window"); finish_turn();
+    send_command("enter window"); finish_turn();
+    send_command("west"); finish_turn();
+    send_command("east"); finish_turn();
+    require(room_object == 27, "did not reach the Kitchen");
+    tap_button('t');
+    expect_screen(PAUSE);
+    select_row(4);
+    tap_button('a');
+    expect_screen(MAP);
+    render();
+    unsigned up = 0;
+    const uint8_t *exit;
+    if (z_property(room_object, path_properties[8], &exit) == 1) up = exit[0];
+    require(up != 0 && !room_seen(up), "Kitchen did not expose an unvisited static up exit");
+    tap_button('l');
+    require(map_room == up, "L did not load the static up destination");
+    render();
+    unsigned index = world_node_index(up);
+    require(index < world_count && world_nodes[index].frontier,
+            "the static up destination was not shown as ?");
+    tap_button('r');
+    require(map_room == room_object, "R did not return to the Kitchen");
+    tap_button('b');
+    expect_screen(PAUSE);
+}
+
 static void check_world_graph_capture(void) {
     fixture = "world graph capture";
     start_story(0, 7);
@@ -1839,6 +1871,7 @@ int main(int argc, char **argv) {
     check_world_view();
     check_map_vertical_navigation();
     check_map_unvisited_vertical();
+    check_map_static_vertical_return();
     check_story_log_pagination();
     check_content_clipping();
     check_filter_finishes_while_picker_open();
