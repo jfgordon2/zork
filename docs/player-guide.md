@@ -30,7 +30,7 @@ Choose **Start → Map** to open the discovered world map. The D-pad pans the vi
 
 - Solid edges are two-way, dashed edges have only been walked one way, dotted edges are conditional, and an arrow marks a refused return. A `?` box is a room you have seen an exit toward but not entered.
 - Vertical exits appear as same-size shadow copies behind each visible room: **Down/In** use a filled bottom-right shadow, **Up/Out** use an outline-only top-left shadow. There is no text in the shadow.
-- **L/R** load the vertical room into the map with its own connections. The character does not move.
+- **L/R** load the vertical room into the map with its own connections. If that room has not been visited, the map shows a `?` room; **A Current** returns to the player’s room.
 
 The graph is discovered as you play and is saved with each chapter.
 

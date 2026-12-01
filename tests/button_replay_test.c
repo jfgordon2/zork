@@ -1515,6 +1515,29 @@ static void check_map_vertical_navigation(void) {
     expect_screen(PAUSE);
 }
 
+static void check_map_unknown_vertical(void) {
+    fixture = "map unknown vertical";
+    start_story(0, 7);
+    send_command("south"); finish_turn();
+    send_command("east"); finish_turn();
+    send_command("open window"); finish_turn();
+    send_command("enter window"); finish_turn();
+    send_command("west"); finish_turn();
+    require(room_object == 75, "did not reach the Living Room");
+    tap_button('t');
+    expect_screen(PAUSE);
+    select_row(4);
+    tap_button('a');
+    expect_screen(MAP);
+    render();
+    tap_button('r');
+    require(map_unknown && map_room == 0, "R did not open a ? room");
+    tap_button('a');
+    require(!map_unknown && map_room == 75, "A did not return from the ? room");
+    tap_button('b');
+    expect_screen(PAUSE);
+}
+
 static void check_world_graph_capture(void) {
     fixture = "world graph capture";
     start_story(0, 7);
@@ -1797,6 +1820,7 @@ int main(int argc, char **argv) {
     check_world_graph_capture();
     check_world_view();
     check_map_vertical_navigation();
+    check_map_unknown_vertical();
     check_story_log_pagination();
     check_content_clipping();
     check_filter_finishes_while_picker_open();

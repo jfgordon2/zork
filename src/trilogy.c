@@ -77,6 +77,8 @@ static unsigned world_count;
 static int16_t world_cx, world_cy;
 static uint8_t world_selected;
 static bool world_ready;
+static bool map_unknown;
+static bool map_vertical_unknown;
 static uint8_t world_route[256];
 static unsigned world_route_len;
 static bool world_route_warning;
@@ -833,10 +835,16 @@ static void world_append_frontier(unsigned room, unsigned from, int16_t x, int16
 }
 
 static void build_world_view(void) {
+    if (map_unknown) {
+        world_count = 1;
+        world_nodes[0] = (WorldNode){0, 0, 0, 0, 0, true};
+        return;
+    }
     unsigned root = map_room ? map_room : room_object;
     world_count = world_map_layout(&graph, root, world_nodes, WORLD_NODE_CAP);
     if (!world_count && room_object)
-        world_nodes[world_count++] = (WorldNode){0, 0, (uint8_t)room_object, 0, 0, false};
+        world_nodes[world_count++] = (WorldNode){0, 0, (uint8_t)room_object, 0, 0,
+                                                 (bool)!room_seen(room_object)};
     for (unsigned room = 1; room < 256; room++) {
         if (!room_seen(room)) continue;
         unsigned index = world_node_index(room);
@@ -853,6 +861,8 @@ static void build_world_view(void) {
         }
     }
     for (unsigned i = 0; i < world_count; i++) {
+        if (!world_nodes[i].frontier && !room_seen(world_nodes[i].room))
+            world_nodes[i].frontier = true;
         if (world_nodes[i].frontier) continue;
         uint8_t ports = 0;
         for (unsigned bit = 0; bit < 4; bit++) {
@@ -876,36 +886,62 @@ static void world_label(uint8_t room, char out[48]) {
     out[n] = 0;
 }
 
+static unsigned vertical_exit(unsigned focus, unsigned direction) {
+    unsigned room = world_graph_destination(&graph, focus, direction);
+    if (room) return room;
+    const uint8_t *exit;
+    size_t size = z_property(focus, path_properties[direction], &exit);
+    if (size == 1 && exit[0]) return exit[0];
+    if (size) map_vertical_unknown = true;
+    return 0;
+}
+
 static unsigned map_vertical_destination(unsigned first, unsigned second) {
     unsigned focus = world_selected ? world_selected : map_room;
     if (!focus) return 0;
-    unsigned room = world_graph_destination(&graph, focus, first);
-    if (!room) {
-        const uint8_t *exit;
-        if (z_property(focus, path_properties[first], &exit) == 1) room = exit[0];
-    }
-    if (!room) {
-        room = world_graph_destination(&graph, focus, second);
-        if (!room) {
-            const uint8_t *exit;
-            if (z_property(focus, path_properties[second], &exit) == 1) room = exit[0];
-        }
-    }
-    return room;
+    map_vertical_unknown = false;
+    unsigned room = vertical_exit(focus, first);
+    if (room) return room;
+    return vertical_exit(focus, second);
 }
 
 static void map_select_room(unsigned room) {
+    map_unknown = false;
     map_room = room;
     world_selected = (uint8_t)room;
     world_ready = false;
     world_route_len = 0;
 }
 
+static void map_select_unknown(void) {
+    map_unknown = true;
+    map_room = 0;
+    world_selected = 0;
+    world_ready = false;
+    world_route_len = 0;
+}
+
+static void map_update_focus(void) {
+    unsigned best = world_count;
+    int best_distance = 0x7fffffff;
+    for (unsigned i = 0; i < world_count; i++) {
+        int dx = world_nodes[i].x - world_cx;
+        int dy = world_nodes[i].y - world_cy;
+        int distance = dx * dx + dy * dy;
+        if (distance < best_distance ||
+            (distance == best_distance && best < world_count &&
+             world_nodes[i].room < world_nodes[best].room)) {
+            best = i;
+            best_distance = distance;
+        }
+    }
+    if (best < world_count) world_selected = world_nodes[best].room;
+}
+
 static void map_move_cursor(int dx, int dy) {
     world_cx = (int16_t)(world_cx + dx);
     world_cy = (int16_t)(world_cy + dy);
-    unsigned room;
-    if (world_node_at(world_cx, world_cy, &room)) world_selected = (uint8_t)room;
+    map_update_focus();
 }
 
 static void draw_map(void) {
@@ -919,10 +955,12 @@ static void draw_map(void) {
         } else {
             world_cx = world_cy = 0;
         }
+        map_update_focus();
         world_ready = true;
     }
     char right[16] = "World";
-    if (world_route_len)
+    if (map_unknown) append_text(right, sizeof(right), " ?");
+    else if (world_route_len)
         append_text(right, sizeof(right), world_route_warning ? " !1-way" : " route");
     header("Explored rooms", right);
     draw_world_map(&graph, world_nodes, world_count, (int16_t)(world_cx - 1),
@@ -938,6 +976,7 @@ static void draw_map(void) {
 }
 
 static void open_map(void) {
+    map_unknown = false;
     map_room = room_object;
     world_selected = (uint8_t)room_object;
     world_ready = false;
@@ -950,9 +989,11 @@ static void map_pressed(uint16_t pressed) {
     else if (pressed & KEY_L) {
         unsigned room = map_vertical_destination(8, 11);
         if (room) map_select_room(room);
+        else if (map_vertical_unknown) map_select_unknown();
     } else if (pressed & KEY_R) {
         unsigned room = map_vertical_destination(9, 10);
         if (room) map_select_room(room);
+        else if (map_vertical_unknown) map_select_unknown();
     } else if (pressed & KEY_UP) map_move_cursor(0, -1);
     else if (pressed & KEY_DOWN) map_move_cursor(0, 1);
     else if (pressed & KEY_LEFT) map_move_cursor(-1, 0);
