@@ -1522,8 +1522,8 @@ static void check_map_vertical_navigation(void) {
     expect_screen(PAUSE);
 }
 
-static void check_map_unknown_vertical(void) {
-    fixture = "map unknown vertical";
+static void check_map_unvisited_vertical(void) {
+    fixture = "map unvisited vertical";
     start_story(0, 7);
     send_command("south"); finish_turn();
     send_command("east"); finish_turn();
@@ -1531,23 +1531,25 @@ static void check_map_unknown_vertical(void) {
     send_command("enter window"); finish_turn();
     send_command("west"); finish_turn();
     require(room_object == 75, "did not reach the Living Room");
+    world_graph_record(&graph, 75, 9, 33);
     tap_button('t');
     expect_screen(PAUSE);
     select_row(4);
     tap_button('a');
     expect_screen(MAP);
     render();
-    unsigned living = world_node_index(75);
-    require(living < world_count && (world_nodes[living].flags & 0x06) == 0,
-            "a routine-only exit drew a shadow");
     tap_button('r');
-    require(map_unknown && map_room == 0, "R did not open a ? room");
+    require(map_room == 33, "R did not load the known unvisited room");
+    render();
+    unsigned index = world_node_index(33);
+    require(index < world_count && world_nodes[index].frontier,
+            "a known unvisited room was not shown as ?");
     tap_button('l');
-    require(!map_unknown && map_room == 75, "L did not return from the ? room");
+    require(map_room == 75, "L did not return by the inverse direction");
     tap_button('r');
-    require(map_unknown && map_room == 0, "R did not reopen the ? room");
+    require(map_room == 33, "R did not reopen the unvisited room");
     tap_button('a');
-    require(!map_unknown && map_room == 75, "A did not return from the ? room");
+    require(map_room == 75, "A did not return from the ? room");
     tap_button('b');
     expect_screen(PAUSE);
 }
@@ -1834,7 +1836,7 @@ int main(int argc, char **argv) {
     check_world_graph_capture();
     check_world_view();
     check_map_vertical_navigation();
-    check_map_unknown_vertical();
+    check_map_unvisited_vertical();
     check_story_log_pagination();
     check_content_clipping();
     check_filter_finishes_while_picker_open();

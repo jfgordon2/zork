@@ -77,10 +77,6 @@ static unsigned world_count;
 static int16_t world_cx, world_cy;
 static uint8_t world_selected;
 static bool world_ready;
-static bool map_unknown;
-static bool map_vertical_unknown;
-static uint8_t map_unknown_from;
-static uint16_t map_unknown_back;
 static uint8_t world_route[256];
 static unsigned world_route_len;
 static bool world_route_warning;
@@ -837,16 +833,14 @@ static void world_append_frontier(unsigned room, unsigned from, int16_t x, int16
 }
 
 static void build_world_view(void) {
-    if (map_unknown) {
-        world_count = 1;
-        world_nodes[0] = (WorldNode){0, 0, 0, 0, 0, true};
-        return;
-    }
     unsigned root = map_room ? map_room : room_object;
     world_count = world_map_layout(&graph, root, world_nodes, WORLD_NODE_CAP);
-    if (!world_count && room_object)
-        world_nodes[world_count++] = (WorldNode){0, 0, (uint8_t)room_object, 0, 0,
-                                                 (bool)!room_seen(room_object)};
+    if (map_room && world_node_index(map_room) == world_count) world_count = 0;
+    if (!world_count) {
+        unsigned fallback = map_room ? map_room : room_object;
+        world_nodes[world_count++] = (WorldNode){0, 0, (uint8_t)fallback, 0, 0,
+                                                 (bool)!room_seen(fallback)};
+    }
     for (unsigned room = 1; room < 256; room++) {
         if (!room_seen(room)) continue;
         unsigned index = world_node_index(room);
@@ -918,33 +912,20 @@ static unsigned vertical_exit(unsigned focus, unsigned direction) {
     const uint8_t *exit;
     size_t size = z_property(focus, path_properties[direction], &exit);
     if (size == 1 && exit[0]) return exit[0];
-    if (size) map_vertical_unknown = true;
     return 0;
 }
 
 static unsigned map_vertical_destination(unsigned first, unsigned second) {
     unsigned focus = world_selected ? world_selected : map_room;
     if (!focus) return 0;
-    map_vertical_unknown = false;
     unsigned room = vertical_exit(focus, first);
     if (room) return room;
     return vertical_exit(focus, second);
 }
 
 static void map_select_room(unsigned room) {
-    map_unknown = false;
     map_room = room;
     world_selected = (uint8_t)room;
-    world_ready = false;
-    world_route_len = 0;
-}
-
-static void map_select_unknown(unsigned from, uint16_t back) {
-    map_unknown = true;
-    map_unknown_from = (uint8_t)from;
-    map_unknown_back = back;
-    map_room = 0;
-    world_selected = 0;
     world_ready = false;
     world_route_len = 0;
 }
@@ -987,8 +968,7 @@ static void draw_map(void) {
         world_ready = true;
     }
     char right[16] = "World";
-    if (map_unknown) append_text(right, sizeof(right), " ?");
-    else if (world_route_len)
+    if (world_route_len)
         append_text(right, sizeof(right), world_route_warning ? " !1-way" : " route");
     header("Explored rooms", right);
     draw_world_map(&graph, world_nodes, world_count, (int16_t)(world_cx - 1),
@@ -1004,8 +984,6 @@ static void draw_map(void) {
 }
 
 static void open_map(void) {
-    map_unknown = false;
-    map_unknown_from = 0;
     map_room = room_object;
     world_selected = (uint8_t)room_object;
     world_ready = false;
@@ -1015,17 +993,12 @@ static void open_map(void) {
 
 static void map_pressed(uint16_t pressed) {
     if (pressed & (KEY_B | KEY_START)) { screen = PAUSE; selected = 4; }
-    else if (map_unknown) {
-        if (pressed & KEY_A) map_select_room(room_object);
-        else if (pressed & map_unknown_back) map_select_room(map_unknown_from);
-    } else if (pressed & KEY_L) {
+    else if (pressed & KEY_L) {
         unsigned room = map_vertical_destination(8, 11);
         if (room) map_select_room(room);
-        else if (map_vertical_unknown) map_select_unknown(world_selected ? world_selected : map_room, KEY_R);
     } else if (pressed & KEY_R) {
         unsigned room = map_vertical_destination(9, 10);
         if (room) map_select_room(room);
-        else if (map_vertical_unknown) map_select_unknown(world_selected ? world_selected : map_room, KEY_L);
     } else if (pressed & KEY_UP) map_move_cursor(0, -1);
     else if (pressed & KEY_DOWN) map_move_cursor(0, 1);
     else if (pressed & KEY_LEFT) map_move_cursor(-1, 0);
