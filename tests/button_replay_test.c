@@ -417,8 +417,8 @@ static void browse_room(unsigned *paths, unsigned *targets) {
         }
         tap_button('a');
         require(hint_step == HINT_STEPS, "hint cursor advanced beyond the last hint");
-        tap_button('<');
-        require(hint_step == HINT_STEPS - 1, "Left did not return to the previous hint");
+        tap_button('l');
+        require(hint_step == HINT_STEPS - 1, "L did not return to the previous hint");
         tap_button('b');
         expect_screen(HINT_BROWSER);
     }
@@ -1260,13 +1260,13 @@ static void check_hint_section(unsigned *topics, unsigned *clues, unsigned *long
                     (*long_clues)++;
                     while (next_hint_page(hint_text(), hint_offset) != hint_offset) {
                         unsigned previous = hint_offset;
-                        tap_button('d');
-                        require(hint_offset > previous, "long clue could not advance to its next page");
+                        tap_button('>');
+                        require(hint_offset > previous, "Right did not page the long clue forward");
                     }
                     while (hint_offset) {
                         unsigned previous = hint_offset;
-                        tap_button('u');
-                        require(hint_offset < previous, "long clue could not return to its previous page");
+                        tap_button('<');
+                        require(hint_offset < previous, "Left did not return to the clue's previous page");
                     }
                 }
                 render();
@@ -1274,7 +1274,7 @@ static void check_hint_section(unsigned *topics, unsigned *clues, unsigned *long
             tap_button('a');
             require(hint_step == entry->count, "guide advanced past its last clue");
             if (entry->count > 1) {
-                tap_button('<');
+                tap_button('l');
                 require(hint_step == entry->count - 1u, "guide could not return to its previous clue");
             }
         }

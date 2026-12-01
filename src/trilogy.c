@@ -363,6 +363,11 @@ static void vertical_hint(int x, const char *action) {
     direction_hint(x + 13, KEY_DOWN, action);
 }
 
+static void horizontal_hint(int x, const char *action) {
+    direction_hint(x, KEY_LEFT, "");
+    direction_hint(x + 13, KEY_RIGHT, action);
+}
+
 static void text_reset(void) {
     response_size = 0;
     response[0] = 0;
@@ -1702,8 +1707,8 @@ static void draw_hints(void) {
     paragraph(8, 68, 224, HINT_TEXT_LINES, message + hint_offset, PAPER);
     footer();
     if (hint_step < hint_count()) key_hint(6, "A", hint_step ? "Next hint" : "Reveal hint");
-    if (hint_offset || next_hint_page(message, hint_offset) != hint_offset) vertical_hint(82, "Text");
-    if (hint_step > 1) key_hint(131, "<", "Previous");
+    if (hint_offset || next_hint_page(message, hint_offset) != hint_offset) horizontal_hint(82, "Text");
+    if (hint_step > 1) key_hint(131, "L", "Previous");
     key_hint(185, "B", "Back");
 }
 
@@ -2238,12 +2243,12 @@ static void update(uint16_t pressed) {
         else if ((pressed & KEY_A) && hint_step < hint_count()) {
             hint_step++;
             hint_offset = 0;
-        } else if ((pressed & KEY_LEFT) && hint_step > 1) {
+        } else if ((pressed & KEY_L) && hint_step > 1) {
             hint_step--;
             hint_offset = 0;
-        } else if (pressed & KEY_DOWN) {
+        } else if (pressed & KEY_RIGHT) {
             hint_offset = next_hint_page(hint_text(), hint_offset);
-        } else if ((pressed & KEY_UP) && hint_offset) {
+        } else if ((pressed & KEY_LEFT) && hint_offset) {
             const char *text = hint_text();
             unsigned previous = 0;
             for (unsigned next = next_hint_page(text, previous); next > previous && next < hint_offset;
@@ -2448,6 +2453,8 @@ static uint16_t repeat_dpad(uint16_t held) {
                   page_count > 1 && (direction & (KEY_LEFT | KEY_RIGHT));
     if (screen == STORY_LOG && transcript_page_count() > 1 &&
         (direction & (KEY_LEFT | KEY_RIGHT))) paging = true;
+    if (screen == HINTS && (direction & (KEY_LEFT | KEY_RIGHT)) &&
+        (hint_offset || next_hint_page(hint_text(), 0) != 0)) paging = true;
     if (!paging && !list_count() && screen != LAUNCHER && screen != FINISHED_MENU &&
         screen != MAP && screen != COMMAND && screen != LETTERS &&
         screen != WORDS && screen != DIAL) return 0;

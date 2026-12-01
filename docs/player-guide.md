@@ -20,7 +20,7 @@ Choose **Start → Story so far** to review commands and story responses, newest
 
 ## Hints
 
-Choose **Start → Hints** for help. When a topic matches your room or something you can see, it appears before the complete InvisiClues guide. **Next steps** suggests actions for selected puzzles based on where you have been, what you carry, and your progress, including actions in other rooms. Open a hint topic and press **A** to reveal one clue at a time. Use **Up / Down** to page through long clues, **Left** to revisit an earlier clue, and **B** to go back. Reading hints does not advance the story. [Source and credits](../stories/hints/README.md)
+Choose **Start → Hints** for help. When a topic matches your room or something you can see, it appears before the complete InvisiClues guide. **Next steps** suggests actions for selected puzzles based on where you have been, what you carry, and your progress, including actions in other rooms. Open a hint topic and press **A** to reveal one clue at a time. Use **Left / Right** to page through long clues, **L** to revisit an earlier clue, and **B** to go back. Reading hints does not advance the story. [Source and credits](../stories/hints/README.md)
 
 The complete original InvisiClues guides are available online for [Zork I](https://dfabulich.github.io/infocom-hints-html/zork-i-the-great-underground-empire.html), [Zork II](https://dfabulich.github.io/infocom-hints-html/zork-ii-the-wizard-of-frobozz.html), and [Zork III](https://dfabulich.github.io/infocom-hints-html/zork-iii-the-dungeon-master.html).
 
