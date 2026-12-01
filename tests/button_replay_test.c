@@ -1542,6 +1542,10 @@ static void check_map_unknown_vertical(void) {
             "a routine-only exit drew a shadow");
     tap_button('r');
     require(map_unknown && map_room == 0, "R did not open a ? room");
+    tap_button('l');
+    require(!map_unknown && map_room == 75, "L did not return from the ? room");
+    tap_button('r');
+    require(map_unknown && map_room == 0, "R did not reopen the ? room");
     tap_button('a');
     require(!map_unknown && map_room == 75, "A did not return from the ? room");
     tap_button('b');

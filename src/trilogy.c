@@ -79,6 +79,8 @@ static uint8_t world_selected;
 static bool world_ready;
 static bool map_unknown;
 static bool map_vertical_unknown;
+static uint8_t map_unknown_from;
+static uint16_t map_unknown_back;
 static uint8_t world_route[256];
 static unsigned world_route_len;
 static bool world_route_warning;
@@ -937,8 +939,10 @@ static void map_select_room(unsigned room) {
     world_route_len = 0;
 }
 
-static void map_select_unknown(void) {
+static void map_select_unknown(unsigned from, uint16_t back) {
     map_unknown = true;
+    map_unknown_from = (uint8_t)from;
+    map_unknown_back = back;
     map_room = 0;
     world_selected = 0;
     world_ready = false;
@@ -1001,6 +1005,7 @@ static void draw_map(void) {
 
 static void open_map(void) {
     map_unknown = false;
+    map_unknown_from = 0;
     map_room = room_object;
     world_selected = (uint8_t)room_object;
     world_ready = false;
@@ -1010,14 +1015,17 @@ static void open_map(void) {
 
 static void map_pressed(uint16_t pressed) {
     if (pressed & (KEY_B | KEY_START)) { screen = PAUSE; selected = 4; }
-    else if (pressed & KEY_L) {
+    else if (map_unknown) {
+        if (pressed & KEY_A) map_select_room(room_object);
+        else if (pressed & map_unknown_back) map_select_room(map_unknown_from);
+    } else if (pressed & KEY_L) {
         unsigned room = map_vertical_destination(8, 11);
         if (room) map_select_room(room);
-        else if (map_vertical_unknown) map_select_unknown();
+        else if (map_vertical_unknown) map_select_unknown(world_selected ? world_selected : map_room, KEY_R);
     } else if (pressed & KEY_R) {
         unsigned room = map_vertical_destination(9, 10);
         if (room) map_select_room(room);
-        else if (map_vertical_unknown) map_select_unknown();
+        else if (map_vertical_unknown) map_select_unknown(world_selected ? world_selected : map_room, KEY_L);
     } else if (pressed & KEY_UP) map_move_cursor(0, -1);
     else if (pressed & KEY_DOWN) map_move_cursor(0, 1);
     else if (pressed & KEY_LEFT) map_move_cursor(-1, 0);
