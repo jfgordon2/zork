@@ -22,7 +22,8 @@ static uint16_t streams[MAX_STREAMS];
 static unsigned depth;
 // Shared scratch for a saved game being restored and for z_probe's rewind point;
 // the two never overlap.
-static uint8_t scratch_dynamic[Z_DYNAMIC_MAX], scratch_stack[Z_STACK_WORDS * 2];
+static uint8_t scratch_dynamic[Z_DYNAMIC_MAX] __attribute__((aligned(4)));
+static uint8_t scratch_stack[Z_STACK_WORDS * 2];
 static ZResume probe_batch_state;
 static bool probe_batch_active;
 
@@ -782,13 +783,12 @@ void z_probe_menu_set_hot(bool hot) {
 
 static bool probe_memory_differs(void) {
     unsigned size = vm.header.staticmem_addr;
-    unsigned i = 0;
-    for (; i + 4 <= size; i += 4) {
-        if (memory[i] != scratch_dynamic[i] || memory[i + 1] != scratch_dynamic[i + 1] ||
-            memory[i + 2] != scratch_dynamic[i + 2] || memory[i + 3] != scratch_dynamic[i + 3])
-            return true;
-    }
-    for (; i < size; i++) if (memory[i] != scratch_dynamic[i]) return true;
+    unsigned words = size / 4;
+    const uint32_t *live = (const uint32_t *)memory;
+    const uint32_t *base = (const uint32_t *)scratch_dynamic;
+    for (unsigned i = 0; i < words; i++) if (live[i] != base[i]) return true;
+    for (unsigned i = words * 4; i < size; i++)
+        if (memory[i] != scratch_dynamic[i]) return true;
     return false;
 }
 
