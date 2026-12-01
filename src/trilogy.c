@@ -877,17 +877,18 @@ static void world_label(uint8_t room, char out[48]) {
 }
 
 static unsigned map_vertical_destination(unsigned first, unsigned second) {
-    if (!map_room) return 0;
-    unsigned room = world_graph_destination(&graph, map_room, first);
+    unsigned focus = world_selected ? world_selected : map_room;
+    if (!focus) return 0;
+    unsigned room = world_graph_destination(&graph, focus, first);
     if (!room) {
         const uint8_t *exit;
-        if (z_property(map_room, path_properties[first], &exit) == 1) room = exit[0];
+        if (z_property(focus, path_properties[first], &exit) == 1) room = exit[0];
     }
     if (!room) {
-        room = world_graph_destination(&graph, map_room, second);
+        room = world_graph_destination(&graph, focus, second);
         if (!room) {
             const uint8_t *exit;
-            if (z_property(map_room, path_properties[second], &exit) == 1) room = exit[0];
+            if (z_property(focus, path_properties[second], &exit) == 1) room = exit[0];
         }
     }
     return room;
@@ -898,6 +899,13 @@ static void map_select_room(unsigned room) {
     world_selected = (uint8_t)room;
     world_ready = false;
     world_route_len = 0;
+}
+
+static void map_move_cursor(int dx, int dy) {
+    world_cx = (int16_t)(world_cx + dx);
+    world_cy = (int16_t)(world_cy + dy);
+    unsigned room;
+    if (world_node_at(world_cx, world_cy, &room)) world_selected = (uint8_t)room;
 }
 
 static void draw_map(void) {
@@ -931,6 +939,7 @@ static void draw_map(void) {
 
 static void open_map(void) {
     map_room = room_object;
+    world_selected = (uint8_t)room_object;
     world_ready = false;
     world_route_len = 0;
     screen = MAP;
@@ -944,10 +953,10 @@ static void map_pressed(uint16_t pressed) {
     } else if (pressed & KEY_R) {
         unsigned room = map_vertical_destination(9, 10);
         if (room) map_select_room(room);
-    } else if (pressed & KEY_UP) world_cy--;
-    else if (pressed & KEY_DOWN) world_cy++;
-    else if (pressed & KEY_LEFT) world_cx--;
-    else if (pressed & KEY_RIGHT) world_cx++;
+    } else if (pressed & KEY_UP) map_move_cursor(0, -1);
+    else if (pressed & KEY_DOWN) map_move_cursor(0, 1);
+    else if (pressed & KEY_LEFT) map_move_cursor(-1, 0);
+    else if (pressed & KEY_RIGHT) map_move_cursor(1, 0);
     else if (pressed & KEY_A) {
         map_select_room(room_object);
     }

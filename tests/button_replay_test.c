@@ -1499,9 +1499,15 @@ static void check_map_vertical_navigation(void) {
     select_row(4);
     tap_button('a');
     expect_screen(MAP);
+    render();
+    tap_button('>');
+    require(world_selected == 27, "D-pad did not move focus to the east room");
+    tap_button('a');
+    require(map_room == 75, "A did not return to the player's room");
     tap_button('l');
     require(map_room == 5, "L did not load the Up room");
     map_room = 75;
+    world_selected = 75;
     world_ready = false;
     tap_button('r');
     require(map_room == 33, "R did not load the Down room");
