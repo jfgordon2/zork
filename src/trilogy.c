@@ -338,11 +338,15 @@ static void footer(void) {
     fill(0, FOOT_Y, SCREEN_W, 1, LINE);
 }
 
-static void key_hint(int x, const char *key, const char *action) {
+static void key_hint_enabled(int x, const char *key, const char *action, bool enabled) {
     int width = label_width(key) + 6;
     box(x, 148, width, 11, PANEL, LINE);
-    label(x + 3, 150, key, GOLD);
-    label(x + width + 4, 150, action, PAPER);
+    label(x + 3, 150, key, enabled ? GOLD : DIM);
+    label(x + width + 4, 150, action, enabled ? PAPER : DIM);
+}
+
+static void key_hint(int x, const char *key, const char *action) {
+    key_hint_enabled(x, key, action, true);
 }
 
 static void direction_hint(int x, uint16_t direction, const char *action) {
@@ -1110,18 +1114,21 @@ static void draw_explore(bool reviewing) {
     else paragraph(8, story_y, 224, STORY_LINES, response + page_offsets[page], PAPER);
     footer();
     if (reviewing) {
-        key_hint(6, "L/R", "Page");
-        key_hint(90, "B", "Back");
+        key_hint_enabled(6, "L", "Prev", page > 0);
+        key_hint_enabled(52, "R", "Next", page + 1 < page_count);
+        key_hint(104, "B", "Back");
     } else if (screen == FINISHED) {
         if (page + 1 < page_count) {
             key_hint(6, "A", "Read more");
             key_hint(88, "B", "Skip to end");
         } else if (finished_prompt) {
             key_hint(6, "A", "Options");
-            key_hint(83, "L/R", "Page");
+            key_hint_enabled(83, "L", "Prev", page > 0);
+            key_hint_enabled(129, "R", "Next", page + 1 < page_count);
         } else {
             key_hint(6, "A", "Trilogy menu");
-            key_hint(106, "L/R", "Page");
+            key_hint_enabled(106, "L", "Prev", page > 0);
+            key_hint_enabled(152, "R", "Next", page + 1 < page_count);
         }
     } else {
         direction_hint(6, KEY_UP, "Paths");
@@ -1200,8 +1207,8 @@ static void draw_story_log(void) {
     if (!transcript_count) label(8, 30, "No story text yet.", DIM);
 
     footer();
-    key_hint(6, "L", "Newer");
-    key_hint(67, "R", "Older");
+    key_hint_enabled(6, "L", "Newer", transcript_page > 0);
+    key_hint_enabled(67, "R", "Older", transcript_page + 1 < transcript_page_count());
     key_hint(147, "B", "Back");
 }
 

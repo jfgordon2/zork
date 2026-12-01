@@ -11,6 +11,15 @@ static unsigned route_seed;
 static const char *fixture;
 static unsigned fixture_line;
 
+extern Color visual_qa_pixel(int x, int y);
+
+static bool footer_has_color(int x, int width, Color color) {
+    for (int row = 148; row < 159; row++)
+        for (int col = x; col < x + width; col++)
+            if (visual_qa_pixel(col, row) == color) return true;
+    return false;
+}
+
 static _Noreturn void fail(const char *message) {
     fprintf(stderr, "%s:%u: %s\n", fixture, fixture_line, message);
     exit(EXIT_FAILURE);
@@ -1448,14 +1457,25 @@ static void check_story_log_pagination(void) {
     expect_screen(STORY_LOG);
     unsigned first = transcript_page;
     require(first == 0, "story log did not start at the newest page");
+    render();
+    require(!footer_has_color(0, 60, GOLD), "L stayed gold on the newest log page");
+    require(footer_has_color(0, 60, DIM), "L was not dimmed on the newest log page");
+    require(footer_has_color(64, 76, GOLD), "R was dim on a newer log page");
     tap_button('>');
     require(transcript_page == first + 1, "Right did not advance the story log");
+    render();
+    require(footer_has_color(0, 60, GOLD), "L stayed dim after paging forward");
     tap_button('<');
     require(transcript_page == first, "Left did not return to the previous log page");
     tap_button('r');
     require(transcript_page == first + 1, "R did not advance the story log");
     tap_button('l');
     require(transcript_page == first, "L did not return to the previous log page");
+    while (transcript_page + 1 < transcript_page_count()) tap_button('>');
+    render();
+    require(!footer_has_color(64, 76, GOLD), "R stayed gold on the oldest log page");
+    require(footer_has_color(64, 76, DIM), "R was not dimmed on the oldest log page");
+    require(footer_has_color(0, 60, GOLD), "L was dim on the oldest log page");
     require(!transcript_trimmed, "a short log was reported as trimmed");
     tap_button('b');
     expect_screen(PAUSE);
@@ -1477,10 +1497,21 @@ static void check_last_response_paging(void) {
     page_before_review = 0;
     page = 0;
     screen = TEXT_REVIEW;
+    render();
+    require(!footer_has_color(0, 46, GOLD), "L stayed gold on the first response page");
+    require(footer_has_color(0, 46, DIM), "L was not dimmed on the first response page");
+    require(footer_has_color(50, 50, GOLD), "R was dim while more response pages exist");
     tap_button('>');
     require(page == 1, "Right did not advance the last response");
+    render();
+    require(footer_has_color(0, 46, GOLD), "L stayed dim after paging forward");
+    while (page + 1 < page_count) tap_button('>');
+    render();
+    require(!footer_has_color(50, 50, GOLD), "R stayed gold on the last response page");
+    require(footer_has_color(50, 50, DIM), "R was not dimmed on the last response page");
+    unsigned last = page;
     tap_button('<');
-    require(page == 0, "Left did not return to the previous response page");
+    require(page == last - 1, "Left did not return to the previous response page");
     tap_button('b');
     expect_screen(PAUSE);
 }
