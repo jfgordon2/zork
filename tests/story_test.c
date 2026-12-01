@@ -5,7 +5,6 @@
 
 #include "interaction.h"
 #include "puzzle_map.h"
-#include "room_map.h"
 #include "save.h"
 #include "transcript_codec.h"
 #include "visual_state.h"
@@ -988,13 +987,6 @@ int main(void) {
     char patch_material[Z_NAME_MAX];
     story_noun(136, patch_material);
     check_action(68, PRIMARY, "Patch with...", patch_material, "plug punctured boat with viscous material");
-    MapCell map_cells[MAP_CELLS];
-    for (unsigned i = 0; i < MAP_CELLS; i++) {
-        map_cells[i].room = (uint8_t)(63 + i);
-        map_cells[i].style = (uint8_t)(MAP_STYLE_TWO_WAY + i % 5);
-    }
-    draw_room_map(map_cells, false, MAP_CENTER, 64);
-    draw_room_map(map_cells, true, 1, 67);
     check_dictionary((const char *const[]){"echo", "ulysse", "odysse"}, 3);
     command("open mailbox");
     assert(z_attr(230, 11));

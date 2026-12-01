@@ -375,13 +375,10 @@ static void browse_room(unsigned *paths, unsigned *targets) {
     select_row(4);
     tap_button('a');
     expect_screen(MAP);
-    tap_button('>');
-    tap_button('r');
-    tap_button('s');
-    expect_screen(PLACES);
-    browse_rows();
-    tap_button('b');
-    expect_screen(MAP);
+    map_room = 0;
+    world_ready = false;
+    tap_button('a');
+    require(map_room == room_object, "A did not refocus on the player's room");
     tap_button('b');
     expect_screen(PAUSE);
     select_row(5);
@@ -1472,10 +1469,6 @@ static void check_world_view(void) {
     select_row(4);
     tap_button('a');
     expect_screen(MAP);
-    tap_button('r');
-    require(map_view == MAP_VIEW_VERTICAL, "L/R did not reach the vertical map");
-    tap_button('r');
-    require(map_view == MAP_VIEW_WORLD, "L/R did not reach the world map");
     render();
     require(world_count > 0, "world map has no discovered rooms");
     bool frontier = false;
@@ -1490,16 +1483,30 @@ static void check_world_view(void) {
     expect_screen(PAUSE);
 }
 
-static void check_map_styles(void) {
-    MapCell cells[MAP_CELLS];
-    for (unsigned i = 0; i < MAP_CELLS; i++) {
-        cells[i].room = (uint8_t)(63 + i);
-        cells[i].style = (uint8_t)(MAP_STYLE_TWO_WAY + i % 5);
-    }
-    draw_room_map(cells, false, MAP_CENTER, 64);
-    draw_room_map(cells, true, 1, 67);
-    cells[MAP_CENTER].room = 0;
-    draw_room_map(cells, false, MAP_CENTER, 64);
+static void check_map_vertical_navigation(void) {
+    fixture = "map vertical navigation";
+    start_story(0, 7);
+    send_command("south"); finish_turn();
+    send_command("east"); finish_turn();
+    send_command("open window"); finish_turn();
+    send_command("enter window"); finish_turn();
+    send_command("west"); finish_turn();
+    require(room_object == 75, "did not reach the Living Room");
+    world_graph_record(&graph, 75, 8, 5);
+    world_graph_record(&graph, 75, 9, 33);
+    tap_button('t');
+    expect_screen(PAUSE);
+    select_row(4);
+    tap_button('a');
+    expect_screen(MAP);
+    tap_button('l');
+    require(map_room == 5, "L did not load the Up room");
+    map_room = 75;
+    world_ready = false;
+    tap_button('r');
+    require(map_room == 33, "R did not load the Down room");
+    tap_button('b');
+    expect_screen(PAUSE);
 }
 
 static void check_world_graph_capture(void) {
@@ -1782,8 +1789,8 @@ int main(int argc, char **argv) {
     check_pause_restore_continues();
     check_command_keyboard();
     check_world_graph_capture();
-    check_map_styles();
     check_world_view();
+    check_map_vertical_navigation();
     check_story_log_pagination();
     check_content_clipping();
     check_filter_finishes_while_picker_open();

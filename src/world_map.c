@@ -1,6 +1,5 @@
 #include "world_map.h"
 
-#include "room_map.h"
 #include "video.h"
 
 #define INK RGB(18, 25, 23)
@@ -20,7 +19,7 @@ typedef struct { int8_t x, y; } MapVector;
 static MapVector direction_vector(unsigned direction) {
     static const MapVector vectors[13] = {
         {0, -1}, {1, 0}, {0, 1}, {-1, 0}, {1, -1}, {1, 1}, {-1, 1}, {-1, -1},
-        {0, -2}, {0, 2}, {2, 0}, {-2, 0}, {2, 2}
+        {0, -2}, {0, 2}, {0, 2}, {0, -2}, {2, 2}
     };
     return direction <= GRAPH_DIR_OTHER ? vectors[direction] : (MapVector){0, 0};
 }
@@ -33,6 +32,7 @@ void world_map_offset(unsigned direction, int16_t *dx, int16_t *dy) {
 
 static uint8_t edge_other(const GraphEdge *edge, unsigned room, unsigned *direction) {
     unsigned dir = edge->dir_flags & GRAPH_DIRECTION_MASK;
+    if (dir >= 8 && dir <= 11) return 0;
     if (edge->from == room && edge->to) {
         *direction = dir;
         return edge->to;
@@ -76,6 +76,8 @@ unsigned world_map_layout(const WorldGraph *graph, unsigned root,
     bool placed[256], present[256];
     for (unsigned i = 0; i < 256; i++) placed[i] = present[i] = false;
     for (unsigned i = 0; i < graph->count; i++) {
+        unsigned dir = graph->edges[i].dir_flags & GRAPH_DIRECTION_MASK;
+        if (dir >= 8 && dir <= 11) continue;
         present[graph->edges[i].from] = true;
         if (graph->edges[i].to) present[graph->edges[i].to] = true;
     }
@@ -173,6 +175,23 @@ static void node_segment(const WorldNode *a, const WorldNode *b,
     edge_endpoint(bx, by, ax, ay, x2, y2);
 }
 
+static void draw_shadow_copies(const WorldNode *nodes, unsigned count,
+                               int16_t pan_x, int16_t pan_y) {
+    for (unsigned i = 0; i < count; i++) {
+        if (!nodes[i].flags) continue;
+        int x = 8 + (nodes[i].x - pan_x) * WORLD_STEP_X;
+        int y = 18 + (nodes[i].y - pan_y) * WORLD_STEP_Y;
+        if (x < 0 || y < WORLD_PANEL_Y || x + WORLD_CELL_W > SCREEN_W ||
+            y + WORLD_CELL_H_PIXELS > 143) continue;
+        bool lower = (nodes[i].flags & (1u << 1)) || (nodes[i].flags & (1u << 2));
+        bool upper = (nodes[i].flags & (1u << 0)) || (nodes[i].flags & (1u << 3));
+        if (lower && x + 5 + WORLD_CELL_W <= SCREEN_W && y + 5 + WORLD_CELL_H_PIXELS <= 143)
+            box(x + 5, y + 5, WORLD_CELL_W, WORLD_CELL_H_PIXELS, PAPER, PAPER);
+        if (upper && x - 5 >= 0 && y - 5 >= WORLD_PANEL_Y)
+            box(x - 5, y - 5, WORLD_CELL_W, WORLD_CELL_H_PIXELS, PANEL, DIM);
+    }
+}
+
 void draw_world_map(const WorldGraph *graph, const WorldNode *nodes, unsigned count,
                     int16_t pan_x, int16_t pan_y, uint8_t selected, uint8_t current,
                     WorldLabelFn label_fn, uint8_t route_from,
@@ -184,7 +203,8 @@ void draw_world_map(const WorldGraph *graph, const WorldNode *nodes, unsigned co
 
     for (unsigned i = 0; i < graph->count; i++) {
         const GraphEdge *edge = &graph->edges[i];
-        if (!edge->to) continue;
+        unsigned edge_dir = edge->dir_flags & GRAPH_DIRECTION_MASK;
+        if (!edge->to || (edge_dir >= 8 && edge_dir <= 11)) continue;
         unsigned a = node_index(nodes, count, edge->from);
         unsigned b = node_index(nodes, count, edge->to);
         if (a == count || b == count) continue;
@@ -229,6 +249,8 @@ void draw_world_map(const WorldGraph *graph, const WorldNode *nodes, unsigned co
         }
     }
 
+    draw_shadow_copies(nodes, count, pan_x, pan_y);
+
     for (unsigned i = 0; i < count; i++) {
         int x = 8 + (nodes[i].x - pan_x) * WORLD_STEP_X;
         int y = 18 + (nodes[i].y - pan_y) * WORLD_STEP_Y;
@@ -247,4 +269,6 @@ void draw_world_map(const WorldGraph *graph, const WorldNode *nodes, unsigned co
                   here ? GOLD : nodes[i].frontier ? DIM : PAPER);
         if (here) fill(x + 1, y + 2, 2, WORLD_CELL_H_PIXELS - 4, GOLD);
     }
+
+
 }

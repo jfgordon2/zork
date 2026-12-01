@@ -11,9 +11,14 @@
 **Spec:** `docs/superpowers/specs/2026-11-30-discovered-world-graph-design.md`
 
 **Status:** implemented 2026-11-30. `make test`, `make test-roms`,
-`make test-action-profiles`, `make test-button-screens`, and `make all` pass. mGBA
-verified the world view and frontier stubs; the red one-way warning route is covered by
-host pathfinding tests but has not been captured in mGBA yet.
+`make test-action-profiles`, `make test-button-screens`, and `make all` pass.
+
+**Scope change (approved during implementation):** the local Compass and Vertical
+3×3 views were removed. `Start → Map` opens the discovered world map directly, is
+review-only, and shows vertical exits as same-size diagonal shadow copies for every
+visible room: Down/In bottom-right filled, Up/Out top-left outline. `L` loads the
+Up/Out room into the map, `R` the Down/In room; the D-pad pans the current plane.
+Compass links remain between rooms.
 
 ## Global Constraints
 

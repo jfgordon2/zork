@@ -6,6 +6,9 @@
 
 #include "world_graph.h"
 
+enum { MAP_STYLE_NONE, MAP_STYLE_TWO_WAY, MAP_STYLE_UNRETURNED,
+       MAP_STYLE_CONDITIONAL, MAP_STYLE_ONE_WAY, MAP_STYLE_STATIC };
+
 typedef struct {
     uint8_t room;
     int16_t x, y;
