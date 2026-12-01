@@ -349,9 +349,13 @@ static void key_hint(int x, const char *key, const char *action) {
     key_hint_enabled(x, key, action, true);
 }
 
+static void direction_hint_enabled(int x, uint16_t direction, const char *action, bool enabled) {
+    dpad_badge(x, 148, 11, direction, PANEL, LINE, enabled ? GOLD : DIM);
+    label(x + 15, 150, action, enabled ? PAPER : DIM);
+}
+
 static void direction_hint(int x, uint16_t direction, const char *action) {
-    dpad_badge(x, 148, 11, direction, PANEL, LINE, GOLD);
-    label(x + 15, 150, action, PAPER);
+    direction_hint_enabled(x, direction, action, true);
 }
 
 static void vertical_hint(int x, const char *action) {
@@ -1114,8 +1118,8 @@ static void draw_explore(bool reviewing) {
     else paragraph(8, story_y, 224, STORY_LINES, response + page_offsets[page], PAPER);
     footer();
     if (reviewing) {
-        key_hint_enabled(6, "L", "Prev", page > 0);
-        key_hint_enabled(52, "R", "Next", page + 1 < page_count);
+        direction_hint_enabled(6, KEY_LEFT, "Prev", page > 0);
+        direction_hint_enabled(52, KEY_RIGHT, "Next", page + 1 < page_count);
         key_hint(104, "B", "Back");
     } else if (screen == FINISHED) {
         if (page + 1 < page_count) {
@@ -1123,12 +1127,12 @@ static void draw_explore(bool reviewing) {
             key_hint(88, "B", "Skip to end");
         } else if (finished_prompt) {
             key_hint(6, "A", "Options");
-            key_hint_enabled(83, "L", "Prev", page > 0);
-            key_hint_enabled(129, "R", "Next", page + 1 < page_count);
+            direction_hint_enabled(83, KEY_LEFT, "Prev", page > 0);
+            direction_hint_enabled(129, KEY_RIGHT, "Next", page + 1 < page_count);
         } else {
             key_hint(6, "A", "Trilogy menu");
-            key_hint_enabled(106, "L", "Prev", page > 0);
-            key_hint_enabled(152, "R", "Next", page + 1 < page_count);
+            direction_hint_enabled(106, KEY_LEFT, "Prev", page > 0);
+            direction_hint_enabled(152, KEY_RIGHT, "Next", page + 1 < page_count);
         }
     } else {
         direction_hint(6, KEY_UP, "Paths");
@@ -1207,8 +1211,8 @@ static void draw_story_log(void) {
     if (!transcript_count) label(8, 30, "No story text yet.", DIM);
 
     footer();
-    key_hint_enabled(6, "L", "Newer", transcript_page > 0);
-    key_hint_enabled(67, "R", "Older", transcript_page + 1 < transcript_page_count());
+    direction_hint_enabled(6, KEY_LEFT, "Newer", transcript_page > 0);
+    direction_hint_enabled(67, KEY_RIGHT, "Older", transcript_page + 1 < transcript_page_count());
     key_hint(147, "B", "Back");
 }
 
