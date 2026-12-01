@@ -26,7 +26,14 @@ The complete original InvisiClues guides are available online for [Zork I](https
 
 ## Map
 
-Choose **Start → Map** to see the current room and its known connections. Use the D-pad to select a room and A to center it on the map. L or R switches between compass directions and **Up / Down / In / Out**. Select opens the list of visited rooms. Browsing the map leaves your character in place.
+Choose **Start → Map** to see the current room and its known connections. The map has three views: **Compass**, **Up / Down / In / Out**, and **World**. L or R cycles through them.
+
+- In Compass and Up / Down / In / Out, the D-pad selects one of the eight neighboring cells and **A** centers the map on that room. **Select** opens the list of visited rooms. Browsing leaves your character in place.
+- **World** shows every room you have discovered. The D-pad moves the cursor and pans the view; **A** selects a room and draws a route back. **Select** opens the visited-room list.
+- Solid edges are two-way, dashed edges have only been walked one way, dotted edges are conditional, and an arrow marks a refused return. A `?` box is a room you have seen an exit toward but not entered.
+- When no safe route exists, the shortest irreversible route is drawn as a red dashed line with arrowheads and the header shows `!1-way`. Prefer the safe route when one exists.
+
+The graph is discovered as you play and is saved with each chapter.
 
 ## Commands and conversations
 

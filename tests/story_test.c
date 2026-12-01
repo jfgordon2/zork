@@ -758,6 +758,26 @@ static void check_graph_save_roundtrip(void) {
     start(0);
 }
 
+static void check_graph_save_pressure(void) {
+    start(0);
+    world_graph_reset(&graph);
+    for (unsigned i = 0; i < GRAPH_EDGE_CAP; i++)
+        world_graph_record(&graph, i / 12 + 1, i % 12, 200 + i % 50);
+    uint8_t packed[4096];
+    for (unsigned i = 0; i < sizeof(packed); i++) packed[i] = (uint8_t)(i % 97 + 1);
+    for (unsigned i = 0; i < sizeof(packed); i += 64) packed[i] = 0;
+    assert(save_write_with_transcript(sram, 0, visited, &graph, &saved_map,
+                                      packed, sizeof(packed), false));
+    world_graph_reset(&graph);
+    unsigned transcript_size = 0;
+    bool trimmed = false;
+    assert(save_read_with_transcript(sram, 0, visited, &graph, &saved_map,
+                                     packed, sizeof(packed), &transcript_size, &trimmed));
+    assert(graph.count == GRAPH_EDGE_CAP);
+    assert(transcript_size > 0 && transcript_size < sizeof(packed) && trimmed);
+    start(0);
+}
+
 static void check_old_checkpoint_loads(void) {
     static uint8_t old_sram[SRAM_SIZE];
     FILE *file = fopen("qa/mgba-room-gallery/route-data/zork-iii-audit/puzzle-initial.sav", "rb");
@@ -1044,6 +1064,7 @@ int main(void) {
     check_gazebo_targets();
     check_visual_save();
     check_graph_save_roundtrip();
+    check_graph_save_pressure();
     check_old_checkpoint_loads();
     check_z3_visual_roundtrip();
     check_graph_capacity();
