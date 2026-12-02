@@ -91,9 +91,9 @@ static uint8_t world_selected;
 static bool world_ready;
 static uint8_t map_return_room;
 static uint16_t map_return_key;
-static uint8_t world_route[256];
+static uint8_t world_route_rooms[256];
 static unsigned world_route_len;
-static bool world_route_warning;
+static uint8_t world_route_direction;
 static uint8_t route_destination GRAPH_STATE_SECTION;
 static Targets nearby, carried, second;
 static Action action_list[MAX_ACTIONS], pending_action;
@@ -420,7 +420,7 @@ static void draw_header(const char *name, const char *right, bool show_exits, bo
             size_t size = z_property(room_object, path_properties[direction], &exit);
             int width = direction_label_width(direction, directions);
             bool back = direction == back_direction;
-            bool guide = world_route_len && direction == world_route[0];
+            bool guide = world_route_len && direction == world_route_direction;
             draw_direction_label(x, 4, direction, directions, back && size != 2 ? BACK : size == 2 ? DIM : GOLD);
             if (guide || (back && size == 2)) fill(x, 12, width, 1, BACK);
             x += width + 4;
@@ -1686,13 +1686,24 @@ static void map_move_cursor(int dx, int dy) {
     map_update_focus();
 }
 
+static uint8_t visited_fixed_exit(unsigned room, unsigned direction) {
+    const uint8_t *exit;
+    if (room_seen(room) && z_property(room, path_properties[direction], &exit) == 1 &&
+        room_seen(exit[0])) return exit[0];
+    return 0;
+}
+
 static void refresh_route_guidance(void) {
     world_route_len = 0;
     if (route_destination && (route_destination == room_object || !room_seen(route_destination)))
         route_destination = 0;
-    if (route_destination)
+    if (route_destination) {
+        uint8_t directions[sizeof(world_route_rooms)];
         world_route_len = world_graph_path(&graph, room_object, route_destination,
-                                           world_route, sizeof(world_route), false, &world_route_warning);
+                                           directions, world_route_rooms, sizeof(directions),
+                                           false, 0, visited_fixed_exit);
+        if (world_route_len) world_route_direction = directions[0];
+    }
 }
 
 static bool map_can_mark(void) {
@@ -1716,8 +1727,7 @@ static void draw_map(void) {
     }
     draw_world_map(&graph, world_nodes, world_count, (int16_t)(world_cx - 1),
                    (int16_t)(world_cy - 1), world_selected, (uint8_t)room_object,
-                   world_label, (uint8_t)room_object, world_route, world_route_len,
-                   world_route_warning);
+                   world_label, (uint8_t)room_object, world_route_rooms, world_route_len, false);
     draw_header("Explored rooms", "Story", false, false);
     if (route_destination) {
         char destination[Z_NAME_MAX];
@@ -2491,7 +2501,7 @@ static void draw_drawer(void) {
             unsigned direction = path_options[i];
             const uint8_t *exit;
             int y = TEXT_Y + 15 + (i - first) * 10;
-            if (world_route_len && direction == world_route[0]) label(110, y, "Route", BACK);
+            if (world_route_len && direction == world_route_direction) label(110, y, "Route", BACK);
             else if (direction == back_direction) label(110, y, "Way back", BACK);
             if (z_property(room_object, path_properties[direction], &exit) == 2)
                 label(165, y, "Conditional", DIM);

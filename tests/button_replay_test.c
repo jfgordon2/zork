@@ -3232,7 +3232,7 @@ static void check_difficulty_route(void) {
     require(world_selected == 27 && map_can_mark(), "a visited destination could not be marked");
     tap_button('s');
     render();
-    require(route_destination == 27 && world_route_len == 1 && world_route[0] == 1,
+    require(route_destination == 27 && world_route_len == 1 && world_route_direction == 1,
             "the Map did not trace the route to the marked room");
     tap_button('s');
     require(!route_destination && !world_route_len, "Select did not clear the marked route");

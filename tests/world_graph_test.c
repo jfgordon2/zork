@@ -49,8 +49,8 @@ static void test_blocked_and_one_way(void) {
     assert(marker && one_way);
     uint8_t dirs[8];
     bool used = false;
-    assert(world_graph_path(&graph, 10, 20, dirs, 8, false, &used) == 0);
-    assert(world_graph_path(&graph, 10, 20, dirs, 8, true, &used) == 1);
+    assert(world_graph_path(&graph, 10, 20, dirs, 0, 8, false, &used, 0) == 0);
+    assert(world_graph_path(&graph, 10, 20, dirs, 0, 8, true, &used, 0) == 1);
     assert(used && dirs[0] == 0);
 
     world_graph_record(&graph, 20, 2, 10); // later the return works
@@ -68,8 +68,33 @@ static void test_path_prefers_safe(void) {
     world_graph_blocked(&graph, 40, 2); // make 40->30 conditional via a later block
     uint8_t dirs[8];
     bool used = false;
-    unsigned length = world_graph_path(&graph, 10, 30, dirs, 8, false, &used);
+    unsigned length = world_graph_path(&graph, 10, 30, dirs, 0, 8, false, &used, 0);
     assert(length == 2 && dirs[0] == 1 && dirs[1] == 1 && !used);
+}
+
+static uint8_t fixed_exit_fixture(unsigned room, unsigned dir) {
+    if (room == 30 && dir == 3) return 20;
+    if (room == 20 && dir == 2) return 10;
+    if (room == 10 && dir == 0) return 20;
+    return 0;
+}
+
+static void test_path_uses_fixed_exits(void) {
+    WorldGraph graph;
+    world_graph_reset(&graph);
+    world_graph_record(&graph, 10, 0, 20);
+    world_graph_record(&graph, 20, 1, 30);
+    uint8_t dirs[2], rooms[2];
+    assert(world_graph_path(&graph, 30, 10, dirs, rooms, 2, false, 0, fixed_exit_fixture) == 2);
+    assert(dirs[0] == 3 && dirs[1] == 2 && rooms[0] == 20 && rooms[1] == 10);
+
+    world_graph_record(&graph, 30, 6, 20);
+    assert(world_graph_path(&graph, 30, 10, dirs, rooms, 2, false, 0, fixed_exit_fixture) == 2);
+    assert(dirs[0] == 6 && dirs[1] == 2);
+
+    world_graph_blocked(&graph, 20, 2);
+    assert(world_graph_path(&graph, 30, 10, dirs, rooms, 2, false, 0, fixed_exit_fixture) == 0);
+    assert(world_graph_path(&graph, 10, 20, dirs, rooms, 2, false, 0, fixed_exit_fixture) == 0);
 }
 
 static void test_eviction_keeps_current_room(void) {
@@ -149,6 +174,7 @@ int main(void) {
     test_multiple_destinations_are_conditional();
     test_blocked_and_one_way();
     test_path_prefers_safe();
+    test_path_uses_fixed_exits();
     test_eviction_keeps_current_room();
     test_codec_roundtrip();
     test_decode_rejects_malformed();

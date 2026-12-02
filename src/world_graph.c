@@ -130,8 +130,8 @@ uint8_t world_graph_destination(const WorldGraph *graph, unsigned from, unsigned
 }
 
 unsigned world_graph_path(const WorldGraph *graph, unsigned from, unsigned to,
-                          uint8_t *directions, unsigned capacity,
-                          bool allow_one_way, bool *used_one_way) {
+                          uint8_t *directions, uint8_t *rooms, unsigned capacity,
+                          bool allow_one_way, bool *used_one_way, WorldFixedExit fixed_exit) {
     if (used_one_way) *used_one_way = false;
     if (!from || !to || from > 255 || to > 255 || from == to) return 0;
 
@@ -152,10 +152,13 @@ unsigned world_graph_path(const WorldGraph *graph, unsigned from, unsigned to,
                 (node == GRAPH_ROOMS || distance[i] < distance[node])) node = i;
         if (node == GRAPH_ROOMS || node == to) break;
         done[node] = true;
-        unsigned blocked = 0;
+        unsigned blocked = 0, observed = 0;
         for (unsigned i = 0; i < graph->count; i++) {
             const GraphEdge *edge = &graph->edges[i];
-            if (edge->from == node && !edge->to) blocked |= 1u << edge_dir(edge);
+            if (edge->from != node) continue;
+            unsigned bit = 1u << edge_dir(edge);
+            observed |= bit;
+            if (!edge->to) blocked |= bit;
         }
         for (unsigned i = 0; i < graph->count; i++) {
             const GraphEdge *edge = &graph->edges[i];
@@ -176,19 +179,34 @@ unsigned world_graph_path(const WorldGraph *graph, unsigned from, unsigned to,
                 previous_one_way[edge->to] = one_way;
             }
         }
+        // Use fixed exits only where a successful or refused move hasn't
+        // already supplied stronger evidence for that direction.
+        if (fixed_exit) {
+            for (unsigned dir = 0; dir < GRAPH_DIR_OTHER; dir++) {
+                if (observed & (1u << dir)) continue;
+                unsigned next = fixed_exit(node, dir);
+                if (!next || distance[node] + 2 >= distance[next]) continue;
+                distance[next] = distance[node] + 2;
+                previous[next] = (uint8_t)node;
+                previous_dir[next] = dir;
+                previous_one_way[next] = false;
+            }
+        }
     }
 
     if (distance[to] == GRAPH_INFINITY) return 0;
-    uint8_t reverse[GRAPH_ROOMS];
     unsigned length = 0;
     bool one_way = false;
     for (unsigned node = to; node != from; node = previous[node]) {
-        if (length == GRAPH_ROOMS) return 0;
-        reverse[length++] = previous_dir[node];
+        if (length == capacity) return 0;
+        length++;
         one_way = one_way || previous_one_way[node];
     }
-    if (length > capacity) return 0;
-    for (unsigned i = 0; i < length; i++) directions[i] = reverse[length - 1 - i];
+    unsigned i = length;
+    for (unsigned node = to; node != from; node = previous[node]) {
+        directions[--i] = previous_dir[node];
+        if (rooms) rooms[i] = (uint8_t)node;
+    }
     if (used_one_way) *used_one_way = one_way;
     return length;
 }

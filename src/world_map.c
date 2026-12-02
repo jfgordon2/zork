@@ -196,7 +196,7 @@ static void draw_shadow_copies(const WorldNode *nodes, unsigned count,
 void draw_world_map(const WorldGraph *graph, const WorldNode *nodes, unsigned count,
                     int16_t pan_x, int16_t pan_y, uint8_t selected, uint8_t current,
                     WorldLabelFn label_fn, uint8_t route_from,
-                    const uint8_t *route, unsigned route_len, bool warning) {
+                    const uint8_t *route_rooms, unsigned route_len, bool warning) {
     fill(0, WORLD_PANEL_Y, SCREEN_W, 130, PANEL);
     for (int y = WORLD_PANEL_Y + 7; y < WORLD_PANEL_Y + 130; y += 8)
         for (int x = 4; x < SCREEN_W; x += 8)
@@ -239,8 +239,7 @@ void draw_world_map(const WorldGraph *graph, const WorldNode *nodes, unsigned co
     if (route_from && route_len) {
         unsigned from = route_from;
         for (unsigned i = 0; i < route_len; i++) {
-            unsigned to = world_graph_destination(graph, from, route[i]);
-            if (!to) break;
+            unsigned to = route_rooms[i];
             unsigned a = node_index(nodes, count, from);
             unsigned b = node_index(nodes, count, to);
             if (a < count && b < count) {

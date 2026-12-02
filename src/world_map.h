@@ -28,6 +28,6 @@ void world_map_offset(unsigned direction, int16_t *dx, int16_t *dy);
 void draw_world_map(const WorldGraph *graph, const WorldNode *nodes, unsigned count,
                     int16_t pan_x, int16_t pan_y, uint8_t selected, uint8_t current,
                     WorldLabelFn label_fn, uint8_t route_from,
-                    const uint8_t *route, unsigned route_len, bool warning);
+                    const uint8_t *route_rooms, unsigned route_len, bool warning);
 
 #endif
