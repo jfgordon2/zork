@@ -20,6 +20,26 @@ static bool footer_has_color(int x, int width, Color color) {
     return false;
 }
 
+static _Noreturn void fail(const char *message);
+
+// Checks the color drawn in one button's badge in the most recent footer.
+static bool footer_key_color(uint16_t key, Color color) {
+    static const uint16_t arrows[] = {KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT};
+    for (unsigned i = 0; i < footer_drawn_count; i++) {
+        uint16_t keys = footer_drawn[i].keys;
+        if (!(keys & key)) continue;
+        int x = footer_drawn[i].x;
+        if (ARROW_KEYS(keys) == DPAD_KEYS) return footer_has_color(x, BADGE_SIZE, color);
+        for (unsigned a = 0; a < 4; a++) {
+            if (!(keys & arrows[a])) continue;
+            if (arrows[a] == key) return footer_has_color(x, BADGE_SIZE, color);
+            x += BADGE_SIZE + 2;
+        }
+        return footer_has_color(x, label_width(button_text(keys & ~DPAD_KEYS)) + 6, color);
+    }
+    fail("the footer does not show that button");
+}
+
 static _Noreturn void fail(const char *message) {
     fprintf(stderr, "%s:%u: %s\n", fixture, fixture_line, message);
     exit(EXIT_FAILURE);
@@ -46,6 +66,13 @@ static bool frame_has_label(int x, int y, const char *text, Color color) {
         }
     }
     return matches;
+}
+
+// Finds a footer label wherever the shared footer layout placed it.
+static bool footer_has(const char *text, Color color) {
+    for (int x = 0; x + label_width(text) <= SCREEN_W; x++)
+        if (frame_has_label(x, 150, text, color)) return true;
+    return false;
 }
 
 void visual_qa_abort(void) {
@@ -270,6 +297,17 @@ static void expect_screen(Screen expected) {
     require(screen == expected, "unexpected screen after button press");
 }
 
+// Steps the cursor through a list twice and checks it never stops on a dimmed row.
+static void require_row_skipped(unsigned row, unsigned count) {
+    unsigned start = selected;
+    for (unsigned i = 0; i < count * 2; i++) {
+        tap_button('d');
+        require(selected != row, "the cursor landed on a disabled row");
+    }
+    for (unsigned i = 0; selected != start && i < count; i++) tap_button('d');
+    require(selected == start, "the cursor did not return to its starting row");
+}
+
 static void select_row(unsigned row) {
     if (screen == PAUSE) {
         unsigned tab = pause_tab_for(row);
@@ -293,6 +331,11 @@ static void browse_rows(void) {
     if (!count) return;
     unsigned original_row = selected;
     Screen original_screen = screen;
+    if (screen == SLOT && !slot_row_enabled(0)) {
+        // Continue is dimmed without a save, so Up and Down step over it.
+        require_row_skipped(0, count);
+        return;
+    }
     tap_button('u');
     require(selected == (original_row + count - 1) % count, "Up did not move to the previous row");
     for (unsigned i = 0; i < count; i++) {
@@ -498,8 +541,7 @@ static void browse_room(unsigned *paths, unsigned *targets) {
     render();
     require(frame_has_label(8, TEXT_Y + 3, "Last response", GOLD),
             "response review did not use the in-story response strip");
-    require(frame_has_label(183 + label_width("B") + 10, 150, "Back", PAPER),
-            "response review did not show Back");
+    require(footer_has("Back", PAPER), "response review did not show Back");
     tap_button('>');
     tap_button('b');
     expect_screen(PAUSE);
@@ -518,8 +560,13 @@ static void browse_room(unsigned *paths, unsigned *targets) {
     select_row(PAUSE_HINTS_ROW);
     tap_button('a');
     expect_screen(HINT_HOME);
-    require(selected == ROOM_HINTS, "Hints did not open on the room option");
+    require(selected == first_enabled(HINT_HOME_COUNT, hint_home_enabled),
+            "Hints did not open on the first available option");
+    for (unsigned row = 0; row < HINT_HOME_COUNT; row++)
+        if (!hint_home_enabled(row)) require_row_skipped(row, HINT_HOME_COUNT);
     render();
+    if (hint_home_enabled(ROOM_HINTS)) {
+    select_row(ROOM_HINTS);
     tap_button('a');
     expect_screen(HINT_BROWSER);
     if (current_room_hint()) {
@@ -527,7 +574,7 @@ static void browse_room(unsigned *paths, unsigned *targets) {
         expect_screen(HINTS);
         require(!hint_topic && !hint_step, "opening local hints revealed a spoiler");
         render();
-        require(frame_has_label(9, 54, "Hints for this room", GOLD),
+        require(frame_has_label(9, 19, "Hints for this room", GOLD),
                 "room hint card did not show its title");
         for (unsigned i = 1; i <= HINT_STEPS; i++) {
             tap_button('a');
@@ -561,13 +608,16 @@ static void browse_room(unsigned *paths, unsigned *targets) {
     tap_button('b');
     expect_screen(HINT_HOME);
     require(selected == ROOM_HINTS, "Back did not return to room hints");
-    select_row(NEXT_STEP_HINTS);
-    tap_button('a');
-    expect_screen(NEXT_STEPS);
-    render();
-    tap_button('b');
-    expect_screen(HINT_HOME);
-    require(selected == NEXT_STEP_HINTS, "Back did not return to Next steps");
+    }
+    if (hint_home_enabled(NEXT_STEP_HINTS)) {
+        select_row(NEXT_STEP_HINTS);
+        tap_button('a');
+        expect_screen(NEXT_STEPS);
+        render();
+        tap_button('b');
+        expect_screen(HINT_HOME);
+        require(selected == NEXT_STEP_HINTS, "Back did not return to Next steps");
+    }
     tap_button('b');
     expect_screen(PAUSE);
     tap_button('t');
@@ -1612,18 +1662,18 @@ static void check_hint_section(unsigned *topics, unsigned *clues, unsigned *long
                 if (next_hint_page(hint_text(), 0)) {
                     (*long_clues)++;
                     render();
-                    require(!footer_has_color(82, 11, GOLD), "hint back arrow stayed gold on the first page");
-                    require(footer_has_color(82, 11, DIM), "hint back arrow was not dimmed on the first page");
-                    require(footer_has_color(95, 11, GOLD), "hint forward arrow was dim with more pages");
+                    require(!footer_key_color(KEY_LEFT, GOLD), "hint back arrow stayed gold on the first page");
+                    require(footer_key_color(KEY_LEFT, DIM), "hint back arrow was not dimmed on the first page");
+                    require(footer_key_color(KEY_RIGHT, GOLD), "hint forward arrow was dim with more pages");
                     while (next_hint_page(hint_text(), hint_offset) != hint_offset) {
                         unsigned previous = hint_offset;
                         tap_button('>');
                         require(hint_offset > previous, "Right did not page the long clue forward");
                     }
                     render();
-                    require(!footer_has_color(95, 11, GOLD), "hint forward arrow stayed gold on the last page");
-                    require(footer_has_color(95, 11, DIM), "hint forward arrow was not dimmed on the last page");
-                    require(footer_has_color(82, 11, GOLD), "hint back arrow was dim on the last page");
+                    require(!footer_key_color(KEY_RIGHT, GOLD), "hint forward arrow stayed gold on the last page");
+                    require(footer_key_color(KEY_RIGHT, DIM), "hint forward arrow was not dimmed on the last page");
+                    require(footer_key_color(KEY_LEFT, GOLD), "hint back arrow was dim on the last page");
                     while (hint_offset) {
                         unsigned previous = hint_offset;
                         tap_button('<');
@@ -1718,11 +1768,17 @@ static void close_hint_home(void) {
     expect_screen(EXPLORE);
 }
 
-static void open_next_steps(void) {
+// Opens Next steps when it has suggestions; otherwise checks its card is dimmed and skipped.
+static bool open_next_steps(void) {
     expect_screen(HINT_HOME);
+    if (!hint_home_enabled(NEXT_STEP_HINTS)) {
+        require_row_skipped(NEXT_STEP_HINTS, HINT_HOME_COUNT);
+        return false;
+    }
     select_row(NEXT_STEP_HINTS);
     tap_button('a');
     expect_screen(NEXT_STEPS);
+    return true;
 }
 
 static bool shows_next_step(const char *expected) {
@@ -1766,14 +1822,14 @@ static void check_replay_hint(const ReplayHintCheckpoint *checkpoint, bool befor
         tap_button('b');
         expect_screen(HINT_HOME);
     }
-    open_next_steps();
-    require(shows_next_step(checkpoint->current_step) == before,
+    bool opened = open_next_steps();
+    require((opened && shows_next_step(checkpoint->current_step)) == before,
             "the next step did not reflect the puzzle milestone");
     if (checkpoint->next_step)
-        require(shows_next_step(checkpoint->next_step) != before,
+        require((opened && shows_next_step(checkpoint->next_step)) != before,
                 "the follow-up suggestion appeared at the wrong point");
     render();
-    tap_button('b');
+    if (opened) tap_button('b');
     close_hint_home();
     require(!busy && room_object == room && z_global(2) == turn && z_global(1) == score &&
             page == story_page && focus == previous_focus && transcript_used == log_size &&
@@ -1783,10 +1839,11 @@ static void check_replay_hint(const ReplayHintCheckpoint *checkpoint, bool befor
 static void check_next_steps(const char *expected, bool visible) {
     unsigned room = room_object, turn = z_global(2), score = z_global(1);
     open_hint_home();
-    open_next_steps();
-    require(shows_next_step(expected) == visible, "next step did not match exploration and puzzle progress");
+    bool opened = open_next_steps();
+    require((opened && shows_next_step(expected)) == visible,
+            "next step did not match exploration and puzzle progress");
     render();
-    tap_button('b');
+    if (opened) tap_button('b');
     close_hint_home();
     require(room_object == room && z_global(2) == turn && z_global(1) == score,
             "reading next steps changed the story");
@@ -1833,12 +1890,12 @@ static void check_story_log_pagination(void) {
     unsigned first = transcript_page;
     require(first == 0, "story log did not start at the newest page");
     render();
-    require(frame_has_label(12, 4, "Story so far", GOLD), "story log heading did not use gold");
+    require(frame_has_label(12, 4, "Story so far", PAPER), "story log heading did not use the shared header");
     require(frame_has_label(8, 19, "Most recent first", BACK), "story log order label did not use teal");
     require(frame_has_label(8, 30, "> look", GOLD), "story log command did not use gold");
-    require(!footer_has_color(0, 60, GOLD), "L stayed gold on the newest log page");
-    require(footer_has_color(0, 60, DIM), "L was not dimmed on the newest log page");
-    require(footer_has_color(64, 76, GOLD), "R was dim on a newer log page");
+    require(!footer_key_color(KEY_LEFT, GOLD), "L stayed gold on the newest log page");
+    require(footer_key_color(KEY_LEFT, DIM), "L was not dimmed on the newest log page");
+    require(footer_key_color(KEY_RIGHT, GOLD), "R was dim on a newer log page");
     audio_take_ui_cue();
     tap_button('<');
     require(audio_take_ui_cue() == AUDIO_CUE_NONE, "a blocked page change played a cue");
@@ -1846,7 +1903,7 @@ static void check_story_log_pagination(void) {
     require(transcript_page == first + 1, "Right did not advance the story log");
     require(audio_take_ui_cue() == AUDIO_CUE_PAGE, "turning a story log page did not play its cue");
     render();
-    require(footer_has_color(0, 60, GOLD), "L stayed dim after paging forward");
+    require(footer_key_color(KEY_LEFT, GOLD), "L stayed dim after paging forward");
     tap_button('<');
     require(transcript_page == first, "Left did not return to the previous log page");
     tap_button('r');
@@ -1855,9 +1912,9 @@ static void check_story_log_pagination(void) {
     require(transcript_page == first, "L did not return to the previous log page");
     while (transcript_page + 1 < transcript_page_count()) tap_button('>');
     render();
-    require(!footer_has_color(64, 76, GOLD), "R stayed gold on the oldest log page");
-    require(footer_has_color(64, 76, DIM), "R was not dimmed on the oldest log page");
-    require(footer_has_color(0, 60, GOLD), "L was dim on the oldest log page");
+    require(!footer_key_color(KEY_RIGHT, GOLD), "R stayed gold on the oldest log page");
+    require(footer_key_color(KEY_RIGHT, DIM), "R was not dimmed on the oldest log page");
+    require(footer_key_color(KEY_LEFT, GOLD), "L was dim on the oldest log page");
     require(!transcript_trimmed, "a short log was reported as trimmed");
     transcript_discard_oldest();
     require(transcript_trimmed, "dropping an entry did not mark the log trimmed");
@@ -2008,12 +2065,12 @@ static void check_map_unvisited_vertical(void) {
     tap_button('a');
     expect_screen(MAP);
     render();
-    require(footer_has_color(94, 11, GOLD), "R was dimmed despite a known down exit");
+    require(footer_key_color(KEY_R, GOLD), "R was dimmed despite a known down exit");
     tap_button('r');
     require(map_room == 33, "R did not load the known unvisited room");
     render();
-    require(footer_has_color(62, 11, GOLD), "return shortcut was dimmed in the unvisited room");
-    require(!footer_has_color(94, 11, GOLD) && footer_has_color(94, 11, DIM),
+    require(footer_key_color(KEY_L, GOLD), "return shortcut was dimmed in the unvisited room");
+    require(!footer_key_color(KEY_R, GOLD) && footer_key_color(KEY_R, DIM),
             "unavailable down shortcut was not dimmed in the unvisited room");
     unsigned index = world_node_index(33);
     require(index < world_count && world_nodes[index].frontier,
@@ -2187,11 +2244,12 @@ static void check_command_keyboard(void) {
     require(audio_take_ui_cue() == AUDIO_CUE_NONE, "a blocked keyboard move played a cue");
     update(KEY_A);
     require(!strcmp(command, "a"), "A did not type the selected key");
-    update(KEY_B);
-    require(!command[0], "B did not erase the last key");
-    require(audio_take_ui_cue() == AUDIO_CUE_MOVE, "erasing a character did not play its tick");
-    update(KEY_B);
-    require(audio_take_ui_cue() == AUDIO_CUE_NONE, "erasing an empty keyboard played a cue");
+    update(KEY_SELECT);
+    require(!command[0], "Select did not clear the last key");
+    require(audio_take_ui_cue() == AUDIO_CUE_MOVE, "clearing a character did not play its tick");
+    update(KEY_SELECT);
+    require(screen == COMMAND, "Select on an empty keyboard left the keyboard");
+    require(audio_take_ui_cue() == AUDIO_CUE_NONE, "clearing an empty keyboard played a cue");
     update(KEY_A);
     update(KEY_RIGHT);
     require(audio_take_ui_cue() == AUDIO_CUE_MOVE, "moving the keyboard cursor did not play its tick");
@@ -2208,7 +2266,7 @@ static void check_command_keyboard(void) {
     select_row(6);
     update(KEY_A);
     require(screen == COMMAND, "keyboard did not reopen");
-    update(KEY_SELECT);
+    update(KEY_B);
     expect_screen(PAUSE);
     update(KEY_A);
     expect_screen(COMMAND);
@@ -3016,6 +3074,105 @@ static void check_crowded_contents(void) {
     }
 }
 
+static void open_pause_row(unsigned row) {
+    if (screen != PAUSE) tap_button('t');
+    expect_screen(PAUSE);
+    select_row(row);
+    tap_button('a');
+}
+
+static void check_interaction_consistency(void) {
+    fixture = "shared interaction rules";
+    fixture_line = 0;
+    start_story(0, 7);
+    unsigned room = room_object, turn = z_global(2), score = z_global(1);
+
+    // Start resumes the game from every screen opened from the pause menu.
+    static const struct { unsigned row; Screen screen; } subscreens[] = {
+        {1, STORY_LOG}, {4, MAP}, {5, TEXT_REVIEW}, {7, CONTROLS},
+        {PAUSE_AUDIO_ROW, AUDIO_SETTINGS}, {PAUSE_HINTS_ROW, HINT_HOME},
+    };
+    for (unsigned i = 0; i < sizeof(subscreens) / sizeof(subscreens[0]); i++) {
+        open_pause_row(subscreens[i].row);
+        expect_screen(subscreens[i].screen);
+        render();
+        tap_button('t');
+        require(screen == EXPLORE, "Start did not resume the game from a pause screen");
+    }
+    open_pause_row(PAUSE_HINTS_ROW);
+    select_row(ALL_HINTS);
+    tap_button('a');
+    expect_screen(HINT_BROWSER);
+    require(hint_browser_count() > HINT_BROWSER_ROWS, "the guide fits on one hint page");
+    render();
+    require(footer_has("Page", PAPER), "a long hint list did not show L/R Page");
+    tap_button('r');
+    require(selected == HINT_BROWSER_ROWS, "R did not page the hint list");
+    tap_button('l');
+    require(selected == 0, "L did not page back through the hint list");
+    tap_button('t');
+    require(screen == EXPLORE, "Start did not resume from the hint browser");
+
+    // Disabled pause rows stay visible, but the cursor skips them.
+    tap_button('t');
+    expect_screen(PAUSE);
+    pause_has_save = false;
+    require(!pause_option_enabled(3), "Restore game was enabled without a save");
+    tap_button('d');
+    require(selected != 3, "the cursor landed on Restore game without a save");
+    tap_button('t');
+    require(screen == EXPLORE && room_object == room && z_global(2) == turn && z_global(1) == score,
+            "resuming from pause screens changed the story");
+
+    // Room actions divides its menus from the commands that take a turn.
+    open_room_actions();
+    select_row(ROOM_ACTION_COMMANDS);
+    render();
+    unsigned first = view_start(list_count());
+    require(first < ROOM_ACTION_COMMANDS, "the divider row scrolled out of view");
+    for (int x = 14; x < 226; x++)
+        require(visual_qa_pixel(x, TEXT_Y + 13 + (int)(ROOM_ACTION_COMMANDS - first) * 10) == LINE ||
+                visual_qa_pixel(x, TEXT_Y + 13 + (int)(ROOM_ACTION_COMMANDS - first) * 10) == GOLD,
+                "Room actions did not divide menus from commands");
+    require(footer_has("Page", PAPER), "a long drawer list did not show L/R Page");
+
+    // The word picker: Select clears the last word, B goes back, and long lists show L/R Page.
+    select_row(2);
+    tap_button('a');
+    expect_screen(LETTERS);
+    tap_button('a');
+    expect_screen(WORDS);
+    require(word_count > WORD_PAGE, "the A words fit on one page");
+    render();
+    require(footer_has("Page", PAPER) && footer_has("Clear", DIM),
+            "the word list footer did not show Page and a dimmed Clear");
+    tap_button('a');
+    expect_screen(LETTERS);
+    require(spoken_count == 1, "A did not add a word");
+    tap_button('s');
+    require(spoken_count == 0 && screen == LETTERS, "Select did not clear the last word");
+    tap_button('b');
+    expect_screen(ROOM_ACTIONS);
+    tap_button('b');
+    expect_screen(EXPLORE);
+
+    // A chapter without a save never puts the cursor on Continue.
+    unsigned saved_chapter = chapter;
+    for (chapter = 0; chapter < CHAPTERS && save_exists(qa_sram, chapter); chapter++) {}
+    if (chapter < CHAPTERS) {
+        screen = LAUNCHER;
+        update(KEY_A);
+        expect_screen(SLOT);
+        require(selected == 1, "a chapter without a save did not start on New game");
+        update(KEY_UP);
+        require(selected == 1, "the cursor landed on Continue without a save");
+        update(KEY_DOWN);
+        require(selected == 1, "the cursor landed on Continue without a save");
+    }
+    chapter = saved_chapter;
+    puts("Shared interaction rules passed: Start resumes, disabled rows skip, Select clears, lists page.");
+}
+
 static void check_layout_pixels(void) {
     fixture = "controls and hint footer pixels";
     start_story(0, 7);
@@ -3024,7 +3181,7 @@ static void check_layout_pixels(void) {
     render();
     require(frame_has_label(70, 130, "Pause the game", PAPER),
             "last controls row was clipped");
-    require(frame_has_label(89 + label_width("B") + 10, 150, "Back", PAPER),
+    require(footer_has("Back", PAPER) && footer_has("Tabs", PAPER),
             "controls text displaced the footer");
 
     static const char *const clues[] = {"First clue.",
@@ -3041,11 +3198,9 @@ static void check_layout_pixels(void) {
         hint_offset = next;
     screen = HINTS;
     render();
-    require(frame_has_label(110, 150, "Text", DIM), "Text footer label was clipped or overpainted");
-    require(frame_has_label(131 + label_width("L") + 10, 150, "Previous", PAPER),
-            "Previous footer label was clipped or overpainted");
-    for (int y = 148; y < 159; y++)
-        require(visual_qa_pixel(130, y) == INK, "hint footer labels have no gap");
+    require(footer_has("Text", PAPER) && footer_has("Prev", PAPER) &&
+            footer_has("Next hint", PAPER) && footer_has("Back", PAPER),
+            "a hint footer label was clipped or overpainted");
     hint_topic = NULL;
 }
 
@@ -3236,5 +3391,7 @@ int main(int argc, char **argv) {
     check_full_hint_guides();
     check_context_ship_visibility();
     check_cross_room_next_steps();
+    check_interaction_consistency();
+    require(!footer_overflowed, "a footer needed more than the screen width");
     return 0;
 }

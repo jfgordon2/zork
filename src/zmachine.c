@@ -1,4 +1,7 @@
 #include "zmachine.h"
+#if defined(__aarch64__) || (defined(__x86_64__) && !defined(_WIN32))
+#include <setjmp.h>
+#endif
 #ifdef PROFILE
 #include "video.h"
 uint16_t z_profile_tokenize_ticks;
@@ -181,46 +184,10 @@ const char *z_probe_last_line(void) { return probe_last_line; }
 // A probe runs story code speculatively, so a story bug triggered by a probe
 // must not end the game. While a probe is active, fatal() unwinds back into
 // z_probe(), which rewinds the interpreter and reports the probe as unsuccessful.
-// This small context save/restore is written per supported ABI because the GBA
-// build is freestanding.
-#if defined(__aarch64__)
-typedef struct { uint64_t x[12]; uint64_t sp; } ProbeJump;
-static ProbeJump probe_jump;
-static bool probe_guarded;
-
-// Naked: no prologue, so the saved SP is the caller's and longjmp resumes a
-// correct frame. Arguments arrive in x0. returns_twice is essential: it tells
-// the optimizer that this call can resume after a later fatal().
-__attribute__((naked, noinline, returns_twice))
-static int probe_setjmp(ProbeJump *j __attribute__((unused))) {
-    __asm__ volatile(
-        "stp x19, x20, [x0, #0]\n\t"
-        "stp x21, x22, [x0, #16]\n\t"
-        "stp x23, x24, [x0, #32]\n\t"
-        "stp x25, x26, [x0, #48]\n\t"
-        "stp x27, x28, [x0, #64]\n\t"
-        "stp x29, x30, [x0, #80]\n\t"
-        "mov x9, sp\n\t"
-        "str x9, [x0, #96]\n\t"
-        "mov x0, #0\n\t"
-        "ret\n\t");
-}
-
-__attribute__((naked, noinline, noreturn))
-static void probe_longjmp(ProbeJump *j __attribute__((unused))) {
-    __asm__ volatile(
-        "ldp x19, x20, [x0, #0]\n\t"
-        "ldp x21, x22, [x0, #16]\n\t"
-        "ldp x23, x24, [x0, #32]\n\t"
-        "ldp x25, x26, [x0, #48]\n\t"
-        "ldp x27, x28, [x0, #64]\n\t"
-        "ldp x29, x30, [x0, #80]\n\t"
-        "ldr x9, [x0, #96]\n\t"
-        "mov sp, x9\n\t"
-        "mov x0, #1\n\t"
-        "br x30\n\t");
-}
-#elif defined(__arm__)
+// The GBA build is freestanding, so save its ARM7 callee-preserved context in
+// assembly. Host builds use libc's jump buffer instead of ABI-specific naked
+// functions, which GCC does not support consistently across host targets.
+#if defined(__arm__) && !defined(__aarch64__)
 typedef struct { uint32_t r[10]; } ProbeJump; // r4-r11, sp, lr
 static ProbeJump probe_jump;
 static bool probe_guarded;
@@ -244,44 +211,13 @@ static void probe_longjmp(ProbeJump *j __attribute__((unused))) {
         "mov r0, #1\n\t"
         "bx lr\n\t");
 }
-#elif defined(__x86_64__) && !defined(_WIN32)
-// SysV x86-64 host builds (including macOS and Linux). Save the callee-saved
-// registers, the caller's stack pointer, and the return address. The
-// stack slot holding the return address can be reused after setjmp returns.
-typedef struct { uint64_t rbx, rbp, r12, r13, r14, r15, rsp, rip; } ProbeJump;
+#elif defined(__aarch64__) || (defined(__x86_64__) && !defined(_WIN32))
+// Keep setjmp at the call site so it saves the correct caller frame.
+typedef jmp_buf ProbeJump;
 static ProbeJump probe_jump;
 static bool probe_guarded;
-
-__attribute__((naked, noinline, returns_twice))
-static int probe_setjmp(ProbeJump *j __attribute__((unused))) {
-    __asm__ volatile(
-        "movq %rbx, 0(%rdi)\n\t"
-        "movq %rbp, 8(%rdi)\n\t"
-        "movq %r12, 16(%rdi)\n\t"
-        "movq %r13, 24(%rdi)\n\t"
-        "movq %r14, 32(%rdi)\n\t"
-        "movq %r15, 40(%rdi)\n\t"
-        "leaq 8(%rsp), %rax\n\t"
-        "movq %rax, 48(%rdi)\n\t"
-        "movq (%rsp), %rax\n\t"
-        "movq %rax, 56(%rdi)\n\t"
-        "xorl %eax, %eax\n\t"
-        "ret\n\t");
-}
-
-__attribute__((naked, noinline, noreturn))
-static void probe_longjmp(ProbeJump *j __attribute__((unused))) {
-    __asm__ volatile(
-        "movq 0(%rdi), %rbx\n\t"
-        "movq 8(%rdi), %rbp\n\t"
-        "movq 16(%rdi), %r12\n\t"
-        "movq 24(%rdi), %r13\n\t"
-        "movq 32(%rdi), %r14\n\t"
-        "movq 40(%rdi), %r15\n\t"
-        "movq 48(%rdi), %rsp\n\t"
-        "movl $1, %eax\n\t"
-        "jmp *56(%rdi)\n\t");
-}
+#define probe_setjmp(j) setjmp(*(j))
+#define probe_longjmp(j) longjmp(*(j), 1)
 #else
 #error "Probe fatal recovery is not implemented for this ABI"
 #endif

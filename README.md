@@ -23,7 +23,7 @@ Open the ROM in mGBA or load it on a GBA flash cartridge. Choose a chapter, then
 
 - **Explore.** Open **Paths**, choose a direction, and press **A**. **Way back** marks the known return route. **Conditional** marks exits that may require a story action first.
 - **Act.** Use **L / R** to focus an object and **A** to see what you can do with it. Use **Room actions → Choose command words** to build a command with the buttons. The on-screen keyboard is available under **Start → Tools → Enter command**.
-- **Pause.** Use **L / R** to switch between **Game**, **Story**, and **Tools**. **Tools** has the controls reference, keyboard, and independent music and sound-effect levels.
+- **Pause.** Use **L / R** to switch between **Game**, **Story**, and **Tools**. **Tools** has the controls reference, keyboard, and independent music and sound-effect levels. Press **Start** on any pause screen to return to the game.
 - **Get help.** Open **Start → Story → Hints** for contextual clues, possible **Next steps**, and the complete InvisiClues guides. Press **A** to reveal clues one at a time. **Start → Story → Map** shows known connections and a pannable discovered-world view, and **Start → Story → Story so far** opens the transcript.
 
 See the [player guide](docs/player-guide.md) for exit indicators, word selection, saves, and puzzle-specific controls.
@@ -35,8 +35,18 @@ Build both ROMs into the checkout with the devkitPro devkitARM container.
 ```sh
 docker build -t zork-gba-builder .
 docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/workspace" zork-gba-builder
-docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/workspace" zork-gba-builder test
+docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/workspace" zork-gba-builder -B test
 ```
+
+For Podman, use:
+
+```sh
+podman build -t zork-gba-builder .
+podman run --rm --userns=keep-id --user "$(id -u):$(id -g)" -v "$PWD:/workspace" zork-gba-builder
+podman run --rm --userns=keep-id --user "$(id -u):$(id -g)" -v "$PWD:/workspace" zork-gba-builder -B test
+```
+
+The bind mount shares `build/` with the host, so `-B` forces test executables to rebuild for the container instead of reusing binaries from another operating system. `--userns=keep-id` keeps Podman’s container user aligned with the mounted checkout. If you switch back to host tests, use `make -B test` there to rebuild the test executables for your system.
 
 For a local build, install GNU Make, devkitARM, Python 3, and Pillow, then run `make all`. Set `CROSS` and `PYTHON` if your toolchain prefix or Python executable differs from the Makefile defaults.
 

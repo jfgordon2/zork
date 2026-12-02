@@ -36,13 +36,13 @@ The graph is discovered as you play and is saved with each chapter.
 
 ## Commands and conversations
 
-Choose **Room actions → Speak** for **Say**, **Answer**, **Greet**, **Yes**, and **No**. For direct parser commands, choose **Room actions → Choose command words**. In either word picker, choose a first letter and press A to see the chapter’s dictionary words. Use L and R to page, A to add a word, Select to erase the last word, and Start to send. Direct commands support up to six words, and spoken phrases support up to three.
+Choose **Room actions → Speak** for **Say**, **Answer**, **Greet**, **Yes**, and **No**. For direct parser commands, choose **Room actions → Choose command words**. In either word picker, choose a first letter and press A to see the chapter’s dictionary words. Use L and R to page, A to add a word, Select to clear the last word, and Start to send. Direct commands support up to six words, and spoken phrases support up to three.
 
 In Zork II, **Speak → Learned spells** appears after you hear the Wizard speak a spell aloud. Select a learned spell to say it. Use **Say** to try other words.
 
 Use **Give item** from a character's menu to choose an offering from your bag. Some characters also have a **Give orders** menu. Look for specific actions on objects such as **Cross** on the rainbow and **Hail sailor** on the Viking ship. Dials open a number picker. Use up or down to change a number and left or right to move between digits.
 
-**Start → Tools → Enter command** opens the original parser for commands outside the menus. Use the D-pad and A to enter characters, R for space, B to erase, and Start to send. Select goes back.
+**Start → Tools → Enter command** opens the original parser for commands outside the menus. Use the D-pad and A to enter characters, R for space, Select to clear the last character, and Start to send. B goes back, as in the word pickers.
 
 ## Saving and restoring
 
