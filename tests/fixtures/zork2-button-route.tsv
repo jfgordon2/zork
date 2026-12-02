@@ -17,8 +17,8 @@
 53	0	rsada	fill teapot
 158	0	radda>>>>>>>>>>>>>>>>>>adddddddddddddddddddddddddddddddddddddddddddddddat	south
 212	0	udda	sw
-144	0	ruddda	sw
-238	0	uddddda	se
+144	0	rudda	sw
+238	0	uddda	se
 238	0	rradda>>>>>>>>>>>>>>>>>>>>>>addddddddddddddat	west
 238	0	adddddda	look
 238	5	adada>>>>>>>>>>>>>>>>>>>>>>adddddddddddddat	answer "well"
@@ -52,7 +52,7 @@
 87	65	radda>>>>>>>>>>>>>addddddddddat	north
 87	65	rrrrradddaadaddda	robot, push triangular button
 187	65	rrrradda>>>>>>>>>>>>>>>>>>>>>>addddddddddddddat	west
-190	65	ruddddda	se
+190	65	ruddda	se
 8	65	rradda>>>>>>>>>>>>>>>>>>>>>>addddddddddddddat	west
 8	65	rrrrradddddda	look
 8	65	adda>>>>>>>>>>>>>>>>>>>>>>addddddddddddddat	west
@@ -65,7 +65,7 @@
 144	65	ruda	nw
 144	65	rradddaada	open steel box
 144	85	rradddadada	take fancy violin
-206	85	udddddda	sw
+206	85	uddddda	sw
 206	85	rradddaada	take black string
 28	85	udda	sw
 28	85	rsdddaddddddadddadddaa	give package of candy to lizard
@@ -82,12 +82,12 @@
 234	85	adda>>>>addddddddddddat	exit
 157	85	rrrrrrradda>>>>>>>>>>>>>>>>>>adddddddddddddddddddddddddddddddddddddddddddddddat	south
 212	85	rradda>>>>>>>>>>>>>>>>>>>>>>addddddddddddddat	west
-144	85	ruddda	sw
+144	85	rudda	sw
 30	85	rradda>>>>>>>>>>>>>addddddddddat	north
 30	85	rrradddaada	take brick
 231	85	radda>>>>>>>>>>>>>addddddddddat	north
 124	85	rrrradda>>>>>>>>>>>>>addddddddddat	north
-46	85	rudda	up
+46	85	ruda	up
 46	85	rsddddaddddddadddaddadda	put place mat under door
 46	85	rrrrrradddaddada	open metal lid
 46	85	sddaddada	put letter opener in keyhole
@@ -101,7 +101,7 @@
 59	105	rrrrrrrradddaada	take blue sphere
 59	105	saddddda	look in blue sphere
 46	105	rrrrrradda>>>>>>>>>>>>>>>>>>adddddddddddddddddddddddddddddddddddddddddddddddat	south
-124	105	ruda	down
+124	105	rua	down
 171	105	rradda>>>>>>>>>>>>>>>>>>>>>>addddddddddddddat	west
 248	105	adda>>>>>>>>>>>>>addddddddddat	north
 248	105	rrradddaadddadddddda	attack dragon with elvish sword
@@ -118,7 +118,7 @@
 248	110	rradda>>>>>>>>>>>>>>>>>>adddddddddddddddddddddddddddddddddddddddddddddddat	south
 171	110	rrradda>>>>adat	east
 124	110	rradda>>>>adat	east
-231	110	ruddda	down
+231	110	rudda	down
 30	110	rrrrrradda>>>>>>>>>>>>>>>>>>adddddddddddddddddddddddddddddddddddddddddddddddat	south
 30	110	rradda>>>>adat	east
 30	110	addddda	wait
@@ -149,7 +149,7 @@
 157	125	rrrrradda>>>>>>>>>>>>>>>>>>adddddddddddddddddddddddddddddddddddddddddddddddat	south
 218	125	rradda>>>>>>>>>>>>>>>>>>adddddddddddddddddddddddddddddddddddddddddddddddat	south
 144	125	rrrrradda>>>>>>>>>>>>>>>>>>>>>>addddddddddddddat	west
-206	125	rudddddda	sw
+206	125	ruddddda	sw
 28	125	udda	sw
 28	125	rrrrrradddaada	take red sphere
 28	125	rrrradddadddadddaddddaddada	unlock door with delicate gold key
@@ -222,8 +222,8 @@
 15	250	rrrrrradda>>>>>>>>>>>>>addddddddddat	north
 161	250	adda>>>>adat	east
 172	250	adda>>>>adat	east
-144	250	rudda	se
-206	250	rudddddda	sw
+144	250	ruda	se
+206	250	ruddddda	sw
 28	250	udda	sw
 28	250	rsada	drop gaudy crown
 28	250	sadda	drop Flathead stamp
@@ -265,11 +265,11 @@
 248	315	adda>>>>adat	east
 80	315	rradda>>>>>>>>>>>>>>>>>>adddddddddddddddddddddddddddddddddddddddddddddddat	south
 172	315	rrradda>>>>>>>>>>>>>>>>>>adddddddddddddddddddddddddddddddddddddddddddddddat	south
-144	315	rudda	se
+144	315	ruda	se
 207	315	rradda>>>>>>>>>>>>>>>>>>>>>>addddddddddddddat	west
 207	315	rradddaadda	take repellent
 144	315	adda>>>>adat	east
-206	315	rudddddda	sw
+206	315	ruddddda	sw
 28	315	udda	sw
 28	315	rrrrrrrrradddadddddada	take pearl necklace
 45	315	rrradda>>>>>>>>>>>>>>>>>>adddddddddddddddddddddddddddddddddddddddddddddddat	south
@@ -375,10 +375,10 @@
 240	380	rradda>>>>>>>>>>>>>>>>>>adddddddddddddddddddddddddddddddddddddddddddddddat	south
 19	380	ruda	down
 75	380	rrradda>>>>>>>>>>>>>>>>>>>>>>addddddddddddddat	west
-202	380	ruddddda	se
-121	380	rudddda	ne
+202	380	ruddda	se
+121	380	ruda	ne
 242	380	ruddddddda	nw
-75	385	rudddddda	sw
+75	385	ruddddda	sw
 19	385	rua	n
 162	395	ruddddddddda	down
 162	395	rsadddddadddadaa	put collar on cerberus

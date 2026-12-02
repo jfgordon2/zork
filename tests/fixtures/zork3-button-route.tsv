@@ -8,7 +8,7 @@
 102	0	adda>>>>>>>>>>>>>>>>>>addddddddddddddddddddddddddddddddddddddddddddddddat	south
 102	0	rsadda	drop lamp
 184	1	rrradddadadda	enter lake
-12	1	rudddddddda	down
+12	1	rudddddda	down
 12	1	rrrrradddaadddadaddddddddddddddddda	get object
 184	1	udddddddda	up
 140	1	rradda>>>>>>>>>>>>>>>>>>>>>>addddddddddddddat	west
@@ -28,7 +28,7 @@
 124	2	rrraddddda	wait
 140	2	adda>>>>>>>>>>>>>addddat	north
 184	2	rrradddadadda	enter lake
-12	2	rudddddddda	down
+12	2	rudddddda	down
 12	2	rrrrradddaadddddadaddddddddddddddddda	get repellent
 184	2	rrrradddaadddddadaddddddddddddddddda	get repellent
 184	2	rradda>>>>>>>>>>>>>>>>>>>>addddddddddat	up
@@ -42,7 +42,7 @@
 203	2	uda	down
 182	2	rrrradda>>>>>>>>>>>>>addddat	north
 163	2	rrrradda>>>>>>>>>>>>>addddat	north
-93	2	rudda	down
+93	2	ruda	down
 93	2	rrrrradddaadda	take torch
 217	2	rrradda>>>>>>>>>>>>>>>>>>>>>>addddddddddddddat	west
 112	2	rrradda>>>>>>>>>>>>>>>>>>>>>>addddddddddddddat	west
@@ -57,7 +57,7 @@
 181	2	adadda>>>>>>>>>>>>>>>>>>adat	hello sailor
 181	2	adddddda	look
 73	2	adda>>>>>>>>>>>>>addddat	north
-78	2	ruda	ne
+78	2	rua	ne
 112	2	rua	se
 109	2	rrradda>>>>>>>>>>>>>>>>>>>>>>addddddddddddddat	west
 109	2	rrrrrrradddaddadda	take piece of waybread
@@ -129,10 +129,10 @@
 103	4	adddaada	read plaque
 227	4	rradda>>>>>>>>>>>>>>>>>>>>>>addddddddddddddat	west
 143	4	rrrrrradda>>>>>>>>>>>>>>>>>>addddddddddddddddddddddddddddddddddddddddddddddddat	south
-194	4	ruddda	down
+194	4	rudda	down
 194	5	rrrrradddadada	push east wall
 194	5	rrradda>>>>>>>>>>>>>>>>>>addddddddddddddddddddddddddddddddddddddddddddddddat	south
-194	5	udddddda	sw
+194	5	uddddda	sw
 194	5	adddaddada	push south wall
 194	5	rradda>>>>adat	east
 194	5	adda>>>>adat	east
@@ -144,19 +144,19 @@
 194	5	rradddaadda	take book
 194	5	rrrradddaddada	push south wall
 194	5	rradda>>>>adat	east
-194	5	udddda	ne
+194	5	uda	ne
 194	5	adddadddada	push west wall
 194	5	radddadddada	push west wall
 194	5	radddadddada	push west wall
 194	5	radddadddada	push west wall
-194	5	udddda	ne
-194	5	udddda	ne
+194	5	uda	ne
+194	5	uda	ne
 194	5	radda>>>>>>>>>>>>>addddat	north
 194	5	adddadada	push east wall
-194	5	udddda	sw
+194	5	uddda	sw
 194	5	rrradda>>>>>>>>>>>>>>>>>>addddddddddddddddddddddddddddddddddddddddddddddddat	south
-194	5	uddddda	se
-194	5	udddda	ne
+194	5	uddda	se
+194	5	uda	ne
 194	5	adda>>>>>>>>>>>>>addddat	north
 194	5	adddadddada	push west wall
 194	5	udddddda	nw
@@ -166,13 +166,13 @@
 194	5	uddddddda	nw
 194	5	uddddddda	nw
 194	5	adddaddada	push south wall
-194	5	uddddda	se
-194	5	uddddda	se
-194	5	uddddda	se
-194	5	udddda	ne
+194	5	uddda	se
+194	5	uddda	se
+194	5	uddda	se
+194	5	uda	ne
 194	5	rradddadddada	push west wall
 194	5	radddadddada	push west wall
-194	5	udddddda	sw
+194	5	uddddda	sw
 194	5	radddadada	push north wall
 194	5	rrrradddaada	push north wall
 194	5	rrrradddaada	push north wall
@@ -201,15 +201,15 @@
 55	7	adda>>>>adat	east
 217	7	adda>>>>>>>>>>>>>addddat	north
 93	7	rradda>>>>adat	east
-172	7	rudddda	ne
+172	7	ruda	ne
 93	7	rudda	sw
-172	7	rudddda	ne
+172	7	ruda	ne
 93	7	rudda	sw
-172	7	rudddda	ne
+172	7	ruda	ne
 93	7	rudda	sw
-172	7	rudddda	ne
+172	7	ruda	ne
 93	7	rudda	sw
-172	7	rudddda	ne
+172	7	ruda	ne
 172	7	rrradddaada	wake man
 172	7	rradddaaddaddddda	give piece of waybread to old man
 172	7	rradddadada	open secret door

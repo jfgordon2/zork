@@ -16,7 +16,7 @@ static void test_layout_directions_and_components(void) {
     world_graph_record(&graph, 40, GRAPH_DIR_OTHER, 50);
 
     WorldNode nodes[256];
-    unsigned count = world_map_layout(&graph, 10, nodes, 256);
+    unsigned count = world_map_layout(&graph, 10, 0, nodes, 256, NULL);
     assert(count == 5);
     unsigned a = find_node(nodes, count, 10);
     unsigned b = find_node(nodes, count, 20);
@@ -36,12 +36,12 @@ static void test_collision_and_stability(void) {
     world_graph_record(&graph, 10, 0, 20);
     world_graph_record(&graph, 10, 0, 21);
     WorldNode first[256], second[256];
-    unsigned count = world_map_layout(&graph, 10, first, 256);
+    unsigned count = world_map_layout(&graph, 10, 0, first, 256, NULL);
     assert(count == 3);
     unsigned a = find_node(first, count, 20), b = find_node(first, count, 21);
     assert(a < count && b < count);
     assert(first[a].x != first[b].x || first[a].y != first[b].y);
-    assert(world_map_layout(&graph, 10, second, 256) == count);
+    assert(world_map_layout(&graph, 10, 0, second, 256, NULL) == count);
     for (unsigned i = 0; i < count; i++)
         assert(first[i].room == second[i].room && first[i].x == second[i].x &&
                first[i].y == second[i].y);

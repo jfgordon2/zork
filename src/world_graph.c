@@ -57,7 +57,7 @@ unsigned world_graph_opposite(unsigned direction) {
     return direction < 12 ? opposites[direction] : GRAPH_DIR_OTHER;
 }
 
-void world_graph_record(WorldGraph *graph, unsigned from, unsigned dir, unsigned to) {
+static void record_edge(WorldGraph *graph, unsigned from, unsigned dir, unsigned to, unsigned flags) {
     if (!from || !to || from > 255 || to > 255 || dir > GRAPH_DIR_OTHER) return;
 
     int marker = find_edge(graph, from, dir, 0);
@@ -69,6 +69,7 @@ void world_graph_record(WorldGraph *graph, unsigned from, unsigned dir, unsigned
         index = (int)graph->count++;
         graph->edges[index] = (GraphEdge){(uint8_t)from, (uint8_t)dir, (uint8_t)to};
     }
+    graph->edges[index].dir_flags |= flags;
 
     bool other_destination = false;
     for (unsigned i = 0; i < graph->count; i++) {
@@ -78,15 +79,14 @@ void world_graph_record(WorldGraph *graph, unsigned from, unsigned dir, unsigned
     }
     if (other_destination) mark_conditional(graph, from, dir);
 
-    int reverse = find_edge(graph, to, world_graph_opposite(dir), from);
-    if (reverse >= 0) {
+    unsigned opposite = world_graph_opposite(dir);
+    int reverse = find_edge(graph, to, opposite, from);
+    int blocked = find_edge(graph, to, opposite, 0);
+    if (reverse >= 0 && blocked < 0) {
         graph->edges[index].dir_flags &= (uint8_t)~(GRAPH_UNRETURNED | GRAPH_ONE_WAY);
         graph->edges[reverse].dir_flags &= (uint8_t)~(GRAPH_UNRETURNED | GRAPH_ONE_WAY);
-        int blocked = find_edge(graph, to, world_graph_opposite(dir), 0);
-        if (blocked >= 0) remove_edge(graph, (unsigned)blocked);
     } else {
         graph->edges[index].dir_flags |= GRAPH_UNRETURNED;
-        int blocked = find_edge(graph, to, world_graph_opposite(dir), 0);
         if (blocked >= 0) graph->edges[index].dir_flags |= GRAPH_ONE_WAY;
     }
 
@@ -94,6 +94,14 @@ void world_graph_record(WorldGraph *graph, unsigned from, unsigned dir, unsigned
     graph->last_dir = (uint8_t)dir;
     graph->last_to = (uint8_t)to;
     move_to_end(graph, (unsigned)index);
+}
+
+void world_graph_record(WorldGraph *graph, unsigned from, unsigned dir, unsigned to) {
+    record_edge(graph, from, dir, to, 0);
+}
+
+void world_graph_record_transfer(WorldGraph *graph, unsigned from, unsigned to) {
+    record_edge(graph, from, GRAPH_DIR_OTHER, to, GRAPH_TRANSFER);
 }
 
 void world_graph_blocked(WorldGraph *graph, unsigned from, unsigned dir) {
@@ -129,9 +137,20 @@ uint8_t world_graph_destination(const WorldGraph *graph, unsigned from, unsigned
     return 0;
 }
 
+bool world_graph_direction_is_consistent(const WorldGraph *graph, unsigned from,
+                                         unsigned dir, unsigned destination) {
+    for (unsigned i = 0; i < graph->count; i++) {
+        const GraphEdge *edge = &graph->edges[i];
+        if (edge->from == from && edge_dir(edge) == dir && edge->to != destination)
+            return false;
+    }
+    return true;
+}
+
 unsigned world_graph_path(const WorldGraph *graph, unsigned from, unsigned to,
                           uint8_t *directions, uint8_t *rooms, unsigned capacity,
-                          bool allow_one_way, bool *used_one_way, WorldFixedExit fixed_exit) {
+                          bool allow_one_way, bool *used_one_way, WorldFixedExit fixed_exit,
+                          WorldGraphEdgeFilter edge_filter) {
     if (used_one_way) *used_one_way = false;
     if (!from || !to || from > 255 || to > 255 || from == to) return 0;
 
@@ -156,6 +175,7 @@ unsigned world_graph_path(const WorldGraph *graph, unsigned from, unsigned to,
         for (unsigned i = 0; i < graph->count; i++) {
             const GraphEdge *edge = &graph->edges[i];
             if (edge->from != node) continue;
+            if (edge_filter && !edge_filter(edge)) continue;
             unsigned bit = 1u << edge_dir(edge);
             observed |= bit;
             if (!edge->to) blocked |= bit;
@@ -165,9 +185,13 @@ unsigned world_graph_path(const WorldGraph *graph, unsigned from, unsigned to,
             if (edge->from != node || !edge->to) continue;
             unsigned direction = edge_dir(edge);
             if (direction == GRAPH_DIR_OTHER || (blocked & (1u << direction))) continue;
-            if ((edge->dir_flags & GRAPH_CONDITIONAL) &&
+            if (!edge_filter && (edge->dir_flags & GRAPH_CONDITIONAL) &&
                 world_graph_destination(graph, node, direction) != edge->to) continue;
+            if (edge_filter && !edge_filter(edge)) continue;
             bool one_way = (edge->dir_flags & GRAPH_ONE_WAY) != 0;
+            if (one_way && edge_filter && fixed_exit &&
+                fixed_exit(edge->to, world_graph_opposite(direction)) == node)
+                one_way = false;
             if (one_way && !allow_one_way) continue;
             unsigned cost = one_way ? 4 :
                             (edge->dir_flags & GRAPH_CONDITIONAL) ? 3 :

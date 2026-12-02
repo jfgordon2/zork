@@ -185,6 +185,14 @@ static const ReplayHintCheckpoint replay_hint_checkpoints[] = {
 
 static void check_replay_hint(const ReplayHintCheckpoint *checkpoint, bool before);
 
+static bool has_recorded_transfer(unsigned from, unsigned to) {
+    for (unsigned i = 0; i < graph.count; i++)
+        if (graph.edges[i].from == from && graph.edges[i].to == to &&
+            (graph.edges[i].dir_flags & GRAPH_TRANSFER))
+            return true;
+    return false;
+}
+
 static void run_route(unsigned game, const char *route, unsigned seed,
                       unsigned final_room, unsigned final_score,
                       const char *alternate_command, FILE *summary) {
@@ -220,6 +228,7 @@ static void run_route(unsigned game, const char *route, unsigned seed,
                     fixture, fixture_line, expected_command, pending_command);
             exit(EXIT_FAILURE);
         }
+        unsigned origin = room_object;
         bool check_secret_reveal = game == 2 && room_object == ZORK3_ENGRAVINGS_ROOM &&
                                    !strcmp(expected_command, "give piece of waybread to old man");
         bool check_secret_open = game == 2 && room_object == ZORK3_ENGRAVINGS_ROOM &&
@@ -242,6 +251,9 @@ static void run_route(unsigned game, const char *route, unsigned seed,
             check_cyclops_arrival || check_cerberus_arrival)
             audio_take_story_cue();
         finish_turn();
+        if (bank_portal(origin, expected_room) || museum_time_jump(origin, expected_room))
+            require(has_recorded_transfer(origin, expected_room),
+                    "a portal or time jump was not recorded as a transfer");
         if (check_secret_reveal)
             require(audio_take_story_cue() == AUDIO_CUE_SECRET, "revealing the secret door did not cue discovery");
         if (check_secret_open)
@@ -258,8 +270,11 @@ static void run_route(unsigned game, const char *route, unsigned seed,
             require(audio_take_story_cue() == AUDIO_CUE_CLOTH, "cloak pickup did not play its cue");
         if (check_fill)
             require(audio_take_story_cue() == AUDIO_CUE_FILL, "filling the teapot did not play its cue");
-        if (check_ladder_exit)
+        if (check_ladder_exit) {
             require(audio_take_story_cue() == AUDIO_CUE_PUZZLE_LADDER, "the ladder exit did not play its cue");
+            require(world_graph_destination(&graph, ROYAL_PUZZLE_ROOM, 8) == expected_room,
+                    "the actual ladder exit did not update the world map");
+        }
         if (check_cyclops_arrival)
             require(audio_take_story_cue() == AUDIO_CUE_CYCLOPS_ARRIVAL, "first Cyclops encounter stayed quiet");
         if (check_cerberus_arrival)
@@ -448,6 +463,8 @@ static unsigned browse_targets(Screen target_screen) {
 static void walk_to(unsigned direction, unsigned destination) {
     tap_button('u');
     expect_screen(PATHS);
+    if (direction < sizeof(path_alias) && path_alias[direction] != GRAPH_DIR_OTHER)
+        direction = path_alias[direction];
     unsigned row = 0;
     while (row < path_count && path_options[row] != direction) row++;
     if (row == path_count) {
@@ -1172,7 +1189,57 @@ static void check_boat_launch(void) {
             "launch did not carry the occupied boat onto the river");
     require(current_audio_track() == AUDIO_WATER, "the river changed the water bed after launch");
     require(audio_take_story_cue() == AUDIO_CUE_LAKE, "launching did not play a splash");
+    require(known_travel_destination(37, 3) == 111 && !known_travel_destination(37, 9),
+            "the boat route did not distinguish a landing from drift");
+    send_command("west"); finish_turn();
+    require(room_object == 111, "the boat did not return to Dam Base");
+    send_command("exit magic boat"); finish_turn();
+    require(!boat_occupied_at(111) && !known_travel_destination(37, 3),
+            "the water route remained available after disembarking");
+
+    restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/river-launched.sav");
+    send_command("wait"); finish_turn();
+    require(room_object == 174 && has_recorded_transfer(37, 174) &&
+            world_graph_destination(&graph, 37, 9) != 174,
+            "waiting for the current was recorded as a Down exit");
+    GraphEdge old_drift = {37, 9, 174};
+    require(map_edge_direction(&old_drift) == WORLD_MAP_TRANSFER_LINK,
+            "an old river record still appeared as a descent");
     puts("Zork I button replay passed boarding and launching the boat.");
+}
+
+static void check_temporary_map_passages(void) {
+    fixture = "solid and immaterial rainbow guidance";
+    restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/rainbow-solid.sav");
+    require(room_object == ZORK1_RAINBOW_END, "expected End of Rainbow");
+    send_command("east"); finish_turn();
+    require(room_object == ZORK1_RAINBOW &&
+            world_graph_destination(&graph, ZORK1_RAINBOW_END, 8) == ZORK1_RAINBOW,
+            "East did not record the canonical Up onto the rainbow");
+    walk_to(3, ZORK1_RAINBOW_END);
+    route_destination = ZORK1_RAINBOW;
+    send_command("wave sceptre"); finish_turn();
+    require(route_destination == ZORK1_RAINBOW && !world_route_len,
+            "guidance kept the rainbow route after it vanished");
+    send_command("wave sceptre"); finish_turn();
+    require(world_route_len == 1 && displayed_route_direction() == 8,
+            "the solid rainbow did not restore the canonical route");
+    walk_to(8, ZORK1_RAINBOW);
+    require(!route_destination, "the rainbow mark did not clear on arrival");
+
+    fixture = "independent trapdoor return";
+    restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/hatch-open.sav");
+    require(vertical_exit(ZORK1_LIVING_ROOM, 9) == ZORK1_CELLAR,
+            "the open trapdoor did not show a descent");
+    walk_to(9, ZORK1_CELLAR);
+    require(!trapdoor_open() && !vertical_exit(ZORK1_CELLAR, 8) &&
+            !known_travel_destination(ZORK1_CELLAR, 8),
+            "the descent invented an Up connection after the hatch shut");
+    require(!world_graph_direction_is_consistent(&graph, ZORK1_CELLAR, 8, ZORK1_LIVING_ROOM),
+            "the barred return was not recorded");
+    require(vertical_exit(ZORK1_LIVING_ROOM, 9) == ZORK1_CELLAR,
+            "the barred return erased the known descent");
+    walk_to(8, ZORK1_CELLAR);
 }
 
 static void check_bat_routes(void) {
@@ -1186,13 +1253,32 @@ static void check_bat_routes(void) {
     require(text_has(response, "holding his nose"), "garlic did not deter the bat");
     require(audio_take_story_cue() == AUDIO_CUE_NONE, "the deterred bat played a carryaway sound");
     walk_to(2, 171);
+    route_destination = ZORK1_BAT_ROOM;
+    refresh_route_guidance();
+    require(world_route_len == 1 && world_route_direction == 0, "garlic did not enable the Bat Room route");
     open_bag_item("clove of garlic");
     choose_verb("drop");
     finish_command("drop clove of garlic");
+    require(route_destination == ZORK1_BAT_ROOM && !world_route_len, "the unsafe Bat Room route stayed active");
+    send_command("take clove of garlic"); finish_turn();
+    require(world_route_len == 1 && world_route_direction == 0, "regaining garlic did not restore guidance");
+    WorldGraph before_legacy = graph;
+    world_graph_record(&graph, 171, 0, 72);
+    refresh_route_guidance();
+    require(world_route_len == 1 && world_route_direction == 0,
+            "legacy carryaway history overrode the verified Bat Room route");
+    graph = before_legacy;
+    send_command("drop clove of garlic"); finish_turn();
     walk_to(0, 72);
     require(text_has(response, "swoops down") && text_has(response, "Ladder Bottom"),
             "entering without garlic did not trigger the bat carryaway");
     require(audio_take_story_cue() == AUDIO_CUE_BAT, "the bat carryaway did not play its sound");
+    require(world_graph_destination(&graph, 171, 0) != 72 &&
+            world_graph_destination(&graph, 171, GRAPH_DIR_OTHER) == 72,
+            "the bat carryaway was recorded as a compass exit");
+    GraphEdge old_carryaway = {171, 0, 72};
+    require(map_edge_direction(&old_carryaway) == WORLD_MAP_NO_LINK,
+            "an old bat carryaway was projected as a passage");
     puts("Zork I button replay passed the Bat Room with and without garlic.");
 }
 
@@ -1211,12 +1297,16 @@ static void check_well_bucket(void) {
     require(room_object == 8 && z_parent(player) == 52 && text_has(response, "bucket rises"),
             "water did not raise the occupied bucket");
     require(audio_take_story_cue() == AUDIO_CUE_WELL, "raising the well bucket did not cue the chain");
+    require(has_recorded_transfer(119, 8) && !vertical_exit(8, 9),
+            "the bucket ride appeared as a downward passage");
     open_bag_item("teapot");
     choose_verb("fill");
     finish_command("fill teapot");
     require(room_object == 119 && z_parent(player) == 52 && text_has(response, "bucket descends"),
             "recovering the water did not lower the bucket");
     require(audio_take_story_cue() == AUDIO_CUE_WELL, "lowering the well bucket did not cue the chain");
+    require(has_recorded_transfer(8, 119) && !vertical_exit(119, 8),
+            "the downward bucket ride appeared as an upward passage");
     open_target(52);
     choose_verb("stand");
     finish_command("stand");
@@ -1459,6 +1549,9 @@ static void check_puzzle_wall(void) {
     look_around();
     require(puzzle_map.valid, "Look did not survey the puzzle");
     PuzzleMap original_map = puzzle_map;
+    unsigned graph_count = graph.count;
+    walk_to(8, ROYAL_PUZZLE_ROOM);
+    require(graph.count == graph_count, "a ladder attempt inside the puzzle edited the world graph");
     unsigned score = z_global(1);
     tap_button('t');
     expect_screen(PAUSE);
@@ -1478,6 +1571,7 @@ static void check_puzzle_wall(void) {
     walk_to(2, ROYAL_PUZZLE_ROOM);
     require(puzzle_map.valid && memcmp(original_map.tiles, puzzle_map.tiles, sizeof(puzzle_map.tiles)),
             "wall push and movement did not change the surveyed map");
+    require(graph.count == graph_count, "a successful grid step edited the world graph");
 
     tap_button('t');
     expect_screen(PAUSE);
@@ -1963,6 +2057,25 @@ static void check_story_log_pagination(void) {
     expect_screen(PAUSE);
 }
 
+static void check_long_story_log_entry(void) {
+    fixture = "long story log entry";
+    start_story(0, 7);
+    transcript_clear();
+    char text[601];
+    for (unsigned i = 0; i < 300; i++) {
+        text[2 * i] = 'A';
+        text[2 * i + 1] = '\n';
+    }
+    text[600] = 0;
+    set_response(text);
+    transcript_record_current();
+    require(transcript_count == 1 && transcript_entry_rows(0) == 300 &&
+            transcript_entry_rows(0) == 300,
+            "a story log entry larger than the row cache was truncated");
+    require(transcript_page_count() == (300 + LOG_SCREEN_LINES - 1) / LOG_SCREEN_LINES,
+            "the large entry did not contribute all of its pages");
+}
+
 static bool response_chevron_has_color(int x, Color color) {
     for (int y = TEXT_Y + 2; y < TEXT_Y + 11; y++)
         for (int col = x; col < x + 9; col++)
@@ -2154,12 +2267,329 @@ static void check_map_static_vertical_return(void) {
     expect_screen(PAUSE);
 }
 
+static void open_pause_row(unsigned row);
+
+static void check_royal_puzzle_world_map(void) {
+    static const struct {
+        const char *save;
+        uint8_t museum, entrance;
+    } cases[] = {
+        {"qa/mgba-room-gallery/route-data/zork-iii-audit/route-227-lit.sav",
+         ZORK3_MUSEUM_ENTRANCE_PRESENT, ZORK3_PUZZLE_ENTRANCE_ALT},
+        {"qa/mgba-room-gallery/route-data/zork-iii-audit/route-173-lit.sav",
+         ZORK3_MUSEUM_ENTRANCE_ALT, ZORK3_PUZZLE_ENTRANCE},
+    };
+    fixture = "Royal Puzzle world map layers";
+    for (unsigned i = 0; i < sizeof(cases) / sizeof(*cases); i++) {
+        unsigned museum = cases[i].museum, entrance = cases[i].entrance;
+        enter_gallery_room(2, cases[i].save, museum, museum, "\n");
+        open_pause_row(4);
+        expect_screen(MAP);
+        render();
+        require(world_node_index(entrance) == world_count, "the entrance was duplicated on the museum floor");
+        tap_button('r');
+        render();
+        require(world_selected == entrance && map_room == entrance, "R did not browse to the entrance");
+        tap_button('l');
+        require(map_room == museum, "L did not return from the unvisited entrance");
+        tap_button('b'); tap_button('t');
+        walk_to(9, entrance);
+
+        // Old saves and typed commands can record the compass aliases.
+        world_graph_record(&graph, museum, 2, entrance);
+        world_graph_record(&graph, entrance, 0, museum);
+        open_pause_row(4);
+        render();
+        require(world_node_index(museum) == world_count, "a recorded compass alias joined the two floors");
+        tap_button('l');
+        render();
+        require(world_selected == museum && world_node_index(entrance) == world_count,
+                "the recorded aliases displaced the museum's separate floor");
+        tap_button('b'); tap_button('t');
+    }
+
+    enter_gallery_room(2, cases[0].save, cases[0].museum, cases[0].museum, "\n");
+    walk_to(9, cases[0].entrance);
+    char name[Z_NAME_MAX];
+    world_label(room_object, name);
+    require(!strcmp(name, "Puzzle Entrance"), "the entrance tile did not use its compact title");
+    walk_to(9, ROYAL_PUZZLE_ROOM);
+    world_label(room_object, name);
+    require(!strcmp(name, "Royal Puzzle"), "the interior tile did not identify the puzzle");
+    z_set_difficulty(DIFFICULTY_ROUTE);
+    open_pause_row(4);
+    render();
+    require(world_node_index(cases[0].entrance) == world_count, "the interior shares the entrance floor");
+    tap_button('l');
+    render();
+    require(world_selected == cases[0].entrance, "L did not browse back to the entrance");
+    tap_button('s');
+    require(route_destination == cases[0].entrance && !world_route_len,
+            "map browsing inferred an escape from the initial puzzle position");
+    z_set_difficulty(0);
+
+    // A route can cross floors even if both nodes are visible via another connection.
+    WorldGraph empty;
+    world_graph_reset(&empty);
+    WorldNode nodes[] = {
+        {.room = ZORK3_MUSEUM_ENTRANCE_PRESENT},
+        {.x = 1, .room = ZORK3_PUZZLE_ENTRANCE_ALT},
+    };
+    uint8_t steps[] = {ZORK3_PUZZLE_ENTRANCE_ALT}, directions[] = {2};
+    draw_world_map(&empty, nodes, 2, 0, 0, 0, 0,
+                   world_label, map_edge_direction, map_connection_style, nodes[0].room,
+                   steps, directions, 1);
+    require(visual_qa_pixel(80, 33) != GOLD, "a projected stair drew a route across the floor");
+    nodes[1].room = steps[0] = ZORK3_JEWEL_PRESENT;
+    directions[0] = 1;
+    draw_world_map(&empty, nodes, 2, 0, 0, 0, 0,
+                   world_label, map_edge_direction, map_connection_style, nodes[0].room,
+                   steps, directions, 1);
+    require(visual_qa_pixel(80, 33) == GOLD, "a route on the same floor lost its highlight");
+    WorldNode detour[] = {nodes[0], {.x = 1, .room = 176}, nodes[1]};
+    detour[2].x = 2;
+    draw_world_map(&empty, detour, 3, 0, 0, 0, 0,
+                   world_label, map_edge_direction, map_connection_style, detour[0].room,
+                   steps, directions, 1);
+    require(visual_qa_pixel(80, 33) != GOLD && visual_qa_pixel(120, 53) == GOLD,
+            "a long route did not go around the intervening room tile");
+}
+
+static void check_maze_map_labels_and_exits(void) {
+    char name[Z_NAME_MAX];
+    fixture = "maze map navigation";
+    enter_gallery_room(0, "qa/mgba-room-gallery/checkpoints/zork-1-room-51.sav", 51, 51, "\n");
+    world_label(51, name);
+    require(!strcmp(name, "Maze 5"), "the first Zork I maze tile has the wrong label");
+    walk_to(2, 158);
+    world_label(158, name);
+    require(!strcmp(name, "Maze 11"), "a different Zork I maze room has the wrong label");
+    world_label(51, name);
+    require(!strcmp(name, "Maze 5"), "exploring changed a previously labeled maze room");
+    walk_to(1, 50);
+    world_selected = 158;
+    char cue[32];
+    require(map_maze_directions(cue) && !strcmp(cue, "Go NE  Back E"),
+            "Maze 4 did not show the Northeast move and East return");
+    walk_to(4, 158);
+    world_selected = 50;
+    require(map_maze_directions(cue) && !strcmp(cue, "Go E  Back NE"),
+            "Maze 11 did not show the East move and Northeast return");
+
+    fixture = "Oddly-angled Room map connections";
+    const char *maze_save = "qa/mgba-room-gallery/route-data/zork-ii-finish/re-audit/route-19-lit.sav";
+    enter_gallery_room(1, maze_save, 19, 19, "\n");
+    require(!vertical_exit(19, 9), "the angular maze exposed an unwalked Down exit");
+    walk_to(0, 202);
+    walk_to(8, 19);
+    map_select_room(19);
+    build_world_view();
+    unsigned first = world_node_index(19), second = world_node_index(202);
+    require(first < world_count && second < world_count, "walked maze rooms were not on the same layer");
+    require(world_nodes[first].x == 0 && world_nodes[first].y == 0 &&
+            world_nodes[second].x == 0 && world_nodes[second].y == 2,
+            "the angular maze tiles did not use their numbered slots");
+    require(world_node_index(121) == world_count, "an unwalked maze connection appeared on the map");
+    require(!vertical_exit(202, 8), "the map treated a move inside the maze as a layer change");
+    world_label(19, name);
+    require(!strcmp(name, "Angled 1"), "the first angular maze tile has the wrong label");
+    world_label(202, name);
+    require(!strcmp(name, "Angled 7"), "a different angular maze room has the wrong label");
+    require(label_width(name) < 51, "the compact angled maze label does not fit a map tile");
+    walk_to(8, 240);
+    walk_to(9, 19);
+    require(vertical_exit(19, 8) == 240, "the map lost the walked Stairway link");
+
+    enter_gallery_room(1, maze_save, 19, 19, "\n");
+    walk_to(1, 202);
+    map_select_room(202);
+    build_world_view();
+    first = world_node_index(19);
+    second = world_node_index(202);
+    require(first < world_count && second < world_count &&
+            world_nodes[first].x == 0 && world_nodes[first].y == 0 &&
+            world_nodes[second].x == 0 && world_nodes[second].y == 2,
+            "using East and recentering changed the same angular maze slots");
+
+    enter_gallery_room(1, maze_save, 19, 19, "\n");
+    walk_to(0, 202);
+    walk_to(5, 121);
+    route_destination = 19;
+    refresh_route_guidance();
+    require(!world_route_len, "routing inferred an unwalked angular maze exit");
+    walk_to(2, 19);
+    require(!route_destination, "the angular maze route did not clear on arrival");
+    uint8_t direction;
+    require(world_graph_path(&graph, 121, 19, &direction, NULL, 1,
+                             false, NULL, visited_path_destination, 0) == 1 && direction == 2,
+            "routing ignored the walked angular maze exit");
+    route_destination = 202;
+    refresh_route_guidance();
+    require(route_destination == 202 && !world_route_len,
+            "guidance treated a past maze movement as repeatable");
+    GraphEdge observation = {19, 0, 202};
+    require(map_connection_style(&observation) == MAP_STYLE_CONDITIONAL,
+            "the maze rendered a variable movement as a confirmed passage");
+}
+
+static void check_carousel_map_spokes(void) {
+    fixture = "Carousel map bearings";
+    enter_gallery_room(1, "qa/mgba-room-gallery/route-data/zork-ii-finish/re-audit/route-144-lit.sav",
+                       ZORK2_CAROUSEL, ZORK2_CAROUSEL, "\n");
+    walk_to(11, 238);
+    walk_to(7, ZORK2_CAROUSEL);
+    walk_to(11, 30);
+    walk_to(2, ZORK2_CAROUSEL);
+    walk_to(11, 218);
+    map_select_room(218);
+    build_world_view();
+    unsigned hub = world_node_index(ZORK2_CAROUSEL);
+    unsigned riddle = world_node_index(238), marble = world_node_index(30), topiary = world_node_index(218);
+    require(hub < world_count && riddle < world_count && marble < world_count && topiary < world_count,
+            "a visited Carousel spoke is absent");
+    require(world_nodes[riddle].x == world_nodes[hub].x + 1 &&
+            world_nodes[riddle].y == world_nodes[hub].y + 1 &&
+            world_nodes[marble].x == world_nodes[hub].x &&
+            world_nodes[marble].y == world_nodes[hub].y - 1 &&
+            world_nodes[topiary].x == world_nodes[hub].x + 1 &&
+            world_nodes[topiary].y == world_nodes[hub].y,
+            "random Out moves placed rooms away from their story bearings");
+    require(world_graph_destination(&graph, ZORK2_CAROUSEL, 11) == 218 &&
+            !world_graph_destination(&graph, ZORK2_CAROUSEL, 1),
+            "the graph confused an Out outcome with an East command");
+    GraphEdge alternate = {ZORK2_CAROUSEL, 0, 238};
+    require(map_edge_direction(&alternate) == 5 && map_connection_style(&alternate) == MAP_STYLE_CONDITIONAL,
+            "a different attempted command changed the spoke or made it safe for guidance");
+
+    enter_gallery_room(1, "qa/mgba-room-gallery/route-data/zork-ii-art/re-audit/machine-before.sav",
+                       87, 87, "\n");
+    require(!carousel_stopped() && !known_travel_destination(ZORK2_CAROUSEL, 1),
+            "the spinning Carousel promised a compass destination");
+    send_command("robot, push triangular button"); finish_turn();
+    require(carousel_stopped() && known_travel_destination(ZORK2_CAROUSEL, 1) == 218 &&
+            !known_travel_destination(ZORK2_CAROUSEL, 11),
+            "stopping the Carousel did not enable just the predictable routes");
+    send_command("robot, push triangular button"); finish_turn();
+    require(!carousel_stopped() && !known_travel_destination(ZORK2_CAROUSEL, 1),
+            "restarting the Carousel left a predictable compass route active");
+}
+
+static void check_window_map_routes(void) {
+    fixture = "map routes through the kitchen window";
+    start_story(0, 7);
+    walk_to(5, 209);
+    walk_to(4, 85);
+    send_command("open window"); finish_turn();
+    walk_to(10, 27);
+    require(!world_graph_destination(&graph, 27, 11), "the test had already walked Out");
+    z_set_difficulty(DIFFICULTY_ROUTE);
+
+    open_pause_row(4);
+    expect_screen(MAP);
+    render();
+    unsigned kitchen = world_node_index(27), outside = world_node_index(85);
+    require(kitchen < world_count && outside < world_count &&
+            world_nodes[outside].x == world_nodes[kitchen].x + 1 &&
+            world_nodes[outside].y == world_nodes[kitchen].y,
+            "the kitchen window did not connect the map rooms on one layer");
+    require(!(world_nodes[kitchen].flags & (1 << 3)) && !(world_nodes[outside].flags & (1 << 2)),
+            "the window still appeared as a layer change");
+    tap_button('l');
+    require(map_room == 187, "L stopped opening the Attic layer");
+    render();
+    tap_button('r');
+    require(map_room == 27, "R stopped returning from the Attic layer");
+    render();
+    tap_button('>');
+    require(world_selected == 85, "Behind House was not selectable to the right of the Kitchen");
+    tap_button('s');
+    require(route_destination == 85 && world_route_len == 1 && world_route_direction == 11,
+            "the open window did not offer a guided Out route");
+    tap_button('b'); tap_button('t');
+    walk_to(11, 85);
+    require(!route_destination && !world_route_len, "the Out route did not clear on arrival");
+
+    open_pause_row(4);
+    render();
+    tap_button('<');
+    require(world_selected == 27, "Kitchen was not selectable to the left of Behind House");
+    tap_button('s');
+    require(route_destination == 27 && world_route_len == 1 && world_route_direction == 10,
+            "the window did not offer a guided In route");
+    tap_button('b'); tap_button('t');
+    send_command("close window"); finish_turn();
+    require(route_destination == 27 && !world_route_len &&
+            !available_travel_destination(85, 10),
+            "closing the window left a route or preview through it");
+    walk_to(10, 85);
+    send_command("open window"); finish_turn();
+    require(world_route_len == 1 && world_route_direction == 10,
+            "reopening the window did not reconnect the marked route");
+    walk_to(10, 27);
+    require(!route_destination && !world_route_len, "the In route did not clear on arrival");
+    z_set_difficulty(0);
+}
+
+static void walk_same_layer_route(unsigned destination, char pan, char shoulder,
+                                  unsigned other_layer, unsigned direction) {
+    unsigned origin = room_object;
+    z_set_difficulty(DIFFICULTY_ROUTE);
+    open_pause_row(4);
+    expect_screen(MAP);
+    render();
+    if (other_layer) {
+        tap_button(shoulder);
+        require(map_room == other_layer, "the shoulder button selected the wrong layer");
+        render();
+        tap_button('a');
+        require(map_room == origin, "Here did not return to the current room");
+        render();
+    }
+    tap_button(pan);
+    require(world_selected == destination, "the doorway destination was not selectable on the same layer");
+    tap_button('s');
+    require(route_destination == destination && world_route_len == 1 && world_route_direction == direction,
+            "the map did not provide a route through the doorway");
+    tap_button('b'); tap_button('t');
+    walk_to(direction, destination);
+    require(!route_destination && !world_route_len, "the doorway route did not clear on arrival");
+    z_set_difficulty(0);
+}
+
+static void check_shared_layer_routes(void) {
+    fixture = "map routes through Strange Passage";
+    enter_gallery_room(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/strange-east.sav", 117, 117, "\n");
+    walk_to(10, 78);
+    walk_to(8, 82);
+    walk_to(9, 78);
+    walk_same_layer_route(117, '>', 'l', 82, 1);
+
+    fixture = "map routes through the Tiny Room door";
+    enter_gallery_room(1, "qa/mgba-room-gallery/route-data/zork-ii-art/re-audit/wooden-door-open.sav", 46, 46, "\n");
+    walk_to(10, 59);
+    walk_same_layer_route(46, 'd', 0, 0, 11);
+    walk_same_layer_route(59, 'u', 'r', 124, 10);
+
+    fixture = "map routes through the Lava Tube";
+    enter_gallery_room(1, "qa/mgba-room-gallery/route-data/zork-ii-finish/re-audit/route-206-lit.sav", 206, 206, "\n");
+    walk_to(10, 184);
+    walk_same_layer_route(206, 'd', 'l', 117, 2);
+
+    fixture = "map routes through the museum doors";
+    enter_gallery_room(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/route-103-lit.sav", 103, 103, "\n");
+    walk_to(11, 227);
+    walk_same_layer_route(103, '>', 'r', 143, 1);
+    enter_gallery_room(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/route-176-lit.sav", 176, 176, "\n");
+    walk_to(11, 227);
+    walk_same_layer_route(176, 'u', 'r', 143, 0);
+}
+
 static void check_world_graph_capture(void) {
     fixture = "world graph capture";
     start_story(0, 7);
     send_command("south");
     finish_turn();
-    require(world_graph_destination(&graph, 64, 2) == 209, "south did not graph an edge");
+    require(world_graph_destination(&graph, 64, 5) == 209, "South did not record the Southeast alias");
     bool unreturned = false;
     for (unsigned i = 0; i < graph.count; i++)
         if (graph.edges[i].from == 64 && graph.edges[i].to == 209)
@@ -2207,7 +2637,11 @@ static void check_world_graph_capture(void) {
         if (graph.edges[i].from == 64 && graph.edges[i].to == 209)
             one_way = (graph.edges[i].dir_flags & GRAPH_ONE_WAY) != 0;
     }
-    require(marker && one_way, "a blocked return did not mark the edge one-way");
+    require(marker && !one_way, "blocked North incorrectly made the Southeast passage one-way");
+    send_command("northwest");
+    finish_turn();
+    require(room_object == 64 && world_graph_destination(&graph, 209, 7) == 64,
+            "Northwest did not record the matching return");
 
     start_story(0, 7); // lamp is off: the cellar is dark
     send_command("south"); finish_turn();
@@ -2215,7 +2649,10 @@ static void check_world_graph_capture(void) {
     send_command("open window"); finish_turn();
     send_command("enter window"); finish_turn();
     send_command("west"); finish_turn();
+    require(!path_movement_cue(9), "Paths revealed the covered trap door");
     send_command("move rug"); finish_turn();
+    require(path_movement_cue(9) && !strcmp(path_movement_cue(9), "Trap door"),
+            "Paths did not name the uncovered trap door");
     send_command("open trap door"); finish_turn();
     send_command("down"); finish_turn();
     require(world_graph_destination(&graph, 75, 9) == 33,
@@ -3193,6 +3630,159 @@ static void check_carrying_capacity_setting(void) {
     puts("Carrying capacity settings and pickups passed for all three chapters.");
 }
 
+static void check_header_compass_triangles(void) {
+    fixture = "Room header diagonal triangles";
+    static const char *const shape[4][5] = {
+        {"#####", ".####", "..###", "...##", "....#"},
+        {"....#", "...##", "..###", ".####", "#####"},
+        {"#....", "##...", "###..", "####.", "#####"},
+        {"#####", "####.", "###..", "##...", "#...."},
+    };
+    fill(0, 0, 24, 7, INK);
+    for (unsigned i = 0; i < 4; i++) draw_direction_label(i * 6, 0, i + 4, NULL, BACK);
+    for (unsigned i = 0; i < 4; i++)
+        for (unsigned row = 0; row < 5; row++)
+            for (unsigned col = 0; col < 5; col++)
+                require(visual_qa_pixel(i * 6 + col, row + 1) ==
+                        (shape[i][row][col] == '#' ? BACK : INK), "diagonal triangle faced the wrong way");
+}
+
+static void check_typed_travel_forms(void) {
+    static const struct {
+        const char *command;
+        unsigned direction;
+    } cases[] = {
+        {"N", 0}, {"walk east", 1}, {"run south", 2}, {"step west", 3},
+        {"proceed northeast", 4}, {"go se", 5}, {"southwest", 6}, {"Go nortHw.", 7},
+        {"u", 8}, {"d", 9}, {"inside", 10}, {"go into", 10}, {"out.", 11},
+        {"call out north", GRAPH_DIR_OTHER}, {"say north", GRAPH_DIR_OTHER},
+        {"push north wall", GRAPH_DIR_OTHER}, {"north. east", GRAPH_DIR_OTHER},
+    };
+    fixture = "typed direction vocabulary";
+    for (unsigned game = 0; game < 3; game++)
+        for (unsigned i = 0; i < sizeof(cases) / sizeof(*cases); i++) {
+            start_story(game, 7);
+            send_command(cases[i].command);
+            unsigned direction = travel_room ? travel_direction : GRAPH_DIR_OTHER;
+            require(direction == cases[i].direction, "typed command was assigned the wrong movement");
+            finish_turn();
+        }
+}
+
+static void check_compass_aliases(void) {
+    fixture = "Paths compass aliases";
+    start_story(0, 7);
+    walk_to(0, 137);
+    walk_to(1, 85);
+    send_command("north");
+    finish_turn();
+    require(room_object == 137, "the parser no longer accepts a hidden compass alias");
+    require(world_graph_destination(&graph, 85, 7) == 137 &&
+            !world_graph_destination(&graph, 85, 0),
+            "the typed North alias did not record the canonical Northwest connection");
+    GraphEdge legacy_alias = {85, 0, 137};
+    require(map_edge_direction(&legacy_alias) == 7, "a saved North alias did not draw as Northwest");
+    walk_to(1, 85);
+    send_command("go north.");
+    require(travel_direction == 0 && travel_room == 85,
+            "the prefixed North form was not recognized as movement");
+    finish_turn();
+    require(room_object == 137 && world_graph_destination(&graph, 85, 7) == 137 &&
+            !world_graph_destination(&graph, 85, 0),
+            "the prefixed North form did not use the same canonical passage");
+    walk_to(1, 85);
+
+    open_pause_row(4);
+    expect_screen(MAP);
+    z_set_difficulty(DIFFICULTY_ROUTE);
+    map_select_room(137);
+    render();
+    tap_button('s');
+    require(world_route_len == 1 && world_route_direction == 7,
+            "the walked alias was not routed as Northwest");
+    tap_button('b');
+    tap_button('t');
+    tap_button('u');
+    expect_screen(PATHS);
+    require(path_count == 4 && path_options[0] == 1 && path_options[1] == 6 &&
+            path_options[2] == 7 && path_options[3] == 10,
+            "Paths did not keep the reversible exits in clockwise order");
+    require(displayed_route_direction() == 7 && direction_to_previous_room() == 7,
+            "Route or Way back did not resolve to the displayed direction");
+    render();
+    require(visual_qa_pixel(42, TEXT_Y + 3) == INK, "Paths revealed an unvisited destination");
+    select_row(3);
+    render();
+    require(frame_has_label(165, TEXT_Y + 45, "Window", DIM),
+            "the In path did not name the kitchen window");
+    select_row(2);
+    render();
+    require(frame_has_label(48, TEXT_Y + 3, "North of House", PAPER),
+            "Paths did not show the selected destination");
+    require(frame_has_label(110, TEXT_Y + 35, "Route", BACK),
+            "the Northwest row did not show the Route label");
+    tap_button('a');
+    require(busy && !strcmp(pending_command, "nw"), "Paths did not submit the displayed direction");
+    finish_turn();
+    require(room_object == 137 && !route_destination, "Northwest did not reach the marked room");
+    collect_paths();
+    require(path_alias[1] == 5 && path_alias[5] == 5 &&
+            direction_to_previous_room() == 5, "Southeast was not the visible return to Behind House");
+    walk_to(5, 85);
+    send_command("open window"); finish_turn();
+    walk_to(10, 27);
+    collect_paths();
+    require(path_alias[1] == 11 && direction_to_previous_room() == 11, "Out was not the window return");
+    walk_to(11, 85);
+    z_set_difficulty(0);
+}
+
+static void check_lake_return_paths(void) {
+    fixture = "Zork III lake return Paths";
+    start_story(2, 15);
+    send_command("take lamp"); finish_turn();
+    send_command("turn on lamp"); finish_turn();
+    walk_to(2, 217);
+    walk_to(2, 55);
+    walk_to(2, 64);
+    walk_to(2, ZORK3_LAKE_SHORE);
+    send_command("drop lamp"); finish_turn();
+    send_command("enter lake"); finish_turn();
+    require(room_object == ZORK3_LAKE, "could not reach On the Lake");
+    static const uint8_t shores[] = {ZORK3_SOUTH_SHORE, ZORK3_WEST_SHORE};
+    for (unsigned direction = 0; direction < sizeof(shores); direction++) {
+        unsigned shore = shores[direction];
+        walk_to(world_graph_opposite(direction), shore);
+        send_command(path_commands[direction]); finish_turn();
+        require(room_object == shore && !world_graph_destination(&graph, shore, direction),
+                "the bare compass command unexpectedly swam to the lake");
+        tap_button('u');
+        expect_screen(PATHS);
+        require(direction_to_previous_room() == direction, "Way back did not identify the swim");
+        unsigned row = 0;
+        while (row < path_count && path_options[row] != direction) row++;
+        require(row < path_count, "Paths omitted the swim direction");
+        select_row(row);
+        render();
+        require(frame_has_label(48, TEXT_Y + 3, "On the Lake", PAPER), "Paths did not name the swim destination");
+        require(frame_has_label(165, TEXT_Y + 15 + (int)(row - view_start(path_count)) * 10,
+                                "Enter lake", DIM), "Paths did not label the swim");
+        tap_button('a');
+        require(busy && !strcmp(pending_command, "enter lake"), "Paths did not submit Enter lake");
+        finish_turn();
+        require(room_object == ZORK3_LAKE &&
+                world_graph_destination(&graph, shore, direction) == ZORK3_LAKE,
+                "the swim did not record the compass return");
+        walk_to(world_graph_opposite(direction), shore);
+        route_destination = ZORK3_LAKE;
+        refresh_route_guidance();
+        require(world_route_len == 1 && world_route_direction == direction,
+                "route guidance did not use the learned swim");
+        send_command("enter lake"); finish_turn();
+        require(room_object == ZORK3_LAKE && !route_destination, "the swim did not clear the route");
+    }
+}
+
 static void check_difficulty_route(void) {
     fixture = "difficulty route guidance";
     start_story(0, 7);
@@ -3681,6 +4271,7 @@ int main(int argc, char **argv) {
     check_riddle_retry();
     check_puzzle_wall();
     check_boat_launch();
+    check_temporary_map_passages();
     check_place_mat_actions();
     check_bulk_story_commands();
     check_failed_story_turn_recovery();
@@ -3693,6 +4284,10 @@ int main(int argc, char **argv) {
     check_story_restart_resets_port_state();
     check_audio_settings();
     check_carrying_capacity_setting();
+    check_header_compass_triangles();
+    check_typed_travel_forms();
+    check_compass_aliases();
+    check_lake_return_paths();
     check_difficulty_route();
     check_longer_lantern_life();
     check_scene_music();
@@ -3707,7 +4302,13 @@ int main(int argc, char **argv) {
     check_map_vertical_navigation();
     check_map_unvisited_vertical();
     check_map_static_vertical_return();
+    check_royal_puzzle_world_map();
+    check_maze_map_labels_and_exits();
+    check_carousel_map_spokes();
+    check_window_map_routes();
+    check_shared_layer_routes();
     check_story_log_pagination();
+    check_long_story_log_entry();
     check_last_response_paging();
     check_content_clipping();
     check_crowded_contents();

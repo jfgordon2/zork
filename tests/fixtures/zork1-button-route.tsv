@@ -22,7 +22,7 @@
 137	15	rrradda>>>>>>>>>>>>>>>>>>adddddddddddddddddddddddddddddddddddddddddddddddddddddddat	south
 85	15	rrrrradda>>>>adat	east
 27	15	rrrradda>>>>>>>>>>>>>>>>>>>>>>addddddddddat	west
-187	15	rudda	up
+187	15	ruda	up
 187	15	rrrrradddaddadda	take nasty knife
 187	15	rrradddaada	take rope
 27	15	ua	down
@@ -37,7 +37,7 @@
 127	40	adddddda	look
 130	45	adda>>>>adat	east
 15	45	rradda>>>>adat	east
-69	45	udddda	se
+69	45	udda	se
 11	45	rradda>>>>adat	east
 11	45	rsadddddadddaddddddaa	tie rope to wooden railing
 18	45	uda	down
@@ -59,7 +59,7 @@
 134	55	udda	sw
 158	55	adda>>>>adat	east
 170	55	adda>>>>>>>>>>>>>>>>>>adddddddddddddddddddddddddddddddddddddddddddddddddddddddat	south
-78	55	udda	se
+78	55	ua	se
 78	55	rrradda>>>>>>>>>>>>>>>>>>>>adat	ulysses
 82	80	udda	up
 82	80	rrrrrradddaadadddda	give egg to thief
@@ -106,7 +106,7 @@
 15	85	rradda>>>>adat	east
 175	85	adda>>>>>>>>>>>>>addddddddat	north
 106	85	adda>>>>>>>>>>>>>addddddddat	north
-123	85	ruda	ne
+123	85	rua	ne
 178	85	rradda>>>>adat	east
 120	85	rrrrrradda>>>>>>>>>>>>>addddddddat	north
 120	85	rrradddadaddda	take match
@@ -130,7 +130,7 @@
 191	104	radda>>>>>>>>>>>>>>>>>>adddddddddddddddddddddddddddddddddddddddddddddddddddddddat	south
 95	104	rradda>>>>>>>>>>>>>>>>>>adddddddddddddddddddddddddddddddddddddddddddddddddddddddat	south
 123	104	rradda>>>>>>>>>>>>>>>>>>adddddddddddddddddddddddddddddddddddddddddddddddddddddddat	south
-106	104	rudddda	sw
+106	104	ruddda	sw
 175	104	rradda>>>>>>>>>>>>>>>>>>adddddddddddddddddddddddddddddddddddddddddddddddddddddddat	south
 15	104	adda>>>>>>>>>>>>>>>>>>adddddddddddddddddddddddddddddddddddddddddddddddddddddddat	south
 130	104	adda>>>>>>>>>>>>>>>>>>>>>>addddddddddat	west
@@ -142,7 +142,7 @@
 134	104	rudda	sw
 158	104	adda>>>>adat	east
 170	104	adda>>>>>>>>>>>>>>>>>>adddddddddddddddddddddddddddddddddddddddddddddddddddddddat	south
-78	104	udda	se
+78	104	ua	se
 117	104	rradda>>>>adat	east
 75	104	adda>>>>adat	east
 75	109	rsddaddaddddda	put trunk of jewels in trophy case
@@ -156,7 +156,7 @@
 134	120	rudda	sw
 158	120	adda>>>>adat	east
 170	120	adda>>>>>>>>>>>>>>>>>>adddddddddddddddddddddddddddddddddddddddddddddddddddddddat	south
-78	120	udda	se
+78	120	ua	se
 82	120	rudda	up
 82	120	rrrrrradddaaddaddda	attack thief with nasty knife
 82	120	rrrrradddaaddaddda	attack thief with nasty knife
@@ -191,7 +191,7 @@
 127	152	rrrradda>>>>>>>>>>>>>addddddddat	north
 130	152	rradda>>>>adat	east
 15	152	rradda>>>>adat	east
-69	152	udddda	se
+69	152	udda	se
 11	152	rradda>>>>adat	east
 18	152	ruda	down
 18	166	rrrradddadadda	take torch
@@ -251,7 +251,7 @@
 85	215	rrrrrrrradda>>>>adat	east
 128	215	rrrradda>>>>adat	east
 22	215	rrradda>>>>adat	east
-21	215	rudddda	down
+21	215	ruddda	down
 74	215	ruda	down
 125	215	rrrradda>>>>>>>>>>>>>addddddddat	north
 125	215	rsaddddddddaddadda	wave sceptre
@@ -259,7 +259,7 @@
 74	225	udda	sw
 21	225	ruda	up
 22	225	rua	up
-128	225	ruddda	nw
+128	225	rudda	nw
 85	225	rrradda>>>>>>>>>>>>>>>>>>>>>>addddddddddat	west
 27	225	rrrradda>>>>>>>>>>>>>>>>>>>>>>addddddddddat	west
 75	225	rrrrrrrradda>>>>>>>>>>>>>>>>>>>>>>addddddddddat	west
@@ -271,7 +271,7 @@
 127	241	rrrradda>>>>>>>>>>>>>addddddddat	north
 130	241	rradda>>>>adat	east
 15	241	rradda>>>>adat	east
-69	241	udddda	se
+69	241	udda	se
 11	241	rradda>>>>adat	east
 18	241	ruda	down
 2	241	rrradda>>>>>>>>>>>>>>>>>>adddddddddddddddddddddddddddddddddddddddddddddddddddddddat	south
@@ -301,7 +301,7 @@
 15	266	rradda>>>>adat	east
 175	266	adda>>>>>>>>>>>>>addddddddat	north
 106	266	adda>>>>>>>>>>>>>addddddddat	north
-123	266	ruda	ne
+123	266	rua	ne
 178	266	rradda>>>>adat	east
 120	266	rrrrrrradda>>>>>>>>>>>>>addddddddat	north
 224	266	rradda>>>>>>>>>>>>>addddddddat	north
@@ -328,8 +328,8 @@
 46	271	ruda	down
 46	276	rrradddaada	take sapphire-encrusted bracelet
 173	276	radda>>>>adat	east
-90	276	udda	ne
-112	276	udda	se
+90	276	uda	ne
+112	276	uda	se
 3	276	udda	sw
 16	276	udda	down
 72	276	ruda	down
@@ -349,8 +349,8 @@
 93	276	radda>>>>>>>>>>>>>addddddddat	north
 46	276	ruda	down
 173	276	rradda>>>>adat	east
-90	276	udda	ne
-112	276	udda	se
+90	276	uda	ne
+112	276	uda	se
 3	276	udda	sw
 16	276	udda	down
 72	276	ruda	down
@@ -405,9 +405,9 @@
 15	319	rradda>>>>adat	east
 175	319	adda>>>>>>>>>>>>>addddddddat	north
 106	319	adda>>>>>>>>>>>>>addddddddat	north
-123	319	ruda	ne
+123	319	rua	ne
 178	319	rradda>>>>adat	east
-111	319	rudddda	down
+111	319	ruddda	down
 111	319	rrrradddaadddddaddddadddaa	inflate plastic with pump
 111	319	sada	drop pump
 111	319	rrrrradddadada	enter magic boat
@@ -423,7 +423,7 @@
 30	324	sdadddddaddadddddddddda	take large emerald
 30	324	sdadda	drop red buoy
 30	324	rrrrrradddadddada	take shovel
-155	324	uda	ne
+155	324	ua	ne
 155	324	rradddaaddaddddaddddddaa	dig sand with shovel
 155	324	radddaaddaddddaddddddaa	dig sand with shovel
 155	324	radddaaddaddddaddddddaa	dig sand with shovel
@@ -438,7 +438,7 @@
 74	329	rudda	sw
 21	329	ruda	up
 22	329	rua	up
-128	329	ruddda	nw
+128	329	rudda	nw
 85	329	rrradda>>>>>>>>>>>>>>>>>>>>>>addddddddddat	west
 27	329	rrrradda>>>>>>>>>>>>>>>>>>>>>>addddddddddat	west
 75	329	rrrrrrrrradda>>>>>>>>>>>>>>>>>>>>>>addddddddddat	west
@@ -451,5 +451,5 @@
 85	350	rrrrrrrrradda>>>>adat	east
 209	350	rrrradda>>>>>>>>>>>>>>>>>>adddddddddddddddddddddddddddddddddddddddddddddddddddddddat	south
 64	350	rrrrradda>>>>>>>>>>>>>>>>>>>>>>addddddddddat	west
-244	350	rudddddda	sw
+244	350	ruddda	sw
 244	350	rrradddaada	enter stone barrow

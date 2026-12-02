@@ -33,7 +33,7 @@ Choose **Start → Game → Difficulty**. Use **Up / Down** to move and **A** to
 - **Longer lantern life** makes the brass lantern burn about twice as long. The lantern still dims before it goes out.
 - **Gentler combat** softens heavy hits in Zork I and III and makes the Wizard cast hostile spells less often in Zork II.
 - **More time in hazards** slows selected timers. These include the flood and river in Zork I, the gas cage and crumbling ledge in Zork II, and the lake dive and pine wall in Zork III.
-- **Route guidance** lets you highlight a visited room on the Map and press **Select** to mark it. The Map traces a known route and **Paths** labels its next direction. Press **Select** again on the marked room to clear it.
+- **Route guidance** lets you highlight a visited room on the Map and press **Select** to mark it. The Map traces a known route and **Paths** labels its next direction. Dotted connections can show past travel through variable exits, such as the Carousel. Guidance keeps your marker when it has no confirmed route. Press **Select** again on the marked room to clear it.
 
 ## Story history
 
@@ -50,6 +50,7 @@ The complete original InvisiClues guides are available online for [Zork I](https
 Choose **Start → Story → Map** to open the discovered world map. The D-pad pans the view, **L** loads the Up/Out room, **R** loads the Down/In room, **A** centers the map on the player’s current room, and **B** returns to the pause menu. Use **Paths** from the main screen to travel.
 
 - Solid edges are two-way, dashed edges have only been walked one way, dotted edges are conditional, and an arrow marks a refused return. A `?` box is a room you have seen an exit toward but not entered.
+- Teal dotted links mark past rides, portals, and time jumps. Guidance uses predictable walking exits, including the Carousel's compass exits when the room is stopped.
 - Vertical exits appear as same-size shadow copies behind each visible room: **Down/In** use a filled bottom-right shadow, **Up/Out** use an outline-only top-left shadow. There is no text in the shadow.
 - **L/R** load the vertical room into the map with its own connections. If that room has not been visited, the map shows a `?` room; **A Current** returns to the player’s room.
 

@@ -497,6 +497,37 @@ bool z_submit_player_command(const char *line) {
     return player_prompt_saved;
 }
 
+unsigned z_submitted_direction_property(void) {
+    if (!player_prompt_saved) return 0;
+    const uint8_t *input = memory + vm.operands[0];
+    const uint8_t *parse = memory + vm.operands[1];
+    const uint8_t *token = parse + 2;
+    unsigned words = parse[1];
+    if (words > 1) {
+        const uint8_t *last = token + (words - 1) * 4;
+        if (last[2] == 1 && input[last[3]] == '.') words--;
+    }
+    if (words == 2) {
+        unsigned verb = read_word(token);
+        // GO, WALK, RUN, STEP and PROCEED share this verb in all three stories.
+        if (!verb || memory[verb + 4] != 0x41 || memory[verb + 5] != 0xf7)
+            return 0;
+        token += 4;
+    } else if (words != 1) {
+        return 0;
+    }
+
+    unsigned direction = read_word(token);
+    // Zork's vocabulary marks directions with bit 4. A word that also has a
+    // verb meaning can store its exit property in the second payload byte.
+    if (!direction || !(memory[direction + 4] & 0x10)) return 0;
+    for (unsigned i = 5; i <= 6; i++) {
+        unsigned property = memory[direction + i];
+        if (property >= 20 && property <= 31) return property;
+    }
+    return 0;
+}
+
 ZResult z_run_player_command(unsigned budget) {
     if (!player_prompt_saved) return z_run(budget);
     if (probe_setjmp(&probe_jump)) {

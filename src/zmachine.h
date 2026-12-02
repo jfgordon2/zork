@@ -36,6 +36,8 @@ ZResult z_run(unsigned budget);
 bool z_submit(const char *line);
 // Player commands can rewind a failed turn to the preceding prompt.
 bool z_submit_player_command(const char *line);
+// Read the exit property for a single direction command after submission.
+unsigned z_submitted_direction_property(void);
 ZResult z_run_player_command(unsigned budget);
 unsigned z_input_limit(void);
 uint16_t z_global(unsigned number);
