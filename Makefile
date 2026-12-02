@@ -128,7 +128,7 @@ build/trilogy-qa.o: src/trilogy.c src/audio.h src/room_visuals.h src/chapter.h s
 		-Dmain=trilogy_qa_main -Isrc -Ibuild -c $< -o $@
 
 build/trilogy.o: CFLAGS += -Ibuild
-build/trilogy.o build/trilogy-qa.o build/button-replay-test: build/invisiclues.inc
+build/trilogy.o build/trilogy-qa.o build/button-replay-test: build/invisiclues.inc src/achievements.inc src/achievement_catalog.def
 
 INVISICLUES_GUIDES = stories/hints/zork1.json stories/hints/zork2.json stories/hints/zork3.json
 build/invisiclues.inc: tools/invisiclues.py stories/hints/context.tsv $(INVISICLUES_GUIDES) | build

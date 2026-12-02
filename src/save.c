@@ -56,6 +56,50 @@ static uint32_t hash(const volatile uint8_t *data, unsigned size) {
     return value;
 }
 
+enum {
+    AWARD_OFFSET = CHAPTERS * 2 * BANK_SIZE,
+    AWARD_RECORD_SIZE = 20, AWARD_MAGIC = 0x4341, AWARD_FORMAT = 1,
+    AWARD_SEQ = 4, AWARD_BITS = 8, AWARD_HASH = 16
+};
+_Static_assert(AWARD_OFFSET + 2 * AWARD_RECORD_SIZE <= AUDIO_PREFS_OFFSET,
+               "achievement ledger overlaps audio preferences");
+_Static_assert(AWARD_BITS + ACHIEVEMENT_LEDGER_BYTES == AWARD_HASH,
+               "achievement ledger overlaps checksum");
+
+static bool award_record_valid(const volatile uint8_t *record) {
+    return get(record, 2) == AWARD_MAGIC && record[2] == AWARD_FORMAT && record[3] == 0 &&
+           hash(record + 2, AWARD_HASH - 2) == get(record + AWARD_HASH, 4);
+}
+
+static unsigned award_record_index(const volatile uint8_t *first) {
+    const volatile uint8_t *second = first + AWARD_RECORD_SIZE;
+    bool a = award_record_valid(first), b = award_record_valid(second);
+    if (!a) return b ? 1 : 2;
+    return b && (int32_t)(get(second + AWARD_SEQ, 4) - get(first + AWARD_SEQ, 4)) > 0 ? 1 : 0;
+}
+
+void save_read_achievements(const volatile uint8_t *sram, uint8_t ledger[ACHIEVEMENT_LEDGER_BYTES]) {
+    const volatile uint8_t *first = sram + AWARD_OFFSET;
+    unsigned index = award_record_index(first);
+    for (unsigned i = 0; i < ACHIEVEMENT_LEDGER_BYTES; i++)
+        ledger[i] = index < 2 ? first[index * AWARD_RECORD_SIZE + AWARD_BITS + i] : 0;
+}
+
+bool save_write_achievements(volatile uint8_t *sram, const uint8_t ledger[ACHIEVEMENT_LEDGER_BYTES]) {
+    volatile uint8_t *first = sram + AWARD_OFFSET;
+    unsigned current = award_record_index(first);
+    uint32_t sequence = current < 2 ? get(first + current * AWARD_RECORD_SIZE + AWARD_SEQ, 4) + 1 : 1;
+    volatile uint8_t *record = first + (current == 0 ? AWARD_RECORD_SIZE : 0);
+    put(record, 0, 2);
+    record[2] = AWARD_FORMAT;
+    record[3] = 0;
+    put(record + AWARD_SEQ, sequence, 4);
+    for (unsigned i = 0; i < ACHIEVEMENT_LEDGER_BYTES; i++) record[AWARD_BITS + i] = ledger[i];
+    put(record + AWARD_HASH, hash(record + 2, AWARD_HASH - 2), 4);
+    put(record, AWARD_MAGIC, 2);
+    return award_record_valid(record);
+}
+
 static unsigned previous_transcript_entry(const uint8_t *text, unsigned cursor) {
     unsigned end = cursor;
     if (cursor && text[cursor - 1] == 0) end--;
@@ -262,9 +306,10 @@ static bool decode(unsigned *pos, unsigned end, uint8_t *a, const uint8_t *base,
     return true;
 }
 
-bool save_write_with_transcript(volatile uint8_t *sram, unsigned chapter, const uint8_t seen[VISITED_BYTES],
+bool save_write_run(volatile uint8_t *sram, unsigned chapter, const uint8_t seen[VISITED_BYTES],
                                 const WorldGraph *graph, const PuzzleMap *puzzle_map,
-                                const uint8_t *transcript, unsigned transcript_size, bool transcript_trimmed) {
+                                const uint8_t *transcript, unsigned transcript_size, bool transcript_trimmed,
+                    uint8_t attempt) {
     if (chapter >= CHAPTERS) return false;
     ZResume state = z_resume();
     if (!z_valid_resume(&state)) return false;
@@ -274,7 +319,8 @@ bool save_write_with_transcript(volatile uint8_t *sram, unsigned chapter, const 
     put(payload + 10, state.bp, 2);
     put(payload + 12, state.input, 2);
     put(payload + 14, state.parse, 2);
-    put(payload + 16, state.waiting, 1);
+    // Bits 1–6 record attempt progress. Bit 7 identifies snapshots that track it.
+    payload[16] = (state.waiting ? 1 : 0) | ((attempt & 0x3f) << 1) | 0x80;
     // Previously reserved byte: presentation only, without changing the story snapshot.
     uint8_t presentation = visual_state_save() &
                            (chapter == 0 ? 0x80 : chapter == 1 ? 0x7f : 0x3f);
@@ -331,14 +377,22 @@ bool save_write_with_transcript(volatile uint8_t *sram, unsigned chapter, const 
         (hash(slot + HEADER_SIZE, end) ^ sequence) == get(slot + 12, 4);
 }
 
+bool save_write_with_transcript(volatile uint8_t *sram, unsigned chapter, const uint8_t seen[VISITED_BYTES],
+                                const WorldGraph *graph, const PuzzleMap *puzzle_map,
+                                const uint8_t *transcript, unsigned transcript_size, bool transcript_trimmed) {
+    return save_write_run(sram, chapter, seen, graph, puzzle_map, transcript, transcript_size,
+                          transcript_trimmed, 1); // Caller did not track keyboard use.
+}
+
 bool save_write(volatile uint8_t *sram, unsigned chapter, const uint8_t seen[VISITED_BYTES],
                 const WorldGraph *graph, const PuzzleMap *puzzle_map) {
     return save_write_with_transcript(sram, chapter, seen, graph, puzzle_map, 0, 0, false);
 }
 
-bool save_read_with_transcript(const volatile uint8_t *sram, unsigned chapter, uint8_t seen[VISITED_BYTES],
+bool save_read_run(const volatile uint8_t *sram, unsigned chapter, uint8_t seen[VISITED_BYTES],
                                WorldGraph *graph, PuzzleMap *puzzle_map, uint8_t *transcript,
-                               unsigned transcript_capacity, unsigned *transcript_size, bool *transcript_trimmed) {
+                               unsigned transcript_capacity, unsigned *transcript_size, bool *transcript_trimmed,
+                   uint8_t *attempt) {
     if (chapter >= CHAPTERS) return false;
     unsigned index = bank_number(sram, chapter);
     if (index >= 2) return false;
@@ -357,7 +411,7 @@ bool save_read_with_transcript(const volatile uint8_t *sram, unsigned chapter, u
         story_end -= 2;
     }
     ZResume state = {get(payload, 4), get(payload + 4, 4), get(payload + 8, 2), get(payload + 10, 2),
-                     get(payload + 12, 2), get(payload + 14, 2), get(payload + 16, 1) != 0};
+                     get(payload + 12, 2), get(payload + 14, 2), (payload[16] & 1) != 0};
     unsigned pos = RESUME_SIZE + VISITED_BYTES;
     uint8_t *dynamic, *stack;
     z_scratch(&dynamic, &stack);
@@ -387,7 +441,16 @@ bool save_read_with_transcript(const volatile uint8_t *sram, unsigned chapter, u
             puzzle_map->valid = true;
         }
     }
+    // A legacy snapshot has no evidence of a controller-only run.
+    if (attempt) *attempt = payload[16] & 0x80 ? (payload[16] >> 1) & 0x3f : 1;
     return true;
+}
+
+bool save_read_with_transcript(const volatile uint8_t *sram, unsigned chapter, uint8_t seen[VISITED_BYTES],
+                               WorldGraph *graph, PuzzleMap *puzzle_map, uint8_t *transcript,
+                               unsigned transcript_capacity, unsigned *transcript_size, bool *transcript_trimmed) {
+    return save_read_run(sram, chapter, seen, graph, puzzle_map, transcript, transcript_capacity,
+                         transcript_size, transcript_trimmed, 0);
 }
 
 bool save_read(const volatile uint8_t *sram, unsigned chapter, uint8_t seen[VISITED_BYTES],

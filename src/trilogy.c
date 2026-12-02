@@ -52,7 +52,7 @@ typedef enum {
     LAUNCHER, SLOT, EXPLORE, BAG, NEARBY, VERBS, CATEGORIES, GROUP, ORDERS_MENU,
     SECOND_OBJECT, HEADING, DIAL, ROOM_ACTIONS, SPEAK, LETTERS, WORDS,
     PATHS, PAUSE, MAP, TEXT_REVIEW, STORY_LOG, COMMAND, CONTROLS, RETURN_CONFIRM, FINISHED,
-    FINISHED_MENU, RESTORE_CONFIRM, LEARNED_SPELLS, HINTS, HINT_BROWSER, NEXT_STEPS, AUDIO_SETTINGS, HINT_HOME
+    FINISHED_MENU, RESTORE_CONFIRM, LEARNED_SPELLS, HINTS, HINT_BROWSER, NEXT_STEPS, AUDIO_SETTINGS, HINT_HOME, ACHIEVEMENTS, ACHIEVEMENT_DETAIL
 } Screen;
 
 typedef struct { Screen screen; unsigned row; } MenuCursor;
@@ -67,6 +67,10 @@ static unsigned path_count;
 static bool verb_is_bag, busy, has_progress, dark;
 static bool pause_has_save;
 static bool restored_snapshot;
+static uint8_t award_ledger[ACHIEVEMENT_LEDGER_BYTES], award_attempt;
+static unsigned award_notice, award_notice_frames, award_chapter;
+static bool award_state_before, award_dam_before;
+enum { ATTEMPT_TYPED_COMMAND = 1 };
 static bool finished_prompt, successful_ending;
 static unsigned entropy_state;
 static uint8_t visited[VISITED_BYTES];
@@ -183,15 +187,15 @@ static const char *const category_options[] = {"Inspect", "Handle", "Use", "Comb
 static const ActionGroup groups[] = {INSPECT, HANDLE, USE, COMBINE, TOOLS, MOVE};
 static const char *const pause_options[] = {
     "Resume", "Story so far", "Save game", "Restore saved game", "Map", "Last response",
-    "Enter command...", "Controls", "Return to trilogy", "Hints", "Audio"
+    "Enter command...", "Controls", "Return to trilogy", "Hints", "Audio", "Achievements"
 };
-enum { PAUSE_HINTS_ROW = 9, PAUSE_AUDIO_ROW = 10, HINT_STEPS = 3 };
+enum { PAUSE_HINTS_ROW = 9, PAUSE_AUDIO_ROW = 10, PAUSE_AWARDS_ROW = 11, HINT_STEPS = 3 };
 enum { GAME_TAB, STORY_TAB, TOOLS_TAB, PAUSE_TAB_COUNT };
 static const char *const pause_tabs[] = {"Game", "Story", "Tools"};
 static const unsigned pause_rows[][4] = {
-    {0, 2, 3, 8}, {4, 1, 9, 5}, {PAUSE_AUDIO_ROW, 7, 6}
+    {0, 2, 3, 8}, {4, 1, 9, 5}, {PAUSE_AUDIO_ROW, 7, 6, PAUSE_AWARDS_ROW}
 };
-static const unsigned pause_counts[] = {4, 4, 3};
+static const unsigned pause_counts[] = {4, 4, 4};
 static unsigned controls_tab;
 
 enum { ROOM_HINTS, NEXT_STEP_HINTS, ALL_HINTS, HINT_HOME_COUNT };
@@ -597,6 +601,8 @@ static void transcript_clear(void) {
 }
 
 static void reset_run_state(bool clear_text) {
+    award_attempt = 0;
+    award_notice_frames = 0;
     invalidate_primary_menu_cache();
     if (clear_text) text_reset();
     screen = EXPLORE;
@@ -803,18 +809,19 @@ static void fatal_error(const char *message, unsigned pc, unsigned opcode) {
 
 static uint32_t entropy(void) { return (entropy_state * 747796405u) ^ 29429773u; }
 static bool write_progress(void) {
-    bool ok = save_write_with_transcript(SRAM, chapter, visited, &graph, &puzzle_map,
-                                         (const uint8_t *)transcript, transcript_used, transcript_trimmed);
+    bool ok = save_write_run(SRAM, chapter, visited, &graph, &puzzle_map,
+                                         (const uint8_t *)transcript, transcript_used, transcript_trimmed, award_attempt);
     if (ok) has_progress = true;
     return ok;
 }
 static bool restore_progress(void) {
     unsigned saved_transcript_size = 0;
     bool saved_transcript_trimmed = false;
-    bool ok = save_read_with_transcript(SRAM, chapter, visited, &graph, &puzzle_map,
+    bool ok = save_read_run(SRAM, chapter, visited, &graph, &puzzle_map,
                                         (uint8_t *)transcript, sizeof(transcript),
-                                        &saved_transcript_size, &saved_transcript_trimmed);
+                                        &saved_transcript_size, &saved_transcript_trimmed, &award_attempt);
     if (ok) transcript_load_saved(saved_transcript_size, saved_transcript_trimmed);
+    if (ok) award_notice_frames = 0;
     restored_snapshot = ok;
     return ok;
 }
@@ -1281,7 +1288,10 @@ static AudioCue committed_story_cue(unsigned after, bool found_cyclops_clue, boo
     return pickup;
 }
 
+#include "achievements.inc"
+
 static void send_command(const char *line) {
+    award_notice_frames = 0;
     invalidate_primary_menu_cache();
     unsigned length = 0;
     while (line[length] && length + 1 < sizeof(pending_command)) {
@@ -1299,6 +1309,13 @@ static void send_command(const char *line) {
     }
     travel_room = 0;
     turn_room = room_object;
+    if (screen == COMMAND) award_attempt |= ATTEMPT_TYPED_COMMAND;
+    unsigned parent = z_parent(chapters[chapter].player);
+    if (chapter == 0) {
+        award_dam_before = z_global(14) && !z_global(56);
+        award_state_before = room_object == 82 ? z_parent(242) == chapters[0].player : z_attr(29, ATTR_OPEN);
+    } else if (chapter == 1) award_state_before = parent == 169;
+    else award_state_before = z_parent(195) == chapters[2].player;
     capture_sound_state(line);
     for (unsigned i = 0; i < GRAPH_DIR_OTHER; i++) {
         if (text_equal(line, path_commands[i]) || text_equal(line, path_names[i])) {
@@ -1378,6 +1395,7 @@ static void complete_turn(void) {
     bool restore_failed = !turn_room && text_has(response, "Save could not be read. A new game is starting.");
     AudioCue cue = committed_story_cue(after, found_cyclops_clue,
                                       known_spells != visual_state_wizard_spells());
+    award_story_turn(after, known_spells, cue == AUDIO_CUE_VICTORY);
     if (cue == AUDIO_CUE_NONE && turn_room && chapter < 2 &&
         text_has(response, "Your sword has begun to glow very brightly."))
         cue = AUDIO_CUE_SWORD_GLOW;
@@ -1677,6 +1695,15 @@ static void draw_explore(bool reviewing) {
     }
     if (screen == FINISHED && chapter == 2 && room_object == ZORK3_TREASURY && successful_ending)
         draw_z3_ending_cue(scene_animation_stage());
+    if (!reviewing && !busy && award_notice_frames && (screen == EXPLORE || screen == FINISHED)) {
+        static const uint8_t star_rows[] = {0x04, 0x04, 0x1f, 0x0e, 0x0a, 0x11};
+        box(8, 51, 224, 31, INK, GOLD);
+        for (unsigned y = 0; y < sizeof star_rows; y++)
+            for (unsigned x = 0; x < 5; x++)
+                if (star_rows[y] & (1u << x)) pixel(16 + x, 62 + y, GOLD);
+        label(29, 55, "Achievement Unlocked", GOLD);
+        label(29, 68, awards[award_notice].name, FOCUS_TEXT);
+    }
 
     fill(0, TEXT_Y, SCREEN_W, FOOT_Y - TEXT_Y, PANEL);
     fill(0, TEXT_Y, SCREEN_W, 1, LINE);
@@ -2073,6 +2100,139 @@ static void draw_audio_settings(void) {
            {KEY_LEFT | KEY_RIGHT, "Level",
             (uint16_t)(DIM_IF(level == AUDIO_OFF, KEY_LEFT) | DIM_IF(level == AUDIO_HIGH, KEY_RIGHT))},
            {KEY_B, "Back", 0});
+}
+
+static bool award_revealed(unsigned id) {
+    if (award_earned(id) || awards[id].visible) return true;
+    if (award_chapter != chapter) return false;
+    switch (id) {
+        case Z1_THE_RAINBOW_ROAD: return room_seen(47) || room_seen(125);
+        case Z1_CANARY_IN_A_COAL_MINE: return (award_attempt & Z1_SAW_CANARY) != 0;
+        case Z1_A_SHINY_DISTRACTION: case Z1_THE_THIEF_S_CACHE: return room_seen(82);
+        case Z1_BACK_FROM_THE_UNDERWORLD: return room_seen(13);
+        case Z1_THE_ALTARS_LESSON: return visual_state_cyclops_clue_read();
+        case Z2_SPELL_LEARNER: return visual_state_wizard_spells() != 0;
+        case Z2_SPELLBOOK_IN_PRACTICE: return visual_state_wizard_spells() != 0 || room_seen(232);
+        case Z2_SWEET_TALK: return room_seen(28);
+        case Z2_ROBOT_WRANGLER: return room_seen(187);
+        case Z2_A_MATTER_OF_SCALE: return room_seen(122) || room_seen(82);
+        case Z2_THE_RIGHT_ANSWER: return room_seen(238);
+        case Z2_WELL_TRAVELED: return room_seen(119);
+        case Z2_THE_BANK_JOB: return room_seen(92);
+        case Z2_SAFE_DEPOSIT: return award_earned(Z2_THE_BANK_JOB);
+        case Z2_HOT_AIR: return room_seen(176);
+        case Z2_A_SAFE_LANDING: return award_earned(Z2_HOT_AIR);
+        case Z2_THE_DRAGON_OUTWITTED: return room_seen(ZORK2_DRAGON_ROOM);
+        case Z2_A_ROYAL_AUDIENCE: return room_seen(ZORK2_DRAGONS_LAIR);
+        case Z2_FRIEND_OF_THE_WATCHDOG: return room_seen(162);
+        case Z2_A_DEMON_S_BARGAIN: return (award_attempt & Z2_MET_DEMON) != 0;
+        case Z3_A_HELPING_HAND: return room_object == ZORK3_ENGRAVINGS_ROOM && z_parent(ZORK3_OLD_MAN) == room_object;
+        case Z3_LAKE_DIVER: return room_seen(ZORK3_LAKE);
+        case Z3_A_CAN_DO_ATTITUDE: return room_seen(ZORK3_UNDERWATER) && z_parent(195) == ZORK3_UNDERWATER;
+        case Z3_TIME_TRAVELER: case Z3_THREE_TIMES_THE_VIEW: return award_earned(Z3_MUSEUM_MEMBER);
+        case Z3_MUSEUM_S_MESSAGE: return award_earned(Z3_MUSEUM_MEMBER);
+        case Z3_A_ROYAL_MOVE: return room_seen(ROYAL_PUZZLE_ROOM);
+        case Z3_SIDE_ROOM_TOURIST: return room_seen(ZORK3_PUZZLE_ENTRANCE) || room_seen(143);
+        case Z3_THROUGH_THE_LOOKING_GLASS: case Z3_SHORT_POLE_LONG_WAY: case Z3_A_NARROW_ESCAPE:
+            return room_seen(160);
+        case Z3_THE_GUARDIANS_SECRET:
+            return room_seen(ZORK3_GUARDIANS_SOUTH) || room_seen(ZORK3_GUARDIANS_NORTH);
+        case Z3_THE_HIDDEN_WAY: return award_earned(Z3_A_HELPING_HAND);
+        case Z3_PRISON_BREAK: return room_seen(45) || room_seen(ZORK3_PRISON_CELL_ALT);
+        case Z3_THE_FINAL_DOOR: return room_seen(ZORK3_PRISON_CELL_ALT);
+        default: return false;
+    }
+}
+
+static unsigned award_rows(unsigned *rows) {
+    unsigned count = 0, base = award_chapter * AWARDS_PER_CHAPTER;
+    for (unsigned i = base; i < base + AWARDS_PER_CHAPTER; i++) {
+        if (!award_revealed(i)) continue;
+        if (rows) rows[count] = i;
+        count++;
+    }
+    if (count < AWARDS_PER_CHAPTER) {
+        if (rows) rows[count] = AWARD_COUNT;
+        count++;
+    }
+    return count;
+}
+
+static void award_mark_read(void) {
+    unsigned id = award_new();
+    if (id == AWARD_COUNT || id / AWARDS_PER_CHAPTER != award_chapter) return;
+    award_ledger[7] &= 127;
+    save_write_achievements(SRAM, award_ledger);
+}
+
+static void draw_award_check(int x, int y, bool earned, bool fresh) {
+    box(x, y, 7, 7, PANEL, fresh ? GOLD : LINE);
+    if (!earned) return;
+    pixel(x + 1, y + 3, GOLD);
+    pixel(x + 2, y + 4, GOLD);
+    pixel(x + 3, y + 3, GOLD);
+    pixel(x + 4, y + 2, GOLD);
+    pixel(x + 5, y + 1, GOLD);
+}
+
+static void draw_achievements(void) {
+    unsigned rows[AWARDS_PER_CHAPTER];
+    unsigned count = award_rows(rows), base = award_chapter * AWARDS_PER_CHAPTER;
+    bool detail = screen == ACHIEVEMENT_DETAIL;
+    fill(0, 0, SCREEN_W, FOOT_Y, INK);
+    header(detail ? "Achievement" : "Achievements", chapters[award_chapter].title);
+    if (detail) {
+        unsigned id = rows[selected];
+        bool earned = award_earned(id);
+        box(8, 22, 224, 43, PANEL, GOLD);
+        draw_award_check(16, 29, earned, false);
+        label(29, 28, awards[id].name, FOCUS_TEXT);
+        if (!earned && id == Z1_THE_ALTARS_LESSON) label(29, 44, "Clue Found", GOLD);
+        fill(8, 71, 224, 1, LINE);
+        paragraph(12, 79, 216, 3, awards[id].description, PAPER);
+        box(8, 116, 224, 19, BLACK, LINE);
+        draw_award_check(16, 122, earned, false);
+        label(29, 122, earned ? "Unlocked" : "Not yet earned", GOLD);
+        FOOTER({KEY_B, "Back", 0});
+        return;
+    }
+
+    unsigned unlocked = 0;
+    for (unsigned i = base; i < base + AWARDS_PER_CHAPTER; i++) unlocked += award_earned(i);
+    fill(0, ART_Y, SCREEN_W, 33, BLACK);
+    label(8, 21, chapters[award_chapter].subtitle, GOLD);
+    char progress[32], total[8];
+    number(progress, unlocked);
+    append_text(progress, sizeof(progress), " / ");
+    number(total, AWARDS_PER_CHAPTER);
+    append_text(progress, sizeof(progress), total);
+    append_text(progress, sizeof(progress), " Unlocked");
+    label(8, 34, progress, PAPER);
+    box(115, 34, 116, 8, PANEL, LINE);
+    if (unlocked) fill(117, 36, (112 * unlocked + 9) / AWARDS_PER_CHAPTER, 4, GOLD);
+    fill(0, 47, SCREEN_W, 1, LINE);
+
+    enum { ROWS_ON_SCREEN = 7 };
+    unsigned first = selected < ROWS_ON_SCREEN ? 0 : selected - ROWS_ON_SCREEN + 1;
+    unsigned fresh = award_new();
+    if (count > ROWS_ON_SCREEN) scroll_arrows(212, 22, first != 0, first + ROWS_ON_SCREEN < count);
+    for (unsigned i = first; i < count && i < first + ROWS_ON_SCREEN; i++) {
+        unsigned id = rows[i];
+        int y = 50 + (int)(i - first) * 13;
+        if (i == selected) draw_selected_row(7, y, 226, 11);
+        if (id == AWARD_COUNT) {
+            label(13, y + 2, "?", DIM);
+            label(24, y + 2, "Undiscovered", DIM);
+            continue;
+        }
+        draw_award_check(12, y + 2, award_earned(id), id == fresh);
+        label(24, y + 2, awards[id].name, i == selected ? FOCUS_TEXT : award_earned(id) ? PAPER : DIM);
+        if (id == fresh) label(202, y + 2, "New", GOLD);
+    }
+    FOOTER({KEY_UP | KEY_DOWN, "Move", DIM_IF(!selected, KEY_UP) | DIM_IF(selected + 1 == count, KEY_DOWN)},
+           {KEY_L, "", DIM_IF(!award_chapter, KEY_L)},
+           {KEY_R, "Chapter", DIM_IF(award_chapter + 1 == CHAPTERS, KEY_R)},
+           {KEY_A, "Details", DIM_IF(rows[selected] == AWARD_COUNT, KEY_A)}, {KEY_B, "Back", 0});
 }
 
 static void draw_drawer(void) {
@@ -2628,6 +2788,7 @@ static void render(void) {
     else if (screen == COMMAND) draw_keyboard();
     else if (screen == PAUSE) draw_pause();
     else if (screen == AUDIO_SETTINGS) draw_audio_settings();
+    else if (screen == ACHIEVEMENTS || screen == ACHIEVEMENT_DETAIL) draw_achievements();
     else if (screen == CONTROLS) draw_controls();
     else if (screen == HINT_HOME) draw_hint_home();
     else if (screen == HINTS) draw_hints();
@@ -2714,7 +2875,7 @@ static bool pause_subscreen(Screen s) {
     switch (s) {
         case STORY_LOG: case MAP: case CONTROLS: case AUDIO_SETTINGS: case HINT_HOME:
         case HINT_BROWSER: case HINTS: case NEXT_STEPS: case TEXT_REVIEW:
-        case RETURN_CONFIRM: case RESTORE_CONFIRM:
+        case RETURN_CONFIRM: case RESTORE_CONFIRM: case ACHIEVEMENTS: case ACHIEVEMENT_DETAIL:
             return true;
         default:
             return false;
@@ -2984,6 +3145,10 @@ static void handle_pause(void) {
             else { screen = RETURN_CONFIRM; selected = 0; }
             break;
         case PAUSE_AUDIO_ROW: open_menu(AUDIO_SETTINGS); break;
+        case PAUSE_AWARDS_ROW:
+            award_chapter = chapter;
+            open_menu(ACHIEVEMENTS);
+            break;
         case PAUSE_HINTS_ROW:
             hint_local = false;
             hint_menu = 0;
@@ -3066,6 +3231,12 @@ static void back_out(void) {
             screen = SPEAK;
             selected = sizeof(speech_options) / sizeof(speech_options[0]);
             break;
+        case ACHIEVEMENT_DETAIL: screen = ACHIEVEMENTS; break;
+        case ACHIEVEMENTS:
+            award_mark_read();
+            screen = PAUSE;
+            selected = PAUSE_AWARDS_ROW;
+            break;
         case STORY_LOG: screen = PAUSE; selected = 1; break;
         case CONTROLS: screen = PAUSE; selected = 7; break;
         case AUDIO_SETTINGS: screen = PAUSE; selected = PAUSE_AUDIO_ROW; break;
@@ -3129,10 +3300,37 @@ static void handle_input(uint16_t pressed) {
     }
     if ((pressed & KEY_START) && pause_subscreen(screen)) {
         if (screen == TEXT_REVIEW) page = page_before_review;
+        if (screen == ACHIEVEMENTS || screen == ACHIEVEMENT_DETAIL) award_mark_read();
         screen = EXPLORE;
         return;
     }
-    if (screen == EXPLORE) { explore_pressed(pressed); return; }
+    if (screen == ACHIEVEMENTS || screen == ACHIEVEMENT_DETAIL) {
+        if (pressed & KEY_B) back_out();
+        else if (screen == ACHIEVEMENTS) {
+            unsigned count = award_rows(0);
+            if ((pressed & KEY_L) && award_chapter) {
+                award_mark_read();
+                award_chapter--;
+                selected = 0;
+            } else if ((pressed & KEY_R) && award_chapter + 1 < CHAPTERS) {
+                award_mark_read();
+                award_chapter++;
+                selected = 0;
+            } else if ((pressed & KEY_UP) && selected) selected--;
+            else if ((pressed & KEY_DOWN) && selected + 1 < count) selected++;
+            else if (pressed & KEY_A) {
+                unsigned rows[AWARDS_PER_CHAPTER];
+                award_rows(rows);
+                if (rows[selected] != AWARD_COUNT) screen = ACHIEVEMENT_DETAIL;
+            }
+        }
+        return;
+    }
+    if (screen == EXPLORE) {
+        if (pressed & (KEY_LEFT | KEY_RIGHT | KEY_START)) award_notice_frames = 0;
+        explore_pressed(pressed);
+        return;
+    }
     if (screen == MAP) { map_pressed(pressed); return; }
     if (screen == STORY_LOG) {
         if (pressed & KEY_B) back_out();
@@ -3222,6 +3420,7 @@ static void handle_input(uint16_t pressed) {
         return;
     }
     if (screen == FINISHED) {
+        if (pressed) award_notice_frames = 0;
         if (pressed & (KEY_R | KEY_RIGHT) && page + 1 < page_count) page++;
         else if (pressed & (KEY_L | KEY_LEFT) && page) page--;
         else if (pressed & (KEY_A | KEY_B)) {
@@ -3324,7 +3523,7 @@ static void handle_input(uint16_t pressed) {
 
 static bool update(uint16_t pressed) {
     Screen before = screen;
-    unsigned old_controls_tab = controls_tab;
+    unsigned old_controls_tab = controls_tab, old_award_chapter = award_chapter;
     unsigned row = selected, old_page = page, old_log_page = transcript_page;
     unsigned old_hint_step = hint_step, old_hint_offset = hint_offset;
     unsigned old_key = key_cursor, old_letter = letter_cursor, old_word = word_cursor;
@@ -3356,7 +3555,8 @@ static bool update(uint16_t pressed) {
     }
     if (busy || before != screen) return false;
     if ((screen == PAUSE && row != selected && (pressed & (KEY_L | KEY_R))) ||
-        (screen == CONTROLS && old_controls_tab != controls_tab)) {
+        (screen == CONTROLS && old_controls_tab != controls_tab) ||
+        (screen == ACHIEVEMENTS && award_chapter != old_award_chapter)) {
         audio_play_ui_cue(AUDIO_CUE_PAGE);
         return true;
     }
@@ -3465,6 +3665,7 @@ static uint16_t repeat_dpad(uint16_t held) {
         (direction & (KEY_LEFT | KEY_RIGHT))) paging = true;
     if (screen == HINTS && (direction & (KEY_LEFT | KEY_RIGHT)) &&
         (hint_offset || next_hint_page(hint_text(), 0) != 0)) paging = true;
+    if (screen == ACHIEVEMENTS) paging = (direction & (KEY_UP | KEY_DOWN)) != 0;
     if (!paging && !list_count() && screen != LAUNCHER && screen != FINISHED_MENU &&
         screen != MAP && screen != COMMAND && screen != LETTERS &&
         screen != WORDS && screen != DIAL) return 0;
@@ -3681,13 +3882,18 @@ static void init_audio(void) {
 int main(void) {
     video_init();
     init_audio();
+    save_read_achievements(SRAM, award_ledger);
     audio_set_track(AUDIO_TITLE);
     render();
     present();
     uint16_t previous = buttons();
     bool continue_filter = false;
     for (;;) {
-        if (!continue_filter) wait_frame();
+        bool notice_expired = false;
+        if (!continue_filter) {
+            wait_frame();
+            if (award_notice_frames) notice_expired = --award_notice_frames == 0;
+        }
         continue_filter = false;
         entropy_state++;
         uint16_t held_keys = buttons();
@@ -3699,8 +3905,8 @@ int main(void) {
         bool animated = !busy && (screen == EXPLORE || screen == FINISHED) &&
                         room_visuals_animate(chapter, room_object, scene_animation_stage());
         bool filtering = story_menu_filter_active();
-        if (!busy && !pressed && !animated && !filtering) continue;
-        bool redraw = busy || pressed || animated;
+        if (!busy && !pressed && !animated && !filtering && !notice_expired) continue;
+        bool redraw = busy || pressed || animated || notice_expired;
         Screen before = screen;
         unsigned previous_selection = selected;
         unsigned previous_chapter = chapter;

@@ -7,10 +7,22 @@
 #include "puzzle_map.h"
 #include "world_graph.h"
 
-enum { CHAPTERS = 3, VISITED_BYTES = 32, SRAM_SIZE = 32768 };
+enum { CHAPTERS = 3, VISITED_BYTES = 32, SRAM_SIZE = 32768, ACHIEVEMENT_LEDGER_BYTES = 8 };
 
 bool save_read_audio(const volatile uint8_t *sram, AudioLevel *music, AudioLevel *effects);
 void save_write_audio(volatile uint8_t *sram, AudioLevel music, AudioLevel effects);
+
+void save_read_achievements(const volatile uint8_t *sram, uint8_t ledger[ACHIEVEMENT_LEDGER_BYTES]);
+bool save_write_achievements(volatile uint8_t *sram, const uint8_t ledger[ACHIEVEMENT_LEDGER_BYTES]);
+
+bool save_write_run(volatile uint8_t *sram, unsigned chapter, const uint8_t seen[VISITED_BYTES],
+                    const WorldGraph *graph, const PuzzleMap *puzzle_map,
+                    const uint8_t *transcript, unsigned transcript_size, bool transcript_trimmed,
+                    uint8_t attempt);
+bool save_read_run(const volatile uint8_t *sram, unsigned chapter, uint8_t seen[VISITED_BYTES],
+                   WorldGraph *graph, PuzzleMap *puzzle_map, uint8_t *transcript,
+                   unsigned transcript_capacity, unsigned *transcript_size, bool *transcript_trimmed,
+                   uint8_t *attempt);
 
 bool save_exists(const volatile uint8_t *sram, unsigned chapter);
 bool save_write(volatile uint8_t *sram, unsigned chapter, const uint8_t seen[VISITED_BYTES],

@@ -44,6 +44,12 @@ Use **Give item** from a character's menu to choose an offering from your bag. S
 
 **Start → Tools → Enter command** opens the original parser for commands outside the menus. Use the D-pad and A to enter characters, R for space, Select to clear the last character, and Start to send. B goes back, as in the word pickers.
 
+## Achievements
+
+Choose **Start → Tools → Achievements** to open the current chapter’s list. Use **Up / Down** to move, **A** for details, **L / R** to browse other chapters, and **B** to go back. Some entries appear only after you discover them.
+
+An unlock notice appears briefly during play. Earned achievements save automatically and carry over when you restore or start a new game. Hints and keyboard commands do not affect regular awards. Each chapter also has an optional **Controller in Hand** award for finishing without submitting a command from the keyboard. Start a new game to attempt this award if your save predates achievements.
+
 ## Saving and restoring
 
 Choose **Start → Game → Save game** before quitting or switching chapters. Each story has its own in-game save slot. **Continue saved game** restores the story and exploration history. Earlier cartridge saves also load and show known fixed exits between previously visited rooms. On an emulator, keep the cartridge's `.sav` file with the ROM when moving it between devices.

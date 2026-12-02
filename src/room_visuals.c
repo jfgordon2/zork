@@ -485,15 +485,14 @@ static const RoomAnchor anchors[] = {
     {0, ZORK1_LADDER_TOP, ZORK1_MINE_LADDER, 163, 45, 47, 43},
     {0, ZORK1_LADDER_TOP, ZORK1_STAIRS, 10, 18, 57, 50},
     {0, 18, 79, 87, 57, 73, 22},
-    {0, 33, 240, 101, 17, 36, 18},
+    {0, 33, ZORK1_TRAP_DOOR, 90, 15, 61, 15}, // Ceiling hatch, seen from below.
     {0, ZORK1_GAS_ROOM, ZORK1_STAIRS, 7, 23, 57, 47},
     {0, 52, 183, 39, 22, 159, 40},
     {0, 52, 234, 39, 22, 159, 40},
     {0, ZORK1_LADDER_BOTTOM, ZORK1_MINE_LADDER, 164, 17, 24, 65},
     {0, 89, 101, 198, 40, 8, 9},
     {0, 75, 100, 7, 17, 34, 43},
-    {0, 75, 240, 81, 70, 97, 17},
-    {0, 85, 243, 45, 21, 101, 50},
+    {0, 85, 243, 80, 15, 53, 61}, // Rear kitchen window frame, open or closed.
     {0, 106, 222, 207, 35, 25, 23},
     {0, 110, 234, 39, 22, 159, 40},
     {0, 110, 183, 39, 22, 159, 40},
@@ -789,10 +788,8 @@ static const RoomAnchor anchors[] = {
     {0, 27, 43, 8, 18, 34, 39},
     // Kitchen's two stair treads sit at the far right edge and continue offscreen.
     {0, 27, 177, 214, 63, 24, 25},
-    // The living-room rug is a separate target in both arrangements; its
-    // position is chosen in draw_room_target_anchor from the trap-door state.
-    {0, 75, 197, 181, 27, 41, 37},
-    {0, 75, 177, 105, 60, 31, 21},
+    {0, ZORK1_LIVING_ROOM, 197, 155, 15, 62, 52}, // Cabinet frame and base.
+    {0, ZORK1_LIVING_ROOM, ZORK1_STAIRS, 88, 76, 70, 13}, // Treads below the raised lid.
     {0, 187, 250, 104, 52, 124, 23},
     {0, 33, 177, 92, 22, 55, 41},
     {0, 78, 177, 172, 28, 66, 60},
@@ -2864,14 +2861,24 @@ static void draw_z3_manhole(unsigned focused) {
 static void draw_room_target_anchor(unsigned chapter, unsigned room, const Targets *targets, unsigned focused) {
     if (chapter == 0 && room == 127 && focused == 36 && z_parent(36) == room)
         return; // The axe's floor sprite has its own focus box in this state.
-    if (chapter == 0 && room == 75 && focused == 55 && in_scene(targets, 55)) {
-        // The rug is spread across the floor until the trap door is moved; after
-        // that the same carpet is the rolled bundle at the left of the frame.
-        if (z_attr(ZORK1_TRAP_DOOR, ATTR_INVISIBLE))
-            focus_feature_box(55, 52, 72, 186, 18, 4);
-        else
-            focus_feature_box(55, 28, 57, 40, 33, 4);
-        return;
+    if (chapter == 0 && room == ZORK1_LIVING_ROOM && in_scene(targets, focused)) {
+        bool hatch_covered = z_attr(ZORK1_TRAP_DOOR, ATTR_INVISIBLE);
+        if (focused == 55) {
+            // The carpet lies flat or is rolled beside the chair. The shortcut
+            // changes the wall behind it, leaving the floor art in place.
+            if (hatch_covered) focus_feature_box(55, 53, 68, 148, 23, 4);
+            else focus_feature_box(55, 38, 62, 32, 29, 4);
+            return;
+        }
+        if (focused == ZORK1_TRAP_DOOR) {
+            if (!hatch_covered) {
+                if (z_attr(ZORK1_TRAP_DOOR, ATTR_OPEN))
+                    focus_feature_box(focused, 72, 36, 104, 55, 4);
+                else
+                    focus_feature_box(focused, 78, 75, 96, 16, 4);
+            }
+            return;
+        }
     }
     if (chapter == 2 && focused == 11 && in_scene(targets, 11) &&
         (room == 45 || room == 204 || room == 225)) {
