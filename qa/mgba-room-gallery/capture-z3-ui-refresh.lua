@@ -43,7 +43,8 @@ end
 
 local function typeCommand(command)
   pressUntil(key.START, 'pause menu for ' .. command, function() return vm.screen() == 17 end)
-  for _ = 1, 6 do press(key.DOWN) end -- Enter command...
+  press(key.L) -- Tools
+  press(key.DOWN) -- Enter command...
   press(key.A)
   waitFor('command keyboard', function() return vm.screen() == 22 end)
   local position = 0
@@ -87,7 +88,7 @@ end
 -- and verify it returns to the same puzzle room without advancing the story.
 resetFrom(routeRoot .. 'puzzle-initial.sav', 194)
 pressUntil(key.START, 'pause before restore', function() return vm.screen() == 17 end)
-for _ = 1, 3 do press(key.DOWN) end -- Restore game
+press(key.DOWN) -- Restore game
 press(key.A)
 waitFor('Royal Puzzle restored', function()
   return vm.screen() == 2 and vm.room() == 194 and vm.busy() == 0

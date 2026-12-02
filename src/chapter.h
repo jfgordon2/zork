@@ -10,6 +10,7 @@ enum {
     ZORK1_TRAP_DOOR = 240, ZORK1_LOUD_ROOM = 205,
     ZORK1_LADDER_TOP = 16, ZORK1_GAS_ROOM = 46, ZORK1_LADDER_BOTTOM = 72,
     ZORK1_MINE_LADDER = 88, ZORK1_TROLL = 150, ZORK1_STAIRS = 177, ZORK1_BRACELET = 214,
+    ZORK1_THIEF = 164, ZORK1_CYCLOPS = 199,
     ZORK2_DRAGON = 192, ZORK2_DRAGON_ROOM = 248,
     ZORK2_DRAGONS_LAIR = 201, ZORK2_AQUARIUM_ROOM = 233, ZORK2_AQUARIUM = 250, ZORK2_SERPENT = 32,
     ZORK2_BANK_SMALL_ROOM = 64, ZORK2_CRYPT_DOOR = 245,
@@ -67,6 +68,7 @@ extern const Color art_west[];
 
 bool story_dark(unsigned chapter);
 bool zork1_barrow_finished(void);
+bool zork1_villain_unconscious(unsigned object);
 bool zork3_mirror_panel_open(void);
 bool zork3_great_door_cleft_open(void);
 bool story_figure_defenseless(void);

@@ -187,12 +187,14 @@ static void run_route(unsigned game, const char *route, unsigned seed,
         bool check_vial = game == 2 && !strcmp(expected_command, "take vial");
         bool check_cloak = game == 2 && !strcmp(expected_command, "take cloak");
         bool check_fill = game == 1 && expected_room == 53 && !strcmp(expected_command, "fill teapot");
+        bool check_ladder_exit = game == 2 && room_object == ROYAL_PUZZLE_ROOM &&
+                                 expected_room == 143 && !strcmp(expected_command, "up");
         bool check_cyclops_arrival = game == 0 && expected_room == 78 && room_object != 78 && !room_seen(78);
         bool check_cerberus_arrival = game == 1 && expected_room == 162 && room_object != 162 && !room_seen(162);
         bool check_tool = game == 0 && (!strcmp(expected_command, "take wrench") ||
                                          !strcmp(expected_command, "take screwdriver"));
         if (check_secret_reveal || check_secret_open || check_thief || check_violin || check_tool ||
-            check_teapot || check_vial || check_cloak || check_fill ||
+            check_teapot || check_vial || check_cloak || check_fill || check_ladder_exit ||
             check_cyclops_arrival || check_cerberus_arrival)
             audio_take_story_cue();
         finish_turn();
@@ -212,6 +214,8 @@ static void run_route(unsigned game, const char *route, unsigned seed,
             require(audio_take_story_cue() == AUDIO_CUE_CLOTH, "cloak pickup did not play its cue");
         if (check_fill)
             require(audio_take_story_cue() == AUDIO_CUE_FILL, "filling the teapot did not play its cue");
+        if (check_ladder_exit)
+            require(audio_take_story_cue() == AUDIO_CUE_PUZZLE_LADDER, "the ladder exit did not play its cue");
         if (check_cyclops_arrival)
             require(audio_take_story_cue() == AUDIO_CUE_CYCLOPS_ARRIVAL, "first Cyclops encounter stayed quiet");
         if (check_cerberus_arrival)
@@ -267,6 +271,18 @@ static void expect_screen(Screen expected) {
 }
 
 static void select_row(unsigned row) {
+    if (screen == PAUSE) {
+        unsigned tab = pause_tab_for(row);
+        while (pause_tab_for(selected) != tab) tap_button('r');
+        unsigned current = 0, target = 0;
+        while (pause_rows[tab][current] != selected) current++;
+        while (pause_rows[tab][target] != row) target++;
+        if (current >= 2) tap_button('u');
+        if ((current % 2) != (target % 2)) tap_button(target % 2 ? '>' : '<');
+        if (target >= 2) tap_button('d');
+        require(selected == row, "pause option could not be reached");
+        return;
+    }
     require(row < list_count(), "menu row is unavailable");
     for (unsigned i = 0; selected != row && i < list_count(); i++) tap_button('d');
     require(selected == row, "menu row could not be reached");
@@ -451,7 +467,15 @@ static void browse_room(unsigned *paths, unsigned *targets) {
     expect_screen(EXPLORE);
     tap_button('t');
     expect_screen(PAUSE);
-    browse_rows();
+    require(selected == 0, "Pause did not start on Resume");
+    tap_button('>');
+    require(selected == 2, "Right did not reach Save");
+    tap_button('d');
+    require(selected == 8, "Down did not reach Return to trilogy");
+    tap_button('r');
+    require(selected == 4, "R did not open the Story tab");
+    tap_button('l');
+    require(selected == 0, "L did not return to the Game tab");
     select_row(1);
     tap_button('a');
     expect_screen(STORY_LOG);
@@ -471,23 +495,40 @@ static void browse_room(unsigned *paths, unsigned *targets) {
     select_row(5);
     tap_button('a');
     expect_screen(TEXT_REVIEW);
+    render();
+    require(frame_has_label(8, TEXT_Y + 3, "Last response", GOLD),
+            "response review did not use the in-story response strip");
+    require(frame_has_label(183 + label_width("B") + 10, 150, "Back", PAPER),
+            "response review did not show Back");
     tap_button('>');
     tap_button('b');
     expect_screen(PAUSE);
     select_row(7);
     tap_button('a');
     expect_screen(CONTROLS);
+    require(controls_tab == 0, "Controls did not start on Explore");
+    tap_button('r');
+    require(controls_tab == 1, "R did not open Paths controls");
+    tap_button('r');
+    require(controls_tab == 2, "R did not open Commands controls");
+    tap_button('l');
+    require(controls_tab == 1, "L did not return to Paths controls");
     tap_button('b');
     expect_screen(PAUSE);
     select_row(PAUSE_HINTS_ROW);
     tap_button('a');
-    expect_screen(HINT_BROWSER);
-    require(hint_menu == 0 && selected == 0, "Hints did not open at the chapter index");
+    expect_screen(HINT_HOME);
+    require(selected == ROOM_HINTS, "Hints did not open on the room option");
     render();
+    tap_button('a');
+    expect_screen(HINT_BROWSER);
     if (current_room_hint()) {
         tap_button('a');
         expect_screen(HINTS);
         require(!hint_topic && !hint_step, "opening local hints revealed a spoiler");
+        render();
+        require(frame_has_label(9, 54, "Hints for this room", GOLD),
+                "room hint card did not show its title");
         for (unsigned i = 1; i <= HINT_STEPS; i++) {
             tap_button('a');
             require(hint_step == i, "A did not reveal exactly one hint");
@@ -517,18 +558,16 @@ static void browse_room(unsigned *paths, unsigned *targets) {
         expect_screen(HINT_BROWSER);
         require(selected == row, "Back did not return to the contextual topic");
     }
-    select_row(local_hint_rows());
+    tap_button('b');
+    expect_screen(HINT_HOME);
+    require(selected == ROOM_HINTS, "Back did not return to room hints");
+    select_row(NEXT_STEP_HINTS);
     tap_button('a');
     expect_screen(NEXT_STEPS);
     render();
     tap_button('b');
-    expect_screen(HINT_BROWSER);
-    require(is_next_steps_row(selected), "Back did not return to Next steps");
-    tap_button('b');
-    expect_screen(PAUSE);
-    require(selected == PAUSE_HINTS_ROW, "Back did not return to Hints");
-    tap_button('a');
-    expect_screen(HINT_BROWSER);
+    expect_screen(HINT_HOME);
+    require(selected == NEXT_STEP_HINTS, "Back did not return to Next steps");
     tap_button('b');
     expect_screen(PAUSE);
     tap_button('t');
@@ -1272,6 +1311,7 @@ static void check_guardian_revival(void) {
     require(text_has(response, "You have died") && text_has(response, "awakening"),
             "Guardians did not trigger the expected death and revival");
     require(audio_take_story_cue() == AUDIO_CUE_REVIVAL, "the Guardians did not play the revival cue");
+    require(current_audio_track() == AUDIO_STAIR, "revival did not restore the Endless Stair music");
     expect_screen(EXPLORE);
     look_around();
     require(room_object == 211 && text_has(response, "Endless Stair"),
@@ -1550,8 +1590,8 @@ static void run_gallery(const char *plan, const char *examine_path, const char *
 
 static void check_hint_section(unsigned *topics, unsigned *clues, unsigned *long_clues) {
     expect_screen(HINT_BROWSER);
-    unsigned first = hint_guide_offset(), rows = hint_browser_count();
-    for (unsigned row = first; row < rows; row++) {
+    unsigned rows = hint_browser_count();
+    for (unsigned row = 0; row < rows; row++) {
         select_row(row);
         const HintEntry *entry = hint_browser_entry(selected);
         tap_button('a');
@@ -1618,10 +1658,16 @@ static void check_full_hint_guides(void) {
         expect_screen(PAUSE);
         select_row(PAUSE_HINTS_ROW);
         tap_button('a');
+        expect_screen(HINT_HOME);
+        select_row(ALL_HINTS);
+        tap_button('a');
         unsigned topics = 0, clues = 0, long_clues = 0;
         check_hint_section(&topics, &clues, &long_clues);
         require(topics == expected_topics[game] && clues == expected_clues[game] && long_clues,
                 "guide topics, clues, or pagination coverage is incomplete");
+        tap_button('b');
+        expect_screen(HINT_HOME);
+        require(selected == ALL_HINTS, "Back did not return to Browse all hints");
         tap_button('b');
         expect_screen(PAUSE);
         tap_button('t');
@@ -1646,6 +1692,8 @@ static void check_context_ship_visibility(void) {
         expect_screen(PAUSE);
         select_row(PAUSE_HINTS_ROW);
         tap_button('a');
+        expect_screen(HINT_HOME);
+        tap_button('a');
         expect_screen(HINT_BROWSER);
         const ContextHint *hint = context_hint_at(0);
         if (i == 0) require(!hint, "hints revealed the ship before it appeared");
@@ -1654,16 +1702,16 @@ static void check_context_ship_visibility(void) {
     puts("Zork III contextual ship hint passed visible and absent states.");
 }
 
-static void open_hint_browser(void) {
+static void open_hint_home(void) {
     tap_button('t');
     expect_screen(PAUSE);
     select_row(PAUSE_HINTS_ROW);
     tap_button('a');
-    expect_screen(HINT_BROWSER);
+    expect_screen(HINT_HOME);
 }
 
-static void close_hint_browser(void) {
-    expect_screen(HINT_BROWSER);
+static void close_hint_home(void) {
+    expect_screen(HINT_HOME);
     tap_button('b');
     expect_screen(PAUSE);
     tap_button('t');
@@ -1671,8 +1719,8 @@ static void close_hint_browser(void) {
 }
 
 static void open_next_steps(void) {
-    expect_screen(HINT_BROWSER);
-    select_row(local_hint_rows());
+    expect_screen(HINT_HOME);
+    select_row(NEXT_STEP_HINTS);
     tap_button('a');
     expect_screen(NEXT_STEPS);
 }
@@ -1690,8 +1738,10 @@ static void check_replay_hint(const ReplayHintCheckpoint *checkpoint, bool befor
     unsigned room = room_object, turn = z_global(2), score = z_global(1);
     unsigned story_page = page, previous_focus = focus, log_size = transcript_used;
     uint32_t random = z_resume().random;
-    open_hint_browser();
+    open_hint_home();
     if (before) {
+        tap_button('a');
+        expect_screen(HINT_BROWSER);
         unsigned row = 0;
         if (checkpoint->context) {
             for (row = room_hint_rows(); row < local_hint_rows(); row++) {
@@ -1713,6 +1763,8 @@ static void check_replay_hint(const ReplayHintCheckpoint *checkpoint, bool befor
         render();
         tap_button('b');
         expect_screen(HINT_BROWSER);
+        tap_button('b');
+        expect_screen(HINT_HOME);
     }
     open_next_steps();
     require(shows_next_step(checkpoint->current_step) == before,
@@ -1722,7 +1774,7 @@ static void check_replay_hint(const ReplayHintCheckpoint *checkpoint, bool befor
                 "the follow-up suggestion appeared at the wrong point");
     render();
     tap_button('b');
-    close_hint_browser();
+    close_hint_home();
     require(!busy && room_object == room && z_global(2) == turn && z_global(1) == score &&
             page == story_page && focus == previous_focus && transcript_used == log_size &&
             z_resume().random == random, "examining a hint changed the replay state");
@@ -1730,12 +1782,12 @@ static void check_replay_hint(const ReplayHintCheckpoint *checkpoint, bool befor
 
 static void check_next_steps(const char *expected, bool visible) {
     unsigned room = room_object, turn = z_global(2), score = z_global(1);
-    open_hint_browser();
+    open_hint_home();
     open_next_steps();
     require(shows_next_step(expected) == visible, "next step did not match exploration and puzzle progress");
     render();
     tap_button('b');
-    close_hint_browser();
+    close_hint_home();
     require(room_object == room && z_global(2) == turn && z_global(1) == score,
             "reading next steps changed the story");
 }
@@ -1781,6 +1833,9 @@ static void check_story_log_pagination(void) {
     unsigned first = transcript_page;
     require(first == 0, "story log did not start at the newest page");
     render();
+    require(frame_has_label(12, 4, "Story so far", GOLD), "story log heading did not use gold");
+    require(frame_has_label(8, 19, "Most recent first", BACK), "story log order label did not use teal");
+    require(frame_has_label(8, 30, "> look", GOLD), "story log command did not use gold");
     require(!footer_has_color(0, 60, GOLD), "L stayed gold on the newest log page");
     require(footer_has_color(0, 60, DIM), "L was not dimmed on the newest log page");
     require(footer_has_color(64, 76, GOLD), "R was dim on a newer log page");
@@ -1816,6 +1871,13 @@ static void check_story_log_pagination(void) {
     expect_screen(PAUSE);
 }
 
+static bool response_chevron_has_color(int x, Color color) {
+    for (int y = TEXT_Y + 2; y < TEXT_Y + 11; y++)
+        for (int col = x; col < x + 9; col++)
+            if (visual_qa_pixel(col, y) == color) return true;
+    return false;
+}
+
 static void check_last_response_paging(void) {
     fixture = "last response paging";
     start_story(0, 7);
@@ -1833,17 +1895,27 @@ static void check_last_response_paging(void) {
     page = 0;
     screen = TEXT_REVIEW;
     render();
-    require(!footer_has_color(0, 46, GOLD), "L stayed gold on the first response page");
-    require(footer_has_color(0, 46, DIM), "L was not dimmed on the first response page");
-    require(footer_has_color(50, 50, GOLD), "R was dim while more response pages exist");
+    char counter[8], total[4];
+    number(counter, 1);
+    number(total, page_count);
+    append_text(counter, sizeof(counter), "/");
+    append_text(counter, sizeof(counter), total);
+    int next_x = 223;
+    int first_counter_x = next_x - 4 - label_width(counter);
+    int previous_x = first_counter_x - 13;
+    require(frame_has_label(first_counter_x, TEXT_Y + 3, counter, PAPER),
+            "response page count was not shown between the chevrons");
+    require(!response_chevron_has_color(previous_x, GOLD), "Left stayed gold on the first response page");
+    require(response_chevron_has_color(previous_x, DIM), "L was not dimmed on the first response page");
+    require(response_chevron_has_color(next_x, GOLD), "R was dim while more response pages exist");
     tap_button('>');
     require(page == 1, "Right did not advance the last response");
     render();
-    require(footer_has_color(0, 46, GOLD), "L stayed dim after paging forward");
+    require(response_chevron_has_color(previous_x, GOLD), "L stayed dim after paging forward");
     while (page + 1 < page_count) tap_button('>');
     render();
-    require(!footer_has_color(50, 50, GOLD), "R stayed gold on the last response page");
-    require(footer_has_color(50, 50, DIM), "R was not dimmed on the last response page");
+    require(!response_chevron_has_color(next_x, GOLD), "R stayed gold on the last response page");
+    require(response_chevron_has_color(next_x, DIM), "R was not dimmed on the last response page");
     unsigned last = page;
     tap_button('<');
     require(page == last - 1, "Left did not return to the previous response page");
@@ -1936,9 +2008,13 @@ static void check_map_unvisited_vertical(void) {
     tap_button('a');
     expect_screen(MAP);
     render();
+    require(footer_has_color(94, 11, GOLD), "R was dimmed despite a known down exit");
     tap_button('r');
     require(map_room == 33, "R did not load the known unvisited room");
     render();
+    require(footer_has_color(62, 11, GOLD), "return shortcut was dimmed in the unvisited room");
+    require(!footer_has_color(94, 11, GOLD) && footer_has_color(94, 11, DIM),
+            "unavailable down shortcut was not dimmed in the unvisited room");
     unsigned index = world_node_index(33);
     require(index < world_count && world_nodes[index].frontier,
             "a known unvisited room was not shown as ?");
@@ -2104,6 +2180,7 @@ static void check_command_keyboard(void) {
     expect_screen(PAUSE);
     require(audio_take_ui_cue() == AUDIO_CUE_PANEL, "Pause did not play its opening cue");
     select_row(6);
+    require(audio_take_ui_cue() == AUDIO_CUE_PAGE, "switching pause tabs did not play its cue");
     update(KEY_A);
     require(screen == COMMAND, "Enter command did not open the keyboard");
     update(KEY_UP);
@@ -2231,6 +2308,123 @@ static void check_audio_settings(void) {
     require(audio_take_story_cue() == AUDIO_CUE_NONE, "switching on an already lit lamp played a cue");
 }
 
+static void check_scene_music(void) {
+    restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/route-27-lit.sav");
+    require(current_audio_track() == AUDIO_HOUSE, "the Kitchen lacks the house music");
+    restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/route-122-lit.sav");
+    require(current_audio_track() == AUDIO_HOUSE, "the Gallery lacks the furnished-room music");
+    restore_checkpoint(0, "qa/mgba-room-gallery/checkpoints/zork-1-room-220.sav");
+    require(current_audio_track() == AUDIO_HOUSE, "the Studio lacks the furnished-room music");
+    restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/route-95-lit.sav");
+    require(current_audio_track() == AUDIO_CAVE, "the drained reservoir played water ambience");
+    restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/route-47-lit.sav");
+    require(current_audio_track() == AUDIO_FALLS, "Aragain Falls lacks the waterfall bed");
+    restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/route-22-lit.sav");
+    require(current_audio_track() == AUDIO_CANYON_WIND, "Canyon View lacks canyon wind");
+    send_command("down"); finish_turn();
+    require(room_object == 21 && current_audio_track() == AUDIO_CANYON_WIND,
+            "the ledge did not retain the canyon wind");
+    send_command("down"); finish_turn();
+    require(room_object == 74 && current_audio_track() == AUDIO_WATER,
+            "the canyon bottom lacks the running-water bed");
+    restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/route-106-lit.sav");
+    require(current_audio_track() == AUDIO_CANYON_WIND, "the Chasm lacks canyon wind");
+    restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/route-245-lit.sav");
+    require(current_audio_track() == AUDIO_MINE, "the shaft lacks the mine bed");
+    restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/route-31-lit.sav");
+    require(current_audio_track() == AUDIO_MINE, "the old mine slide lacks the mine ambience");
+    restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/route-120-lit.sav");
+    require(current_audio_track() == AUDIO_MACHINERY, "the Dam Lobby lacks the dam interior ambience");
+    restore_checkpoint(0, "qa/mgba-room-gallery/checkpoints/zork-1-room-19.sav");
+    require(current_audio_track() == AUDIO_MAZE, "the Zork I maze lacks the maze bed");
+
+    restore_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-finish/re-audit/route-92-lit.sav");
+    require(current_audio_track() == AUDIO_BANK, "the Bank Entrance lacks the bank theme");
+    restore_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-finish/re-audit/route-2-lit.sav");
+    require(current_audio_track() == AUDIO_BANK, "the Vault lacks the bank theme");
+    restore_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-finish/re-audit/route-152-lit.sav");
+    require(current_audio_track() == AUDIO_BANK, "the West Teller's Room lacks the bank theme");
+    restore_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-finish/re-audit/route-19-lit.sav");
+    require(current_audio_track() == AUDIO_ANGLED, "the Oddly-angled Rooms lack their own theme");
+    restore_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-finish/re-audit/route-87-lit.sav");
+    require(current_audio_track() == AUDIO_MACHINERY, "the Machine Room lacks machinery ambience");
+    restore_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-finish/re-audit/route-8-lit.sav");
+    require(current_audio_track() == AUDIO_WATER, "the well lacks running water");
+    restore_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-finish/re-audit/route-233-lit.sav");
+    require(current_audio_track() == AUDIO_STILL_WATER, "the intact aquarium lacks water ambience");
+    restore_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-finish/re-audit/route-15-lit.sav");
+    require(current_audio_track() == AUDIO_ICE_CAVERNS, "the Lava Room lacks the ice and lava route ambience");
+    restore_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-finish/re-audit/route-69-lit.sav");
+    require(current_audio_track() == AUDIO_WIZARD, "the Wizard's Quarters lack the wizard theme");
+    restore_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-finish/re-audit/route-94-lit.sav");
+    require(current_audio_track() == AUDIO_WIZARD, "the Wizard's Workroom lacks the wizard theme");
+    restore_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-finish/re-audit/route-136-lit.sav");
+    require(current_audio_track() == AUDIO_HOUSE, "the Library lacks the furnished-room music");
+    restore_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-finish/re-audit/route-190-lit.sav");
+    require(current_audio_track() == AUDIO_HOUSE, "the Tea Room lacks the furnished-room music");
+    restore_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-finish/re-audit/route-30-lit.sav");
+    require(current_audio_track() == AUDIO_WATER, "the Marble Hall ford lacks running water");
+    restore_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-finish/re-audit/route-141-lit.sav");
+    require(current_audio_track() == AUDIO_MIRROR, "the Fresco Room lacks its ambient track");
+    restore_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-finish/re-audit/route-51-lit.sav");
+    require(current_audio_track() == AUDIO_ROYAL, "the Barrow lacks the royal theme");
+
+    restore_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-art/re-audit/balloon-inflated.sav");
+    require(current_audio_track() == AUDIO_VOLCANO, "the grounded balloon played flight ambience");
+    restore_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-art/re-audit/balloon-air.sav");
+    require(current_audio_track() == AUDIO_BALLOON, "the airborne basket lacks flight ambience");
+    send_command("land"); finish_turn();
+    require(room_object == 13 && current_audio_track() == AUDIO_VOLCANO,
+            "landing on the ledge did not restore the volcano ambience");
+    restore_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-art/re-audit/balloon-exit-air.sav");
+    require(current_audio_track() == AUDIO_BALLOON, "the rejected airborne exit stopped the flight ambience");
+
+    restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/route-5-lit.sav");
+    require(current_audio_track() == AUDIO_MUSEUM, "the Technology Museum lacks its own music");
+    restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/route-66-lit.sav");
+    require(current_audio_track() == AUDIO_MUSEUM, "the past museum lacks the museum music");
+    restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/route-102-lit.sav");
+    require(current_audio_track() == AUDIO_STILL_WATER, "the lake shore lacks the still-water bed");
+    restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/route-12-lit.sav");
+    require(current_audio_track() == AUDIO_UNDERWATER, "the lake dive lacks underwater ambience");
+    restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/route-181-lit.sav");
+    require(current_audio_track() == AUDIO_OCEAN, "the Flathead Ocean lacks surf ambience");
+    restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/route-6-lit.sav");
+    require(current_audio_track() == AUDIO_MIRROR, "the Beam Room lacks the mirror bed");
+    restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/route-136-lit.sav");
+    require(current_audio_track() == AUDIO_MIRROR, "the Great Door lacks the mirror bed");
+    restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/route-172-lit.sav");
+    require(current_audio_track() == AUDIO_MIRROR, "the Engravings Room lacks the mirror bed");
+    restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/route-182-lit.sav");
+    require(current_audio_track() == AUDIO_WATER, "High Arch lacks running water");
+    restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/route-64-lit.sav");
+    require(current_audio_track() == AUDIO_OMINOUS, "the Foggy Room lacks shadowed ambience");
+    restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/route-192-lit.sav");
+    require(current_audio_track() == AUDIO_MACHINERY, "Room 8 lacks machinery ambience");
+    restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/route-155-dark.sav");
+    require(current_audio_track() == AUDIO_OMINOUS, "the dark slope played its lit cave track");
+    restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/route-177-dark.sav");
+    require(current_audio_track() == AUDIO_OMINOUS, "the dark lake passage played its lit cave track");
+    restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/route-drafty-228.sav");
+    require(current_audio_track() == AUDIO_OMINOUS, "the unlit Drafty Room played its mine track");
+    restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/route-203-lit.sav");
+    require(current_audio_track() == AUDIO_WATER, "the aqueduct lacks running water");
+    restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/puzzle-initial.sav");
+    require(current_audio_track() == AUDIO_PUZZLE, "the Royal Puzzle lacks its own ambience");
+    restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/route-81-lit.sav");
+    require(current_audio_track() == AUDIO_ROYAL, "the Crystal Grotto lacks the royal theme");
+    restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/route-179-lit.sav");
+    require(current_audio_track() == AUDIO_ROYAL, "the past Jewel Room lacks the royal theme");
+    restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/route-211-lit.sav");
+    require(current_audio_track() == AUDIO_STAIR, "the Endless Stair lacks its motif");
+    restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/route-36-lit.sav");
+    require(current_audio_track() == AUDIO_PIT_FIRE, "the Parapet lacks fire ambience");
+    restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/route-45-lit.sav");
+    require(current_audio_track() == AUDIO_PIT_FIRE, "the open prison overlook lacks fire ambience");
+    restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/route-204-lit.sav");
+    require(current_audio_track() == AUDIO_PIT_FIRE, "the alternate prison overlook lacks fire ambience");
+}
+
 static void check_loud_room_audio(void) {
     fixture = "Loud Room audio";
     restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/route-205-lit.sav");
@@ -2258,6 +2452,44 @@ static void expect_cue_for_command(const char *command, AudioCue expected) {
 static void check_story_audio(void) {
     fixture = "confirmed story sound effects";
     audio_take_story_cue();
+    restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/route-36-lit.sav");
+    expect_cue_for_command("look", AUDIO_CUE_NONE);
+    expect_cue_for_command("turn dial to 4", AUDIO_CUE_PARAPET_DIAL);
+    expect_cue_for_command("turn dial to 4", AUDIO_CUE_NONE);
+    expect_cue_for_command("press button", AUDIO_CUE_PARAPET_BUTTON);
+
+    restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/rainbow-immaterial.sav");
+    expect_cue_for_command("look", AUDIO_CUE_NONE);
+    expect_cue_for_command("wave sceptre", AUDIO_CUE_RAINBOW);
+    expect_cue_for_command("look", AUDIO_CUE_NONE);
+
+    restore_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-finish/re-audit/route-171-lit.sav");
+    expect_cue_for_command("north", AUDIO_CUE_SWORD_GLOW);
+    expect_cue_for_command("look", AUDIO_CUE_NONE);
+
+    restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/route-89-lit.sav");
+    send_command("open lid"); finish_turn();
+    audio_take_story_cue();
+    expect_cue_for_command("turn switch with screwdriver", AUDIO_CUE_NONE);
+    send_command("put coal in machine"); finish_turn();
+    send_command("close lid"); finish_turn();
+    audio_take_story_cue();
+    expect_cue_for_command("turn switch with screwdriver", AUDIO_CUE_DIAMOND_MACHINE);
+    send_command("open lid"); finish_turn();
+    require(text_has(response, "revealing a huge diamond"), "the test cycle did not produce a diamond");
+
+    restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/route-184-lit.sav");
+    expect_cue_for_command("down", AUDIO_CUE_DIVE);
+    expect_cue_for_command("up", AUDIO_CUE_SURFACE);
+
+    restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/route-245-lit.sav");
+    expect_cue_for_command("lower basket", AUDIO_CUE_MINE_BASKET);
+    expect_cue_for_command("lower basket", AUDIO_CUE_NONE);
+    expect_cue_for_command("raise basket", AUDIO_CUE_MINE_BASKET);
+
+    restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/route-177-dark.sav");
+    expect_cue_for_command("spray can on me", AUDIO_CUE_REPELLENT);
+
     restore_checkpoint(0, "qa/mgba-room-gallery/checkpoints/zork-1-room-220.sav");
     expect_cue_for_command("read manual", AUDIO_CUE_MANUAL);
     expect_cue_for_command("read manual", AUDIO_CUE_NONE);
@@ -2287,8 +2519,10 @@ static void check_story_audio(void) {
     expect_cue_for_command("close mailbox", AUDIO_CUE_MAILBOX);
 
     restore_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-art/re-audit/pool-full.sav");
+    require(current_audio_track() == AUDIO_STILL_WATER, "the full pool lacks still-water ambience");
     expect_cue_for_command("look", AUDIO_CUE_NONE);
     expect_cue_for_command("throw red cake in pool", AUDIO_CUE_POOL_HISS);
+    require(current_audio_track() == AUDIO_CAVE, "the evaporated pool kept its water ambience");
     expect_cue_for_command("look", AUDIO_CUE_NONE);
 
     restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/guardians-before-potion.sav");
@@ -2443,20 +2677,42 @@ static void check_story_audio(void) {
 
     restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/troll-armed.sav");
     require(audio_take_story_cue() == AUDIO_CUE_NONE, "restoring the troll triggered a cue");
+    require(current_audio_track() == AUDIO_ENCOUNTER, "the armed Troll lacks encounter music");
     expect_cue_for_command("kill troll with sword", AUDIO_CUE_TROLL_HIT);
     expect_cue_for_command("kill troll with sword", AUDIO_CUE_TROLL_HIT);
+    require(current_audio_track() == AUDIO_CAVE, "the unconscious Troll kept encounter music");
     expect_cue_for_command("kill troll with sword", AUDIO_CUE_TROLL_DEFEAT);
+    require(current_audio_track() == AUDIO_CAVE, "the defeated Troll kept encounter music");
     expect_cue_for_command("kill troll with sword", AUDIO_CUE_NONE);
 
     restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/route-33-lit.sav");
     expect_cue_for_command("north", AUDIO_CUE_TROLL_ARRIVAL);
     expect_cue_for_command("look", AUDIO_CUE_NONE);
 
+    restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/cyclops-awake.sav");
+    require(current_audio_track() == AUDIO_ENCOUNTER, "the awake Cyclops lacks encounter music");
+    restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/cyclops-sleep.sav");
+    require(current_audio_track() == AUDIO_CAVE, "the sleeping Cyclops kept encounter music");
     restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/cyclops-ran.sav");
+    require(current_audio_track() == AUDIO_CAVE, "the absent Cyclops kept encounter music");
     expect_cue_for_command("up", AUDIO_CUE_THIEF_INJURY);
+    require(current_audio_track() == AUDIO_ENCOUNTER, "the visible Thief lacks encounter music");
     expect_cue_for_command("give egg to thief", AUDIO_CUE_NONE);
     expect_cue_for_command("down", AUDIO_CUE_NONE);
+    require(current_audio_track() == AUDIO_CAVE, "leaving the Thief kept encounter music");
     expect_cue_for_command("east", AUDIO_CUE_THIEF_ARRIVAL);
+
+    restore_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-art/re-audit/balloon-inflated.sav");
+    expect_cue_for_command("read label", AUDIO_CUE_PICKUP);
+    expect_cue_for_command("drop label", AUDIO_CUE_BALLOON_LIFT);
+    expect_cue_for_command("wait", AUDIO_CUE_NONE);
+    expect_cue_for_command("land", AUDIO_CUE_BALLOON_LAND);
+    expect_cue_for_command("look", AUDIO_CUE_NONE);
+
+    restore_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-finish/re-audit/route-212-lit.sav");
+    expect_cue_for_command("sw", AUDIO_CUE_CAROUSEL);
+    expect_cue_for_command("look", AUDIO_CUE_NONE);
+    expect_cue_for_command("southeast", AUDIO_CUE_CAROUSEL);
 
     restore_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-art/re-audit/balloon-air.sav");
     bool wrecked = false;
@@ -2489,7 +2745,7 @@ static void check_story_audio(void) {
     require(audio_take_story_cue() == AUDIO_CUE_NONE, "restoring a completed chapter replayed victory");
 
     restore_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-finish/re-audit/route-125-lit.sav");
-    send_command("apply repellent to me"); finish_turn();
+    expect_cue_for_command("apply repellent to me", AUDIO_CUE_REPELLENT);
     send_command("turn off lamp"); finish_turn();
     send_command("open secret door"); finish_turn();
     audio_take_story_cue();
@@ -2500,6 +2756,7 @@ static void check_story_audio(void) {
     send_command("open bronze door"); finish_turn();
     audio_take_story_cue();
     expect_cue_for_command("south", AUDIO_CUE_VICTORY);
+    require(current_audio_track() == AUDIO_SILENCE, "the Treasury ending kept background music");
 }
 
 static void check_pause_restore_continues(void) {
@@ -2763,10 +3020,11 @@ static void check_layout_pixels(void) {
     fixture = "controls and hint footer pixels";
     start_story(0, 7);
     screen = CONTROLS;
+    controls_tab = 0;
     render();
-    require(frame_has_label(8, 134, "Room actions: objects and speech.", PAPER),
+    require(frame_has_label(70, 130, "Pause the game", PAPER),
             "last controls row was clipped");
-    require(frame_has_label(6 + label_width("B") + 10, 150, "Back", PAPER),
+    require(frame_has_label(89 + label_width("B") + 10, 150, "Back", PAPER),
             "controls text displaced the footer");
 
     static const char *const clues[] = {"First clue.",
@@ -2778,6 +3036,9 @@ static void check_layout_pixels(void) {
     hint_step = 2;
     hint_offset = next_hint_page(clues[1], 0);
     require(hint_offset > 0, "test clue did not paginate");
+    for (unsigned next = next_hint_page(clues[1], hint_offset); next != hint_offset;
+         next = next_hint_page(clues[1], hint_offset))
+        hint_offset = next;
     screen = HINTS;
     render();
     require(frame_has_label(110, 150, "Text", DIM), "Text footer label was clipped or overpainted");
@@ -2950,6 +3211,7 @@ int main(int argc, char **argv) {
     check_hint_word_fingerprints();
     check_story_restart_resets_port_state();
     check_audio_settings();
+    check_scene_music();
     check_loud_room_audio();
     check_story_audio();
     check_pause_restore_continues();

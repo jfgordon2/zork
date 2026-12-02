@@ -151,6 +151,81 @@ def wreck():
     return normalize(samples, -20)[0]
 
 
+def balloon_motion(landing):
+    rng = random.Random(1691 if landing else 1690)
+    low = wood = 0.0
+    samples = []
+    for i in range(7200):
+        t = i / RATE
+        noise = rng.uniform(-1, 1)
+        low += 0.09 * (noise - low)
+        wood += 0.29 * (noise - wood)
+        if landing:
+            impact = min(t / 0.004, 1) * math.exp(-23 * t)
+            creak = max(0.0, t - 0.055)
+        else:
+            impact = 0
+            creak = t
+        envelope = min(creak / 0.06, 1) * (1 - t / 0.6) ** 2
+        pitch = 145 * t + (-32 if landing else 83) * t * t
+        samples.append(impact * (0.9 * low + 0.44 * math.sin(math.tau * 112 * t)) +
+                       envelope * (0.58 * (wood - low) +
+                                   0.21 * math.sin(math.tau * pitch + 2 * low)))
+    return normalize(samples, -22)[0]
+
+
+def carousel():
+    rng = random.Random(144)
+    samples = []
+    gear = 0.0
+    for i in range(9600):
+        t = i / RATE
+        gear += 0.24 * (rng.uniform(-1, 1) - gear)
+        rotation = math.tau * (7 * t + 3 * t * t)
+        pulse = 0.38 + 0.62 * max(0, math.cos(rotation)) ** 4
+        envelope = min(t / 0.09, 1) * (1 - t / 0.8) ** 1.5
+        hum = math.sin(math.tau * (127 * t + 21 * t * t))
+        samples.append(envelope * (0.24 * hum + pulse * gear))
+    return normalize(samples, -23)[0]
+
+
+def cell_door():
+    rng = random.Random(183)
+    samples = []
+    grit = 0.0
+    for i in range(9000):
+        t = i / RATE
+        grit += 0.34 * (rng.uniform(-1, 1) - grit)
+        scrape = max(0.0, math.sin(math.pi * t / 0.34)) ** 2 if t < 0.34 else 0
+        age = t - 0.34
+        ring = 0.0
+        if age >= 0:
+            ring = min(age / 0.003, 1) * math.exp(-15 * age) * (
+                0.30 * math.sin(math.tau * 171 * age) + 0.34 * math.sin(math.tau * 512 * age)
+                + 0.20 * math.sin(math.tau * 739 * age) + 0.45 * grit)
+        samples.append(0.55 * scrape * grit + ring)
+    return normalize(samples, -20)[0]
+
+
+def thief_defeat():
+    rng = random.Random(164)
+    samples = []
+    low = cloth = 0.0
+    for i in range(7920):
+        t = i / RATE
+        noise = rng.uniform(-1, 1)
+        low += 0.085 * (noise - low)
+        cloth += 0.36 * (noise - cloth)
+        stumble = math.sin(math.pi * t / 0.27) ** 2 if t < 0.27 else 0.0
+        age = t - 0.24
+        fall = 0.0
+        if age >= 0:
+            fall = min(age / 0.006, 1) * math.exp(-19 * age) * (
+                0.72 * low + 0.36 * math.sin(math.tau * (102 * age - 20 * age * age)))
+        samples.append(0.7 * stumble * (cloth - low) + fall)
+    return normalize(samples, -20)[0]
+
+
 def quake(rocks):
     rng = random.Random(136)
     rumble = 0
@@ -191,6 +266,30 @@ def water():
     return normalize(samples[:-overlap], -24)[0]
 
 
+def terrain_bed(name, seconds):
+    rng = random.Random(419 if name == "volcano" else 731)
+    overlap = RATE
+    samples = []
+    low = mid = high = 0.0
+    for i in range(seconds * RATE + overlap):
+        t = i / RATE
+        noise = rng.uniform(-1, 1)
+        low += 0.028 * (noise - low)
+        mid += 0.13 * (noise - mid)
+        high += 0.44 * (noise - high)
+        if name == "volcano":
+            swell = 0.66 + 0.14 * math.sin(math.tau * t / 11) + 0.08 * math.sin(math.tau * t / 6.7)
+            samples.append(swell * (2.1 * low + 0.30 * mid + 0.10 * (high - mid)))
+        else:
+            swell = 0.62 + 0.16 * math.sin(math.tau * t / 3.9 + 0.8 * math.sin(t / 4.5))
+            lap = max(0, math.sin(math.tau * t / 2.6 + 0.5 * math.sin(t / 3.1))) ** 5
+            samples.append(swell * (0.33 * mid + 0.52 * low) + lap * 0.36 * (high - mid))
+    for i in range(overlap):
+        weight = i / overlap
+        samples[i] = samples[-overlap + i] * (1 - weight) + samples[i] * weight
+    return samples[:-overlap]
+
+
 def pool_hiss():
     rng = random.Random(82)
     low = steam = 0.0
@@ -204,6 +303,20 @@ def pool_hiss():
         envelope = attack * (1 - t) ** 1.7
         samples.append(envelope * (0.66 * (steam - low) + 0.19 * (noise - steam)))
     return normalize(samples, -22)[0]
+
+
+def dragon_finale():
+    samples = [0.0] * 24000
+    for name, offset, length, gain, attack, release in (
+        ("dragon", 0, 7680, 0.9, 48, 480),
+        ("pool_hiss", 4300, 12000, 0.77, 600, 1200),
+        ("aragain_falls", 7900, 16100, 1.25, 1800, 5400),
+    ):
+        layer = array("b", (ROOT / f"assets/audio/{name}.pcm").read_bytes()[:length])
+        for i, sample in enumerate(layer):
+            envelope = min(i / attack, (len(layer) - 1 - i) / release, 1.0)
+            samples[offset + i] += gain * envelope * sample / 127
+    return normalize(samples, -20)[0]
 
 
 def hades_bell():
@@ -234,9 +347,14 @@ def main():
         "death": stinger((330, 247, 147)), "revival": stinger((262, 330, 392)),
         "fusion": fusion(), "hood_reveal": hood_reveal(), "time_travel": time_travel(),
         "drink": drink(), "rope": rope(), "secret": secret(), "wreck": wreck(),
+        "balloon_lift": balloon_motion(False), "balloon_land": balloon_motion(True),
+        "carousel": carousel(), "cell_door": cell_door(), "thief_defeat": thief_defeat(),
         "quake": quake(rocks), "riddle": riddle(rocks, array("b", explosion)),
         "water": water(), "pool_hiss": pool_hiss(),
+        "dragon_finale": dragon_finale(),
         "hades_bell": hades_bell(),
+        "volcano": normalize(terrain_bed("volcano", 28), -24)[0],
+        "still_water": normalize(terrain_bed("still_water", 26), -24)[0],
     }
     for name, pcm in clips.items():
         (args.output / (name + ".pcm")).write_bytes(pcm)

@@ -20,6 +20,37 @@ To regenerate the synthesized and layered sounds, run `python3 tools/render_audi
 | forest.pcm | TinyWorlds, [Forest Ambience](https://opengameart.org/content/forest-ambience) | CC0 |
 | ominous.pcm | TinyWorlds, [Deep Humidity](https://opengameart.org/content/deep-humidity) | CC0 |
 | mirror.pcm | congusbongus, [Cathedral in the Forest](https://opengameart.org/content/cathedral-in-the-forest-ambient-loop) | CC0 |
+| house.pcm | KiluaBoy, [Sunset Walk](https://opengameart.org/content/sunset-walk-ambient-quiet-sweet-loop), converted to mono PCM with a seam crossfade | CC0 |
+| museum.pcm | yd, [Searching](https://opengameart.org/content/searching), trimmed and crossfaded | CC0 |
+| balloon.pcm | Jonathan Shaw (InspectorJ), loop edit by AntumDeluge, [Wind Loop](https://opengameart.org/node/101110), converted to mono PCM with a seam crossfade | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| volcano.pcm | Original synthesized low rumble for the dormant volcano | Project asset |
+| still_water.pcm | Original synthesized lapping water for lakes and the filled reservoir | Project asset |
+| mine_ambience.pcm | JaggedStone, [Loopable Dungeon Ambience](https://opengameart.org/node/29778), trimmed and crossfaded | CC0 |
+| bank_theme.pcm | Chris Murphy (zesona), [Quantum Stone](https://opengameart.org/content/quantum-stone) | CC0 |
+| wizard_theme.pcm | Sperry Lion, LLC, [Ancient Mysteries](https://opengameart.org/content/ancient-mysteries) | CC0 |
+| aragain_falls.pcm | ProductionNow, [At the Top of a Large Waterfall](https://freesound.org/people/ProductionNow/sounds/352902/), trimmed and crossfaded | CC0 |
+| mine_basket.pcm | bart, [Chain winch sounds](https://opengameart.org/content/chain-winch-sounds), trimmed from winch - Marker #2.wav | CC0 |
+| repellent.pcm | FOSSarts, [aerosol can long spray 1](https://freesound.org/people/FOSSarts/sounds/741077/), trimmed | CC0 |
+| puzzle_ladder.pcm | rubberduck, wood_05 from the [80 CC0 RPG Sound Effects](https://opengameart.org/node/86018), trimmed | CC0 |
+| underwater.pcm | isaiah658, [Underwater Ambient Pad](https://opengameart.org/node/90875) | CC0 |
+| ocean.pcm | lavatorius, [ocean waves sea beach close stereo](https://freesound.org/people/lavatorius/sounds/91234/), trimmed and crossfaded | CC0 |
+| machinery.pcm, diamond_machine.pcm | YCbCr, [Generator (loop)](https://opengameart.org/content/generator-loop), crossfaded as room ambience and trimmed with fades as a machine-cycle cue | CC0 |
+| puzzle_ambience.pcm | SkyleTheFrench, [Dark Place](https://opengameart.org/content/dark-place-loop), trimmed and crossfaded | CC0 |
+| maze_ambience.pcm | Paul Wortmann, [Dark Cavern Ambient](https://opengameart.org/content/dark-cavern-ambient), loop version trimmed and crossfaded | CC0 |
+| angled_theme.pcm | congusbongus, [Lost in a bad place](https://opengameart.org/content/lost-in-a-bad-place-horror-ambience-loop) | CC0 |
+| dive.pcm | rubberduck, creature_slime_04 from the RPG pack, trimmed | CC0 |
+| surface.pcm | jasinski, wave_01 from [Beach Ocean Waves](https://opengameart.org/node/11174), trimmed | CC0 |
+| trophy_deposit.pcm | rubberduck, item_coins_02 from the RPG pack, trimmed | CC0 |
+| ice_caverns.pcm | congusbongus, [Abandoned passages](https://opengameart.org/content/abandoned-passages-horror-ambience-loop) | CC0 |
+| royal_theme.pcm | isaiah658, [Heavenly Loop](https://opengameart.org/content/heavenly-loop) | CC0 |
+| endless_stair.pcm | isaiah658, [Ambient Relaxing Loop](https://opengameart.org/content/ambient-relaxing-loop) | CC0 |
+| rainbow.pcm | Kenney, glass_004 from [Interface Sounds](https://opengameart.org/content/interface-sounds), trimmed with fades | CC0 |
+| sword_glow.pcm | Kenney, bong_001 from Interface Sounds, trimmed with a short tail fade | CC0 |
+| pit_fire.pcm | PagDev, [Fireplace Sound loop](https://opengameart.org/content/fireplace-sound-loop), trimmed and crossfaded | CC0 |
+| canyon_wind.pcm | Danjocross, [Wind in Cottonwood Trees Utah](https://freesound.org/people/Danjocross/sounds/579249/), trimmed and crossfaded | CC0 |
+| parapet_dial.pcm | Kenney, switch_003 from Interface Sounds, trimmed | CC0 |
+| parapet_button.pcm | Kenney, click_001 from Interface Sounds, trimmed | CC0 |
+| encounter.pcm | congusbongus, [Ancient caverns](https://opengameart.org/content/ancient-caverns-horror-ambient-loop), trimmed and crossfaded | CC0 |
 | click.pcm | Kenney, select_006 from [Interface Sounds](https://opengameart.org/content/interface-sounds) | CC0 |
 | back.pcm | Kenney, back_004 from Interface Sounds | CC0 |
 | tick.pcm | Kenney, tick_001 from [Interface Sounds](https://opengameart.org/content/interface-sounds), normalized 8 dB below the confirmation cue | CC0 |
@@ -38,7 +69,8 @@ To regenerate the synthesized and layered sounds, run `python3 tools/render_audi
 | glass.pcm | Kenney, glass_001 from [Interface Sounds](https://opengameart.org/content/interface-sounds) | CC0 |
 | troll_hit.pcm | rubberduck, blade_01 from the RPG pack | CC0 |
 | troll_defeat.pcm | rubberduck, creature_die_01 from the RPG pack | CC0 |
-| dragon.pcm | rubberduck, creature_roar_01 from the RPG pack | CC0 |
+| dragon.pcm | rubberduck, creature_roar_01 from the RPG pack, retained as a source layer | CC0 |
+| dragon_finale.pcm | rubberduck's dragon roar and ProductionNow's waterfall recording layered with the project's steam hiss | CC0 source layers |
 | death.pcm | Original synthesized descending three-note cue | Project asset |
 | revival.pcm | Original synthesized ascending three-note cue | Project asset |
 | dam.pcm | rubberduck, metal_03 from the RPG pack | CC0 |
@@ -109,10 +141,12 @@ To regenerate the synthesized and layered sounds, run `python3 tools/render_audi
 | water.pcm | Original synthesized river and reservoir ambience with a 500 ms loop crossfade | Project asset |
 | pool_hiss.pcm | Original synthesized one-second steam hiss | Project asset |
 | hades_bell.pcm | Original synthesized brass ring followed by a drop impact | Project asset |
+| balloon_lift.pcm | Original synthesized rising wicker creak | Project asset |
+| balloon_land.pcm | Original synthesized soft touchdown and settling wicker | Project asset |
+| carousel.pcm | Original synthesized mechanical rotation | Project asset |
+| cell_door.pcm | Original synthesized metal slide and ring | Project asset |
+| thief_defeat.pcm | Original synthesized cloth stumble and fall | Project asset |
 
-The trophy-case deposit shares the coin flourish in `gnome.pcm`.
 Both gnome payments, at the bank and in the volcano, use `gnome.pcm`.
-The prison cell door shares the metal impact in `cage.pcm`.
-The thief’s defeat shares the cue in `troll_defeat.pcm`.
 
 The forest, ominous, and mirror beds use source sections starting at 0, 15, and 18 seconds, with lengths of 44.7, 36, and 42 seconds before a 250 ms loop crossfade. Their active RMS levels are approximately −23.7, −22, and −22 dBFS.

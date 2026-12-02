@@ -3,12 +3,14 @@
 #include "video.h"
 
 #define INK RGB(18, 25, 23)
-#define PANEL RGB(31, 43, 38)
-#define ROOM RGB(42, 56, 49)
-#define LINE RGB(113, 124, 99)
+#define PANEL RGB(27, 43, 36)
+#define ROOM RGB(34, 45, 39)
+#define GRID_DOT RGB(48, 66, 56)
+#define LINE RGB(101, 112, 88)
 #define GOLD RGB(249, 195, 109)
 #define PAPER RGB(250, 233, 201)
-#define DIM RGB(172, 184, 164)
+#define DIM RGB(170, 184, 160)
+#define HERE RGB(115, 208, 196)
 #define WARN RGB(220, 96, 82)
 
 enum { WORLD_PANEL_Y = 15, WORLD_CELL_W = 62, WORLD_CELL_H = 34, WORLD_CELL_H_PIXELS = 30,
@@ -197,6 +199,9 @@ void draw_world_map(const WorldGraph *graph, const WorldNode *nodes, unsigned co
                     WorldLabelFn label_fn, uint8_t route_from,
                     const uint8_t *route, unsigned route_len, bool warning) {
     fill(0, WORLD_PANEL_Y, SCREEN_W, 130, PANEL);
+    for (int y = WORLD_PANEL_Y + 7; y < WORLD_PANEL_Y + 130; y += 8)
+        for (int x = 4; x < SCREEN_W; x += 8)
+            pixel(x, y, GRID_DOT);
     if (!count) {
         return;
     }
@@ -259,15 +264,15 @@ void draw_world_map(const WorldGraph *graph, const WorldNode *nodes, unsigned co
         bool here = nodes[i].room == current;
         bool chosen = nodes[i].room == selected;
         Color background = nodes[i].frontier ? PANEL : (here ? INK : ROOM);
-        Color edge = here || chosen ? GOLD : nodes[i].frontier ? DIM : LINE;
+        Color edge = chosen ? GOLD : here ? HERE : nodes[i].frontier ? DIM : LINE;
         box(x, y, WORLD_CELL_W, WORLD_CELL_H_PIXELS, background, edge);
         char text[48];
         if (nodes[i].frontier) {
             text[0] = '?'; text[1] = 0;
         } else label_fn(nodes[i].room, text);
         paragraph(x + 7, y + 3, WORLD_CELL_W - 11, 3, text,
-                  here ? GOLD : nodes[i].frontier ? DIM : PAPER);
-        if (here) fill(x + 1, y + 2, 2, WORLD_CELL_H_PIXELS - 4, GOLD);
+                  here ? HERE : nodes[i].frontier ? DIM : PAPER);
+        if (here) fill(x + 1, y + 2, 2, WORLD_CELL_H_PIXELS - 4, HERE);
     }
 
 

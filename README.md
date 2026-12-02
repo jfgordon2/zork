@@ -6,7 +6,7 @@ Play Infocom’s complete Zork I, II, and III on one GBA cartridge. The original
 
 ![The Dam, Gazebo, Lake Shore, and Royal Puzzle as displayed in mGBA](docs/images/visual-update.png)
 
-Open the ROM in mGBA or load it on a GBA flash cartridge. Choose a chapter, then select **New game** or **Continue saved game**. Use **Start → Save game** before quitting or switching chapters. Each chapter has its own save slot.
+Open the ROM in mGBA or load it on a GBA flash cartridge. Choose a chapter, then select **New game** or **Continue saved game**. Use **Start → Game → Save game** before quitting or switching chapters. Each chapter has its own save slot.
 
 ## Controls
 
@@ -15,15 +15,16 @@ Open the ROM in mGBA or load it on a GBA flash cartridge. Choose a chapter, then
 | Up | Open **Paths**. | Move up. |
 | Down | | Move down. |
 | Left / Right | Read the previous or next page of the current response. | Move through grids and pickers. |
-| L / R | Cycle through nearby objects and **Room actions**. | Page through long lists. |
+| L / R | Cycle through nearby objects and **Room actions**. | Switch pause tabs or page through long lists. |
 | A | Open actions for the selected object or room. | Confirm. |
 | B | Look around. | Go back. |
 | Select | Open your bag. | |
 | Start | Open the pause menu. | Resume from pause. |
 
 - **Explore.** Open **Paths**, choose a direction, and press **A**. **Way back** marks the known return route. **Conditional** marks exits that may require a story action first.
-- **Act.** Use **L / R** to focus an object and **A** to see what you can do with it. Use **Room actions → Choose command words** to build a command with the buttons. The on-screen keyboard is available under **Start → Enter command**.
-- **Get help.** Open **Start → Hints** for contextual clues, possible **Next steps**, and the complete InvisiClues guides. Press **A** to reveal clues one at a time. **Start → Map** shows known connections and a pannable discovered-world view, and **Start → Story so far** opens the transcript.
+- **Act.** Use **L / R** to focus an object and **A** to see what you can do with it. Use **Room actions → Choose command words** to build a command with the buttons. The on-screen keyboard is available under **Start → Tools → Enter command**.
+- **Pause.** Use **L / R** to switch between **Game**, **Story**, and **Tools**. **Tools** has the controls reference, keyboard, and independent music and sound-effect levels.
+- **Get help.** Open **Start → Story → Hints** for contextual clues, possible **Next steps**, and the complete InvisiClues guides. Press **A** to reveal clues one at a time. **Start → Story → Map** shows known connections and a pannable discovered-world view, and **Start → Story → Story so far** opens the transcript.
 
 See the [player guide](docs/player-guide.md) for exit indicators, word selection, saves, and puzzle-specific controls.
 

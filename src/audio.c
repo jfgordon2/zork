@@ -41,7 +41,7 @@ STORY_SAMPLE(bat);
 STORY_SAMPLE(glass);
 STORY_SAMPLE(troll_hit);
 STORY_SAMPLE(troll_defeat);
-STORY_SAMPLE(dragon);
+STORY_SAMPLE(dragon_finale);
 STORY_SAMPLE(death);
 STORY_SAMPLE(revival);
 STORY_SAMPLE(dam);
@@ -104,8 +104,45 @@ STORY_SAMPLE(wreck);
 STORY_SAMPLE(thief_arrival);
 STORY_SAMPLE(rockfall);
 STORY_SAMPLE(water);
+STORY_SAMPLE(house);
+STORY_SAMPLE(balloon);
+STORY_SAMPLE(volcano);
+STORY_SAMPLE(museum);
+STORY_SAMPLE(still_water);
 STORY_SAMPLE(pool_hiss);
 STORY_SAMPLE(hades_bell);
+STORY_SAMPLE(balloon_lift);
+STORY_SAMPLE(balloon_land);
+STORY_SAMPLE(carousel);
+STORY_SAMPLE(cell_door);
+STORY_SAMPLE(thief_defeat);
+STORY_SAMPLE(mine_ambience);
+STORY_SAMPLE(bank_theme);
+STORY_SAMPLE(wizard_theme);
+STORY_SAMPLE(aragain_falls);
+STORY_SAMPLE(mine_basket);
+STORY_SAMPLE(repellent);
+STORY_SAMPLE(puzzle_ladder);
+STORY_SAMPLE(underwater);
+STORY_SAMPLE(ocean);
+STORY_SAMPLE(machinery);
+STORY_SAMPLE(puzzle_ambience);
+STORY_SAMPLE(maze_ambience);
+STORY_SAMPLE(angled_theme);
+STORY_SAMPLE(dive);
+STORY_SAMPLE(surface);
+STORY_SAMPLE(diamond_machine);
+STORY_SAMPLE(trophy_deposit);
+STORY_SAMPLE(ice_caverns);
+STORY_SAMPLE(royal_theme);
+STORY_SAMPLE(endless_stair);
+STORY_SAMPLE(rainbow);
+STORY_SAMPLE(sword_glow);
+STORY_SAMPLE(pit_fire);
+STORY_SAMPLE(canyon_wind);
+STORY_SAMPLE(parapet_dial);
+STORY_SAMPLE(parapet_button);
+STORY_SAMPLE(encounter);
 STORY_SAMPLE(panel);
 STORY_SAMPLE(send);
 STORY_SAMPLE(back);
@@ -126,7 +163,28 @@ static const struct {
     [AUDIO_OMINOUS] = {audio_ominous, audio_ominous_end},
     [AUDIO_MIRROR] = {audio_mirror, audio_mirror_end},
     [AUDIO_LOUD_ROOM_ROAR] = {audio_roar, audio_roar_end},
-    [AUDIO_WATER] = {audio_water, audio_water_end}
+    [AUDIO_WATER] = {audio_water, audio_water_end},
+    [AUDIO_HOUSE] = {audio_house, audio_house_end},
+    [AUDIO_BALLOON] = {audio_balloon, audio_balloon_end},
+    [AUDIO_VOLCANO] = {audio_volcano, audio_volcano_end},
+    [AUDIO_MUSEUM] = {audio_museum, audio_museum_end},
+    [AUDIO_STILL_WATER] = {audio_still_water, audio_still_water_end},
+    [AUDIO_MINE] = {audio_mine_ambience, audio_mine_ambience_end},
+    [AUDIO_BANK] = {audio_bank_theme, audio_bank_theme_end},
+    [AUDIO_WIZARD] = {audio_wizard_theme, audio_wizard_theme_end},
+    [AUDIO_FALLS] = {audio_aragain_falls, audio_aragain_falls_end},
+    [AUDIO_UNDERWATER] = {audio_underwater, audio_underwater_end},
+    [AUDIO_OCEAN] = {audio_ocean, audio_ocean_end},
+    [AUDIO_MACHINERY] = {audio_machinery, audio_machinery_end},
+    [AUDIO_PUZZLE] = {audio_puzzle_ambience, audio_puzzle_ambience_end},
+    [AUDIO_MAZE] = {audio_maze_ambience, audio_maze_ambience_end},
+    [AUDIO_ANGLED] = {audio_angled_theme, audio_angled_theme_end},
+    [AUDIO_ICE_CAVERNS] = {audio_ice_caverns, audio_ice_caverns_end},
+    [AUDIO_ROYAL] = {audio_royal_theme, audio_royal_theme_end},
+    [AUDIO_STAIR] = {audio_endless_stair, audio_endless_stair_end},
+    [AUDIO_PIT_FIRE] = {audio_pit_fire, audio_pit_fire_end},
+    [AUDIO_CANYON_WIND] = {audio_canyon_wind, audio_canyon_wind_end},
+    [AUDIO_ENCOUNTER] = {audio_encounter, audio_encounter_end}
 };
 
 static uintptr_t music_cursor, click_cursor, click_end;
@@ -162,7 +220,7 @@ static const struct {
     [AUDIO_CUE_GLASS] = {audio_glass, audio_glass_end},
     [AUDIO_CUE_TROLL_HIT] = {audio_troll_hit, audio_troll_hit_end},
     [AUDIO_CUE_TROLL_DEFEAT] = {audio_troll_defeat, audio_troll_defeat_end},
-    [AUDIO_CUE_DRAGON] = {audio_dragon, audio_dragon_end},
+    [AUDIO_CUE_DRAGON] = {audio_dragon_finale, audio_dragon_finale_end},
     [AUDIO_CUE_DEATH] = {audio_death, audio_death_end},
     [AUDIO_CUE_REVIVAL] = {audio_revival, audio_revival_end},
     [AUDIO_CUE_DAM] = {audio_dam, audio_dam_end},
@@ -194,7 +252,7 @@ static const struct {
     [AUDIO_CUE_COINS] = {audio_coins, audio_coins_end},
     [AUDIO_CUE_EGG] = {audio_egg, audio_egg_end},
     [AUDIO_CUE_JEWEL] = {audio_jewel, audio_jewel_end},
-    [AUDIO_CUE_TROPHY] = {audio_gnome, audio_gnome_end},
+    [AUDIO_CUE_TROPHY] = {audio_trophy_deposit, audio_trophy_deposit_end},
     [AUDIO_CUE_MENHIR] = {audio_menhir, audio_menhir_end},
     [AUDIO_CUE_QUAKE] = {audio_quake, audio_quake_end},
     [AUDIO_CUE_CHEST] = {audio_chest, audio_chest_end},
@@ -207,14 +265,14 @@ static const struct {
     [AUDIO_CUE_THIEF_INJURY] = {audio_thief_injury, audio_thief_injury_end},
     [AUDIO_CUE_DRAGON_PURSUIT] = {audio_dragon_pursuit, audio_dragon_pursuit_end},
     [AUDIO_CUE_RIDDLE] = {audio_riddle, audio_riddle_end},
-    [AUDIO_CUE_CELL_DOOR] = {audio_cage, audio_cage_end},
+    [AUDIO_CUE_CELL_DOOR] = {audio_cell_door, audio_cell_door_end},
     [AUDIO_CUE_TRAP_DOOR] = {audio_trap_door, audio_trap_door_end},
     [AUDIO_CUE_MAILBOX] = {audio_mailbox, audio_mailbox_end},
     [AUDIO_CUE_ROBOT_MACHINE] = {audio_robot_machine, audio_robot_machine_end},
     [AUDIO_CUE_ROPE] = {audio_rope, audio_rope_end},
     [AUDIO_CUE_SECRET] = {audio_secret, audio_secret_end},
     [AUDIO_CUE_THIEF_HIT] = {audio_thief_hit, audio_thief_hit_end},
-    [AUDIO_CUE_THIEF_DEFEAT] = {audio_troll_defeat, audio_troll_defeat_end},
+    [AUDIO_CUE_THIEF_DEFEAT] = {audio_thief_defeat, audio_thief_defeat_end},
     [AUDIO_CUE_VIOLIN] = {audio_violin, audio_violin_end},
     [AUDIO_CUE_TOOL] = {audio_tool, audio_tool_end},
     [AUDIO_CUE_CONTAINER] = {audio_container, audio_container_end},
@@ -229,6 +287,19 @@ static const struct {
     [AUDIO_CUE_ROCKFALL] = {audio_rockfall, audio_rockfall_end},
     [AUDIO_CUE_POOL_HISS] = {audio_pool_hiss, audio_pool_hiss_end},
     [AUDIO_CUE_HADES_BELL] = {audio_hades_bell, audio_hades_bell_end},
+    [AUDIO_CUE_BALLOON_LIFT] = {audio_balloon_lift, audio_balloon_lift_end},
+    [AUDIO_CUE_BALLOON_LAND] = {audio_balloon_land, audio_balloon_land_end},
+    [AUDIO_CUE_CAROUSEL] = {audio_carousel, audio_carousel_end},
+    [AUDIO_CUE_MINE_BASKET] = {audio_mine_basket, audio_mine_basket_end},
+    [AUDIO_CUE_REPELLENT] = {audio_repellent, audio_repellent_end},
+    [AUDIO_CUE_PUZZLE_LADDER] = {audio_puzzle_ladder, audio_puzzle_ladder_end},
+    [AUDIO_CUE_DIVE] = {audio_dive, audio_dive_end},
+    [AUDIO_CUE_SURFACE] = {audio_surface, audio_surface_end},
+    [AUDIO_CUE_DIAMOND_MACHINE] = {audio_diamond_machine, audio_diamond_machine_end},
+    [AUDIO_CUE_RAINBOW] = {audio_rainbow, audio_rainbow_end},
+    [AUDIO_CUE_SWORD_GLOW] = {audio_sword_glow, audio_sword_glow_end},
+    [AUDIO_CUE_PARAPET_DIAL] = {audio_parapet_dial, audio_parapet_dial_end},
+    [AUDIO_CUE_PARAPET_BUTTON] = {audio_parapet_button, audio_parapet_button_end},
 };
 
 static void route_audio(uint16_t reset) {

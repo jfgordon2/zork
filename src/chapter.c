@@ -112,6 +112,12 @@ bool zork1_barrow_finished(void) {
     return pc == 0x74ba || pc == 0x74f6;
 }
 
+bool zork1_villain_unconscious(unsigned object) {
+    const uint8_t *strength;
+    // Release 119 stores STRENGTH as a signed word in property 7.
+    return z_property(object, 7, &strength) == 2 && (strength[0] & 0x80);
+}
+
 static const Color *zork1_living_room(void) {
     bool shortcut = z_global(87) != 0;  // CYCLOPS-FLED
     if (z_attr(ZORK1_TRAP_DOOR, ATTR_INVISIBLE)) return shortcut ? art_z1_living_shortcut : art_living;
@@ -586,7 +592,7 @@ static bool target_noun_resolves(const char *noun) {
     if (!multiword) return true;
     char line[Z_NAME_MAX + 8] = "examine ", reply[96];
     if (!append_text(line, sizeof(line), noun)) return false;
-    if (!z_probe(line, reply, sizeof(reply), 20000)) return false;
+    if (!z_probe_menu(line, reply, sizeof(reply), 20000)) return false;
     if (!story_parser_rejected(reply) && !parser_cannot_find_target(reply)) return true;
 
     const char *word = noun;
@@ -602,7 +608,7 @@ static bool target_noun_resolves(const char *noun) {
         line[0] = 0;
         append_text(line, sizeof(line), "examine ");
         append_text(line, sizeof(line), candidate);
-        if (z_probe(line, reply, sizeof(reply), 20000) &&
+        if (z_probe_menu(line, reply, sizeof(reply), 20000) &&
             !story_parser_rejected(reply) && !parser_cannot_find_target(reply)) return true;
         word = end;
     }
@@ -693,7 +699,7 @@ static bool story_rejects(unsigned id) {
     char noun[Z_NAME_MAX], line[Z_NAME_MAX + 8] = "examine ", reply[32];
     story_parser_noun(id, noun);
     append_text(line, sizeof(line), noun);
-    if (!z_probe(line, reply, sizeof(reply), 20000)) return false;
+    if (!z_probe_menu(line, reply, sizeof(reply), 20000)) return false;
     return story_parser_rejected(reply) || parser_cannot_find_target(reply);
 }
 

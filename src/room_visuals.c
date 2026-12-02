@@ -395,9 +395,7 @@ static const Encounter encounters[] = {
 static const SceneSprite *encounter_pose(const Encounter *figure, unsigned room) {
     switch (figure->icon) {
         case TROLL: {
-            const uint8_t *strength;
-            // A negative STRENGTH marks an unconscious troll in Zork I.
-            if (z_property(figure->object, 7, &strength) == 2 && (strength[0] & 0x80)) return &ArtTrollDown;
+            if (zork1_villain_unconscious(figure->object)) return &ArtTrollDown;
             if (z_parent(36) != figure->object) return &ArtTrollUnarmed;
             break;
         }
