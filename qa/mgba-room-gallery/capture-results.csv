@@ -521,8 +521,8 @@ zork-iii/states/beam-before.png,captured,zork-iii-story-state-6-beam-before,2,6,
 zork-iii/states/underwater.png,captured,zork-iii-story-state-12-underwater,2,12,12
 zork-iii/states/hood-wounded.png,captured,zork-iii-story-state-30-hood-wounded,2,30,30
 zork-iii/states/master-orders.png,captured,zork-iii-story-state-45-master-orders,2,45,45
-zork-iii/states/ending-options.png,room-mismatch,zork-iii-story-state-46-ending-options,2,46,204
-zork-iii/states/ending-story.png,room-mismatch,zork-iii-story-state-46-ending-story,2,46,204
+zork-iii/states/ending-options.png,captured,zork-iii-story-state-46-ending-options,2,46,46
+zork-iii/states/ending-story.png,captured,zork-iii-story-state-46-ending-story,2,46,46
 zork-iii/states/guardians-after-potion.png,captured,zork-iii-story-state-54-guardians-after-potion,2,54,54
 zork-iii/states/guardians-before-potion.png,captured,zork-iii-story-state-54-guardians-before-potion,2,54,54
 zork-iii/states/machine-entered.png,captured,zork-iii-story-state-103-machine-entered,2,103,103

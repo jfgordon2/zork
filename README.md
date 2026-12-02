@@ -6,6 +6,8 @@ Play Infocom’s complete Zork I, II, and III on one GBA cartridge. The original
 
 ![The Dam, Gazebo, Lake Shore, and Royal Puzzle as displayed in mGBA](docs/images/visual-update.png)
 
+[See the chapter selection, Game tab, and Difficulty menu in mGBA.](docs/images/menu-preview.png)
+
 Open the ROM in mGBA or load it on a GBA flash cartridge. Choose a chapter, then select **New game** or **Continue saved game**. Use **Start → Game → Save game** before quitting or switching chapters. Each chapter has its own save slot.
 
 ## Controls
