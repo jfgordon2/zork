@@ -243,7 +243,7 @@ enum { HINT_TEXT_LINES = 4 };
 static unsigned hint_step, hint_offset, hint_menu;
 static const HintEntry *hint_topic;
 static const char *hint_context_label;
-static const char *const slot_options[] = {"Continue saved game", "New game", "Back"};
+static const char *const slot_options[] = {"Continue saved game", "New game"};
 static const char *const return_options[] = {"Keep exploring", "Return to trilogy"};
 static const char *const restore_options[] = {"Keep playing", "Restore saved game"};
 static const char *const finished_options[] = {"Restart chapter", "Restore saved game", "Quit to trilogy menu"};
@@ -1805,7 +1805,7 @@ static const char *learned_spell_at(unsigned row) {
 
 static unsigned list_count(void) {
     switch (screen) {
-        case SLOT: return 3;
+        case SLOT: return 2;
         case BAG: return carried.count;
         case NEARBY: return nearby.count;
         case VERBS:
@@ -2024,15 +2024,18 @@ static void draw_drawer(void) {
 
 static void draw_launcher(void) {
     if (screen == SLOT) {
-        menu_banner("Play chapter", chapters[chapter].title, 49,
+        menu_banner("Play chapter", chapters[chapter].title, 79,
                     chapters[chapter].opening + 17 * SCREEN_W);
+        box(6, 22, 77, 30, INK, LINE);
+        title(12, 27, "ZORK", GOLD, 3);
+        label(22, 86, chapters[chapter].subtitle, GOLD);
         bool saved = save_exists(SRAM, chapter);
         for (unsigned i = 0; i < sizeof(slot_options) / sizeof(slot_options[0]); i++) {
-            int y = 56 + i * 28;
+            int y = 102 + i * 18;
             bool active = i == selected;
-            if (active) draw_selected_row(8, y, 224, 24);
-            else box(8, y, 224, 24, INK, LINE);
-            label(25, y + 9, slot_options[i], i == 0 && !saved ? DIM : active ? FOCUS_TEXT : PAPER);
+            if (active) draw_selected_row(8, y, 224, 13);
+            else fill(8, y + 12, 224, 1, PANEL);
+            label(22, y + 3, slot_options[i], i == 0 && !saved ? DIM : active ? FOCUS_TEXT : PAPER);
         }
         footer();
         vertical_hint(6, "Choose");
@@ -3032,8 +3035,7 @@ static void handle_input(uint16_t pressed) {
     if (!(pressed & KEY_A) || !count) return;
     switch (screen) {
         case SLOT:
-            if (selected == 2) screen = LAUNCHER;
-            else if (selected == 1 || save_exists(SRAM, chapter)) begin_story(selected == 0);
+            if (selected == 1 || save_exists(SRAM, chapter)) begin_story(selected == 0);
             break;
         case BAG: pick_object(carried.id[selected]); break;
         case NEARBY: focus = selected; pick_object(nearby.id[selected]); break;

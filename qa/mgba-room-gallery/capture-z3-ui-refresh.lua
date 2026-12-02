@@ -10,13 +10,14 @@ local report = assert(io.open(reportPath, 'w'))
 report:write('screenshot,status,label,chapter,expected_room,actual_room\n')
 report:flush()
 
-local key = {A=1, B=2, START=8, RIGHT=16, LEFT=32, UP=64, DOWN=128, R=256}
+local key = {A=1, B=2, START=8, RIGHT=16, LEFT=32, UP=64, DOWN=128, R=256, L=512}
 local keyChars = "abcdefghijklmnopqrstuvwxyz0123456789.,'\"-!?:/()&"
 local steps, cursor = {}, 1
 local activeKey, held, released, injected = 0, 0, 0, 0
 local waitFrames, polls, done = 0, 0, false
 
 local function press(value)
+  assert(value ~= nil, 'missing mGBA button mapping')
   steps[#steps + 1] = {key=value}
 end
 
@@ -46,7 +47,7 @@ local function typeCommand(command)
   press(key.L) -- Tools
   press(key.DOWN) -- Enter command...
   press(key.A)
-  waitFor('command keyboard', function() return vm.screen() == 22 end)
+  waitFor('command keyboard', function() return vm.screen() == 21 end)
   local position = 0
   for i = 1, #command do
     local char = command:sub(i, i)
@@ -66,7 +67,7 @@ local function typeCommand(command)
   -- Start submits from the keyboard but opens Pause after returning to Explore.
   press(key.START)
   waitFor('command result: ' .. command, function()
-    return (vm.screen() == 2 or vm.screen() == 25) and vm.busy() == 0
+    return (vm.screen() == 2 or vm.screen() == 24) and vm.busy() == 0
   end)
 end
 
@@ -102,15 +103,15 @@ typeCommand('unlock bronze door with key')
 typeCommand('open bronze door')
 typeCommand('south')
 waitFor('successful ending text', function()
-  return vm.screen() == 25 and vm.room() == 46 and vm.busy() == 0
+  return vm.screen() == 24 and vm.room() == 46 and vm.busy() == 0
 end, 3600)
-capture(gallery .. 'zork-iii/states/ending-story.png', 'Zork III successful ending', 46, 25)
+capture(gallery .. 'zork-iii/states/ending-story.png', 'Zork III successful ending', 46, 24)
 
 -- Continue the narrated ending until the GBA Restart / Restore / Quit choices
 -- appear. Stop before accepting a choice.
 steps[#steps + 1] = {advanceEnding=true}
-waitFor('ending choice menu', function() return vm.screen() == 26 and vm.room() == 46 end, 2400)
-capture(gallery .. 'zork-iii/states/ending-options.png', 'Zork III ending options', 46, 26)
+waitFor('ending choice menu', function() return vm.screen() == 25 and vm.room() == 46 end, 2400)
+capture(gallery .. 'zork-iii/states/ending-options.png', 'Zork III ending options', 46, 25)
 
 local function writeResult(step, status, actualRoom)
   local relative = step.capture:sub(#gallery + 1)
@@ -118,18 +119,26 @@ local function writeResult(step, status, actualRoom)
   report:flush()
 end
 
+local keysReadCallbackId, frameCallbackId
+
+local function removeCallbacks()
+  if keysReadCallbackId then callbacks:remove(keysReadCallbackId); keysReadCallbackId = nil end
+  if frameCallbackId then callbacks:remove(frameCallbackId); frameCallbackId = nil end
+end
+
 local function fail(message)
   console:error('Z3 UI ROUTE FAILED: ' .. message)
   report:close()
   done = true
+  removeCallbacks()
 end
 
-callbacks:add('keysRead', function()
+keysReadCallbackId = callbacks:add('keysRead', function()
   polls = polls + 1
   if not done then emu:setKeys(injected) end
 end)
 
-callbacks:add('frame', function()
+frameCallbackId = callbacks:add('frame', function()
   if done then return end
   if held > 0 then
     injected = activeKey
@@ -150,6 +159,7 @@ callbacks:add('frame', function()
     report:close()
     console:log('Z3 UI ROUTE COMPLETE; puzzle restore and ending options captured')
     done = true
+    removeCallbacks()
     return
   end
 
@@ -211,16 +221,17 @@ callbacks:add('frame', function()
     return
   end
   if step.advanceEnding then
-    if vm.screen() == 26 then
+    if vm.screen() == 25 then
       cursor = cursor + 1
-    elseif vm.screen() == 25 then
+    elseif vm.screen() == 24 then
       activeKey, held, released = key.A, 14, 22
       injected = activeKey
       held = held - 1
       emu:setKeys(injected)
       -- Keep this step active; it advances one ending page at a time.
-    elseif vm.screen() ~= 25 then
-      fail('ending left the text screen before choices appeared'); return
+    else
+      fail('ending left the text screen before choices appeared at screen=' .. vm.screen() ..
+           ' room=' .. vm.room() .. ' busy=' .. vm.busy()); return
     end
     return
   end
