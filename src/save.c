@@ -1,4 +1,5 @@
 #include "save.h"
+#include "difficulty.h"
 #include "transcript_codec.h"
 #include "world_graph.h"
 #include "zmachine.h"
@@ -7,6 +8,8 @@
 enum {
     BANK_SIZE = 5120, HEADER_SIZE = 16, RESUME_SIZE = 18,
     AUDIO_PREFS_OFFSET = SRAM_SIZE - 1,
+    DIFFICULTY_PREFS_OFFSET = AUDIO_PREFS_OFFSET - 1,
+    DIFFICULTY_PREFS_MAGIC = 0x80, LEGACY_EXTRA_CAPACITY = 0x69,
     GRAPH_HEADER_SIZE = 11, GRAPH_MAGIC = 0x4757,
     TRANSCRIPT_HEADER_SIZE = 10, TRANSCRIPT_MAGIC = 0x4c47, TRANSCRIPT_ESCAPE = 0x1b
 };
@@ -28,6 +31,16 @@ void save_write_audio(volatile uint8_t *sram, AudioLevel music, AudioLevel effec
     // One SRAM byte holds both levels and their inverted bits for validation.
     unsigned levels = (unsigned)music | ((unsigned)effects << 2);
     sram[AUDIO_PREFS_OFFSET] = ((levels ^ 15) << 4) | levels;
+}
+
+unsigned save_read_difficulty(const volatile uint8_t *sram) {
+    unsigned record = sram[DIFFICULTY_PREFS_OFFSET];
+    if (record == LEGACY_EXTRA_CAPACITY) return DIFFICULTY_CAPACITY;
+    return (record & ~DIFFICULTY_ALL) == DIFFICULTY_PREFS_MAGIC ? record & DIFFICULTY_ALL : 0;
+}
+
+void save_write_difficulty(volatile uint8_t *sram, unsigned options) {
+    sram[DIFFICULTY_PREFS_OFFSET] = DIFFICULTY_PREFS_MAGIC | (options & DIFFICULTY_ALL);
 }
 
 static const uint32_t signature = 0x31524f5a;  /* ZOR1 */
@@ -61,8 +74,8 @@ enum {
     AWARD_RECORD_SIZE = 20, AWARD_MAGIC = 0x4341, AWARD_FORMAT = 1,
     AWARD_SEQ = 4, AWARD_BITS = 8, AWARD_HASH = 16
 };
-_Static_assert(AWARD_OFFSET + 2 * AWARD_RECORD_SIZE <= AUDIO_PREFS_OFFSET,
-               "achievement ledger overlaps audio preferences");
+_Static_assert(AWARD_OFFSET + 2 * AWARD_RECORD_SIZE <= DIFFICULTY_PREFS_OFFSET,
+               "achievement ledger overlaps preferences");
 _Static_assert(AWARD_BITS + ACHIEVEMENT_LEDGER_BYTES == AWARD_HASH,
                "achievement ledger overlaps checksum");
 
@@ -161,6 +174,7 @@ static void write_graph(volatile uint8_t *slot, unsigned end, uint32_t sequence,
     if (!graph_size) return;
     unsigned transcript_space = remaining - GRAPH_HEADER_SIZE - graph_size;
     unsigned transcript_start = 0, transcript_length = 0;
+    unsigned room_start = 0, room_length = 0;
     bool write_transcript = false;
     if (transcript && transcript_size && transcript_space > TRANSCRIPT_HEADER_SIZE) {
         unsigned max_text = transcript_space - TRANSCRIPT_HEADER_SIZE;
@@ -187,6 +201,27 @@ static void write_graph(volatile uint8_t *slot, unsigned end, uint32_t sequence,
             if (!transcript_length) transcript_length = transcript_size - transcript_start;
             write_transcript = transcript_length != 0;
         }
+        // If recent responses fill the log budget, keep the current room's
+        // complete arrival before the newest entries that still fit.
+        for (unsigned cursor = transcript_size; cursor;) {
+            unsigned start = previous_transcript_entry(transcript, cursor);
+            if (transcript[start] == TRANSCRIPT_ROOM_ENTRY) {
+                if ((!write_transcript || transcript_start > start) && cursor - start <= max_text) {
+                    room_start = start;
+                    room_length = cursor - start;
+                    transcript_start = transcript_size;
+                    while (transcript_start > cursor) {
+                        unsigned entry = previous_transcript_entry(transcript, transcript_start);
+                        if (transcript_size - entry > max_text - room_length) break;
+                        transcript_start = entry;
+                    }
+                    transcript_length = transcript_size - transcript_start;
+                    write_transcript = true;
+                }
+                break;
+            }
+            cursor = start;
+        }
     }
 
     volatile uint8_t *header = slot + HEADER_SIZE + end;
@@ -202,7 +237,10 @@ static void write_graph(volatile uint8_t *slot, unsigned end, uint32_t sequence,
     if (write_transcript) {
         volatile uint8_t *log_header = graph_data + graph_size;
         volatile uint8_t *log_data = log_header + TRANSCRIPT_HEADER_SIZE;
-        for (unsigned i = 0; i < transcript_length; i++) log_data[i] = transcript[transcript_start + i];
+        for (unsigned i = 0; i < room_length; i++) log_data[i] = transcript[room_start + i];
+        for (unsigned i = 0; i < transcript_length; i++)
+            log_data[room_length + i] = transcript[transcript_start + i];
+        transcript_length += room_length;
         put(log_header + 2, transcript_length, 2);
         put(log_header + 4, ((transcript_trimmed || transcript_start != 0) ? 1 : 0) | 4 |
                             (TRANSCRIPT_CODEC_VERSION << 3), 2);

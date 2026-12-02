@@ -257,7 +257,7 @@ def draw_story_unlock():
     screen.paragraph(8, 97, 224, 3,
                      "The trophy case now holds one treasure.", PAPER)
     footer(screen, [(["U", "D", "L", "R"], "Move", False),
-                    (["A"], "Act", False), (["B"], "Look", False)])
+                    (["A"], "Act", False), (["B"], "Back", False)])
     return screen
 
 
@@ -320,7 +320,7 @@ def draw_clue_gated_detail():
     return screen
 
 
-def draw_pause_tools_tab():
+def draw_pause_game_tab():
     screen = Screen()
     screen.header("Paused", "West of House")
     screen.fill(0, 15, WIDTH, 63, BLACK)
@@ -328,7 +328,7 @@ def draw_pause_tools_tab():
     screen.label(76, 42, "ART OMITTED", DIM)
     screen.fill(0, 78, WIDTH, 1, LINE)
 
-    tabs = [(32, 57, "Game", False), (92, 56, "Story", False), (151, 57, "Tools", True)]
+    tabs = [(32, 57, "Game", True), (92, 56, "Story", False), (151, 57, "Tools", False)]
     for x, width, name, active in tabs:
         face = GOLD if active else PANEL
         screen.box(x, 83, width, 13, face, face if active else LINE)
@@ -338,16 +338,17 @@ def draw_pause_tools_tab():
     screen.label(222, 86, ">", BACK)
 
     options = [
-        (9, 102, 109, "Audio", False),
-        (122, 102, 109, "Controls", False),
-        (9, 120, 109, "Enter command...", False),
-        (122, 120, 109, "Achievements", True),
+        (9, 98, 109, "Resume", False),
+        (122, 98, 109, "Save game", False),
+        (9, 113, 109, "Restore saved game", False),
+        (122, 113, 109, "Return to trilogy", False),
+        (9, 128, 109, "Achievements", True),
     ]
     for x, y, width, text, selected in options:
         if selected:
             screen.selected_row(x, y, width, 13)
         screen.label(x + 14, y + 3, text, FOCUS_TEXT if selected else PAPER)
-    footer(screen, [(["U", "D", "L", "R"], "Move", False),
+    footer(screen, [(["+"], "Move", False),
                     (["Lb", "Rb"], "Tabs", False),
                     (["A"], "Select", False), (["B"], "Resume", False)])
     return screen
@@ -407,7 +408,7 @@ def achievements():
         ]),
     ]
     return [
-        ("01  Pause > Tools > Achievements", draw_pause_tools_tab()),
+        ("01  Pause > Game > Achievements", draw_pause_game_tab()),
         ("02  Story unlock toast (3s)", draw_story_unlock()),
         *[(f"Achievement list · {name}",
            draw_achievement_list(name, title, unlocked, rows))
@@ -428,7 +429,7 @@ def main():
         parser.error("--scale must be at least 1")
     args.out.mkdir(parents=True, exist_ok=True)
     panels = achievements()
-    names = ("01-tools-tab-entry.png", "02-story-unlock-toast.png",
+    names = ("01-game-tab-entry.png", "02-story-unlock-toast.png",
              "03-achievements-zork-i.png", "04-achievements-zork-ii.png",
              "05-achievements-zork-iii.png", "06-clue-gated-detail.png")
     for (_, screen), name in zip(panels, names):

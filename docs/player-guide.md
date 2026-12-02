@@ -14,9 +14,26 @@ You can also open Paths through **Room actions**. Choose **Room actions → Near
 
 In **Paths**, look for **Way back** beside the known return route and **Conditional** beside exits that may have a requirement. Hold a D-pad direction to scroll through lists, move through pickers, or page through story text. Backing out of a menu returns you to your current story page.
 
+The divider in **Room actions** separates free options, including **Score**, from actions that can spend a turn. **Check health** runs the story's original Diagnose command and spends one turn.
+
+Entering a room puts focus on **Room actions**. Press **B** in the room to return to that focus and reread the original entry text without spending a turn. Use **Left / Right** to page through it.
+
+Choose **Start → Tools → Description length** to set how much the story describes when you enter rooms. **Brief** gives full descriptions on your first visit, **Verbose** gives them on every visit, and **Superbrief** shows only the room name. You can still use **Look** for the full description. The setting is kept with your chapter save.
+
 ## Carried items
 
 Press **Select** to open the Bag. The header shows the weight of your gear and how much gear you can carry, starting at **Load 0/95** with an empty Bag at full capacity. The numbers on the right show each item's weight in story units. A container's number includes its contents, and any visible contents appear indented beneath it.
+
+## Difficulty
+
+Choose **Start → Game → Difficulty**. Use **Up / Down** to move and **A** to toggle an option. The settings apply immediately and are remembered across all three chapters. Each starts off for a new cartridge.
+
+- **Increased carrying capacity** adds 25 units to the pickup limit. Injuries still reduce your available capacity.
+- **Predictable pickups** removes ordinary pickup fumbles when you are holding many items. Weight and the Wizard’s Fumble spell still apply.
+- **Longer lantern life** makes the brass lantern burn about twice as long. The lantern still dims before it goes out.
+- **Gentler combat** softens heavy hits in Zork I and III and makes the Wizard cast hostile spells less often in Zork II.
+- **More time in hazards** slows selected timers. These include the flood and river in Zork I, the gas cage and crumbling ledge in Zork II, and the lake dive and pine wall in Zork III.
+- **Route guidance** lets you highlight a visited room on the Map and press **Select** to mark it. The Map traces a known route and **Paths** labels its next direction. Press **Select** again on the marked room to clear it.
 
 ## Story history
 
@@ -30,7 +47,7 @@ The complete original InvisiClues guides are available online for [Zork I](https
 
 ## Map
 
-Choose **Start → Story → Map** to open the discovered world map. The D-pad pans the view, **L** loads the Up/Out room, **R** loads the Down/In room, **A** centers the map on the player’s current room, and **B** returns to the pause menu. The map is for review only; move from the main screen.
+Choose **Start → Story → Map** to open the discovered world map. The D-pad pans the view, **L** loads the Up/Out room, **R** loads the Down/In room, **A** centers the map on the player’s current room, and **B** returns to the pause menu. Use **Paths** from the main screen to travel.
 
 - Solid edges are two-way, dashed edges have only been walked one way, dotted edges are conditional, and an arrow marks a refused return. A `?` box is a room you have seen an exit toward but not entered.
 - Vertical exits appear as same-size shadow copies behind each visible room: **Down/In** use a filled bottom-right shadow, **Up/Out** use an outline-only top-left shadow. There is no text in the shadow.
@@ -50,7 +67,7 @@ Use **Give item** from a character's menu to choose an offering from your bag. S
 
 ## Achievements
 
-Choose **Start → Tools → Achievements** to open the current chapter’s list. Use **Up / Down** to move, **A** for details, **L / R** to browse other chapters, and **B** to go back. Some entries appear only after you discover them.
+Choose **Start → Game → Achievements** to open the current chapter’s list. Use **Up / Down** to move, **A** for details, **L / R** to browse other chapters, and **B** to go back. Some entries appear only after you discover them.
 
 An unlock notice appears briefly during play. Earned achievements save automatically and carry over when you restore or start a new game. Hints and keyboard commands do not affect regular awards. Each chapter also has an optional **Controller in Hand** award for finishing without submitting a command from the keyboard. Start a new game to attempt this award if your save predates achievements.
 

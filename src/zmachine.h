@@ -6,6 +6,7 @@
 #include <stdint.h>
 
 enum { Z_DYNAMIC_MAX = 12800, Z_STACK_WORDS = 2048, Z_NAME_MAX = 48, Z_WORD_MAX = 10 };
+enum { Z_EXTRA_CARRYING_CAPACITY = 25 };
 typedef enum { Z_BUSY, Z_PROMPT, Z_ENDED, Z_RECOVERED } ZResult;
 
 typedef struct {
@@ -45,6 +46,9 @@ uint8_t z_sibling(unsigned object);
 bool z_attr(unsigned object, unsigned attribute);
 uint32_t z_attr_mask(unsigned object);
 size_t z_property(unsigned object, unsigned property, const uint8_t **bytes);
+void z_set_difficulty(unsigned options);
+unsigned z_difficulty(void);
+unsigned z_carrying_capacity_bonus(void);
 void z_name(unsigned object, char *text, size_t capacity);
 unsigned z_dictionary_size(void);
 unsigned z_story_generation(void);

@@ -119,7 +119,7 @@ unsigned story_carrying_capacity(unsigned chapter) {
     // The story includes the player's fixed SIZE in its limit. The Bag shows
     // only the portion available for carried items.
     enum { PLAYER_BASE_WEIGHT = 5 };
-    unsigned limit = z_global(load_allowed_globals[chapter]);
+    unsigned limit = z_global(load_allowed_globals[chapter]) + z_carrying_capacity_bonus();
     return limit > PLAYER_BASE_WEIGHT ? limit - PLAYER_BASE_WEIGHT : 0;
 }
 

@@ -17,7 +17,7 @@ Open the ROM in mGBA or load it on a GBA flash cartridge. Choose a chapter, then
 | Left / Right | Read the previous or next page of the current response. | Move through grids and pickers. |
 | L / R | Cycle through nearby objects and **Room actions**. | Switch pause tabs or page through long lists. |
 | A | Open actions for the selected object or room. | Confirm. |
-| B | Look around. | Go back. |
+| B | Reread room entry text. | Go back. |
 | Select | Open your bag. | |
 | Start | Open the pause menu. | Resume from pause. |
 

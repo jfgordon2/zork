@@ -152,9 +152,18 @@ unsigned world_graph_path(const WorldGraph *graph, unsigned from, unsigned to,
                 (node == GRAPH_ROOMS || distance[i] < distance[node])) node = i;
         if (node == GRAPH_ROOMS || node == to) break;
         done[node] = true;
+        unsigned blocked = 0;
+        for (unsigned i = 0; i < graph->count; i++) {
+            const GraphEdge *edge = &graph->edges[i];
+            if (edge->from == node && !edge->to) blocked |= 1u << edge_dir(edge);
+        }
         for (unsigned i = 0; i < graph->count; i++) {
             const GraphEdge *edge = &graph->edges[i];
             if (edge->from != node || !edge->to) continue;
+            unsigned direction = edge_dir(edge);
+            if (direction == GRAPH_DIR_OTHER || (blocked & (1u << direction))) continue;
+            if ((edge->dir_flags & GRAPH_CONDITIONAL) &&
+                world_graph_destination(graph, node, direction) != edge->to) continue;
             bool one_way = (edge->dir_flags & GRAPH_ONE_WAY) != 0;
             if (one_way && !allow_one_way) continue;
             unsigned cost = one_way ? 4 :
@@ -163,7 +172,7 @@ unsigned world_graph_path(const WorldGraph *graph, unsigned from, unsigned to,
             if (distance[node] + cost < distance[edge->to]) {
                 distance[edge->to] = (uint16_t)(distance[node] + cost);
                 previous[edge->to] = (uint8_t)node;
-                previous_dir[edge->to] = (uint8_t)edge_dir(edge);
+                previous_dir[edge->to] = (uint8_t)direction;
                 previous_one_way[edge->to] = one_way;
             }
         }

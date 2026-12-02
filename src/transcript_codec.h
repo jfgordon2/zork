@@ -5,6 +5,10 @@
 // drop the transcript instead of decoding it with the wrong table.
 #define TRANSCRIPT_CODEC_VERSION 0
 
+// An entry may begin with this byte before its encoded text. Story text and
+// commands never contain it.
+#define TRANSCRIPT_ROOM_ENTRY 1
+
 #include <stdbool.h>
 #include <stdint.h>
 

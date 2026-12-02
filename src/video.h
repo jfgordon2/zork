@@ -7,6 +7,7 @@
 enum { SCREEN_W = 240, SCREEN_H = 160, SCENE_H = 102 };
 typedef uint16_t Color;
 #define RGB(r, g, b) ((Color)(((r) >> 3) | (((g) >> 3) << 5) | (((b) >> 3) << 10)))
+#define UI_WARNING RGB(220, 96, 82)
 
 void video_init(void);
 void wait_frame(void);

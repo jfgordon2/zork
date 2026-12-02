@@ -11,7 +11,6 @@
 #define PAPER RGB(250, 233, 201)
 #define DIM RGB(170, 184, 160)
 #define HERE RGB(115, 208, 196)
-#define WARN RGB(220, 96, 82)
 
 enum { WORLD_PANEL_Y = 15, WORLD_CELL_W = 62, WORLD_CELL_H = 34, WORLD_CELL_H_PIXELS = 30,
        WORLD_STEP_X = 81, WORLD_STEP_Y = 40 };
@@ -221,7 +220,7 @@ void draw_world_map(const WorldGraph *graph, const WorldNode *nodes, unsigned co
         if (edge->dir_flags & GRAPH_ONE_WAY) style = MAP_STYLE_ONE_WAY;
         else if (edge->dir_flags & GRAPH_CONDITIONAL) style = MAP_STYLE_CONDITIONAL;
         else if (edge->dir_flags & GRAPH_UNRETURNED) style = MAP_STYLE_UNRETURNED;
-        Color color = style == MAP_STYLE_ONE_WAY ? WARN :
+        Color color = style == MAP_STYLE_ONE_WAY ? UI_WARNING :
                       style == MAP_STYLE_CONDITIONAL ? GOLD : LINE;
         world_line(x1, y1, x2, y2, color, style);
     }
@@ -247,7 +246,7 @@ void draw_world_map(const WorldGraph *graph, const WorldNode *nodes, unsigned co
             if (a < count && b < count) {
                 int x1, y1, x2, y2;
                 node_segment(&nodes[a], &nodes[b], pan_x, pan_y, &x1, &y1, &x2, &y2);
-                world_line(x1, y1, x2, y2, warning ? WARN : GOLD,
+                world_line(x1, y1, x2, y2, warning ? UI_WARNING : GOLD,
                            warning ? MAP_STYLE_ONE_WAY : MAP_STYLE_TWO_WAY);
             }
             from = to;

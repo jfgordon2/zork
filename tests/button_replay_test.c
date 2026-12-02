@@ -166,7 +166,7 @@ static void start_story(unsigned game, unsigned seed) {
     text_reset();
     transcript_clear();
     visual_state_reset();
-    z_start(story, size, &platform);
+    start_chapter_story(story, size, &platform);
     busy = true;
     finish_turn();
 }
@@ -334,9 +334,9 @@ static void select_row(unsigned row) {
         unsigned current = 0, target = 0;
         while (pause_rows[tab][current] != selected) current++;
         while (pause_rows[tab][target] != row) target++;
-        if (current >= 2) tap_button('u');
+        for (unsigned i = 2; i <= current; i += 2) tap_button('u');
         if ((current % 2) != (target % 2)) tap_button(target % 2 ? '>' : '<');
-        if (target >= 2) tap_button('d');
+        for (unsigned i = 2; i <= target; i += 2) tap_button('d');
         require(selected == row, "pause option could not be reached");
         return;
     }
@@ -1500,6 +1500,15 @@ static void browse_zork3_ending(void) {
     fixture_line = 0;
     expect_screen(FINISHED);
     require(page_count > 1 && page == 0, "ending did not start at the first story page");
+    char counter[16];
+    counter_text(counter, 1, page_count);
+    render();
+    require(frame_has_label(219 - label_width(counter), TEXT_Y + 3, counter, PAPER),
+            "first ending page did not show the room-style page counter");
+    tap_button('>');
+    require(page == 1, "Right did not advance the ending text");
+    tap_button('<');
+    require(page == 0, "Left did not return to the first ending page");
     tap_button('r');
     require(page == 1, "R did not advance the ending text");
     tap_button('l');
@@ -1513,6 +1522,10 @@ static void browse_zork3_ending(void) {
     tap_button('b');
     expect_screen(FINISHED);
     require(page == page_count - 1, "Back did not restore the last ending page");
+    counter_text(counter, page_count, page_count);
+    render();
+    require(frame_has_label(219 - label_width(counter), TEXT_Y + 3, counter, PAPER),
+            "last ending page did not show the room-style page counter");
     tap_button('a');
     expect_screen(FINISHED_MENU);
     tap_button('u');
@@ -3103,6 +3116,175 @@ static void open_pause_row(unsigned row) {
     tap_button('a');
 }
 
+static void check_carrying_capacity_setting(void) {
+    fixture = "carrying capacity";
+    static const unsigned load_globals[] = {70, 67, 83};
+    save_write_difficulty(SRAM, 0);
+    for (unsigned game = 0; game < CHAPTERS; game++) {
+        start_story(game, 7);
+        require(story_carrying_capacity(game) == 95, "standard carrying limit was not applied");
+        if (game == 0) {
+            send_command("open mailbox");
+            finish_turn();
+        }
+        // Set a small story allowance so the same pickup crosses the
+        // standard threshold in each chapter's opening room.
+        unsigned address = (z_original()[12] << 8 | z_original()[13]) + 2 * load_globals[game];
+        uint8_t *dynamic, *stack;
+        z_scratch(&dynamic, &stack);
+        ZResume state = z_resume();
+        memcpy(dynamic, z_dynamic(), z_dynamic_size());
+        memcpy(stack, z_stack_bytes(), state.sp * 2);
+        dynamic[address] = 0;
+        dynamic[address + 1] = 5;
+        z_load(&state, dynamic, stack);
+        const char *pickup = game == 0 ? "take leaflet" : "take lamp";
+        send_command(pickup);
+        finish_turn();
+        require(text_has(response, "Your load is too heavy") && !story_carried_weight(game),
+                "standard capacity did not refuse the pickup");
+        require(write_progress(), "could not save before applying the capacity preference");
+
+        unsigned moves = z_global(2);
+        open_pause_row(PAUSE_DIFFICULTY_ROW);
+        expect_screen(DIFFICULTY_SETTINGS);
+        tap_button('a');
+        require(save_read_difficulty(SRAM) == DIFFICULTY_CAPACITY && z_global(2) == moves &&
+                z_global(load_globals[game]) == 5 && story_carrying_capacity(game) == 25,
+                "increased capacity changed the story allowance or used a turn");
+        tap_button('t');
+        send_command(pickup);
+        finish_turn();
+        require(text_has(response, "Taken.") && story_carried_weight(game) > 0,
+                "increased capacity did not allow the pickup");
+        open_pause_row(PAUSE_DIFFICULTY_ROW);
+        tap_button('a');
+        tap_button('t');
+        tap_button('s');
+        expect_screen(BAG);
+        render();
+        char load[24];
+        snprintf(load, sizeof(load), "Load %u/0", story_carried_weight(game));
+        require(frame_has_label(209 - label_width(load), TEXT_Y + 3, load, UI_WARNING),
+                "the Bag did not warn about the over-capacity load");
+        tap_button('b');
+        open_pause_row(PAUSE_DIFFICULTY_ROW);
+        tap_button('a');
+        tap_button('t');
+        restore_saved_game();
+        finish_turn();
+        require(story_carrying_capacity(game) == 25 && !story_carried_weight(game),
+                "restoring a standard save discarded the capacity preference");
+        start_story(game, 7);
+        require(story_carrying_capacity(game) == 120,
+                "starting another game discarded the capacity preference");
+        send_command("restart");
+        finish_turn();
+        send_command("yes");
+        finish_turn();
+        require(story_carrying_capacity(game) == 120,
+                "the story restart discarded the capacity preference");
+        open_pause_row(PAUSE_DIFFICULTY_ROW);
+        expect_screen(DIFFICULTY_SETTINGS);
+        tap_button('a');
+        require(!save_read_difficulty(SRAM) && story_carrying_capacity(game) == 95,
+                "switching back did not restore standard capacity");
+    }
+    puts("Carrying capacity settings and pickups passed for all three chapters.");
+}
+
+static void check_difficulty_route(void) {
+    fixture = "difficulty route guidance";
+    start_story(0, 7);
+    tap_button('t');
+    expect_screen(PAUSE);
+    tap_button('>');
+    tap_button('d');
+    tap_button('d');
+    require(selected == PAUSE_DIFFICULTY_ROW && pause_tab_for(selected) == GAME_TAB,
+            "Difficulty could not be reached from the Game tab");
+    tap_button('<');
+    require(selected == PAUSE_AWARDS_ROW, "Achievements is not beside Difficulty");
+    tap_button('>');
+    tap_button('a');
+    expect_screen(DIFFICULTY_SETTINGS);
+    require(list_count() == 6, "difficulty options are missing");
+    unsigned moves = z_global(2);
+    for (unsigned i = 0; i < list_count(); i++) {
+        tap_button('a');
+        tap_button('d');
+    }
+    require(z_difficulty() == DIFFICULTY_ALL && save_read_difficulty(SRAM) == DIFFICULTY_ALL &&
+            z_global(2) == moves, "difficulty options did not toggle independently without spending a turn");
+    render();
+    tap_button('t');
+    walk_to(2, 209);
+    walk_to(1, 85);
+    send_command("open window"); finish_turn();
+    send_command("enter window"); finish_turn();
+    walk_to(3, 75);
+    walk_to(1, 27);
+    walk_to(3, 75);
+    open_pause_row(4);
+    expect_screen(MAP);
+    render();
+    tap_button('>');
+    require(world_selected == 27 && map_can_mark(), "a visited destination could not be marked");
+    tap_button('s');
+    render();
+    require(route_destination == 27 && world_route_len == 1 && world_route[0] == 1,
+            "the Map did not trace the route to the marked room");
+    tap_button('s');
+    require(!route_destination && !world_route_len, "Select did not clear the marked route");
+    tap_button('s');
+    tap_button('b');
+    tap_button('t');
+    tap_button('u');
+    expect_screen(PATHS);
+    unsigned row = 0;
+    while (row < path_count && path_options[row] != 1) row++;
+    select_row(row);
+    render();
+    require(frame_has_label(110, TEXT_Y + 15 + (int)(row - view_start(path_count)) * 10, "Route", BACK),
+            "Paths did not label the next route direction");
+    tap_button('a');
+    finish_turn();
+    require(room_object == 27 && !route_destination && !world_route_len,
+            "the route did not clear on arrival");
+    save_write_difficulty(SRAM, 0);
+    z_set_difficulty(0);
+}
+
+static unsigned lantern_first_warning(unsigned game, unsigned options) {
+    save_write_difficulty(SRAM, options);
+    start_story(game, 7);
+    if (game == 0) {
+        walk_to(2, 209);
+        walk_to(1, 85);
+        send_command("open window"); finish_turn();
+        send_command("enter window"); finish_turn();
+        walk_to(3, 75);
+    }
+    send_command("take lamp"); finish_turn();
+    send_command("turn on lamp"); finish_turn();
+    for (unsigned i = 0; i < 160; i++) {
+        send_command("wait"); finish_turn();
+        if (text_has(response, "lamp appears a bit dimmer")) return z_global(2);
+    }
+    fail("the lamp's first warning never appeared");
+}
+
+static void check_longer_lantern_life(void) {
+    fixture = "longer lantern life";
+    for (unsigned game = 0; game < CHAPTERS; game++) {
+        unsigned standard = lantern_first_warning(game, 0);
+        unsigned longer = lantern_first_warning(game, DIFFICULTY_LANTERN);
+        require(longer >= standard + 190, "the brass lantern did not last longer");
+    }
+    save_write_difficulty(SRAM, 0);
+    z_set_difficulty(0);
+}
+
 static void check_interaction_consistency(void) {
     fixture = "shared interaction rules";
     fixture_line = 0;
@@ -3146,15 +3328,15 @@ static void check_interaction_consistency(void) {
     require(screen == EXPLORE && room_object == room && z_global(2) == turn && z_global(1) == score,
             "resuming from pause screens changed the story");
 
-    // Room actions divides its menus from the commands that take a turn.
+    // Room actions divides its free options from the commands that take a turn.
     open_room_actions();
-    select_row(ROOM_ACTION_COMMANDS);
+    select_row(ROOM_ACTION_FIRST_TURN);
     render();
     unsigned first = view_start(list_count());
-    require(first < ROOM_ACTION_COMMANDS, "the divider row scrolled out of view");
+    require(first < ROOM_ACTION_FIRST_TURN, "the divider row scrolled out of view");
     for (int x = 14; x < 226; x++)
-        require(visual_qa_pixel(x, TEXT_Y + 13 + (int)(ROOM_ACTION_COMMANDS - first) * 10) == LINE ||
-                visual_qa_pixel(x, TEXT_Y + 13 + (int)(ROOM_ACTION_COMMANDS - first) * 10) == GOLD,
+        require(visual_qa_pixel(x, TEXT_Y + 13 + (int)(ROOM_ACTION_FIRST_TURN - first) * 10) == LINE ||
+                visual_qa_pixel(x, TEXT_Y + 13 + (int)(ROOM_ACTION_FIRST_TURN - first) * 10) == GOLD,
                 "Room actions did not divide menus from commands");
     require(footer_has("Page", PAPER), "a long drawer list did not show L/R Page");
 
@@ -3417,10 +3599,9 @@ static void check_achievement_persistence(void) {
 
     update(KEY_START);
     expect_screen(PAUSE);
-    update(KEY_L);
     update(KEY_DOWN);
-    update(KEY_RIGHT);
-    require(selected == PAUSE_AWARDS_ROW, "could not select Achievements from Tools");
+    update(KEY_DOWN);
+    require(selected == PAUSE_AWARDS_ROW, "could not select Achievements from Game");
     update(KEY_A);
     expect_screen(ACHIEVEMENTS);
     require(award_chapter == 0, "Achievements did not open the active chapter");
@@ -3511,6 +3692,9 @@ int main(int argc, char **argv) {
     check_hint_word_fingerprints();
     check_story_restart_resets_port_state();
     check_audio_settings();
+    check_carrying_capacity_setting();
+    check_difficulty_route();
+    check_longer_lantern_life();
     check_scene_music();
     check_loud_room_audio();
     check_story_audio();

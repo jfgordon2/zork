@@ -124,7 +124,7 @@ The route fixtures and chapter audits are useful references for validating trigg
 
 ## UI mockups
 
-The first visual pass covers the proposed **Pause → Tools → Achievements** entry, a gameplay unlock toast, achievement lists for all three chapters, and the detail view for a clue-gated award. Opening Achievements from a chapter should default to that chapter's list; L/R then switches between chapter lists. Chapter names use title case. The list footer shows only Up/Down for moving through achievements; L/R changes chapters. Room artwork is intentionally omitted so this prototype focuses on interface placement and uses no repository screenshots.
+The mockups cover the **Pause → Game → Achievements** entry, a gameplay unlock toast, achievement lists for all three chapters, and the detail view for a clue-gated award. Opening Achievements from a chapter defaults to that chapter's list. Up/Down moves through achievements, and L/R changes chapters. Room artwork is omitted from the mockups.
 
 Regenerate the mockups outside the repository with:
 

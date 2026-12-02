@@ -1,4 +1,5 @@
 #include "audio.h"
+#include "difficulty.h"
 #include "interaction.h"
 #include "room_visuals.h"
 #include "save.h"
@@ -9,6 +10,7 @@
 static void reset_run_state(bool clear_text);
 static AudioTrack current_audio_track(void);
 static bool room_seen(unsigned id);
+static void refresh_route_guidance(void);
 
 enum {
     ART_Y = 15, ART_HEIGHT = 76, TEXT_Y = 91, FOOT_Y = 145,
@@ -52,7 +54,8 @@ typedef enum {
     LAUNCHER, SLOT, EXPLORE, BAG, NEARBY, VERBS, CATEGORIES, GROUP, ORDERS_MENU,
     SECOND_OBJECT, HEADING, DIAL, ROOM_ACTIONS, SPEAK, LETTERS, WORDS,
     PATHS, PAUSE, MAP, TEXT_REVIEW, STORY_LOG, COMMAND, CONTROLS, RETURN_CONFIRM, FINISHED,
-    FINISHED_MENU, RESTORE_CONFIRM, LEARNED_SPELLS, HINTS, HINT_BROWSER, NEXT_STEPS, AUDIO_SETTINGS, HINT_HOME, ACHIEVEMENTS, ACHIEVEMENT_DETAIL
+    FINISHED_MENU, RESTORE_CONFIRM, LEARNED_SPELLS, HINTS, HINT_BROWSER, NEXT_STEPS, AUDIO_SETTINGS,
+    HINT_HOME, ACHIEVEMENTS, ACHIEVEMENT_DETAIL, DESCRIPTION_SETTINGS, DIFFICULTY_SETTINGS
 } Screen;
 
 typedef struct { Screen screen; unsigned row; } MenuCursor;
@@ -91,6 +94,7 @@ static uint16_t map_return_key;
 static uint8_t world_route[256];
 static unsigned world_route_len;
 static bool world_route_warning;
+static uint8_t route_destination GRAPH_STATE_SECTION;
 static Targets nearby, carried, second;
 static Action action_list[MAX_ACTIONS], pending_action;
 static unsigned action_count, action_object;
@@ -161,17 +165,23 @@ static uint16_t transcript_rows[TRANSCRIPT_ENTRIES];
 static unsigned transcript_used, transcript_count, transcript_page;
 static char pending_command[COMMAND_SIZE];
 static bool transcript_trimmed;
+// One-based index of the current arrival in the transcript, or zero if absent.
+static unsigned room_entry GRAPH_STATE_SECTION;
+static unsigned room_text_page GRAPH_STATE_SECTION, room_text_pages GRAPH_STATE_SECTION;
+static bool show_room_text GRAPH_STATE_SECTION;
 static PuzzleMap puzzle_map;
 static unsigned scene_animation_stage(void);
 
 static const struct { const char *name; Screen destination; const char *command; } room_options[] = {
     {"Paths", PATHS, NULL}, {"Speak...", SPEAK, NULL}, {"Choose command words...", LETTERS, NULL},
     {"Nearby objects", NEARBY, NULL},
-    {"Listen", EXPLORE, "listen"}, {"Wait", EXPLORE, "wait"}, {"Look", EXPLORE, "look"},
-    {"Score", EXPLORE, "score"}, {"Take all", EXPLORE, "take all"}, {"Drop all", EXPLORE, "drop all"},
-    {"Pray", EXPLORE, "pray"}, {"Launch", EXPLORE, "launch"}, {"Dive", EXPLORE, "dive"}
+    {"Score", EXPLORE, "score"},
+    {"Wait", EXPLORE, "wait"}, {"Look", EXPLORE, "look"}, {"Check health", EXPLORE, "diagnose"},
+    {"Take all", EXPLORE, "take all"}, {"Drop all", EXPLORE, "drop all"},
+    {"Pray", EXPLORE, "pray"}, {"Launch", EXPLORE, "launch"}, {"Dive", EXPLORE, "dive"},
+    {"Listen", EXPLORE, "listen"}
 };
-enum { ROOM_ACTION_COMMANDS = 4 }; // First room option that sends a story command.
+enum { ROOM_ACTION_FIRST_TURN = 5 };
 static const struct { const char *name; WordMode mode; const char *command; } speech_options[] = {
     {"Say...", WORDS_SAY, NULL}, {"Answer...", WORDS_ANSWER, NULL}, {"Greet...", WORDS_GREET, NULL},
     {"Yes", WORDS_SAY, "yes"}, {"No", WORDS_SAY, "no"}
@@ -188,15 +198,33 @@ static const char *const category_options[] = {"Inspect", "Handle", "Use", "Comb
 static const ActionGroup groups[] = {INSPECT, HANDLE, USE, COMBINE, TOOLS, MOVE};
 static const char *const pause_options[] = {
     "Resume", "Story so far", "Save game", "Restore saved game", "Map", "Last response",
-    "Enter command...", "Controls", "Return to trilogy", "Hints", "Audio", "Achievements"
+    "Enter command...", "Controls", "Return to trilogy", "Hints", "Audio", "Achievements",
+    "Description length", "Difficulty"
 };
-enum { PAUSE_HINTS_ROW = 9, PAUSE_AUDIO_ROW = 10, PAUSE_AWARDS_ROW = 11, HINT_STEPS = 3 };
+enum { PAUSE_HINTS_ROW = 9, PAUSE_AUDIO_ROW = 10, PAUSE_AWARDS_ROW = 11,
+       PAUSE_DESCRIPTION_ROW = 12, PAUSE_DIFFICULTY_ROW = 13, HINT_STEPS = 3 };
 enum { GAME_TAB, STORY_TAB, TOOLS_TAB, PAUSE_TAB_COUNT };
 static const char *const pause_tabs[] = {"Game", "Story", "Tools"};
-static const unsigned pause_rows[][4] = {
-    {0, 2, 3, 8}, {4, 1, 9, 5}, {PAUSE_AUDIO_ROW, 7, 6, PAUSE_AWARDS_ROW}
+static const unsigned pause_rows[][6] = {
+    {0, 2, 3, 8, PAUSE_AWARDS_ROW, PAUSE_DIFFICULTY_ROW}, {4, 1, 9, 5},
+    {PAUSE_AUDIO_ROW, 7, 6, PAUSE_DESCRIPTION_ROW}
 };
-static const unsigned pause_counts[] = {4, 4, 4};
+static const unsigned pause_counts[] = {6, 4, 4};
+static const struct { const char *name, *summary, *command; } description_modes[] = {
+    {"Brief", "Full on your first visit.", "brief"},
+    {"Verbose", "Full on every visit.", "verbose"},
+    {"Superbrief", "Room name only.", "superbrief"},
+};
+enum { DESCRIPTION_COUNT = sizeof description_modes / sizeof *description_modes };
+static const struct { const char *name, *summary; unsigned option; } difficulty_choices[] = {
+    {"Increased carrying capacity", "Carry 25 more units.", DIFFICULTY_CAPACITY},
+    {"Predictable pickups", "Skip ordinary pickup fumbles.", DIFFICULTY_PICKUPS},
+    {"Longer lantern life", "The brass lantern burns longer.", DIFFICULTY_LANTERN},
+    {"Gentler combat", "Softer hits and fewer hostile spells.", DIFFICULTY_COMBAT},
+    {"More time in hazards", "Selected hazards advance more slowly.", DIFFICULTY_HAZARDS},
+    {"Route guidance", "Mark a visited room with Select on the map.", DIFFICULTY_ROUTE},
+};
+enum { DIFFICULTY_COUNT = sizeof difficulty_choices / sizeof *difficulty_choices };
 static unsigned controls_tab;
 
 enum { ROOM_HINTS, NEXT_STEP_HINTS, ALL_HINTS, HINT_HOME_COUNT };
@@ -392,8 +420,9 @@ static void draw_header(const char *name, const char *right, bool show_exits, bo
             size_t size = z_property(room_object, path_properties[direction], &exit);
             int width = direction_label_width(direction, directions);
             bool back = direction == back_direction;
+            bool guide = world_route_len && direction == world_route[0];
             draw_direction_label(x, 4, direction, directions, back && size != 2 ? BACK : size == 2 ? DIM : GOLD);
-            if (back && size == 2) fill(x, 12, width, 1, BACK);
+            if (guide || (back && size == 2)) fill(x, 12, width, 1, BACK);
             x += width + 4;
         }
     }
@@ -540,6 +569,7 @@ static void scroll_arrows(int x, int y, bool above, bool below) {
 }
 
 static void text_reset(void) {
+    show_room_text = false;
     response_size = 0;
     response[0] = 0;
     page_count = page = 0;
@@ -547,6 +577,8 @@ static void text_reset(void) {
 }
 
 static void story_text(const char *s, size_t size) {
+    // Applying a description mode acknowledges the change in its own menu.
+    if (screen == DESCRIPTION_SETTINGS && busy) return;
     visual_state_observe(chapter, z_global(0), s, size);
     for (size_t i = 0; i < size; i++) {
         char ch = s[i];
@@ -570,6 +602,15 @@ static void set_response(const char *message) {
     story_text(message, n);
 }
 
+static const char *next_story_page(const char *line) {
+    for (unsigned row = 0; row < STORY_LINES && *line; row++) {
+        const char *end;
+        line = wrap_line(line, 224, &end);
+    }
+    while (*line == '\n') line++;
+    return line;
+}
+
 static void text_pages(void) {
     // A second pass runs only when the first fills every page slot with text left over: the
     // text is cut at the start of the last page and the "omitted" note takes its place.
@@ -583,11 +624,7 @@ static void text_pages(void) {
         page_count = page = 0;
         do {
             page_offsets[page_count++] = (uint16_t)(line - response);
-            for (unsigned row = 0; row < STORY_LINES && *line; row++) {
-                const char *end;
-                line = wrap_line(line, 224, &end);
-            }
-            while (*line == '\n') line++;
+            line = next_story_page(line);
         } while (*line && page_count < sizeof(page_offsets) / sizeof(page_offsets[0]));
         if (!*line) return;
         response_size = page_offsets[page_count - 1];
@@ -597,6 +634,8 @@ static void text_pages(void) {
 
 static void transcript_clear(void) {
     transcript_used = transcript_count = transcript_page = 0;
+    room_entry = 0;
+    show_room_text = false;
     transcript_trimmed = false;
     pending_command[0] = 0;
     transcript[0] = 0;
@@ -611,6 +650,8 @@ static void reset_run_state(bool clear_text) {
     nearby.count = carried.count = 0;
     focus = room_object = 0;
     travel_room = travel_direction = turn_room = 0;
+    route_destination = 0;
+    world_route_len = 0;
     world_graph_reset(&graph);
     puzzle_map.valid = false;
     restored_snapshot = false;
@@ -635,6 +676,8 @@ static void transcript_load_saved(unsigned size, bool trimmed) {
     }
     if (!size) transcript[0] = 0;
     transcript_count = transcript_page = 0;
+    room_entry = 0;
+    show_room_text = false;
     transcript_trimmed = trimmed;
     pending_command[0] = 0;
     // Keep only the newest TRANSCRIPT_ENTRIES non-empty entries, packed from offset 0, so
@@ -657,6 +700,7 @@ static void transcript_load_saved(unsigned size, bool trimmed) {
         transcript_start[transcript_count] = (uint16_t)write;
         transcript_rows[transcript_count] = 0;
         transcript_length[transcript_count++] = (uint16_t)length;
+        if (transcript[start] == TRANSCRIPT_ROOM_ENTRY) room_entry = transcript_count;
         write += length;
         transcript[write++] = 0;
     }
@@ -666,24 +710,28 @@ static void transcript_load_saved(unsigned size, bool trimmed) {
 
 static void transcript_discard_oldest(void) {
     if (!transcript_count) return;
-    unsigned removed = transcript_length[0] + 1;
-    for (unsigned i = removed; i < transcript_used; i++) transcript[i - removed] = transcript[i];
+    // Keep the current room's arrival even during an extended stay.
+    unsigned entry = room_entry == 1 && transcript_count > 1 ? 1 : 0;
+    unsigned removed = transcript_length[entry] + 1;
+    for (unsigned i = transcript_start[entry] + removed; i < transcript_used; i++)
+        transcript[i - removed] = transcript[i];
     transcript_used -= removed;
-    for (unsigned i = 1; i < transcript_count; i++) {
+    for (unsigned i = entry + 1; i < transcript_count; i++) {
         transcript_start[i - 1] = transcript_start[i] - removed;
         transcript_length[i - 1] = transcript_length[i];
         transcript_rows[i - 1] = transcript_rows[i];
     }
     transcript_count--;
+    if (room_entry > entry) room_entry--;
     transcript_trimmed = true;
 }
 
-static void transcript_record_current(void) {
+static void transcript_record_entry(bool arrived) {
     unsigned command_length = 0;
     while (pending_command[command_length]) command_length++;
     unsigned response_length = 0;
     while (response[response_length]) response_length++;
-    if (!command_length && !response_length) {
+    if (!arrived && !command_length && !response_length) {
         pending_command[0] = 0;
         return;
     }
@@ -711,7 +759,7 @@ static void transcript_record_current(void) {
         return;
     }
     unsigned encoded_size = command_size + response_encoded_size;
-    unsigned needed = encoded_size + 1;
+    unsigned needed = encoded_size + 1 + arrived;
     if (needed > sizeof(transcript)) {
         pending_command[0] = 0;
         return;
@@ -730,20 +778,42 @@ static void transcript_record_current(void) {
     }
 
     unsigned start = transcript_used;
-    for (unsigned i = 0; i < encoded_size; i++) transcript[start + i] = (char)encoded[i];
+    if (arrived) transcript[transcript_used++] = TRANSCRIPT_ROOM_ENTRY;
+    for (unsigned i = 0; i < encoded_size; i++) transcript[transcript_used + i] = (char)encoded[i];
     transcript_used += encoded_size;
-    transcript_length[transcript_count] = (uint16_t)encoded_size;
+    transcript_length[transcript_count] = (uint16_t)(encoded_size + arrived);
     transcript_rows[transcript_count] = 0;
     transcript_start[transcript_count++] = (uint16_t)start;
+    if (arrived) room_entry = transcript_count;
     transcript[transcript_used++] = 0;
     pending_command[0] = 0;
 }
 
+static void transcript_record_current(void) {
+    transcript_record_entry(false);
+}
+
+static bool transcript_expand_entry(unsigned entry) {
+    const uint8_t *encoded = (const uint8_t *)transcript + transcript_start[entry];
+    unsigned marker = *encoded == TRANSCRIPT_ROOM_ENTRY;
+    unsigned expanded_length;
+    return transcript_codec_expand(encoded + marker, transcript_length[entry] - marker,
+                                   transcript_expanded, sizeof(transcript_expanded), &expanded_length);
+}
+
+static const char *room_entry_text(void) {
+    if (!room_entry || !transcript_expand_entry(room_entry - 1))
+        return "Room entry text unavailable. Choose Look in Room actions for a fresh description.";
+    const char *line = transcript_expanded;
+    if (line[0] == '>' && line[1] == ' ')
+        while (*line && *line != '\n') line++;
+    while (*line == '\n') line++;
+    return line;
+}
+
 static unsigned transcript_entry_rows(unsigned entry) {
     if (transcript_rows[entry]) return transcript_rows[entry];
-    unsigned expanded_length = 0;
-    if (!transcript_codec_expand((const uint8_t *)transcript + transcript_start[entry], transcript_length[entry],
-                                 transcript_expanded, sizeof(transcript_expanded), &expanded_length)) return 1;
+    if (!transcript_expand_entry(entry)) return 1;
     const char *line = transcript_expanded;
     unsigned rows = 0;
     while (*line) {
@@ -872,22 +942,27 @@ static void refresh_scope(void) {
     Targets previous_carried = carried;
     story_targets(chapter, &nearby, &carried);
     unsigned dropped_focus = story_focus_dropped_item(&previous_carried, room, &nearby);
-    if (dropped_focus < nearby.count) {
+    if (!moved && dropped_focus < nearby.count) {
         focus = dropped_focus;
         return;
     }
-    focus = moved ? 0 : nearby.count;
+    focus = nearby.count;
     if (!moved && old) {
         for (unsigned i = 0; i < nearby.count; i++) if (nearby.id[i] == old) focus = i;
         if (focus == nearby.count && nearby.count) focus = 0;
     }
 }
 
+static void start_chapter_story(const uint8_t *story, size_t size, const ZPlatform *platform) {
+    z_start(story, size, platform);
+    z_set_difficulty(save_read_difficulty(SRAM));
+}
+
 static void begin_story(bool restore) {
     audio_clear_effects();
     reset_run_state(true);
     const Chapter *data = &chapters[chapter];
-    z_start(data->story, (size_t)(data->end - data->story), &io);
+    start_chapter_story(data->story, (size_t)(data->end - data->story), &io);
     has_progress = restore && restore_progress();
     if (has_progress) set_response("Saved game restored.");
     else if (restore) set_response("Save could not be read. A new game is starting.\n\n");
@@ -1373,6 +1448,11 @@ static void complete_turn(void) {
     ZResult result = z_run_player_command(6000);
     if (result == Z_BUSY) return;
     busy = false;
+    if (screen == DESCRIPTION_SETTINGS) {
+        if (result == Z_PROMPT) has_progress = false;
+        else audio_play_ui_cue(AUDIO_CUE_ERROR);
+        return;
+    }
     if (result == Z_RECOVERED) {
         audio_play_ui_cue(AUDIO_CUE_ERROR);
         travel_room = turn_room = 0;
@@ -1394,6 +1474,8 @@ static void complete_turn(void) {
     if (chapter == 1) learn_wizard_spells();
     unsigned after = z_global(0);
     bool restore_completed = restored_snapshot;
+    bool arrived = !restore_completed && after != room_object;
+    bool route_changed = arrived || travel_room || restore_completed;
     bool restore_failed = !turn_room && text_has(response, "Save could not be read. A new game is starting.");
     AudioCue cue = committed_story_cue(after, found_cyclops_clue,
                                       known_spells != visual_state_wizard_spells());
@@ -1410,6 +1492,7 @@ static void complete_turn(void) {
     }
     travel_room = turn_room = 0;
     refresh_scope();
+    if (route_destination && route_changed) refresh_route_guidance();
     text_pages();
     if (result == Z_ENDED) screen = FINISHED;
     finished_prompt = text_has(response, "Would you like to restart the game from the beginning");
@@ -1418,7 +1501,7 @@ static void complete_turn(void) {
         remove_finished_parser_prompt();
         screen = FINISHED;
     }
-    transcript_record_current();
+    transcript_record_entry(arrived);
     if (cue != AUDIO_CUE_NONE) {
         audio_set_track(current_audio_track());
         audio_play_story_cue(cue);
@@ -1572,7 +1655,6 @@ static void map_select_room(unsigned room) {
     map_room = room;
     world_selected = (uint8_t)room;
     world_ready = false;
-    world_route_len = 0;
 }
 
 static void map_select_room_from(unsigned room, unsigned from, uint16_t back) {
@@ -1604,6 +1686,20 @@ static void map_move_cursor(int dx, int dy) {
     map_update_focus();
 }
 
+static void refresh_route_guidance(void) {
+    world_route_len = 0;
+    if (route_destination && (route_destination == room_object || !room_seen(route_destination)))
+        route_destination = 0;
+    if (route_destination)
+        world_route_len = world_graph_path(&graph, room_object, route_destination,
+                                           world_route, sizeof(world_route), false, &world_route_warning);
+}
+
+static bool map_can_mark(void) {
+    return (z_difficulty() & DIFFICULTY_ROUTE) && world_selected &&
+           world_selected != room_object && room_seen(world_selected);
+}
+
 static void draw_map(void) {
     build_world_view();
     if (!world_ready) {
@@ -1623,18 +1719,30 @@ static void draw_map(void) {
                    world_label, (uint8_t)room_object, world_route, world_route_len,
                    world_route_warning);
     draw_header("Explored rooms", "Story", false, false);
-    if (world_route_len) {
-        // The route to the selected room sits left of the parent menu, past a divider.
-        const char *route = world_route_warning ? "One-way route" : "Route";
+    if (route_destination) {
+        char destination[Z_NAME_MAX];
+        const char *route = "No known route";
+        if (world_route_len) {
+            story_name(chapter, route_destination, destination);
+            route = destination;
+        }
         int divider = 233 - label_width("Story") - 6;
         fill(divider, 3, 1, 9, LINE);
-        label(divider - 5 - label_width(route), 4, route, DIM);
+        int width = label_width(route);
+        int right = divider - 5;
+        if (width <= right - 86) label(right - width, 4, route, BACK);
+        else paragraph(86, 4, right - 86, 1, route, BACK);
     }
-    FOOTER({DPAD_KEYS, "Move", 0},
-           {KEY_L, "Up", DIM_IF(!map_vertical_destination(KEY_L), KEY_L)},
-           {KEY_R, "Down", DIM_IF(!map_vertical_destination(KEY_R), KEY_R)},
-           {KEY_A, "Current", 0},
-           {KEY_B, "Back", 0});
+    bool guidance = (z_difficulty() & DIFFICULTY_ROUTE) != 0;
+    const FootHint hints[] = {
+        {DPAD_KEYS, "Move", 0},
+        {KEY_L, "Up", DIM_IF(!map_vertical_destination(KEY_L), KEY_L)},
+        {KEY_R, "Down", DIM_IF(!map_vertical_destination(KEY_R), KEY_R)},
+        {KEY_A, guidance ? "Here" : "Current", 0},
+        {KEY_B, "Back", 0},
+        {KEY_SELECT, world_selected == route_destination ? "Clear" : "Mark", DIM_IF(!map_can_mark(), KEY_SELECT)},
+    };
+    footer_hints(hints, guidance ? 6 : 5);
 }
 
 static void open_map(void) {
@@ -1643,7 +1751,6 @@ static void open_map(void) {
     map_room = room_object;
     world_selected = (uint8_t)room_object;
     world_ready = false;
-    world_route_len = 0;
     screen = MAP;
 }
 
@@ -1661,12 +1768,19 @@ static void map_pressed(uint16_t pressed) {
     else if (pressed & KEY_DOWN) map_move_cursor(0, 1);
     else if (pressed & KEY_LEFT) map_move_cursor(-1, 0);
     else if (pressed & KEY_RIGHT) map_move_cursor(1, 0);
-    else if (pressed & KEY_A) {
+    else if ((pressed & KEY_SELECT) && map_can_mark()) {
+        route_destination = route_destination == world_selected ? 0 : world_selected;
+        refresh_route_guidance();
+        audio_play_ui_cue(AUDIO_CUE_CONFIRM);
+    } else if (pressed & KEY_A) {
         map_select_room(room_object);
     }
 }
 
 static void draw_explore(bool reviewing) {
+    bool room_text = show_room_text && !reviewing && screen != FINISHED;
+    unsigned shown_page = room_text ? room_text_page : page;
+    unsigned shown_pages = room_text ? room_text_pages : page_count;
     bool barrow_ending = chapter == 0 && zork1_barrow_finished();
     const char *title = finished_prompt ? finished_title() :
                         (barrow_ending ? "Inside the Barrow" : room_name);
@@ -1709,40 +1823,51 @@ static void draw_explore(bool reviewing) {
 
     fill(0, TEXT_Y, SCREEN_W, FOOT_Y - TEXT_Y, PANEL);
     fill(0, TEXT_Y, SCREEN_W, 1, LINE);
-    bool response_strip = reviewing || (!barrow_ending && screen != FINISHED);
+    bool room_strip = reviewing || (!barrow_ending && screen != FINISHED);
+    bool page_control = !busy && shown_pages > 1;
+    bool response_strip = room_strip || (screen == FINISHED && page_control);
     if (response_strip) {
-        char item[Z_NAME_MAX] = "Room actions";
-        if (focused) {
-            story_name(chapter, focused, item);
-            if (chapter == 2 && room_object == 45 && focused == 11 && !z_attr(183, ATTR_OPEN)) {
-                item[0] = 0;
-                append_text(item, sizeof(item), "Dungeon Master (outside)");
-            }
-        }
-        int text_x = focused ? 22 : 8;
         int text_right = 232;
         fill(0, TEXT_Y + 1, SCREEN_W, 11, INK);
-        if (!reviewing) draw_target_focus_box(true);
-        if (focused) draw_story_icon(chapter, focused, 8, TEXT_Y + 2);
-        if (!busy && page_count > 1) {
+        if (page_control) {
             char counter[16];
-            counter_text(counter, page + 1, page_count);
+            counter_text(counter, shown_page + 1, shown_pages);
             int arrow_width = 9;
             int next_x = text_right - arrow_width;
             int counter_x = next_x - 4 - label_width(counter);
             int previous_x = counter_x - 4 - arrow_width;
-            Color previous_color = page ? GOLD : DIM;
-            Color next_color = page + 1 < page_count ? GOLD : DIM;
+            Color previous_color = shown_page ? GOLD : DIM;
+            Color next_color = shown_page + 1 < shown_pages ? GOLD : DIM;
             dpad_badge(previous_x, TEXT_Y + 2, arrow_width, KEY_LEFT, PANEL, LINE, previous_color);
             label(counter_x, TEXT_Y + 3, counter, PAPER);
             dpad_badge(next_x, TEXT_Y + 2, arrow_width, KEY_RIGHT, PANEL, LINE, next_color);
             text_right = previous_x - 6;
         }
-        paragraph(text_x, TEXT_Y + 3, text_right - text_x, 1, reviewing ? "Last response" : item, GOLD);
+        if (room_strip) {
+            char item[Z_NAME_MAX] = "Room actions";
+            if (!reviewing) draw_target_focus_box(true);
+            if (focused) {
+                draw_story_icon(chapter, focused, 8, TEXT_Y + 2);
+                story_name(chapter, focused, item);
+                if (chapter == 2 && room_object == 45 && focused == 11 && !z_attr(183, ATTR_OPEN)) {
+                    item[0] = 0;
+                    append_text(item, sizeof(item), "Dungeon Master (outside)");
+                }
+            }
+            int text_x = focused ? 22 : 8;
+            paragraph(text_x, TEXT_Y + 3, text_right - text_x, 1, reviewing ? "Last response" : item, GOLD);
+        }
     }
     int story_y = TEXT_Y + (response_strip ? 15 : 5);
     if (busy) label(8, story_y, "One moment...", DIM);
-    else paragraph(8, story_y, 224, STORY_LINES, response + page_offsets[page], PAPER);
+    else {
+        const char *line = response + page_offsets[page];
+        if (room_text) {
+            line = room_entry_text();
+            for (unsigned i = 0; i < shown_page; i++) line = next_story_page(line);
+        }
+        paragraph(8, story_y, 224, STORY_LINES, line, PAPER);
+    }
     if (reviewing) {
         FOOTER({KEY_B, "Back", 0});
     } else if (screen == FINISHED) {
@@ -1751,13 +1876,11 @@ static void draw_explore(bool reviewing) {
         } else if (page + 1 < page_count) {
             FOOTER({KEY_A, "Read more", 0}, {KEY_SELECT, "Quit", 0}, {KEY_B, "Skip to end", 0});
         } else {
-            FOOTER({KEY_LEFT, "Prev", DIM_IF(page == 0, KEY_LEFT)},
-                   {KEY_RIGHT, "Next", DIM_IF(page + 1 >= page_count, KEY_RIGHT)},
-                   {KEY_A, finished_prompt ? "Options" : "Return to trilogy", 0});
+            FOOTER({KEY_A, finished_prompt ? "Options" : "Return to trilogy", 0});
         }
     } else {
         FOOTER({KEY_UP, "Paths", 0}, {KEY_L | KEY_R, "Focus", 0}, {KEY_A, "Act", 0},
-               {KEY_SELECT, "Bag", 0}, {KEY_B, "Look", 0});
+               {KEY_SELECT, "Bag", 0}, {KEY_B, "Back", 0});
     }
 }
 
@@ -1789,10 +1912,7 @@ static void draw_story_log(void) {
             skip -= entry_rows;
             continue;
         }
-        unsigned expanded_length = 0;
-        if (!transcript_codec_expand((const uint8_t *)transcript + transcript_start[item - 1],
-                                     transcript_length[item - 1], transcript_expanded,
-                                     sizeof(transcript_expanded), &expanded_length)) {
+        if (!transcript_expand_entry(item - 1)) {
             if (!skip) {
                 label(8, y, "[Story text could not be expanded]", PAPER);
                 y += 10;
@@ -1988,6 +2108,8 @@ static unsigned list_count(void) {
         case PATHS: return path_count;
         case PAUSE: return sizeof(pause_options) / sizeof(pause_options[0]);
         case AUDIO_SETTINGS: return 2;
+        case DESCRIPTION_SETTINGS: return DESCRIPTION_COUNT;
+        case DIFFICULTY_SETTINGS: return DIFFICULTY_COUNT;
         case HINT_HOME: return HINT_HOME_COUNT;
         case HINT_BROWSER: return hint_browser_count();
         case RETURN_CONFIRM: return 2;
@@ -2076,7 +2198,8 @@ static void draw_pause(void) {
     label(222, 86, ">", BACK);
     for (unsigned row = 0; row < pause_counts[tab]; row++) {
         unsigned option = pause_rows[tab][row];
-        int x = row % 2 ? 122 : 9, y = 102 + (row / 2) * 18;
+        int x = row % 2 ? 122 : 9;
+        int y = pause_counts[tab] > 4 ? 98 + (row / 2) * 15 : 102 + (row / 2) * 18;
         bool active = option == selected;
         if (active) draw_selected_row(x, y, 109, 13);
         label(x + 14, y + 3, pause_options[option],
@@ -2084,6 +2207,55 @@ static void draw_pause(void) {
     }
     FOOTER({DPAD_KEYS, "Move", 0}, {KEY_L | KEY_R, "Tabs", 0}, {KEY_A, "Select", 0},
            {KEY_B, "Resume", 0});
+}
+
+static unsigned current_description_mode(void) {
+    // VERBOSE and SUPER-BRIEF are the original story flags in the bundled releases.
+    static const uint8_t verbose[] = {8, 9, 11}, superbrief[] = {5, 4, 4};
+    if (z_global(superbrief[chapter])) return 2;
+    return z_global(verbose[chapter]) ? 1 : 0;
+}
+
+static void draw_setting_choice(int y, const char *name, const char *summary, bool active, bool applied) {
+    if (active) draw_selected_row(8, y, 224, 24);
+    box(16, y + 4, 8, 8, applied ? GOLD : INK, applied ? GOLD : LINE);
+    label(30, y + 4, name, active ? FOCUS_TEXT : PAPER);
+    label(30, y + 14, summary, active ? PAPER : DIM);
+    if (applied) label(226 - label_width("Current"), y + 4, "Current", GOLD);
+}
+
+static void draw_description_settings(void) {
+    unsigned current = current_description_mode();
+    menu_banner("Description length", "Tools", 35, NULL);
+    label(8, 22, "Room descriptions when you enter", GOLD);
+    for (unsigned i = 0; i < DESCRIPTION_COUNT; i++) {
+        draw_setting_choice(43 + i * 28, description_modes[i].name, description_modes[i].summary,
+                            i == selected, i == current);
+    }
+    label(8, 131, "You can still use Look for a full description.", DIM);
+    FOOTER({KEY_UP | KEY_DOWN, "Move", 0}, {KEY_A, "Apply", DIM_IF(selected == current, KEY_A)},
+           {KEY_B, "Back", 0});
+}
+
+static void draw_difficulty_settings(void) {
+    unsigned options = z_difficulty();
+    menu_banner("Difficulty", "Game", ART_Y, NULL);
+    for (unsigned i = 0; i < DIFFICULTY_COUNT; i++) {
+        int y = 20 + (int)i * 20;
+        bool active = i == selected;
+        bool checked = (options & difficulty_choices[i].option) != 0;
+        if (active) draw_selected_row(8, y, 224, 19);
+        box(16, y + 3, 8, 8, checked ? GOLD : INK, checked ? GOLD : LINE);
+        if (checked) {
+            pixel(18, y + 6, INK);
+            pixel(19, y + 7, INK);
+            pixel(20, y + 6, INK);
+            pixel(21, y + 5, INK);
+        }
+        label(30, y + 2, difficulty_choices[i].name, active ? FOCUS_TEXT : PAPER);
+        label(30, y + 11, difficulty_choices[i].summary, active ? PAPER : DIM);
+    }
+    FOOTER({KEY_UP | KEY_DOWN, "Move", 0}, {KEY_A, "Toggle", 0}, {KEY_B, "Back", 0});
 }
 
 static void draw_audio_settings(void) {
@@ -2276,7 +2448,9 @@ static void draw_drawer(void) {
         char counter[16], load[24] = "Load ";
         counter_text(counter, weight, capacity);
         append_text(load, sizeof(load), counter);
-        label(209 - label_width(load), TEXT_Y + 3, load, weight >= capacity ? GOLD : PAPER);
+        Color color = weight == capacity ? GOLD : PAPER;
+        if (weight > capacity) color = UI_WARNING;
+        label(209 - label_width(load), TEXT_Y + 3, load, color);
     }
     if (!count) {
         const char *empty = "Nothing nearby.";
@@ -2306,8 +2480,7 @@ static void draw_drawer(void) {
             default: name = "";
         }
         if (id) story_name(chapter, id, item);
-        // Room actions lists its menus first, then commands that take a turn.
-        if (screen == ROOM_ACTIONS && i == ROOM_ACTION_COMMANDS && i != first)
+        if (screen == ROOM_ACTIONS && i == ROOM_ACTION_FIRST_TURN && i != first)
             fill(14, TEXT_Y + 13 + (i - first) * 10, 212, 1, LINE);
         char weight[8];
         bool bag = screen == BAG;
@@ -2318,7 +2491,8 @@ static void draw_drawer(void) {
             unsigned direction = path_options[i];
             const uint8_t *exit;
             int y = TEXT_Y + 15 + (i - first) * 10;
-            if (direction == back_direction) label(110, y, "Way back", BACK);
+            if (world_route_len && direction == world_route[0]) label(110, y, "Route", BACK);
+            else if (direction == back_direction) label(110, y, "Way back", BACK);
             if (z_property(room_object, path_properties[direction], &exit) == 2)
                 label(165, y, "Conditional", DIM);
         }
@@ -2375,7 +2549,7 @@ static void draw_controls(void) {
             {KEY_LEFT | KEY_RIGHT, NULL, "Page through room text"},
             {KEY_L | KEY_R, NULL, "Cycle object and room focus"},
             {KEY_A, NULL, "Open actions for current focus"},
-            {KEY_B, NULL, "Look around again"},
+            {KEY_B, NULL, "Reread room entry text"},
             {KEY_SELECT, NULL, "Open your bag"},
             {KEY_START, NULL, "Pause the game"},
         }, {
@@ -2675,6 +2849,28 @@ static unsigned next_hint_page(const char *text, unsigned offset) {
     return *line ? (unsigned)(line - text) : offset;
 }
 
+static void draw_previous_hint(int y, const char *text) {
+    const char *end;
+    const char *second = wrap_line(text, HINT_TEXT_W, &end);
+    const char *rest = wrap_line(second, HINT_TEXT_W, &end);
+    while (*rest == ' ' || *rest == '\n') rest++;
+    if (!*rest) {
+        paragraph(14, y, HINT_TEXT_W, 2, text, DIM);
+        return;
+    }
+
+    paragraph(14, y, HINT_TEXT_W, 1, text, DIM);
+    static const char ellipsis[] = "...";
+    wrap_line(second, HINT_TEXT_W - label_width(ellipsis), &end);
+    while (end > second && end[-1] == ' ') end--;
+    char preview[HINT_TEXT_W + sizeof(ellipsis)];
+    unsigned length = (unsigned)(end - second);
+    for (unsigned i = 0; i < length; i++) preview[i] = second[i];
+    preview[length] = 0;
+    append_text(preview, sizeof(preview), ellipsis);
+    label(14, y + 10, preview, DIM);
+}
+
 static void draw_hints(void) {
     fill(0, 0, SCREEN_W, FOOT_Y, INK);
     // Guide topics name their section; room hints name the room.
@@ -2699,7 +2895,7 @@ static void draw_hints(void) {
     if (hint_step >= 2) {
         const char *previous = hint_topic ? hint_topic->clues[hint_step - 2] :
                                current_room_hint()->steps[hint_step - 2];
-        paragraph(14, layout.top + 17, HINT_TEXT_W, 2, previous, DIM);
+        draw_previous_hint(layout.top + 17, previous);
         fill(14, layout.top + 40, HINT_TEXT_W, 1, LINE);
     }
     const char *message = hint_text();
@@ -2817,6 +3013,8 @@ static void render(void) {
     else if (screen == COMMAND) draw_keyboard();
     else if (screen == PAUSE) draw_pause();
     else if (screen == AUDIO_SETTINGS) draw_audio_settings();
+    else if (screen == DESCRIPTION_SETTINGS) draw_description_settings();
+    else if (screen == DIFFICULTY_SETTINGS) draw_difficulty_settings();
     else if (screen == ACHIEVEMENTS || screen == ACHIEVEMENT_DETAIL) draw_achievements();
     else if (screen == CONTROLS) draw_controls();
     else if (screen == HINT_HOME) draw_hint_home();
@@ -2845,6 +3043,7 @@ bool visual_qa_render_focus_frame(unsigned chapter_id, unsigned room, unsigned o
     dark = story_dark(chapter);
     finished_prompt = successful_ending = false;
     busy = false;
+    show_room_text = false;
     page = 0;
     page_count = 1;
     page_offsets[0] = 0;
@@ -2902,7 +3101,8 @@ static void page_selection(unsigned count, unsigned page_rows, bool forward) {
 // Screens opened from the pause menu, where Start resumes the game.
 static bool pause_subscreen(Screen s) {
     switch (s) {
-        case STORY_LOG: case MAP: case CONTROLS: case AUDIO_SETTINGS: case HINT_HOME:
+        case STORY_LOG: case MAP: case CONTROLS: case AUDIO_SETTINGS: case DESCRIPTION_SETTINGS:
+        case DIFFICULTY_SETTINGS: case HINT_HOME:
         case HINT_BROWSER: case HINTS: case NEXT_STEPS: case TEXT_REVIEW:
         case RETURN_CONFIRM: case RESTORE_CONFIRM: case ACHIEVEMENTS: case ACHIEVEMENT_DETAIL:
             return true;
@@ -3184,6 +3384,11 @@ static void handle_pause(void) {
             else { screen = RETURN_CONFIRM; selected = 0; }
             break;
         case PAUSE_AUDIO_ROW: open_menu(AUDIO_SETTINGS); break;
+        case PAUSE_DESCRIPTION_ROW:
+            open_menu(DESCRIPTION_SETTINGS);
+            selected = current_description_mode();
+            break;
+        case PAUSE_DIFFICULTY_ROW: open_menu(DIFFICULTY_SETTINGS); break;
         case PAUSE_AWARDS_ROW:
             award_chapter = chapter;
             open_menu(ACHIEVEMENTS);
@@ -3198,6 +3403,8 @@ static void handle_pause(void) {
 }
 
 static void explore_pressed(uint16_t pressed) {
+    unsigned *shown_page = show_room_text ? &room_text_page : &page;
+    unsigned shown_pages = show_room_text ? room_text_pages : page_count;
     if (pressed & KEY_START) {
         pause_has_save = save_exists(SRAM, chapter);
         screen = PAUSE;
@@ -3212,9 +3419,17 @@ static void explore_pressed(uint16_t pressed) {
     else if (pressed & KEY_A) {
         if (focus < nearby.count) pick_object(nearby.id[focus]);
         else { screen = ROOM_ACTIONS; selected = 0; }
-    } else if (pressed & KEY_B) send_command("look");
-    else if ((pressed & KEY_LEFT) && page) page--;
-    else if ((pressed & KEY_RIGHT) && page + 1 < page_count) page++;
+    } else if (pressed & KEY_B) {
+        focus = nearby.count;
+        show_room_text = true;
+        room_text_page = room_text_pages = 0;
+        const char *line = room_entry_text();
+        do {
+            room_text_pages++;
+            line = next_story_page(line);
+        } while (*line);
+    } else if ((pressed & KEY_LEFT) && *shown_page) (*shown_page)--;
+    else if ((pressed & KEY_RIGHT) && *shown_page + 1 < shown_pages) (*shown_page)++;
 }
 
 static void keyboard_pressed(uint16_t pressed) {
@@ -3282,6 +3497,8 @@ static void back_out(void) {
         case STORY_LOG: screen = PAUSE; selected = 1; break;
         case CONTROLS: screen = PAUSE; selected = 7; break;
         case AUDIO_SETTINGS: screen = PAUSE; selected = PAUSE_AUDIO_ROW; break;
+        case DESCRIPTION_SETTINGS: screen = PAUSE; selected = PAUSE_DESCRIPTION_ROW; break;
+        case DIFFICULTY_SETTINGS: screen = PAUSE; selected = PAUSE_DIFFICULTY_ROW; break;
         case HINTS: screen = HINT_BROWSER; break;
         case NEXT_STEPS: screen = HINT_HOME; selected = NEXT_STEP_HINTS; break;
         case HINT_HOME: screen = PAUSE; selected = PAUSE_HINTS_ROW; break;
@@ -3496,6 +3713,15 @@ static void handle_input(uint16_t pressed) {
             selected = pause_rows[tab][0];
         } else if (pressed & (KEY_UP | KEY_DOWN | KEY_LEFT | KEY_RIGHT)) {
             unsigned target = row ^ ((pressed & (KEY_UP | KEY_DOWN)) ? 2u : 1u);
+            if (pause_counts[tab] > 4) {
+                if (pressed & KEY_UP) {
+                    target = row >= 2 ? row - 2 : row;
+                    if (!pause_option_enabled(pause_rows[tab][target])) target = 0;
+                } else if (pressed & KEY_DOWN) {
+                    target = row + 2 < pause_counts[tab] ? row + 2 : row;
+                    if (!pause_option_enabled(pause_rows[tab][target])) target = 4;
+                }
+            }
             // Disabled options stay visible but the cursor never lands on them.
             if (target < pause_counts[tab] && pause_option_enabled(pause_rows[tab][target]))
                 selected = pause_rows[tab][target];
@@ -3509,12 +3735,33 @@ static void handle_input(uint16_t pressed) {
     }
     if (pressed & KEY_UP) { rotate(&selected, count, false); return; }
     if (pressed & KEY_DOWN) { rotate(&selected, count, true); return; }
-    if (count > MENU_LINES && (pressed & (KEY_L | KEY_R))) {
+    if (screen != DIFFICULTY_SETTINGS && count > MENU_LINES && (pressed & (KEY_L | KEY_R))) {
         page_selection(count, MENU_LINES, (pressed & KEY_R) != 0);
         return;
     }
     if (!(pressed & KEY_A) || !count) return;
     switch (screen) {
+        case DIFFICULTY_SETTINGS: {
+            unsigned options = z_difficulty() ^ difficulty_choices[selected].option;
+            invalidate_primary_menu_cache();
+            z_set_difficulty(options);
+            save_write_difficulty(SRAM, options);
+            if (!(options & DIFFICULTY_ROUTE)) {
+                route_destination = 0;
+                world_route_len = 0;
+            }
+            audio_play_ui_cue(AUDIO_CUE_CONFIRM);
+            break;
+        }
+        case DESCRIPTION_SETTINGS:
+            if (selected != current_description_mode()) {
+                invalidate_primary_menu_cache();
+                if (z_submit_player_command(description_modes[selected].command)) {
+                    busy = true;
+                    audio_play_ui_cue(AUDIO_CUE_CONFIRM);
+                } else audio_play_ui_cue(AUDIO_CUE_ERROR);
+            }
+            break;
         case SLOT:
             if (selected == 1 || save_exists(SRAM, chapter)) begin_story(selected == 0);
             break;
@@ -3567,6 +3814,7 @@ static bool update(uint16_t pressed) {
     Screen before = screen;
     unsigned old_controls_tab = controls_tab, old_award_chapter = award_chapter;
     unsigned row = selected, old_page = page, old_log_page = transcript_page;
+    unsigned old_room_text_page = room_text_page;
     unsigned old_hint_step = hint_step, old_hint_offset = hint_offset;
     unsigned old_key = key_cursor, old_letter = letter_cursor, old_word = word_cursor;
     unsigned old_spoken_count = spoken_count;
@@ -3630,7 +3878,12 @@ static bool update(uint16_t pressed) {
         audio_play_ui_cue(AUDIO_CUE_HINT);
         return true;
     }
+    if (screen == EXPLORE && show_room_text && pressed == KEY_B) {
+        audio_play_ui_cue(AUDIO_CUE_BACK);
+        return true;
+    }
     if (((screen == EXPLORE || screen == TEXT_REVIEW || screen == FINISHED) && page != old_page) ||
+        (screen == EXPLORE && show_room_text && room_text_page != old_room_text_page) ||
         (screen == STORY_LOG && transcript_page != old_log_page) ||
         (screen == HINTS && (hint_step != old_hint_step || hint_offset != old_hint_offset))) {
         audio_play_ui_cue(AUDIO_CUE_PAGE);
@@ -3704,8 +3957,9 @@ static uint16_t repeat_dpad(uint16_t held) {
         countdown = DPAD_REPEAT_DELAY;
     }
     if (!countdown || !direction || (direction & (direction - 1))) return 0;
+    unsigned shown_pages = screen == EXPLORE && show_room_text ? room_text_pages : page_count;
     bool paging = (screen == EXPLORE || screen == TEXT_REVIEW || screen == FINISHED) &&
-                  page_count > 1 && (direction & (KEY_LEFT | KEY_RIGHT));
+                  shown_pages > 1 && (direction & (KEY_LEFT | KEY_RIGHT));
     if (screen == STORY_LOG && transcript_page_count() > 1 &&
         (direction & (KEY_LEFT | KEY_RIGHT))) paging = true;
     if (screen == HINTS && (direction & (KEY_LEFT | KEY_RIGHT)) &&

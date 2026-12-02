@@ -1,4 +1,5 @@
 #include "zmachine.h"
+#include "difficulty.h"
 #if defined(__aarch64__) || (defined(__x86_64__) && !defined(_WIN32))
 #include <setjmp.h>
 #endif
@@ -293,10 +294,104 @@ static bool port_save(void) {
 }
 static bool port_restore(void) { return platform->restore && platform->restore(); }
 
+typedef struct {
+    uint16_t release, checksum;
+    uint16_t take_limit, take_fumble, clock_tick;
+    uint16_t lantern_timer, hazard_timer[2];
+    uint32_t combat;
+    uint8_t winner_global, player;
+} StoryDifficulty;
+
+// Addresses in the three bundled story images. The take checks are in ITAKE;
+// the tick lookup is in CLOCKER. Timer values are packed routine addresses.
+static const StoryDifficulty story_difficulty[] = {
+    // I: lantern, maintenance flood, river current, VILLAIN-BLOW result.
+    {119, 0xbf44, 0x9955, 0x9999, 0x567f, 0x7316, {0x6386, 0x789b}, 0x10316, 130, 44},
+    // II: lantern, gas cage, ledge collapse, Wizard spell chance.
+    {63, 0x4492, 0x9b65, 0x9ba7, 0x562b, 0x6d26, {0x6152, 0x5608}, 0x1191f, 134, 40},
+    // III: lantern, lake dive, pine wall, shadow's heavy wound chance.
+    {25, 0xf645, 0x989a, 0x98de, 0x4ef7, 0x4f77, {0x8a11, 0x5f3d}, 0xfc3f, 167, 35},
+};
+static const StoryDifficulty *difficulty_story Z_PROBE_WORK_SECTION;
+static unsigned difficulty_options Z_PROBE_WORK_SECTION;
+enum { JG_SMALL_VARIABLE = 0x23, JG_TWO_VARIABLES = 0x63,
+       LOADW_VARIABLE_SMALL = 0x4f, LOADW_TWO_VARIABLES = 0x6f };
+
+static void difficulty_take_jg(void) {
+    unsigned pc = vm.logical_pc;
+    if ((pc == difficulty_story->take_limit || pc == difficulty_story->take_fumble) &&
+        z_global(difficulty_story->winner_global) == difficulty_story->player) {
+        if (pc == difficulty_story->take_limit && (difficulty_options & DIFFICULTY_CAPACITY))
+            vm.operands[1] += Z_EXTRA_CARRYING_CAPACITY;
+        // Preserve the Wizard's FUMBLE spell, which changes the threshold to 3.
+        if (pc == difficulty_story->take_fumble && (difficulty_options & DIFFICULTY_PICKUPS) &&
+            vm.operands[1] == 7)
+            vm.operands[1] = UINT16_MAX >> 1;
+    } else if ((difficulty_options & DIFFICULTY_COMBAT) && difficulty_story->release == 63 &&
+               pc == difficulty_story->combat) {
+        vm.operands[0] >>= 1;
+    }
+    opcode_jg();
+}
+
+static void difficulty_shadow_jg(void) {
+    if (vm.logical_pc == difficulty_story->combat) vm.operands[0] = 101;
+    opcode_jg();
+}
+
+static void difficulty_villain_loadw(void) {
+    opcode_loadw();
+    if (vm.logical_pc == difficulty_story->combat) {
+        enum { KILLED = 3, LIGHT_WOUND = 4, SERIOUS_WOUND = 5 };
+        uint8_t *result = varAddress(vm.pc[-1], 0, 1);
+        unsigned roll = read_word(result);
+        if (roll == KILLED) write_word(result, SERIOUS_WOUND);
+        else if (roll == SERIOUS_WOUND) write_word(result, LIGHT_WOUND);
+    }
+}
+
+static void difficulty_clock_loadw(void) {
+    opcode_loadw();
+    if (vm.logical_pc != difficulty_story->clock_tick || !(z_global(2) & 1)) return;
+    // A zero tick skips this event for the current turn without mutating its
+    // saved countdown. The normal clock and all other events still advance.
+    unsigned timer = read_word(memory + vm.operands[0] + 4);
+    bool lantern = (difficulty_options & DIFFICULTY_LANTERN) && timer == difficulty_story->lantern_timer;
+    bool hazard = (difficulty_options & DIFFICULTY_HAZARDS) &&
+                  (timer == difficulty_story->hazard_timer[0] || timer == difficulty_story->hazard_timer[1]);
+    if (lantern || hazard) write_word(varAddress(vm.pc[-1], 0, 1), 0);
+}
+
+static void install_difficulty_hooks(void) {
+    unsigned options = difficulty_story ? difficulty_options : 0;
+    unsigned release = difficulty_story ? difficulty_story->release : 0;
+    bool combat = (options & DIFFICULTY_COMBAT) != 0;
+    bool take = (options & (DIFFICULTY_CAPACITY | DIFFICULTY_PICKUPS)) != 0;
+    vm.opcodes[JG_TWO_VARIABLES].fn = take || (combat && release == 63) ? difficulty_take_jg : opcode_jg;
+    vm.opcodes[JG_SMALL_VARIABLE].fn = combat && release == 25 ? difficulty_shadow_jg : opcode_jg;
+    vm.opcodes[LOADW_TWO_VARIABLES].fn = combat && release == 119 ? difficulty_villain_loadw : opcode_loadw;
+    vm.opcodes[LOADW_VARIABLE_SMALL].fn = options & (DIFFICULTY_LANTERN | DIFFICULTY_HAZARDS) ?
+                                         difficulty_clock_loadw : opcode_loadw;
+}
+
+void z_set_difficulty(unsigned options) {
+    difficulty_options = options & DIFFICULTY_ALL;
+    install_difficulty_hooks();
+}
+
+unsigned z_difficulty(void) {
+    return difficulty_options;
+}
+
+unsigned z_carrying_capacity_bonus(void) {
+    return difficulty_story && (difficulty_options & DIFFICULTY_CAPACITY) ? Z_EXTRA_CARRYING_CAPACITY : 0;
+}
+
 static void port_restart(void) {
     memcpy(memory, original, original_size);
     random_seed = port_entropy();
     initStory(memory, original_size);
+    install_difficulty_hooks();
     screen_enabled = true;
     depth = 0;
     // A captured probe can restart its scratch VM without resetting the port.
@@ -312,6 +407,8 @@ void z_start(const uint8_t *story, size_t size, const ZPlatform *io) {
     platform = io;
     original = story;
     original_size = size;
+    difficulty_options = 0;
+    difficulty_story = NULL;
     story_generation++;
     if (!story_generation) story_generation = 1;
     dictionary_cache_clear();
@@ -319,6 +416,13 @@ void z_start(const uint8_t *story, size_t size, const ZPlatform *io) {
     vm.die = fatal;
     if (size < 64 || size > sizeof(memory) || story[0] != 3 || read_word(story + 14) > Z_DYNAMIC_MAX ||
         read_word(story + 26) * 2u > size) fatal("Invalid Zork story file");
+    for (unsigned i = 0; i < sizeof story_difficulty / sizeof *story_difficulty; i++) {
+        const StoryDifficulty *candidate = &story_difficulty[i];
+        if (read_word(story + 2) == candidate->release && read_word(story + 28) == candidate->checksum) {
+            difficulty_story = candidate;
+            break;
+        }
+    }
     port_restart();
     unsigned first_property = vm.header.staticmem_addr;
     unsigned table = vm.header.objtab_addr + 62;
