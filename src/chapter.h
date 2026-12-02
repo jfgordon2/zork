@@ -67,6 +67,9 @@ extern const uint8_t path_properties[12];
 extern const Color art_west[];
 
 bool story_dark(unsigned chapter);
+unsigned story_item_weight(unsigned chapter, unsigned object);
+unsigned story_carried_weight(unsigned chapter);
+unsigned story_carrying_capacity(unsigned chapter);
 bool zork1_barrow_finished(void);
 bool zork1_villain_unconscious(unsigned object);
 bool zork3_mirror_panel_open(void);

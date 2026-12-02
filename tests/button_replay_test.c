@@ -10,6 +10,7 @@
 static unsigned route_seed;
 static const char *fixture;
 static unsigned fixture_line;
+static bool award_coverage[AWARD_COUNT];
 
 extern Color visual_qa_pixel(int x, int y);
 
@@ -109,8 +110,21 @@ static uint16_t decode_button(char code) {
 }
 
 static void finish_turn(void) {
+    uint8_t before[ACHIEVEMENT_LEDGER_BYTES];
+    memcpy(before, award_ledger, sizeof before);
     for (unsigned frames = 0; busy && frames < 1000; frames++) complete_turn();
     require(!busy, "story turn did not finish");
+    if (memcmp(before, award_ledger, sizeof before)) {
+        uint8_t saved[ACHIEVEMENT_LEDGER_BYTES];
+        save_read_achievements(qa_sram, saved);
+        require(!memcmp(award_ledger, saved, sizeof saved), "new award did not persist");
+        for (unsigned id = 0; id < AWARD_COUNT; id++) {
+            if (award_earned(id) && !(before[id / 8] & (1u << (id % 8)))) {
+                require(id / AWARDS_PER_CHAPTER == chapter, "award credited to another chapter");
+                award_coverage[id] = true;
+            }
+        }
+    }
 }
 
 static void tap_button(char code) {
@@ -140,6 +154,8 @@ static void start_story(unsigned game, unsigned seed) {
     fclose(file);
 
     chapter = game;
+    award_attempt = 0;
+    award_notice_frames = 0;
     invalidate_primary_menu_cache();
     screen = EXPLORE;
     room_object = focus = nearby.count = carried.count = 0;
@@ -174,6 +190,7 @@ static void run_route(unsigned game, const char *route, unsigned seed,
                       const char *alternate_command, FILE *summary) {
     fixture = route;
     fixture_line = 0;
+    memset(award_ledger, 0, sizeof award_ledger);
     start_story(game, seed);
 
     FILE *file = fopen(route, "r");
@@ -282,6 +299,8 @@ static void run_route(unsigned game, const char *route, unsigned seed,
     require(!ferror(file), "could not read complete button fixture");
     fclose(file);
     require(z_global(0) == final_room && z_global(1) == final_score, "ending was not reached");
+    require(award_earned(Z1_CONTROLLER_IN_HAND + game * AWARDS_PER_CHAPTER),
+            "controller-only ending did not award Controller in Hand");
     require(!alternate_command || used_alternate, "replay did not use the required alternate action");
     require(checked_hints, "winning replay did not reach its before-and-after hint check");
     if (game == 0) require(checked_thief_hit && checked_thief_defeat, "replay did not verify thief combat cues");
@@ -742,6 +761,7 @@ static void restore_checkpoint(unsigned game, const char *save) {
     require(fread(qa_sram, 1, sizeof(qa_sram), file) == sizeof(qa_sram) && fgetc(file) == EOF &&
             !ferror(file), "invalid checkpoint size");
     fclose(file);
+    save_read_achievements(qa_sram, award_ledger);
     require(save_exists(qa_sram, game), "checkpoint contains no save for this chapter");
     restore_saved_game();
     require(busy, "checkpoint did not restore");
@@ -1362,6 +1382,7 @@ static void check_guardian_revival(void) {
             "Guardians did not trigger the expected death and revival");
     require(audio_take_story_cue() == AUDIO_CUE_REVIVAL, "the Guardians did not play the revival cue");
     require(current_audio_track() == AUDIO_STAIR, "revival did not restore the Endless Stair music");
+    require(!award_earned(Z3_THE_GUARDIANS_SECRET), "fatal crossing unlocked the Guardians award");
     expect_screen(EXPLORE);
     look_around();
     require(room_object == 211 && text_has(response, "Endless Stair"),
@@ -1416,6 +1437,7 @@ static void check_riddle_retry(void) {
     answer_riddle("water");
     require(z_global(1) == score && text_has(response, "hollow laugh"), "wrong answer was not rejected");
     require(audio_take_story_cue() == AUDIO_CUE_NONE, "wrong riddle answer played the door cue");
+    require(!award_earned(Z2_THE_RIGHT_ANSWER), "wrong riddle answer unlocked the award");
     check_replay_hint(&replay_hint_checkpoints[1], true);
     walk_to(1, 238);
     require(text_has(response, "stone door is closed"), "wrong answer opened the door");
@@ -3317,6 +3339,129 @@ static void check_vertical_route_capacity(void) {
             "vertical routes wrote past the action capacity");
 }
 
+static void award_command(const char *command) {
+    send_command(command);
+    require(busy, "award replay did not submit a command");
+    finish_turn();
+}
+
+static void check_achievement_routes(void) {
+    fixture = "targeted achievement routes";
+    fixture_line = 0;
+    restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/mailbox-open-with-leaflet.sav");
+    award_command("read leaflet");
+    require(award_earned(Z1_A_NOTE_FROM_HOME), "reading the leaflet did not award it");
+
+    restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/rainbow-solid.sav");
+    award_command("cross rainbow");
+    require(award_earned(Z1_THE_RAINBOW_ROAD), "crossing the solid rainbow did not award it");
+
+    restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/route-143-lit.sav");
+    award_command("west");
+    require(room_object == ZORK3_SIDE_ROOM_ALT && award_earned(Z3_SIDE_ROOM_TOURIST),
+            "the side room did not award its discovery");
+
+    restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/route-160-lit.sav");
+    const char *const mirror_route[] = {
+        "lift short pole", "push red panel", "push red panel", "lower short pole",
+        "push mahogany panel", "push pine panel", "out", "northeast", "south"
+    };
+    for (unsigned i = 0; i < sizeof mirror_route / sizeof *mirror_route; i++)
+        award_command(mirror_route[i]);
+    require(room_object == 113 && award_earned(Z3_A_NARROW_ESCAPE),
+            "returning from Narrow Room 161 did not award it");
+
+    restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/route-176-lit.sav");
+    const char *const era_route[] = {
+        "enter gold machine", "set dial to 947", "push button",
+        "set dial to 776", "push button", "set dial to 948", "push button"
+    };
+    for (unsigned i = 0; i < sizeof era_route / sizeof *era_route; i++)
+        award_command(era_route[i]);
+    require(award_earned(Z3_THREE_TIMES_THE_VIEW), "visiting all three eras did not award it");
+
+    const char *menhir = "qa/mgba-room-gallery/route-data/zork-ii-art/re-audit/menhir-before-float.sav";
+    restore_checkpoint(1, menhir);
+    award_command("say \"float\"");
+    require(text_has(response, "The menhir floats majestically") &&
+            !award_earned(Z2_SPELLBOOK_IN_PRACTICE), "an unlearned spell unlocked the award");
+
+    restore_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-finish/re-audit/route-136-lit.sav");
+    award_command("read white book");
+    unsigned clue = 232;
+    uint8_t clue_bit = visited[clue / 8] & (1u << (clue % 8));
+    require(clue_bit, "reading the white book did not record the clue");
+    restore_checkpoint(1, menhir);
+    // Carry the clue from the real reading turn into the distant casting checkpoint.
+    visited[clue / 8] |= clue_bit;
+    award_command("say \"float\"");
+    require(award_earned(Z2_SPELLBOOK_IN_PRACTICE), "the learned spell did not award it");
+}
+
+static void check_achievement_persistence(void) {
+    fixture = "achievement save and menu";
+    fixture_line = 0;
+    restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/mailbox-open-with-leaflet.sav");
+    require(write_progress(), "could not save before earning the award");
+    award_command("read leaflet");
+    require(award_earned(Z1_A_NOTE_FROM_HOME), "leaflet award was not earned");
+    restore_saved_game();
+    finish_turn();
+    require(award_earned(Z1_A_NOTE_FROM_HOME) && !award_notice_frames,
+            "Restore erased or replayed the leaflet award");
+    award_attempt = ATTEMPT_TYPED_COMMAND;
+    reset_run_state(true); // Shared by New Game and the story's RESTART command.
+    require(award_earned(Z1_A_NOTE_FROM_HOME) && !award_attempt,
+            "starting a new run did not preserve the award and reset attempt flags");
+    start_story(0, 7);
+
+    update(KEY_START);
+    expect_screen(PAUSE);
+    update(KEY_L);
+    update(KEY_DOWN);
+    update(KEY_RIGHT);
+    require(selected == PAUSE_AWARDS_ROW, "could not select Achievements from Tools");
+    update(KEY_A);
+    expect_screen(ACHIEVEMENTS);
+    require(award_chapter == 0, "Achievements did not open the active chapter");
+    render();
+    require(frame_has_label(12, 4, "Achievements", PAPER) &&
+            footer_drawn[0].keys == (KEY_UP | KEY_DOWN), "achievement list headers or movement hint are wrong");
+    update(KEY_R);
+    require(award_chapter == 1 && chapter == 0, "browsing achievements switched the active game");
+    update(KEY_B);
+    update(KEY_A);
+    require(award_chapter == 0, "reopening Achievements did not return to the active chapter");
+    update(KEY_START);
+    expect_screen(EXPLORE);
+
+    open_command(EXPLORE);
+    update(KEY_B);
+    require(!(award_attempt & ATTEMPT_TYPED_COMMAND), "opening the keyboard spoiled the attempt");
+    open_command(EXPLORE);
+    strcpy(command, "look");
+    update(KEY_START);
+    finish_turn();
+    require(award_attempt & ATTEMPT_TYPED_COMMAND, "keyboard submission did not mark the attempt");
+    require(write_progress(), "could not save the typed-command flag");
+    award_attempt = 0;
+    restore_saved_game();
+    finish_turn();
+    require(award_attempt & ATTEMPT_TYPED_COMMAND, "Continue data lost the typed-command flag");
+
+    // Interrupt the newer of the two ledger records, leaving the earlier copy intact.
+    static uint8_t scratch_sram[SRAM_SIZE];
+    uint8_t first[ACHIEVEMENT_LEDGER_BYTES] = {1}, second[ACHIEVEMENT_LEDGER_BYTES] = {3};
+    uint8_t loaded[ACHIEVEMENT_LEDGER_BYTES];
+    require(save_write_achievements(scratch_sram, first) && save_write_achievements(scratch_sram, second),
+            "could not write alternating achievement ledgers");
+    save_read_achievements(scratch_sram, loaded);
+    require(!memcmp(second, loaded, sizeof loaded), "did not select the newest ledger");
+    scratch_sram[0x7800 + 20 + 8] ^= 1;
+    save_read_achievements(scratch_sram, loaded);
+    require(!memcmp(first, loaded, sizeof loaded), "damaged newest ledger did not fall back");
+}
+
 static void check_dpad_repeat_across_screen(void) {
     fixture = "dpad repeat";
     repeat_dpad(0);
@@ -3393,5 +3538,15 @@ int main(int argc, char **argv) {
     check_cross_room_next_steps();
     check_interaction_consistency();
     require(!footer_overflowed, "a footer needed more than the screen width");
+    check_achievement_routes();
+    check_achievement_persistence();
+    unsigned confirmed = 0;
+    for (unsigned id = 0; id < AWARD_COUNT; id++) {
+        if (award_coverage[id]) confirmed++;
+        else printf("Missing achievement coverage: Zork %u / %s\n",
+                    id / AWARDS_PER_CHAPTER + 1, awards[id].name);
+    }
+    printf("Achievement coverage: %u/%u\n", confirmed, AWARD_COUNT);
+    require(confirmed == AWARD_COUNT, "some achievement triggers were not exercised");
     return 0;
 }

@@ -14,7 +14,7 @@ _Static_assert(AWARD_COUNT == CHAPTERS * AWARDS_PER_CHAPTER && AWARD_COUNT == 57
 enum {
     Z1_RETURNED_TO_HADES_GATE = 2, Z1_SAW_CANARY = 4,
     Z2_CAGE_FREED = 2, Z2_SHRUNK = 4, Z2_BUCKET_UP = 8, Z2_BALLOON_LANDED = 16, Z2_MET_DEMON = 32,
-    Z3_ERA_776 = 2, Z3_ERA_947 = 4, Z3_ERA_948 = 8, Z3_ROTATED_WITH_POLE = 16, Z3_VISITED_NARROW = 32,
+    Z3_ERA_776 = 2, Z3_ERA_947 = 4, Z3_ERA_948 = 8, Z3_ROTATED_WITH_POLE = 16, Z3_EXITED_MIRROR = 32,
     Z3_ALL_ERAS = Z3_ERA_776 | Z3_ERA_947 | Z3_ERA_948
 };
 
@@ -85,7 +85,7 @@ static void award_story_turn(unsigned after, uint16_t previous_spells, bool vict
                 }
             }
         }
-        if (z_global(14) && !z_global(56) && !award_dam_before) award_unlock(Z1_DAM_ENGINEER);
+        if (z_global(14) && z_global(56) && !award_dam_before) award_unlock(Z1_DAM_ENGINEER);
         if (moved && after == 30 && parent == 208) award_unlock(Z1_RIVERWISE);
         if ((before == 47 && after == 125) || (before == 125 && after == 47))
             award_unlock(Z1_THE_RAINBOW_ROAD);
@@ -188,10 +188,10 @@ static void award_story_turn(unsigned after, uint16_t previous_spells, bool vict
         if (before == 160 && moved) {
             award_unlock(Z3_THROUGH_THE_LOOKING_GLASS);
             if (award_attempt & Z3_ROTATED_WITH_POLE) award_unlock(Z3_SHORT_POLE_LONG_WAY);
-            if (lit && award_room_named(after, "Narrow Room")) award_attempt |= Z3_VISITED_NARROW;
+            award_attempt |= Z3_EXITED_MIRROR;
             if (after == ZORK3_DUNGEON_ENTRANCE) award_unlock(Z3_THE_GUARDIANS_SECRET);
         }
-        if (moved && (award_attempt & Z3_VISITED_NARROW) && award_room_named(before, "Narrow Room") &&
+        if (moved && (award_attempt & Z3_EXITED_MIRROR) && award_room_named(before, "Narrow Room") &&
             (after == 160 || !award_room_named(after, "Narrow Room"))) award_unlock(Z3_A_NARROW_ESCAPE);
         if (before == ZORK3_GUARDIANS_HALL && after == ZORK3_GUARDIANS_NORTH)
             award_unlock(Z3_THE_GUARDIANS_SECRET);

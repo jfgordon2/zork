@@ -86,6 +86,43 @@ bool story_dark(unsigned chapter) {
     return z_global(globals[chapter]) == 0;
 }
 
+static unsigned item_tree_weight(unsigned object, unsigned size_property, unsigned depth) {
+    const uint8_t *size;
+    unsigned length = z_property(object, size_property, &size);
+    // The default SIZE property is 5 in all three bundled story files.
+    unsigned weight = length == 1 ? size[0] : length == 2 ? (size[0] << 8) | size[1] : 5;
+    if (!depth) return weight;
+    for (unsigned child = z_child(object), remaining = z_object_count();
+         child && remaining; child = z_sibling(child), remaining--)
+        weight += item_tree_weight(child, size_property, depth - 1);
+    return weight;
+}
+
+unsigned story_item_weight(unsigned chapter, unsigned object) {
+    static const uint8_t size_properties[] = {15, 14, 13};
+    static const uint8_t worn_attributes[] = {0, 3, 3};
+    if (z_parent(object) == chapters[chapter].player && z_attr(object, worn_attributes[chapter]))
+        return 1;
+    return item_tree_weight(object, size_properties[chapter], 16);
+}
+
+unsigned story_carried_weight(unsigned chapter) {
+    unsigned weight = 0;
+    for (unsigned item = z_child(chapters[chapter].player), remaining = z_object_count();
+         item && remaining; item = z_sibling(item), remaining--)
+        weight += story_item_weight(chapter, item);
+    return weight;
+}
+
+unsigned story_carrying_capacity(unsigned chapter) {
+    static const uint8_t load_allowed_globals[] = {70, 67, 83};
+    // The story includes the player's fixed SIZE in its limit. The Bag shows
+    // only the portion available for carried items.
+    enum { PLAYER_BASE_WEIGHT = 5 };
+    unsigned limit = z_global(load_allowed_globals[chapter]);
+    return limit > PLAYER_BASE_WEIGHT ? limit - PLAYER_BASE_WEIGHT : 0;
+}
+
 bool zork3_mirror_panel_open(void) {
     // In the bundled Zork III story, global 107 tracks the Hallway 169
     // mirror panel. The panel is not a Z-machine OPEN object, so ATTR_OPEN

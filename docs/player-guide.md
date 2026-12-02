@@ -14,6 +14,10 @@ You can also open Paths through **Room actions**. Choose **Room actions → Near
 
 In **Paths**, look for **Way back** beside the known return route and **Conditional** beside exits that may have a requirement. Hold a D-pad direction to scroll through lists, move through pickers, or page through story text. Backing out of a menu returns you to your current story page.
 
+## Carried items
+
+Press **Select** to open the Bag. The header shows the weight of your gear and how much gear you can carry, starting at **Load 0/95** with an empty Bag at full capacity. The numbers on the right show each item's weight in story units. A container's number includes its contents, and any visible contents appear indented beneath it.
+
 ## Story history
 
 Choose **Start → Story → Story so far** to review commands and story responses, newest first. Use **R** or **Right** for older pages, **L** or **Left** for newer pages, and **B** to return to the pause menu. **Start → Story → Last response** pages through the current story response the same way. The game keeps as much recent transcript as fits in memory and in your save. Older entries are trimmed when space runs out.
@@ -36,13 +40,13 @@ The graph is discovered as you play and is saved with each chapter.
 
 ## Commands and conversations
 
-Choose **Room actions → Speak** for **Say**, **Answer**, **Greet**, **Yes**, and **No**. For direct parser commands, choose **Room actions → Choose command words**. In either word picker, choose a first letter and press A to see the chapter’s dictionary words. Use L and R to page, A to add a word, Select to clear the last word, and Start to send. Direct commands support up to six words, and spoken phrases support up to three.
+Choose **Room actions → Speak** for **Say**, **Answer**, **Greet**, **Yes**, and **No**. For direct parser commands, choose **Room actions → Choose command words**. Choose a first letter, then press **A** to see the chapter’s dictionary words. Use **L / R** to page, **A** to add a word, and **Start** to send. To erase the last word, press **Select** or choose **Delete**. Reach Delete by pressing **Up** from the top row of letters or **Right** from the rightmost column of words. Direct commands support up to six words, and spoken phrases support up to three.
 
 In Zork II, **Speak → Learned spells** appears after you hear the Wizard speak a spell aloud. Select a learned spell to say it. Use **Say** to try other words.
 
 Use **Give item** from a character's menu to choose an offering from your bag. Some characters also have a **Give orders** menu. Look for specific actions on objects such as **Cross** on the rainbow and **Hail sailor** on the Viking ship. Dials open a number picker. Use up or down to change a number and left or right to move between digits.
 
-**Start → Tools → Enter command** opens the original parser for commands outside the menus. Use the D-pad and A to enter characters, R for space, Select to clear the last character, and Start to send. B goes back, as in the word pickers.
+**Start → Tools → Enter command** opens the original parser for commands outside the menus. Use the D-pad and A to enter characters, R for space, and Start to send. Choose **Delete** or press **Select** to erase the last character. B goes back, as in the word pickers.
 
 ## Achievements
 
