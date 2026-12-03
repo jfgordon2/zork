@@ -870,6 +870,10 @@ static char decode_zscii_char(const uint16 val)
         ch = '\n';
     } else if (val == 0) {
         /* val==0 is "valid" but produces no output. */ ;
+    } else if (val == 9 || val == 11) {
+        // ZSCII tab and sentence space. The GBA text renderer has no tab
+        // glyph, so represent both as an ordinary space.
+        ch = ' ';
     } else if ((val >= 155) && (val <= 251)) {
         { FIXME("write me: extended ZSCII characters"); ch = '?'; }
     } else {

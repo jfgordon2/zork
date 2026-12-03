@@ -912,6 +912,19 @@ static void read_cyclops_clue(void) {
     require(text_has(response, "Commandment #12592"), "the book did not show the commandment");
 }
 
+static void check_tour_guidebook_text(void) {
+    fixture = "Zork I Dam Lobby tour guidebook";
+    restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/route-120-lit.sav");
+    open_target(215);
+    choose_verb("read");
+    finish_turn();
+    const char heading[] = "Flood Control Dam #3";
+    const char *title = strstr(response, heading);
+    require(title != NULL, "the tour guidebook title did not render correctly");
+    require(title == response || title[-1] != '?',
+            "the tour guidebook title contained an unrendered control character");
+}
+
 static void check_cyclops_clue_visibility(void) {
     fixture = "Zork I Cyclops clue visibility";
     fixture_line = 0;
@@ -5386,6 +5399,7 @@ int main(int argc, char **argv) {
     check_menhir_and_revealed_stairs_guidance();
     check_scenic_vista_return_guidance();
     check_cyclops_offerings();
+    check_tour_guidebook_text();
     check_cyclops_clue_visibility();
     check_learned_spells();
     check_riddle_retry();
