@@ -904,7 +904,6 @@ enum {
     ZORK1_TOUCHED = 3,
     ZORK3_KEY_TAKEN = 9,
     ZORK1_ROPE_TIED = 99,
-    ZORK3_CLIFF_ROPE_LOWERED = 85,
     ZORK1_PICKUP_SCORE = 13,
     ZORK1_BOTTLE_WATER = 186,
     ZORK2_WORKROOM = 94,
@@ -2322,7 +2321,7 @@ static void draw_hanging_rope(int x, int top, int end) {
 }
 
 static void draw_z3_cliff_rope(unsigned room, const Targets *targets) {
-    if (room == 109 && in_scene(targets, 47) && z_parent(47) == room) {
+    if (room == ZORK3_CLIFF_TOP && in_scene(targets, 47) && z_parent(47) == room) {
         // Wrap the tree and lead the rope over the lip on the west side.
         scene_segment((ScenePoint){38, 50}, (ScenePoint){61, 57}, RGB(75, 49, 31));
         scene_segment((ScenePoint){38, 49}, (ScenePoint){61, 56}, RGB(224, 177, 116));
@@ -2331,7 +2330,7 @@ static void draw_z3_cliff_rope(unsigned room, const Targets *targets) {
         focus_feature_box(47, 35, 46, 30, 44, 4);
     }
     if (room == ZORK3_CLIFF_LEDGE && in_scene(targets, 137)) {
-        int end = z_global(ZORK3_CLIFF_ROPE_LOWERED) ? 76 : 49;
+        int end = story_cliff_rope_lowered() ? 76 : 49;
         scene_segment((ScenePoint){179, 36}, (ScenePoint){174, 40}, RGB(224, 177, 116));
         draw_hanging_rope(174, 40, end);
         focus_feature_box(137, 170, 33, 13, end - 30, 3);

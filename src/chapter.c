@@ -114,6 +114,15 @@ unsigned story_carried_weight(unsigned chapter) {
     return weight;
 }
 
+bool story_drafty_squeeze_fits(void) {
+    // The squeeze checks each item, including its contents, against SIZE 4.
+    enum { SIZE_PROPERTY = 15, ITEM_LIMIT = 4 };
+    for (unsigned item = z_child(chapters[0].player), remaining = z_object_count();
+         item && remaining; item = z_sibling(item), remaining--)
+        if (item_tree_weight(item, SIZE_PROPERTY, 16) > ITEM_LIMIT) return false;
+    return true;
+}
+
 unsigned story_carrying_capacity(unsigned chapter) {
     static const uint8_t load_allowed_globals[] = {70, 67, 83};
     // The story includes the player's fixed SIZE in its limit. The Bag shows
@@ -140,6 +149,10 @@ bool story_figure_defenseless(void) {
 
 bool story_cliff_man_visible(void) {
     return z_global(0) == ZORK3_CLIFF_LEDGE && z_global(79) != 0; // MAN-FLAG
+}
+
+bool story_cliff_rope_lowered(void) {
+    return z_global(85) != 0;
 }
 
 bool zork1_barrow_finished(void) {
@@ -272,6 +285,10 @@ bool zork2_fuse_burning(void) {
     return false;
 }
 
+bool zork2_volcano_escape_open(void) {
+    return z_global(72) != 0;
+}
+
 static bool zork2_crypt_has_light(void) {
     // The Crypt keeps the story's LIT global set to expose its faint secret-door cue.
     // Actual carried/local light sources still determine which artwork is appropriate.
@@ -298,7 +315,7 @@ static const Color *zork2_location_art(void) {
             return visual_state_mist_view_dark() ? art_z2_mist_red_dark : art_z2_mist_red;
         case 238: return z_attr(7, ATTR_OPEN) ? art_z2_riddle_room_238_open : art_z2_riddle_room_238;
         case 8: return art_z2_well_top;
-        case 13: return z_global(72) ? art_z2_narrow_ledge_escape : art_z2_narrow_ledge;
+        case 13: return zork2_volcano_escape_open() ? art_z2_narrow_ledge_escape : art_z2_narrow_ledge;
         case 19: return z_global(13) ? art_z2_angled_entry_open : art_z2_angled_entry;
         // Same glassy room as 242; the floor window is drawn by room_visuals.c.
         case 95: case 142: case 185: case 226: return art_z2_angled_northeast;
@@ -318,8 +335,8 @@ static const Color *zork2_location_art(void) {
         case 106: return art_z2_closet;
         case 125:
             if (zork2_crypt_has_light())
-                return z_attr(151, ATTR_OPEN) ? art_z2_crypt_open : art_z2_crypt;
-            return z_attr(151, ATTR_OPEN) ? art_z2_crypt_secret_open : art_z2_crypt_dark;
+                return z_attr(ZORK2_CRYPT_SECRET_DOOR, ATTR_OPEN) ? art_z2_crypt_open : art_z2_crypt;
+            return z_attr(ZORK2_CRYPT_SECRET_DOOR, ATTR_OPEN) ? art_z2_crypt_secret_open : art_z2_crypt_dark;
         case 161: return z_parent(111) == 161 ? art_z2_ice_room : art_z2_ice_melted;
         case 182: return z_parent(101) == 182 ? art_z2_safe_blast : art_z2_dusty_room;
         default: break;
@@ -679,9 +696,10 @@ static bool add_object(Targets *list, unsigned id, unsigned chapter) {
     // In the Engravings Room, the staircase exists only after the secret door
     // opens; before that, the target belongs to the carved wall and is misleading.
     if (chapter == 2 && id == 154 && z_global(0) == ZORK3_ENGRAVINGS_ROOM &&
-        !z_attr(222, ATTR_OPEN)) return false;
+        !z_attr(ZORK3_ENGRAVINGS_SECRET_DOOR, ATTR_OPEN)) return false;
     // From the Button Room, the secret door is out of view at the top of the stairs.
-    if (chapter == 2 && id == 222 && z_global(0) == ZORK3_BUTTON_ROOM) return false;
+    if (chapter == 2 && id == ZORK3_ENGRAVINGS_SECRET_DOOR && z_global(0) == ZORK3_BUTTON_ROOM)
+        return false;
     // In the Jewel Room, the time machine's seat is visually part of the
     // machine but the story parser explicitly says no seat is visible there.
     if (chapter == 2 && id == ZORK3_MACHINE_SEAT && z_global(0) == ZORK3_JEWEL_PRESENT) return false;

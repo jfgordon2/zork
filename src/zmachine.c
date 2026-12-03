@@ -298,6 +298,7 @@ typedef struct {
     uint16_t release, checksum;
     uint16_t take_limit, take_fumble, clock_tick;
     uint16_t lantern_timer, hazard_timer[2];
+    uint16_t lantern_clock_entry, air_clock_entry;
     uint32_t combat;
     uint8_t winner_global, player;
 } StoryDifficulty;
@@ -306,14 +307,71 @@ typedef struct {
 // the tick lookup is in CLOCKER. Timer values are packed routine addresses.
 static const StoryDifficulty story_difficulty[] = {
     // I: lantern, maintenance flood, river current, VILLAIN-BLOW result.
-    {119, 0xbf44, 0x9955, 0x9999, 0x567f, 0x7316, {0x6386, 0x789b}, 0x10316, 130, 44},
+    {119, 0xbf44, 0x9955, 0x9999, 0x567f, 0x7316, {0x6386, 0x789b}, 0x2448, 0, 0x10316, 130, 44},
     // II: lantern, gas cage, ledge collapse, Wizard spell chance.
-    {63, 0x4492, 0x9b65, 0x9ba7, 0x562b, 0x6d26, {0x6152, 0x5608}, 0x1191f, 134, 40},
+    {63, 0x4492, 0x9b65, 0x9ba7, 0x562b, 0x6d26, {0x6152, 0x5608}, 0x250f, 0, 0x1191f, 134, 40},
     // III: lantern, lake dive, pine wall, shadow's heavy wound chance.
-    {25, 0xf645, 0x989a, 0x98de, 0x4ef7, 0x4f77, {0x8a11, 0x5f3d}, 0xfc3f, 167, 35},
+    {25, 0xf645, 0x989a, 0x98de, 0x4ef7, 0x4f77, {0x8a11, 0x5f3d}, 0x221a, 0x2208, 0xfc3f, 167, 35},
 };
 static const StoryDifficulty *difficulty_story Z_PROBE_WORK_SECTION;
 static unsigned difficulty_options Z_PROBE_WORK_SECTION;
+
+// A clock entry holds an enabled word, signed tick count, then packed routine.
+static unsigned clock_turns_remaining(unsigned entry, unsigned routine, bool require_enabled) {
+    if (!entry || entry + 2 > vm.header.staticmem_addr || read_word(memory + entry) != routine ||
+        (require_enabled && !read_word(memory + entry - 4)))
+        return 0;
+    unsigned ticks = read_word(memory + entry - 2);
+    return ticks <= INT16_MAX ? ticks : 0;
+}
+
+bool z_lantern_has_fuel(void) {
+    // The lantern schedules several warnings before it finally goes out.
+    return difficulty_story &&
+           clock_turns_remaining(difficulty_story->lantern_clock_entry,
+                                 difficulty_story->lantern_timer, false) != 0;
+}
+
+unsigned z_lake_air_turns_remaining(void) {
+    return difficulty_story
+        ? clock_turns_remaining(difficulty_story->air_clock_entry, difficulty_story->hazard_timer[0], true)
+        : 0;
+}
+
+unsigned z_guardian_protection_turns_remaining(void) {
+    // Zork III release 25 checks invisibility before ticking the potion clock.
+    enum { INVISIBLE = 20, POTION_CLOCK = 0x219c, POTION_TIMER = 0x91d5 };
+    return difficulty_story == &story_difficulty[2] && z_global(INVISIBLE)
+        ? clock_turns_remaining(POTION_CLOCK, POTION_TIMER, true) : 0;
+}
+
+bool z_lake_roc_pending(void) {
+    // The attack clock also expires while the player is underwater.
+    enum { ROC_CLOCK = 0x21fc, ROC_TIMER = 0x8b26 };
+    return difficulty_story == &story_difficulty[2] &&
+           clock_turns_remaining(ROC_CLOCK, ROC_TIMER, true) != 0;
+}
+
+unsigned z_scenic_vista_turns_remaining(void) {
+    enum { VISTA_RETURN_CLOCK = 0x21f6, VISTA_RETURN_TIMER = 0x8bbe };
+    return difficulty_story == &story_difficulty[2]
+        ? clock_turns_remaining(VISTA_RETURN_CLOCK, VISTA_RETURN_TIMER, true) : 0;
+}
+
+unsigned z_dusty_room_collapse_turns_remaining(void) {
+    enum { BLAST_ROOM = 50, DUSTY_ROOM = 182, COLLAPSE_CLOCK = 0x24c7, COLLAPSE_TIMER = 0x55c8 };
+    return difficulty_story == &story_difficulty[1] && z_global(BLAST_ROOM) == DUSTY_ROOM
+        ? clock_turns_remaining(COLLAPSE_CLOCK, COLLAPSE_TIMER, true) : 0;
+}
+
+bool z_wide_ledge_collapse_pending(void) {
+    enum { LEDGE_CLOCK = 0x24c1 };
+    // The Dusty Room collapse starts the ledge's second clock.
+    return difficulty_story == &story_difficulty[1] &&
+           (z_dusty_room_collapse_turns_remaining() ||
+            clock_turns_remaining(LEDGE_CLOCK, difficulty_story->hazard_timer[1], true));
+}
+
 enum { JG_SMALL_VARIABLE = 0x23, JG_TWO_VARIABLES = 0x63,
        LOADW_VARIABLE_SMALL = 0x4f, LOADW_TWO_VARIABLES = 0x6f };
 
