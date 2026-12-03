@@ -912,6 +912,27 @@ static void read_cyclops_clue(void) {
     require(text_has(response, "Commandment #12592"), "the book did not show the commandment");
 }
 
+static void check_zscii_decoding(void) {
+    fixture = "ZSCII decoding";
+    extern char z_debug_decode_zscii_char(unsigned val);
+    require(z_debug_decode_zscii_char(9) == ' ', "tab did not map to a space");
+    require(z_debug_decode_zscii_char(11) == ' ', "sentence space did not map to a space");
+    require(z_debug_decode_zscii_char(13) == '\n', "newline did not map to a newline");
+    require(z_debug_decode_zscii_char(155) == 'a', "a-umlaut did not transliterate");
+    require(z_debug_decode_zscii_char(157) == 'u', "u-umlaut did not transliterate");
+    require(z_debug_decode_zscii_char(161) == 's', "sharp s did not transliterate");
+    require(z_debug_decode_zscii_char(162) == '<', "left guillemet did not transliterate");
+    require(z_debug_decode_zscii_char(163) == '>', "right guillemet did not transliterate");
+    require(z_debug_decode_zscii_char(170) == 'e', "e-acute did not transliterate");
+    require(z_debug_decode_zscii_char(181) == 'a', "a-grave did not transliterate");
+    require(z_debug_decode_zscii_char(203) == 'o', "o-slash did not transliterate");
+    require(z_debug_decode_zscii_char(213) == 'c', "c-cedilla did not transliterate");
+    require(z_debug_decode_zscii_char(215) == 't', "thorn did not transliterate");
+    require(z_debug_decode_zscii_char(219) == 'L', "pound sign did not transliterate");
+    require(z_debug_decode_zscii_char(223) == '?', "inverted question mark did not transliterate");
+    require(z_debug_decode_zscii_char(224) == '?', "reserved ZSCII did not fall back");
+}
+
 static void check_tour_guidebook_text(void) {
     fixture = "Zork I Dam Lobby tour guidebook";
     restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/route-120-lit.sav");
@@ -5399,6 +5420,7 @@ int main(int argc, char **argv) {
     check_menhir_and_revealed_stairs_guidance();
     check_scenic_vista_return_guidance();
     check_cyclops_offerings();
+    check_zscii_decoding();
     check_tour_guidebook_text();
     check_cyclops_clue_visibility();
     check_learned_spells();

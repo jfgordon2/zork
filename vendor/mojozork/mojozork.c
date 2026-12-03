@@ -857,6 +857,12 @@ static void opcode_new_line(void)
     GState->writestr("\n", 1);
 }
 
+// ZSCII 155-223 are Latin-1 letters and punctuation. The GBA font is
+// ASCII-only, so transliterate them to the closest readable ASCII character
+// instead of rendering a question mark.
+static const char extended_zscii_ascii[] =
+    "aouAOUs<>eiyEIaeiouyAEIOUYaeiouAEIOUaeiouAEIOUaAoOanoANOaAcCtdTDLoO!?";
+
 static char decode_zscii_char(const uint16 val)
 {
     char ch = 0;
@@ -874,13 +880,20 @@ static char decode_zscii_char(const uint16 val)
         // ZSCII tab and sentence space. The GBA text renderer has no tab
         // glyph, so represent both as an ordinary space.
         ch = ' ';
-    } else if ((val >= 155) && (val <= 251)) {
-        { FIXME("write me: extended ZSCII characters"); ch = '?'; }
+    } else if ((val >= 155) && (val <= 223)) {
+        ch = extended_zscii_ascii[val - 155];
+    } else if ((val >= 224) && (val <= 251)) {
+        // Reserved by the ZSCII standard; no printable mapping exists.
+        ch = '?';
     } else {
         ch = '?';  // this is illegal, but we'll be nice.
     }
     return ch;
 }
+
+#ifdef VISUAL_QA
+char z_debug_decode_zscii_char(unsigned val) { return decode_zscii_char((uint16)val); }
+#endif
 
 static uintptr decode_zscii(const uint8 *_str, const int abbr, char *buf, uintptr *_buflen)
 {
