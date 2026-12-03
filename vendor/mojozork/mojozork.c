@@ -861,7 +861,7 @@ static void opcode_new_line(void)
 // ASCII-only, so transliterate them to the closest readable ASCII character
 // instead of rendering a question mark.
 static const char extended_zscii_ascii[] =
-    "aouAOUs<>eiyEIaeiouyAEIOUYaeiouAEIOUaeiouAEIOUaAoOanoANOaAcCtdTDLoO!?";
+    "aouAOUs><eiyEIaeiouyAEIOUYaeiouAEIOUaeiouAEIOUaAoOanoANOaAcCtdTDLoO!?";
 
 static char decode_zscii_char(const uint16 val)
 {

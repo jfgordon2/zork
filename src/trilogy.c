@@ -59,7 +59,8 @@ typedef enum {
     SECOND_OBJECT, HEADING, DIAL, ROOM_ACTIONS, SPEAK, LETTERS, WORDS,
     PATHS, PAUSE, MAP, TEXT_REVIEW, STORY_LOG, COMMAND, CONTROLS, RETURN_CONFIRM, FINISHED,
     FINISHED_MENU, RESTORE_CONFIRM, LEARNED_SPELLS, HINTS, HINT_BROWSER, NEXT_STEPS, AUDIO_SETTINGS,
-    HINT_HOME, ACHIEVEMENTS, ACHIEVEMENT_DETAIL, DESCRIPTION_SETTINGS, DIFFICULTY_SETTINGS
+    HINT_HOME, ACHIEVEMENTS, ACHIEVEMENT_DETAIL, DESCRIPTION_SETTINGS, DIFFICULTY_SETTINGS,
+    TRILOGY_ACHIEVEMENTS, ACHIEVEMENT_RESET_CONFIRM
 } Screen;
 
 typedef struct { Screen screen; unsigned row; } MenuCursor;
@@ -77,6 +78,8 @@ static bool restored_snapshot;
 static uint8_t award_ledger[ACHIEVEMENT_LEDGER_BYTES], award_attempt;
 static unsigned award_notice, award_notice_frames, award_chapter;
 static bool award_state_before, award_dam_before;
+static bool award_from_launcher;
+static enum { AWARD_RESET_NONE, AWARD_RESET_DONE, AWARD_RESET_FAILED } award_reset_status;
 enum { ATTEMPT_TYPED_COMMAND = 1 };
 static bool finished_prompt, successful_ending;
 static unsigned entropy_state;
@@ -2676,6 +2679,13 @@ static void map_pressed(uint16_t pressed) {
     }
 }
 
+static void draw_award_star(int x, int y) {
+    static const uint8_t rows[] = {0x04, 0x04, 0x1f, 0x0e, 0x0a, 0x11};
+    for (unsigned row = 0; row < sizeof rows; row++)
+        for (unsigned col = 0; col < 5; col++)
+            if (rows[row] & (1u << col)) pixel(x + col, y + row, GOLD);
+}
+
 static void draw_explore(bool reviewing) {
     bool room_text = show_room_text && !reviewing && screen != FINISHED;
     unsigned shown_page = room_text ? room_text_page : page;
@@ -2711,11 +2721,8 @@ static void draw_explore(bool reviewing) {
     if (screen == FINISHED && chapter == 2 && room_object == ZORK3_TREASURY && successful_ending)
         draw_z3_ending_cue(scene_animation_stage());
     if (!reviewing && !busy && award_notice_frames && (screen == EXPLORE || screen == FINISHED)) {
-        static const uint8_t star_rows[] = {0x04, 0x04, 0x1f, 0x0e, 0x0a, 0x11};
         box(8, 51, 224, 31, INK, GOLD);
-        for (unsigned y = 0; y < sizeof star_rows; y++)
-            for (unsigned x = 0; x < 5; x++)
-                if (star_rows[y] & (1u << x)) pixel(16 + x, 62 + y, GOLD);
+        draw_award_star(16, 62);
         label(29, 55, "Achievement Unlocked", GOLD);
         label(29, 68, awards[award_notice].name, FOCUS_TEXT);
     }
@@ -3403,9 +3410,26 @@ static void draw_audio_settings(void) {
            {KEY_B, "Back", 0});
 }
 
+static bool title_achievement_screen(Screen s) {
+    return s == TRILOGY_ACHIEVEMENTS || s == ACHIEVEMENT_RESET_CONFIRM ||
+           (award_from_launcher && (s == ACHIEVEMENTS || s == ACHIEVEMENT_DETAIL));
+}
+
+static unsigned award_unlocked_count(unsigned game) {
+    unsigned first = game * AWARDS_PER_CHAPTER, count = 0;
+    for (unsigned i = first; i < first + AWARDS_PER_CHAPTER; i++) count += award_earned(i);
+    return count;
+}
+
+static unsigned award_total_unlocked(void) {
+    unsigned total = 0;
+    for (unsigned game = 0; game < CHAPTERS; game++) total += award_unlocked_count(game);
+    return total;
+}
+
 static bool award_revealed(unsigned id) {
     if (award_earned(id) || awards[id].visible) return true;
-    if (award_chapter != chapter) return false;
+    if (award_from_launcher || award_chapter != chapter) return false;
     switch (id) {
         case Z1_THE_RAINBOW_ROAD: return room_seen(47) || room_seen(125);
         case Z1_CANARY_IN_A_COAL_MINE: return (award_attempt & Z1_SAW_CANARY) != 0;
@@ -3478,7 +3502,7 @@ static void draw_award_check(int x, int y, bool earned, bool fresh) {
 
 static void draw_achievements(void) {
     unsigned rows[AWARDS_PER_CHAPTER];
-    unsigned count = award_rows(rows), base = award_chapter * AWARDS_PER_CHAPTER;
+    unsigned count = award_rows(rows);
     bool detail = screen == ACHIEVEMENT_DETAIL;
     fill(0, 0, SCREEN_W, FOOT_Y, INK);
     header(detail ? "Achievement" : "Achievements", chapters[award_chapter].title);
@@ -3498,8 +3522,7 @@ static void draw_achievements(void) {
         return;
     }
 
-    unsigned unlocked = 0;
-    for (unsigned i = base; i < base + AWARDS_PER_CHAPTER; i++) unlocked += award_earned(i);
+    unsigned unlocked = award_unlocked_count(award_chapter);
     fill(0, ART_Y, SCREEN_W, 33, BLACK);
     label(8, 21, chapters[award_chapter].subtitle, GOLD);
     char progress[32], total[8];
@@ -3530,10 +3553,61 @@ static void draw_achievements(void) {
         label(24, y + 2, awards[id].name, i == selected ? FOCUS_TEXT : award_earned(id) ? PAPER : DIM);
         if (id == fresh) label(202, y + 2, "New", GOLD);
     }
-    FOOTER({KEY_UP | KEY_DOWN, "Move", DIM_IF(!selected, KEY_UP) | DIM_IF(selected + 1 == count, KEY_DOWN)},
-           {KEY_L, "", DIM_IF(!award_chapter, KEY_L)},
-           {KEY_R, "Chapter", DIM_IF(award_chapter + 1 == CHAPTERS, KEY_R)},
-           {KEY_A, "Details", DIM_IF(rows[selected] == AWARD_COUNT, KEY_A)}, {KEY_B, "Back", 0});
+    FootHint move = {KEY_UP | KEY_DOWN, "Move",
+                     DIM_IF(!selected, KEY_UP) | DIM_IF(selected + 1 == count, KEY_DOWN)};
+    FootHint details = {KEY_A, "Details", DIM_IF(rows[selected] == AWARD_COUNT, KEY_A)};
+    if (award_from_launcher)
+        FOOTER(move, details, {KEY_B, "Back", 0});
+    else
+        FOOTER(move, {KEY_L, "", DIM_IF(!award_chapter, KEY_L)},
+               {KEY_R, "Chapter", DIM_IF(award_chapter + 1 == CHAPTERS, KEY_R)},
+               details, {KEY_B, "Back", 0});
+}
+
+static void draw_trilogy_achievements(void) {
+    bool confirming = screen == ACHIEVEMENT_RESET_CONFIRM;
+    unsigned total = award_total_unlocked();
+    unsigned row = confirming ? CHAPTERS : selected;
+    char progress[32];
+    fill(0, 0, SCREEN_W, FOOT_Y, INK);
+    header("Achievements", "Trilogy");
+    box(8, 23, 224, 20, PANEL, LINE);
+    draw_award_star(16, 29);
+    counter_text(progress, total, AWARD_COUNT);
+    append_text(progress, sizeof progress, " Unlocked");
+    label(28, 29, progress, PAPER);
+    for (unsigned game = 0; game < CHAPTERS; game++) {
+        int y = 49 + (int)game * 15;
+        if (game == row) draw_selected_row(8, y, 224, 13);
+        label(15, y + 3, chapters[game].title, game == row ? FOCUS_TEXT : PAPER);
+        counter_text(progress, award_unlocked_count(game), AWARDS_PER_CHAPTER);
+        label(223 - label_width(progress), y + 3, progress, BACK);
+        fill(8, y + 13, 224, 1, LINE);
+    }
+    if (row == CHAPTERS) draw_selected_row(8, 100, 224, 13);
+    label(15, 103, "Reset all achievements", !total ? DIM : row == CHAPTERS ? FOCUS_TEXT : PAPER);
+    if (award_reset_status == AWARD_RESET_DONE) label(15, 122, "Achievements reset.", BACK);
+    if (award_reset_status == AWARD_RESET_FAILED) label(15, 122, "Could not reset achievements.", UI_WARNING);
+
+    if (confirming) {
+        tint_rect(0, ART_Y, SCREEN_W, FOOT_Y - ART_Y, BLACK, 10);
+        box(8, 36, 224, 87, INK, LINE);
+        fill(9, 37, 222, 14, PANEL);
+        label(15, 40, "Reset all achievements?", GOLD);
+        char prompt[64] = "Clear ";
+        number(progress, total);
+        append_text(prompt, sizeof prompt, progress);
+        append_text(prompt, sizeof prompt, total == 1 ? " unlock across all three games?" :
+                                                       " unlocks across all three games?");
+        paragraph(15, 57, 210, 2, prompt, PAPER);
+        label(15, 76, "Saved games and settings are kept.", DIM);
+        draw_selected_row(12, selected ? 103 : 88, 216, 13);
+        label(20, 91, "Cancel", selected ? PAPER : FOCUS_TEXT);
+        label(20, 106, "Reset achievements", UI_WARNING);
+    }
+    unsigned last_row = confirming ? 1 : total ? CHAPTERS : CHAPTERS - 1;
+    FOOTER({KEY_UP | KEY_DOWN, "Choose", DIM_IF(!selected, KEY_UP) | DIM_IF(selected == last_row, KEY_DOWN)},
+           {KEY_A, "Select", 0}, {KEY_B, "Back", 0});
 }
 
 static void draw_drawer(void) {
@@ -3665,7 +3739,8 @@ static void draw_launcher(void) {
         label(75, y + 3, chapters[i].subtitle, active ? PAPER : DIM);
         if (save_exists(SRAM, i)) label(75, y + 11, "Saved game", BACK);
     }
-    FOOTER({KEY_UP | KEY_DOWN, "Chapter", 0}, {KEY_A, "Select", 0});
+    FOOTER({KEY_UP | KEY_DOWN, "Chapter", 0}, {KEY_A, "Select", 0},
+           {KEY_SELECT, "Achievements", 0});
 }
 
 static void draw_controls(void) {
@@ -4147,6 +4222,7 @@ static void render(void) {
     else if (screen == DESCRIPTION_SETTINGS) draw_description_settings();
     else if (screen == DIFFICULTY_SETTINGS) draw_difficulty_settings();
     else if (screen == ACHIEVEMENTS || screen == ACHIEVEMENT_DETAIL) draw_achievements();
+    else if (screen == TRILOGY_ACHIEVEMENTS || screen == ACHIEVEMENT_RESET_CONFIRM) draw_trilogy_achievements();
     else if (screen == CONTROLS) draw_controls();
     else if (screen == HINT_HOME) draw_hint_home();
     else if (screen == HINTS) draw_hints();
@@ -4522,6 +4598,7 @@ static void handle_pause(void) {
         case PAUSE_DIFFICULTY_ROW: open_menu(DIFFICULTY_SETTINGS); break;
         case PAUSE_AWARDS_ROW:
             award_chapter = chapter;
+            award_from_launcher = false;
             open_menu(ACHIEVEMENTS);
             break;
         case PAUSE_HINTS_ROW:
@@ -4622,8 +4699,13 @@ static void back_out(void) {
         case ACHIEVEMENT_DETAIL: screen = ACHIEVEMENTS; break;
         case ACHIEVEMENTS:
             award_mark_read();
-            screen = PAUSE;
-            selected = PAUSE_AWARDS_ROW;
+            if (award_from_launcher) {
+                screen = TRILOGY_ACHIEVEMENTS;
+                selected = award_chapter;
+            } else {
+                screen = PAUSE;
+                selected = PAUSE_AWARDS_ROW;
+            }
             break;
         case STORY_LOG: screen = PAUSE; selected = 1; break;
         case CONTROLS: screen = PAUSE; selected = 7; break;
@@ -4668,9 +4750,50 @@ static void handle_input(uint16_t pressed) {
     if (screen == LAUNCHER) {
         if (pressed & (KEY_UP | KEY_LEFT)) rotate(&chapter, CHAPTERS, false);
         else if (pressed & (KEY_DOWN | KEY_RIGHT)) rotate(&chapter, CHAPTERS, true);
-        else if (pressed & (KEY_A | KEY_START)) {
+        else if (pressed & KEY_SELECT) {
+            award_reset_status = AWARD_RESET_NONE;
+            screen = TRILOGY_ACHIEVEMENTS;
+            selected = chapter;
+        } else if (pressed & (KEY_A | KEY_START)) {
             selected = save_exists(SRAM, chapter) ? 0 : 1;
             screen = SLOT;
+        }
+        return;
+    }
+    if (screen == TRILOGY_ACHIEVEMENTS) {
+        unsigned last_row = award_total_unlocked() ? CHAPTERS : CHAPTERS - 1;
+        if (pressed & KEY_B) screen = LAUNCHER;
+        else if ((pressed & KEY_UP) && selected) selected--;
+        else if ((pressed & KEY_DOWN) && selected < last_row) selected++;
+        else if (pressed & KEY_A) {
+            if (selected < CHAPTERS) {
+                award_chapter = selected;
+                award_from_launcher = true;
+                open_menu(ACHIEVEMENTS);
+            } else if (last_row == CHAPTERS) open_menu(ACHIEVEMENT_RESET_CONFIRM);
+        }
+        return;
+    }
+    if (screen == ACHIEVEMENT_RESET_CONFIRM) {
+        if (pressed & KEY_B) {
+            screen = TRILOGY_ACHIEVEMENTS;
+            selected = CHAPTERS;
+        } else if (pressed & KEY_UP) selected = 0;
+        else if (pressed & KEY_DOWN) selected = 1;
+        else if (pressed & KEY_A) {
+            screen = TRILOGY_ACHIEVEMENTS;
+            if (selected) {
+                const uint8_t empty[ACHIEVEMENT_LEDGER_BYTES] = {0};
+                if (save_write_achievements(SRAM, empty)) {
+                    for (unsigned i = 0; i < sizeof award_ledger; i++) award_ledger[i] = 0;
+                    award_notice_frames = 0;
+                    award_reset_status = AWARD_RESET_DONE;
+                    selected = chapter;
+                    return;
+                }
+                award_reset_status = AWARD_RESET_FAILED;
+            }
+            selected = CHAPTERS;
         }
         return;
     }
@@ -4688,7 +4811,7 @@ static void handle_input(uint16_t pressed) {
         }
         return;
     }
-    if ((pressed & KEY_START) && pause_subscreen(screen)) {
+    if ((pressed & KEY_START) && pause_subscreen(screen) && !title_achievement_screen(screen)) {
         if (screen == TEXT_REVIEW) page = page_before_review;
         if (screen == ACHIEVEMENTS || screen == ACHIEVEMENT_DETAIL) award_mark_read();
         screen = EXPLORE;
@@ -4698,11 +4821,11 @@ static void handle_input(uint16_t pressed) {
         if (pressed & KEY_B) back_out();
         else if (screen == ACHIEVEMENTS) {
             unsigned count = award_rows(0);
-            if ((pressed & KEY_L) && award_chapter) {
+            if (!award_from_launcher && (pressed & KEY_L) && award_chapter) {
                 award_mark_read();
                 award_chapter--;
                 selected = 0;
-            } else if ((pressed & KEY_R) && award_chapter + 1 < CHAPTERS) {
+            } else if (!award_from_launcher && (pressed & KEY_R) && award_chapter + 1 < CHAPTERS) {
                 award_mark_read();
                 award_chapter++;
                 selected = 0;
@@ -4975,6 +5098,7 @@ static bool update(uint16_t pressed) {
     }
     if ((before == EXPLORE && (screen == PAUSE || screen == BAG)) ||
         (before == PAUSE && (screen == MAP || screen == HINT_HOME)) ||
+        (before == LAUNCHER && screen == TRILOGY_ACHIEVEMENTS) ||
         (before == ROOM_ACTIONS && (screen == PATHS || screen == NEARBY))) {
         audio_play_ui_cue(AUDIO_CUE_PANEL);
         return true;
@@ -5283,7 +5407,7 @@ static bool zork1_encounter_active(unsigned room) {
 }
 
 static AudioTrack current_audio_track(void) {
-    if (screen == LAUNCHER || screen == SLOT) return AUDIO_TITLE;
+    if (screen == LAUNCHER || screen == SLOT || title_achievement_screen(screen)) return AUDIO_TITLE;
     if (screen == FINISHED || screen == FINISHED_MENU) return AUDIO_SILENCE;
     if (chapter == 0 && zork1_barrow_finished()) return AUDIO_SILENCE;
     if (chapter == 0 && room_object == ZORK1_LOUD_ROOM) {

@@ -921,8 +921,8 @@ static void check_zscii_decoding(void) {
     require(z_debug_decode_zscii_char(155) == 'a', "a-umlaut did not transliterate");
     require(z_debug_decode_zscii_char(157) == 'u', "u-umlaut did not transliterate");
     require(z_debug_decode_zscii_char(161) == 's', "sharp s did not transliterate");
-    require(z_debug_decode_zscii_char(162) == '<', "left guillemet did not transliterate");
-    require(z_debug_decode_zscii_char(163) == '>', "right guillemet did not transliterate");
+    require(z_debug_decode_zscii_char(162) == '>', "right guillemet did not transliterate");
+    require(z_debug_decode_zscii_char(163) == '<', "left guillemet did not transliterate");
     require(z_debug_decode_zscii_char(170) == 'e', "e-acute did not transliterate");
     require(z_debug_decode_zscii_char(181) == 'a', "a-grave did not transliterate");
     require(z_debug_decode_zscii_char(203) == 'o', "o-slash did not transliterate");
@@ -5374,6 +5374,100 @@ static void check_achievement_persistence(void) {
     require(!memcmp(first, loaded, sizeof loaded), "damaged newest ledger did not fall back");
 }
 
+static void check_trilogy_achievements(void) {
+    fixture = "trilogy achievement browser and reset";
+    memset(qa_sram, 0, sizeof qa_sram);
+    memset(award_ledger, 0, sizeof award_ledger);
+    for (unsigned game = 0; game < CHAPTERS; game++) {
+        start_story(game, 7);
+        require(write_progress(), "could not create a chapter save");
+        award_unlock(game * AWARDS_PER_CHAPTER);
+    }
+    require(save_write_achievements(SRAM, award_ledger), "could not seed achievement ledger");
+    save_write_audio(SRAM, AUDIO_LOW, AUDIO_HIGH);
+    save_write_difficulty(SRAM, DIFFICULTY_CAPACITY | DIFFICULTY_ROUTE);
+
+    screen = LAUNCHER;
+    chapter = 2;
+    render();
+    require(footer_has("Achievements", PAPER) && !footer_overflowed, "launcher did not show Select Achievements");
+    tap_button('s');
+    expect_screen(TRILOGY_ACHIEVEMENTS);
+    require(selected == 2 && current_audio_track() == AUDIO_TITLE, "browser did not open on the highlighted chapter");
+    render();
+    require(frame_has_label(28, 29, "3/57 Unlocked", PAPER), "trilogy unlock total was wrong");
+    tap_button('a');
+    expect_screen(ACHIEVEMENTS);
+    require(award_chapter == 2 && current_audio_track() == AUDIO_TITLE, "Zork III list lost its title context");
+    uint16_t rows_visited = z_global(2);
+    tap_button('t');
+    expect_screen(ACHIEVEMENTS);
+    tap_button('a');
+    expect_screen(ACHIEVEMENT_DETAIL);
+    require(z_global(2) == rows_visited, "the launcher browser advanced the story");
+    tap_button('b');
+    expect_screen(ACHIEVEMENTS);
+    tap_button('b');
+    expect_screen(TRILOGY_ACHIEVEMENTS);
+    require(selected == 2, "Back did not refocus Zork III");
+    tap_button('u'); tap_button('a');
+    expect_screen(ACHIEVEMENTS);
+    require(award_chapter == 1 && chapter == 2, "browsing Zork II changed the launcher chapter");
+    tap_button('b');
+    tap_button('u'); tap_button('a');
+    expect_screen(ACHIEVEMENTS);
+    require(award_chapter == 0, "could not browse Zork I from the launcher");
+    tap_button('b');
+
+    tap_button('d'); tap_button('d'); tap_button('d'); tap_button('a');
+    expect_screen(ACHIEVEMENT_RESET_CONFIRM);
+    render();
+    require(selected == 0 && frame_has_label(20, 91, "Cancel", FOCUS_TEXT) && !footer_overflowed,
+            "reset confirmation did not initially highlight Cancel");
+    tap_button('a');
+    expect_screen(TRILOGY_ACHIEVEMENTS);
+    require(selected == CHAPTERS && award_total_unlocked() == 3, "Cancel changed the achievements");
+    tap_button('a'); tap_button('d'); tap_button('b');
+    expect_screen(TRILOGY_ACHIEVEMENTS);
+    require(award_total_unlocked() == 3, "Back from Reset changed the achievements");
+
+    // The two achievement records are between the chapter banks and preferences.
+    enum { LEDGER_OFFSET = 0x7800, LEDGER_END = LEDGER_OFFSET + 40 };
+    static uint8_t before[SRAM_SIZE];
+    memcpy(before, qa_sram, sizeof before);
+    tap_button('a'); tap_button('d'); tap_button('a');
+    expect_screen(TRILOGY_ACHIEVEMENTS);
+    require(award_reset_status == AWARD_RESET_DONE && !award_total_unlocked() &&
+            award_new() == AWARD_COUNT && !award_notice_frames, "reset kept achievement state in memory");
+    uint8_t reloaded[ACHIEVEMENT_LEDGER_BYTES];
+    const uint8_t empty[ACHIEVEMENT_LEDGER_BYTES] = {0};
+    save_read_achievements(SRAM, reloaded);
+    require(!memcmp(reloaded, empty, sizeof empty), "the reset did not persist an empty ledger");
+    require(!memcmp(before, qa_sram, LEDGER_OFFSET) &&
+            !memcmp(before + LEDGER_END, qa_sram + LEDGER_END, SRAM_SIZE - LEDGER_END),
+            "reset changed saved games or preferences");
+    render();
+    require(frame_has_label(28, 29, "0/57 Unlocked", PAPER) &&
+            frame_has_label(15, 103, "Reset all achievements", DIM), "zero totals or disabled reset did not render");
+    tap_button('d');
+    require(selected == 2, "empty ledger still allowed reset selection");
+    tap_button('b');
+    expect_screen(LAUNCHER);
+    require(chapter == 2, "returning to the trilogy changed the highlighted chapter");
+    tap_button('u'); tap_button('u'); tap_button('a');
+    expect_screen(SLOT);
+    require(chapter == 0 && selected == 0, "Continue was unavailable after reset");
+    // The host replay loads story files from disk instead of linking cartridge story symbols.
+    start_story(0, 7);
+    restore_saved_game();
+    finish_turn();
+    expect_screen(EXPLORE);
+    require(chapter == 0 && !award_total_unlocked(), "Continue restored old unlocks or opened the wrong save");
+    award_command("open mailbox");
+    award_command("read leaflet");
+    require(award_earned(Z1_A_NOTE_FROM_HOME), "an achievement could not be earned after reset");
+}
+
 static void check_dpad_repeat_across_screen(void) {
     fixture = "dpad repeat";
     repeat_dpad(0);
@@ -5492,6 +5586,7 @@ int main(int argc, char **argv) {
     require(!footer_overflowed, "a footer needed more than the screen width");
     check_achievement_routes();
     check_achievement_persistence();
+    check_trilogy_achievements();
     unsigned confirmed = 0;
     for (unsigned id = 0; id < AWARD_COUNT; id++) {
         if (award_coverage[id]) confirmed++;
