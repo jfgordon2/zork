@@ -501,37 +501,41 @@ static void browse_room(unsigned *paths, unsigned *targets) {
         ? &puzzle_map : NULL;
     const Color *art = !map && (!dark || (chapter == 1 && room_object == 125))
         ? story_scene(chapter, room_name) : NULL;
-    room_focus_order(chapter, room_object, art, map, &nearby, order);
+    if (nearby.count) room_focus_order(chapter, room_object, art, map, &nearby, order);
     bool seen[TARGET_LIMIT] = {false};
     unsigned previous = 0, previous_layer = 0;
     tap_button('b');
     require(focus == nearby.count, "B did not restore the Room focus");
-    for (unsigned i = 0; i < nearby.count; i++) {
+    if (nearby.count) {
+        for (unsigned i = 0; i < nearby.count; i++) {
+            tap_button('r');
+            require(focus == order[i] && !seen[focus], "R skipped or revisited a room target");
+            seen[focus] = true;
+            rendered_box_object = 0;
+            rendered_box_width = rendered_box_height = 0;
+            render();
+            unsigned layer = rendered_box_object == nearby.id[focus]
+                ? room_focus_is_background(chapter, nearby.id[focus], rendered_box_width, rendered_box_height) ? 1 : 0
+                : 2;
+            unsigned position = rendered_box_object == nearby.id[focus] ? rendered_box_position : UINT16_MAX;
+            require(layer > previous_layer || (layer == previous_layer && position >= previous),
+                    "R moved focus backward within its scene layer");
+            previous_layer = layer;
+            previous = position;
+        }
         tap_button('r');
-        require(focus == order[i] && !seen[focus], "R skipped or revisited a room target");
-        seen[focus] = true;
-        rendered_box_object = 0;
-        rendered_box_width = rendered_box_height = 0;
-        render();
-        unsigned layer = rendered_box_object == nearby.id[focus]
-            ? room_focus_is_background(chapter, nearby.id[focus], rendered_box_width, rendered_box_height) ? 1 : 0
-            : 2;
-        unsigned position = rendered_box_object == nearby.id[focus] ? rendered_box_position : UINT16_MAX;
-        require(layer > previous_layer || (layer == previous_layer && position >= previous),
-                "R moved focus backward within its scene layer");
-        previous_layer = layer;
-        previous = position;
+        require(focus == order[0], "R did not wrap to the leftmost target");
     }
-    tap_button('r');
-    require(focus == order[0], "R did not wrap to the leftmost target");
     tap_button('b');
     require(focus == nearby.count, "B did not restore the Room focus");
-    for (unsigned i = nearby.count; i; i--) {
+    if (nearby.count) {
+        for (unsigned i = nearby.count; i; i--) {
+            tap_button('l');
+            require(focus == order[i - 1], "L did not reverse the rightward focus order");
+        }
         tap_button('l');
-        require(focus == order[i - 1], "L did not reverse the rightward focus order");
+        require(focus == order[nearby.count - 1], "L did not wrap to the rightmost target");
     }
-    tap_button('l');
-    require(focus == order[nearby.count - 1], "L did not wrap to the rightmost target");
     tap_button('b');
     require(focus == nearby.count, "B did not restore the Room focus");
     if (original_focus < nearby.count) {
