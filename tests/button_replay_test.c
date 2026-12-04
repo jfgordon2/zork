@@ -2236,11 +2236,15 @@ static void check_cyclops_stair_guidance(void) {
     require(!available_travel_destination(ZORK1_CYCLOPS_ROOM, 8) &&
             !path_entry_warning(ZORK1_CYCLOPS_ROOM, 8),
             "blocked stairs advertised a destination or danger warning");
+    require(!available_travel_destination(ZORK1_LIVING_ROOM, 3),
+            "the Living Room advertised an unopened shortcut");
 
     restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/cyclops-sleep.sav");
     require(available_travel_destination(ZORK1_CYCLOPS_ROOM, 8) == ZORK1_TREASURE_ROOM &&
             path_entry_warning(ZORK1_CYCLOPS_ROOM, 8),
             "sleeping Cyclops did not open the stairs with a warning");
+    require(!available_travel_destination(ZORK1_LIVING_ROOM, 3),
+            "the sleeping Cyclops opened the Living Room shortcut");
     enum { FOREST = 87 };
     walk_to(8, FOREST);
     require(text_has(response, "You have died") &&
@@ -2250,6 +2254,8 @@ static void check_cyclops_stair_guidance(void) {
 
     restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/cyclops-ran.sav");
     z_set_difficulty(DIFFICULTY_ROUTE);
+    require(available_travel_destination(ZORK1_CYCLOPS_ROOM, 8) == ZORK1_TREASURE_ROOM,
+            "the stairs had no known destination after the Cyclops fled");
     // The map can mark a visited room even if this player has not used these stairs.
     visited[ZORK1_TREASURE_ROOM / 8] |= 1u << (ZORK1_TREASURE_ROOM % 8);
     require(world_graph_destination(&graph, ZORK1_CYCLOPS_ROOM, 8) == 0,
@@ -2281,7 +2287,33 @@ static void check_cyclops_stair_guidance(void) {
     walk_to(8, ZORK1_TREASURE_ROOM);
     require(text_has(response, "he rushes to its defense"), "the Thief did not defend the Treasure Room");
     walk_to(9, ZORK1_CYCLOPS_ROOM);
-    puts("Zork I button replay passed Cyclops stair guidance and Thief danger.");
+
+    // Arrive from Strange Passage before attempting the West return for the first time.
+    restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/cyclops-ran.sav");
+    z_set_difficulty(DIFFICULTY_ROUTE);
+    walk_to(1, ZORK1_STRANGE_PASSAGE);
+    walk_to(1, ZORK1_LIVING_ROOM);
+    require(world_graph_destination(&graph, ZORK1_LIVING_ROOM, 3) == 0 &&
+            available_travel_destination(ZORK1_LIVING_ROOM, 3) == ZORK1_STRANGE_PASSAGE &&
+            direction_to_previous_room() == 3,
+            "West did not predict the return from the Living Room");
+    route_destination = ZORK1_STRANGE_PASSAGE;
+    refresh_route_guidance();
+    require(world_route_len == 1 && displayed_route_direction() == 3,
+            "guidance omitted the open Living Room shortcut");
+    tap_button('u');
+    expect_screen(PATHS);
+    row = 0;
+    while (row < path_count && path_options[row] != 3) row++;
+    require(row < path_count, "West missing from Paths");
+    select_row(row);
+    render();
+    require(frame_has_label(48, TEXT_Y + 3, "Strange Passage", PAPER),
+            "Paths omitted the West destination from the Living Room");
+    tap_button('b');
+    walk_to(3, ZORK1_STRANGE_PASSAGE);
+    walk_to(1, ZORK1_LIVING_ROOM);
+    puts("Zork I button replay passed Cyclops stair guidance, Thief danger, and the Living Room shortcut.");
 }
 
 static void answer_riddle(const char *word) {

@@ -371,7 +371,7 @@ enum {
     ZORK1_RAINBOW = 202, ZORK1_MAGIC_BOAT = 208,
     ZORK1_GRATING = 29, ZORK1_GRATING_CLEARING = 160, ZORK1_GRATING_ROOM = 216,
     ZORK1_TROLL_ROOM = 127, ZORK1_EAST_WEST_PASSAGE = 130, ZORK1_MAZE_ENTRANCE = 104,
-    ZORK1_CYCLOPS_ROOM = 78, ZORK1_TREASURE_ROOM = 82,
+    ZORK1_CYCLOPS_ROOM = 78, ZORK1_TREASURE_ROOM = 82, ZORK1_STRANGE_PASSAGE = 117,
     ZORK2_BUCKET = 52, ZORK2_CAROUSEL = 144, ZORK2_BALLOON = 169,
     ZORK2_RIDDLE_ROOM = 238, ZORK2_PEARL_ROOM = 38, ZORK2_RIDDLE_DOOR = 7,
     ZORK2_ICE_ROOM = 161, ZORK2_LAVA_ROOM = 15, ZORK2_CRYPT_ANTEROOM = 194, ZORK2_CRYPT = 125,
@@ -395,7 +395,8 @@ enum {
     ZORK1_HADES_CLEARED = 111,
     ZORK1_FLOOD_CHEST_HIGH = 11,
     ZORK1_TROLL_PASSAGE_CLEAR = 21,
-    ZORK1_CYCLOPS_PASSABLE = 10, ZORK1_CYCLOPS_FLED = 87,
+    ZORK1_CYCLOPS_PASSABLE = 10, // CYCLOPS-FLAG is set when asleep or fled.
+    ZORK1_CYCLOPS_FLED = 87,    // MAGIC-FLAG opens both ends of the shortcut.
     ZORK2_GLACIER_MELTED = 90,
     ZORK2_CERBERUS_COLLARED = 118, ZORK2_MARBLE_SHORTCUT_OPEN = 163,
     ZORK2_MENHIR_POSITION = 45, ZORK2_DIAMOND_SOLVED = 13,
@@ -637,10 +638,11 @@ static unsigned stateful_passage_destination(unsigned room, unsigned direction) 
             return fixed;
         if (room == 85 && direction == 10 && z_attr(243, ATTR_OPEN)) return 27;
         if (room == 27 && direction == 11 && z_attr(243, ATTR_OPEN)) return 85;
-        if (room == ZORK1_CYCLOPS_ROOM) {
-            if (direction == 8 && z_global(ZORK1_CYCLOPS_PASSABLE)) return ZORK1_TREASURE_ROOM;
-            if (direction == 1 && z_global(ZORK1_CYCLOPS_FLED)) return 117;
-        }
+        if (room == ZORK1_CYCLOPS_ROOM && direction == 8 && z_global(ZORK1_CYCLOPS_PASSABLE))
+            return ZORK1_TREASURE_ROOM;
+        if (((room == ZORK1_CYCLOPS_ROOM && direction == 1) ||
+             (room == ZORK1_LIVING_ROOM && direction == 3)) && z_global(ZORK1_CYCLOPS_FLED))
+            return ZORK1_STRANGE_PASSAGE;
         if (fixed == ZORK1_BAT_ROOM && bat_protected())
             return ZORK1_BAT_ROOM;
     } else if (chapter == 1) {
@@ -2270,7 +2272,7 @@ static unsigned available_travel_destination(unsigned room, unsigned direction) 
 static unsigned map_passage_direction(unsigned from, unsigned to) {
     static const struct { uint8_t chapter, from, to, direction; } passages[] = {
         {0, 27, 85, 1},   // Kitchen to Behind House.
-        {0, 78, 117, 1},  // Cyclops Room to Strange Passage.
+        {0, ZORK1_CYCLOPS_ROOM, ZORK1_STRANGE_PASSAGE, 1},
         {0, ZORK1_RAINBOW_END, ZORK1_RAINBOW, 1},
         {0, ZORK1_FALLS, ZORK1_RAINBOW, 3},
         {1, 46, 59, 0},   // Tiny Room to Dreary Room.
