@@ -14,6 +14,7 @@ Reviewed November 19, 2026. This static wiring pass checks production background
 | `assets/gazebo.png` | Old oversized-table draft; Zork II room 16 uses `z2_gazebo.png`. |
 | `assets/z3_mirror_hall.png`, `assets/z3_mirror_hall_v2.png` | Superseded by `z3_mirror_hall_v3.png`, which shows the moved mirror panel and the room beyond. |
 | `assets/z3_guardian_hallway.png`, `assets/z3_guardian_hallway_v2.png` | Superseded by the active `z3_guardian_hallway_v3.png`. |
+| `assets/guardians_approach.png` | Retained as historical art; current room selection uses `z3_guardian_hallway_v3.png`. |
 
 These seven sources are preserved under `docs/art-history/encounter-options/retired-backgrounds/` and are not build inputs.
 

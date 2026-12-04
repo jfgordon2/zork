@@ -5,6 +5,11 @@
 #define VRAM ((Color *)0x06000000)
 
 static Color framebuffer[SCREEN_W * SCREEN_H] __attribute__((aligned(4)));
+static bool drawing_suppressed;
+
+void video_suppress_drawing(bool suppress) {
+    drawing_suppressed = suppress;
+}
 
 static void copy_words(void *dst, const void *src, unsigned words) {
 #ifdef VISUAL_QA
@@ -145,6 +150,7 @@ void scene_rows(int y, const Color *pixels, int rows) {
 }
 
 void draw_masked_pixels(int x, int y, int width, int height, const Color *pixels, bool mirrored) {
+    if (drawing_suppressed) return;
     int left = x < 0 ? -x : 0;
     int right = x + width > SCREEN_W ? SCREEN_W - x : width;
     int top = y < 0 ? -y : 0;
@@ -172,6 +178,7 @@ static Color blend(Color foreground, Color background, unsigned opacity) {
 }
 
 void tint_rect(int x, int y, int width, int height, Color color, unsigned opacity) {
+    if (drawing_suppressed) return;
     for (int row = y; row < y + height; row++) {
         Color *line = framebuffer + row * SCREEN_W + x;
         for (int col = 0; col < width; col++) line[col] = blend(color, line[col], opacity);
@@ -179,6 +186,7 @@ void tint_rect(int x, int y, int width, int height, Color color, unsigned opacit
 }
 
 void ground_shadow(int x, int y, int width) {
+    if (drawing_suppressed) return;
     static const uint8_t opacity[] = {2, 4, 5, 3, 1};
     static const uint8_t inset[] = {5, 2, 0, 2, 5};
     for (int row = 0; row < 5; row++) {
@@ -192,6 +200,7 @@ void ground_shadow(int x, int y, int width) {
 }
 
 void pixel(int x, int y, Color color) {
+    if (drawing_suppressed) return;
 #ifdef VISUAL_QA
     extern void visual_qa_abort(void) __attribute__((noreturn));
     if ((unsigned)x >= SCREEN_W || (unsigned)y >= SCREEN_H) visual_qa_abort();
@@ -205,6 +214,7 @@ Color visual_qa_pixel(int x, int y) { return framebuffer[y * SCREEN_W + x]; }
 #endif
 
 void fill(int x, int y, int w, int h, Color color) {
+    if (drawing_suppressed) return;
     for (int row = y; row < y + h; row++) {
         Color *line = framebuffer + row * SCREEN_W + x;
         for (int col = 0; col < w; col++) line[col] = color;
@@ -325,6 +335,7 @@ void dpad_badge(int x, int y, int size, uint16_t direction, Color background, Co
 }
 
 void label(int x, int y, const char *text, Color color) {
+    if (drawing_suppressed) return;
     while (*text) x = letter(x, y, *text++, color, 1);
 }
 

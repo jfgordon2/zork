@@ -211,7 +211,7 @@ flagged the following mismatches:
 Z1 #91 the intact unlit lantern, Z1 #165 a dark-steel nasty knife, and Z1 #96 the iron
 skeleton key. Z2 #127 remains the gold key; Z3 #13 now has a distinct aged, irregular key.
 Z1 #232 continues to use the rusty-looking old knife. The four new sprites are documented
-in `assets/items/sprite-audit-prompts.md` and wired in `assets/items/frames.json`.
+in the [canonical prompt catalogs](../../assets/imagegen-prompts/README.md) and wired in `assets/items/frames.json`.
 
 **Background inventory, after follow-up.** Unused generic mirror/parapet/gazebo sources and
 the old Z3 hallway/mirror variants were moved under
@@ -344,13 +344,12 @@ All 275 named rooms were reviewed. Each room's text was shown with every capture
 
 **Previously open, now fixed in the current art:** Lava Room (no glacier east), Tiny/Dreary door (the Tiny Room's open view now swings away into the Dreary Room), Forest 167 (mountains), Ladder Top/Bottom (matching ladder), Slide Room ("Granite Wall" etching), On the Rainbow (softer style), and the Stream's duplicate boat (re-captured at 00:44). These seven still need an mGBA capture to confirm in game.
 
-**Still not matching:**
+**Findings from the Nov 20 review (with current-source updates):**
 
 | Room | Problem | Severity |
 | --- | --- | --- |
-| Z3 54 Hallway | "A large mirror fills the south side of the hallway." It shares `guardians_approach` with Hallway 224, which shows an open corridor and no mirror | P2 |
+| Z3 54 Hallway | Nov 20 review finding: the room appeared to use the no-mirror Guardians corridor image | Resolved: runtime selects `z3_mirror_hall_closed.png` and overlays the Guardian pair at distant scale. The Dec 2 mGBA capture confirms the mirror, channel, compass hole, and statues together. See [Hallway 54](../../qa/mgba-room-gallery/zork-iii/room-54.png) and the [capture report](../../qa/mgba-room-gallery/capture-results-refresh-20261202T164454Z.csv). | Resolved Dec 2 |
 | Z3 136 Great Door | It draws a wooden door at right and a rock cleft at left. The text has only the north exit and the rusted iron door east | P3 |
-| Z3 44/54/224 guardian hallways | The text's shallow channel and compass-rose hole are not visible (the matching Hallways 113/169 show them) | P3 |
 | Z3 69 Land of Shadow | "Bordered to the north by a massive stone wall … crumbled at one point". It uses the generic hills art | P3 |
 | Z3 216 Southern Shore | The "dark passage sloping steeply upward" to the south is not visible | P3 |
 | Z2 238 Riddle Room | The "exit down in the northwest corner" is not shown | P3 |

@@ -70,6 +70,8 @@ static void choose_action_list(Screen next, ActionGroup group);
 static Screen screen, command_back;
 static MenuCursor object_origin, room_menu_origin, category_origin, argument_origin, speech_origin;
 static unsigned chapter, focus, selected, room_object;
+static uint8_t focus_order[TARGET_LIMIT];
+static bool focus_order_valid;
 static uint8_t path_options[12];
 static unsigned path_count;
 static bool verb_is_bag, busy, has_progress, dark;
@@ -1223,6 +1225,7 @@ static void reset_run_state(bool clear_text) {
     if (clear_text) text_reset();
     screen = EXPLORE;
     nearby.count = carried.count = 0;
+    focus_order_valid = false;
     focus = room_object = 0;
     travel_room = travel_direction = turn_room = turn_container = 0;
     route_destination = 0;
@@ -1508,6 +1511,7 @@ static const ZPlatform io = {story_text, fatal_error, entropy, write_progress, r
                              story_restarted};
 
 static void refresh_scope(void) {
+    focus_order_valid = false;
     unsigned room = z_global(0);
     bool moved = room != room_object;
     room_object = room;
@@ -4610,6 +4614,36 @@ static void handle_pause(void) {
     }
 }
 
+static void cycle_room_focus(bool forward) {
+    if (!nearby.count) {
+        focus = 0;
+        return;
+    }
+    if (!focus_order_valid) {
+        const PuzzleMap *map = !dark && chapter == 2 && room_object == ROYAL_PUZZLE_ROOM
+            ? &puzzle_map : NULL;
+        const Color *art = !map && (!dark || (chapter == 1 && room_object == 125))
+            ? story_scene(chapter, room_name) : NULL;
+        room_focus_order(chapter, room_object, art, map, &nearby, focus_order);
+        focus_order_valid = true;
+    }
+
+    // Room focus is a starting point, not an item between the last and first
+    // visible targets. L/R therefore sweeps the target list continuously in
+    // its sorted visual order; B can always return to Room focus.
+    if (focus == nearby.count) {
+        focus = focus_order[forward ? 0 : nearby.count - 1];
+        return;
+    }
+
+    unsigned row = 0;
+    while (row < nearby.count && focus_order[row] != focus) row++;
+    if (row == nearby.count) row = forward ? nearby.count - 1 : 0;
+    if (forward) row = row + 1 < nearby.count ? row + 1 : 0;
+    else row = row ? row - 1 : nearby.count - 1;
+    focus = focus_order[row];
+}
+
 static void explore_pressed(uint16_t pressed) {
     unsigned *shown_page = show_room_text ? &room_text_page : &page;
     unsigned shown_pages = show_room_text ? room_text_pages : page_count;
@@ -4622,8 +4656,8 @@ static void explore_pressed(uint16_t pressed) {
         screen = BAG;
     } else if (pressed & KEY_UP) {
         open_room_menu(PATHS);
-    } else if (pressed & KEY_R) rotate(&focus, nearby.count + 1, true);
-    else if (pressed & KEY_L) rotate(&focus, nearby.count + 1, false);
+    } else if (pressed & KEY_R) cycle_room_focus(true);
+    else if (pressed & KEY_L) cycle_room_focus(false);
     else if (pressed & KEY_A) {
         if (focus < nearby.count) pick_object(nearby.id[focus]);
         else { screen = ROOM_ACTIONS; selected = 0; }

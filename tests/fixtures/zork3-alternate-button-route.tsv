@@ -1,172 +1,171 @@
 # Alternate winning route. Guardians passage using the vial.
 # Room and score after command, button taps, and expected submitted command.
 # a/b = A/B, u/d = Up/Down, </> = Left/Right, l/r = L/R, s/t = Select/Start.
-211	0	rrradddaadda	take lamp
+211	0	adddaadda	take lamp
 211	0	sada	turn on lamp
-217	0	radda>>>>>>>>>>>>>>>>>>addddddddddddddddddddddddddddddddddddddddddddddddat	south
-55	0	rrradda>>>>>>>>>>>>>>>>>>addddddddddddddddddddddddddddddddddddddddddddddddat	south
+217	0	badda>>>>>>>>>>>>>>>>>>addddddddddddddddddddddddddddddddddddddddddddddddat	south
+55	0	adda>>>>>>>>>>>>>>>>>>addddddddddddddddddddddddddddddddddddddddddddddddat	south
 64	0	adda>>>>>>>>>>>>>>>>>>addddddddddddddddddddddddddddddddddddddddddddddddat	south
 102	0	adda>>>>>>>>>>>>>>>>>>addddddddddddddddddddddddddddddddddddddddddddddddat	south
 102	0	rsadda	drop lamp
-184	1	rrradddadadda	enter lake
+184	1	rradddadadda	enter lake
 12	1	rudddddda	down
-12	1	rrrrradddaadddadaddddddddddddddddda	get object
+12	1	adddaadddadaddddddddddddddddda	get object
 184	1	udddddddda	up
-140	1	rradda>>>>>>>>>>>>>>>>>>>>>>addddddddddddddat	west
-124	1	rrradda>>>>>>>>>>>>>>>>>>addddddddddddddddddddddddddddddddddddddddddddddddat	south
-124	1	rrrradddadadda	take torch
-124	1	rraddddda	wait
-124	1	addddda	wait
-124	1	addddda	wait
+140	1	adda>>>>>>>>>>>>>>>>>>>>>>addddddddddddddat	west
+124	1	adda>>>>>>>>>>>>>>>>>>addddddddddddddddddddddddddddddddddddddddddddddddat	south
+124	1	adddadadda	take torch
+124	1	baddddda	wait
+124	1	baddddda	wait
+124	1	baddddda	wait
 192	2	adddadaddddadadddddda	touch viewing table
-192	2	rradddaadda	take repellent
-124	2	addddda	wait
-124	2	rrraddddda	wait
-124	2	addddda	wait
+192	2	adddaadda	take repellent
+124	2	baddddda	wait
+124	2	baddddda	wait
+124	2	baddddda	wait
 93	2	adddadaddddadadddddda	touch viewing table
-93	2	rsdadda	drop torch
-124	2	rrrraddddda	wait
-124	2	rrraddddda	wait
+93	2	rrrsdadda	drop torch
+124	2	baddddda	wait
+124	2	baddddda	wait
 140	2	adda>>>>>>>>>>>>>addddat	north
-184	2	rrradddadadda	enter lake
+184	2	adddadadda	enter lake
 12	2	rudddddda	down
-12	2	rrrrradddaadddddadaddddddddddddddddda	get repellent
-184	2	rrrradddaadddddadaddddddddddddddddda	get repellent
-184	2	rradda>>>>>>>>>>>>>>>>>>>>addddddddddat	up
+12	2	adddaadddddadaddddddddddddddddda	get repellent
+184	2	radddaadddddadaddddddddddddddddda	get repellent
+184	2	adda>>>>>>>>>>>>>>>>>>>>addddddddddat	up
 216	2	adda>>>>>>>>>>>>>>>>>>addddddddddddddddddddddddddddddddddddddddddddddddat	south
-177	2	rradda>>>>>>>>>>>>>>>>>>addddddddddddddddddddddddddddddddddddddddddddddddat	south
+177	2	adda>>>>>>>>>>>>>>>>>>addddddddddddddddddddddddddddddddddddddddddddddddat	south
 177	2	sadddddadddadddddddddaa	spray repellent on me
 155	2	adda>>>>>>>>>>>>>>>>>>addddddddddddddddddddddddddddddddddddddddddddddddat	south
 39	2	adda>>>>adat	east
-39	2	rrradddaada	take strange key
+39	2	adddaada	take strange key
 39	2	radddaadda	open manhole cover
 203	2	uda	down
-182	2	rrrradda>>>>>>>>>>>>>addddat	north
-163	2	rrrradda>>>>>>>>>>>>>addddat	north
-93	2	ruda	down
-93	2	rrrrradddaadda	take torch
-217	2	rrradda>>>>>>>>>>>>>>>>>>>>>>addddddddddddddat	west
-112	2	rrradda>>>>>>>>>>>>>>>>>>>>>>addddddddddddddat	west
+182	2	adda>>>>>>>>>>>>>addddat	north
+163	2	adda>>>>>>>>>>>>>addddat	north
+93	2	rrruda	down
+93	2	adddaadda	take torch
+217	2	badda>>>>>>>>>>>>>>>>>>>>>>addddddddddddddat	west
+112	2	adda>>>>>>>>>>>>>>>>>>>>>>addddddddddddddat	west
 78	2	ruddddda	nw
 73	2	ruda	sw
-181	2	rradda>>>>>>>>>>>>>>>>>>addddddddddddddddddddddddddddddddddddddddddddddddat	south
-181	2	adddddda	look
-181	2	adddddda	look
-181	2	adddddda	look
-181	2	adddddda	look
-181	2	adddddda	look
-181	2	adddddda	look
-181	2	adddddda	look
-181	2	adddddda	look
+181	2	adda>>>>>>>>>>>>>>>>>>addddddddddddddddddddddddddddddddddddddddddddddddat	south
+181	2	badddddda	look
+181	2	badddddda	look
+181	2	badddddda	look
+181	2	badddddda	look
+181	2	badddddda	look
+181	2	badddddda	look
+181	2	badddddda	look
+181	2	badddddda	look
 181	2	adddaada	hello sailor
 181	2	radddaaddda	take vial
 73	2	adda>>>>>>>>>>>>>addddat	north
 78	2	rua	ne
 112	2	rua	se
-109	2	rrradda>>>>>>>>>>>>>>>>>>>>>>addddddddddddddat	west
-109	2	rrrrrrradddaddadda	take piece of waybread
+109	2	adda>>>>>>>>>>>>>>>>>>>>>>addddddddddddddat	west
+109	2	adddaddadda	take piece of waybread
 218	3	uddda	down
-218	3	rrrrrraddddda	wait
-218	3	addddda	wait
+218	3	baddddda	wait
+218	3	baddddda	wait
 218	3	adddaddadddddadddaddddddaa	tie rope to chest
-218	3	rrraddddda	wait
-218	3	addddda	wait
-218	3	addddda	wait
+218	3	baddddda	wait
+218	3	baddddda	wait
+218	3	baddddda	wait
 109	3	adddadadddddadaddddddddddda	grab rope
-112	3	rrrrrrrrradda>>>>adat	east
-217	3	rrradda>>>>adat	east
-55	3	rrradda>>>>>>>>>>>>>>>>>>addddddddddddddddddddddddddddddddddddddddddddddddat	south
+112	3	adda>>>>adat	east
+217	3	adda>>>>adat	east
+55	3	adda>>>>>>>>>>>>>>>>>>addddddddddddddddddddddddddddddddddddddddddddddddat	south
 40	3	adda>>>>adat	east
 81	3	adda>>>>adat	east
-116	3	rrradda>>>>>>>>>>>>>>>>>>addddddddddddddddddddddddddddddddddddddddddddddddat	south
-136	3	rradda>>>>>>>>>>>>>>>>>>addddddddddddddddddddddddddddddddddddddddddddddddat	south
-136	3	rraddddda	wait
-136	3	addddda	wait
-136	3	addddda	wait
-136	3	addddda	wait
-136	3	addddda	wait
-136	3	addddda	wait
-136	3	addddda	wait
-136	3	addddda	wait
-136	3	addddda	wait
-136	3	addddda	wait
-136	3	addddda	wait
-136	3	addddda	wait
-136	3	addddda	wait
-136	3	addddda	wait
-136	3	addddda	wait
-136	3	addddda	wait
-136	3	addddda	wait
-136	3	addddda	wait
-136	3	addddda	wait
-136	3	addddda	wait
+116	3	adda>>>>>>>>>>>>>>>>>>addddddddddddddddddddddddddddddddddddddddddddddddat	south
+136	3	adda>>>>>>>>>>>>>>>>>>addddddddddddddddddddddddddddddddddddddddddddddddat	south
+136	3	baddddda	wait
+136	3	baddddda	wait
+136	3	baddddda	wait
+136	3	baddddda	wait
+136	3	baddddda	wait
+136	3	baddddda	wait
+136	3	baddddda	wait
+136	3	baddddda	wait
+136	3	baddddda	wait
+136	3	baddddda	wait
+136	3	baddddda	wait
+136	3	baddddda	wait
+136	3	baddddda	wait
+136	3	baddddda	wait
+136	3	baddddda	wait
+136	3	baddddda	wait
+136	3	baddddda	wait
+136	3	baddddda	wait
+136	3	baddddda	wait
+136	3	baddddda	wait
 227	3	adda>>>>adat	east
-227	3	rrrrrradddaddaddddddddadaddddddddddddddda	open wooden door
-176	3	rrradda>>>>>>>>>>>>>addddat	north
-227	3	rrrrrrrrrradddadddaddadda	push gold machine South
-227	3	rrrrrrrrrrradddaddddddada	open stone door
-103	3	rrrradddaaddada	push gold machine East
-103	3	rrrrrrrrrrrradddaada	enter gold machine
-103	3	rrrrrrrrrrradddadadauuuuuuu>uuuuuuu>uuuuuua	set dial to 776
-179	4	rrrrrrrrrradddadddada	push button
-179	4	rrrrrradddadada	take golden ring
-179	4	rrrraddddda	wait
-179	4	addddda	wait
-179	4	addddda	wait
-179	4	addddda	wait
+227	3	adddaddaddddddddadaddddddddddddddda	open wooden door
+176	3	badda>>>>>>>>>>>>>addddat	north
+227	3	adddadddaddadda	push gold machine South
+227	3	adddaddddddada	open stone door
+103	3	radddaaddada	push gold machine East
+103	3	adddaada	enter gold machine
+103	3	rrradddadadauuuuuuu>uuuuuuu>uuuuuua	set dial to 776
+179	4	rrrradddadddada	push button
+179	4	adddadada	take golden ring
+179	4	baddddda	wait
+179	4	baddddda	wait
+179	4	baddddda	wait
+179	4	baddddda	wait
 179	4	adddadddada	open stone door
-179	4	radddadddadddddddadaddddddddddddddda	open stone door
-28	4	radda>>>>>>>>>>>>>>>>>>>>>>addddddddddddddat	west
-28	4	rrrradddaada	open wooden door
-66	4	rrradda>>>>>>>>>>>>>addddat	north
-66	4	rsadddddadddaddaddddda	put golden ring under seat
-66	4	rrrrrrrradddadddada	enter gold machine
+28	4	badda>>>>>>>>>>>>>>>>>>>>>>addddddddddddddat	west
+28	4	adddaada	open wooden door
+66	4	badda>>>>>>>>>>>>>addddat	north
+66	4	rrrrrrrsadddddadddaddaddddda	put golden ring under seat
+66	4	rradddadddada	enter gold machine
 66	4	rrrrradddaddddadauuuuuuuuu>uuuu>uuuuuuuua	set dial to 948
-176	4	rrrradddaddddddada	push button
-176	4	rrrrrrrrradddadddada	get out of gold machine
-176	4	rrrrradddadddddadda	look under seat
-176	4	rrradddadddddddada	open wooden door
-227	4	radda>>>>>>>>>>>>>>>>>>addddddddddddddddddddddddddddddddddddddddddddddddat	south
-227	4	rrrrrradddadada	open stone door
-103	4	rrrradda>>>>adat	east
-103	4	rrrrrrrrrradddddddda	take all
+176	4	rrrrrradddaddddddada	push button
+176	4	adddadddada	get out of gold machine
+176	4	rrradddadddddadda	look under seat
+176	4	rradddadddddddada	open wooden door
+227	4	badda>>>>>>>>>>>>>>>>>>addddddddddddddddddddddddddddddddddddddddddddddddat	south
+227	4	adddadada	open stone door
+103	4	badda>>>>adat	east
+103	4	adddddddda	take all
 103	4	adddaada	read plaque
-227	4	rradda>>>>>>>>>>>>>>>>>>>>>>addddddddddddddat	west
-143	4	rrrrrradda>>>>>>>>>>>>>>>>>>addddddddddddddddddddddddddddddddddddddddddddddddat	south
+227	4	badda>>>>>>>>>>>>>>>>>>>>>>addddddddddddddat	west
+143	4	adda>>>>>>>>>>>>>>>>>>addddddddddddddddddddddddddddddddddddddddddddddddat	south
 194	4	rudda	down
-194	5	rrrrradddadada	push east wall
-194	5	rrradda>>>>>>>>>>>>>>>>>>addddddddddddddddddddddddddddddddddddddddddddddddat	south
+194	5	adddadada	push east wall
+194	5	badda>>>>>>>>>>>>>>>>>>addddddddddddddddddddddddddddddddddddddddddddddddat	south
 194	5	uddddda	sw
 194	5	adddaddada	push south wall
-194	5	rradda>>>>adat	east
+194	5	badda>>>>adat	east
 194	5	adda>>>>adat	east
 194	5	adddaddada	push south wall
-194	5	rradda>>>>>>>>>>>>>addddat	north
+194	5	badda>>>>>>>>>>>>>addddat	north
 194	5	adda>>>>>>>>>>>>>addddat	north
 194	5	adda>>>>adat	east
 194	5	adddaddada	push south wall
-194	5	rradddaadda	take book
-194	5	rrrradddaddada	push south wall
-194	5	rradda>>>>adat	east
+194	5	rrradddaadda	take book
+194	5	rrradddaddada	push south wall
+194	5	badda>>>>adat	east
 194	5	uda	ne
 194	5	adddadddada	push west wall
-194	5	radddadddada	push west wall
-194	5	radddadddada	push west wall
-194	5	radddadddada	push west wall
+194	5	rrrradddadddada	push west wall
+194	5	rrrradddadddada	push west wall
+194	5	rrrradddadddada	push west wall
 194	5	uda	ne
 194	5	uda	ne
-194	5	radda>>>>>>>>>>>>>addddat	north
+194	5	badda>>>>>>>>>>>>>addddat	north
 194	5	adddadada	push east wall
 194	5	uddda	sw
-194	5	rrradda>>>>>>>>>>>>>>>>>>addddddddddddddddddddddddddddddddddddddddddddddddat	south
+194	5	badda>>>>>>>>>>>>>>>>>>addddddddddddddddddddddddddddddddddddddddddddddddat	south
 194	5	uddda	se
 194	5	uda	ne
 194	5	adda>>>>>>>>>>>>>addddat	north
 194	5	adddadddada	push west wall
 194	5	udddddda	nw
-194	5	radddaddada	push south wall
+194	5	rrrradddaddada	push south wall
 194	5	rradddaddada	push south wall
-194	5	rradda>>>>>>>>>>>>>>>>>>>>>>addddddddddddddat	west
+194	5	badda>>>>>>>>>>>>>>>>>>>>>>addddddddddddddat	west
 194	5	uddddddda	nw
 194	5	uddddddda	nw
 194	5	adddaddada	push south wall
@@ -175,23 +174,23 @@
 194	5	uddda	se
 194	5	uda	ne
 194	5	rradddadddada	push west wall
-194	5	radddadddada	push west wall
+194	5	rrrradddadddada	push west wall
 194	5	uddddda	sw
-194	5	radddadada	push north wall
-194	5	rrrradddaada	push north wall
-194	5	rrrradddaada	push north wall
+194	5	rrrrradddadada	push north wall
+194	5	rrradddaada	push north wall
+194	5	rrradddaada	push north wall
 194	5	udddddda	nw
 143	5	udddddda	up
-227	5	rrrradda>>>>>>>>>>>>>addddat	north
-136	5	rrrrrradda>>>>>>>>>>>>>>>>>>>>>>addddddddddddddat	west
-116	5	rrradda>>>>>>>>>>>>>addddat	north
-81	5	rradda>>>>>>>>>>>>>addddat	north
-40	5	rrradda>>>>>>>>>>>>>>>>>>>>>>addddddddddddddat	west
+227	5	adda>>>>>>>>>>>>>addddat	north
+136	5	adda>>>>>>>>>>>>>>>>>>>>>>addddddddddddddat	west
+116	5	adda>>>>>>>>>>>>>addddat	north
+81	5	adda>>>>>>>>>>>>>addddat	north
+40	5	adda>>>>>>>>>>>>>>>>>>>>>>addddddddddddddat	west
 55	5	adda>>>>>>>>>>>>>>>>>>>>>>addddddddddddddat	west
 64	5	adda>>>>>>>>>>>>>>>>>>addddddddddddddddddddddddddddddddddddddddddddddddat	south
 30	5	adda>>>>>>>>>>>>>>>>>>>>>>addddddddddddddat	west
-30	5	addddda	wait
-30	6	addddda	wait
+30	5	baddddda	wait
+30	6	baddddda	wait
 30	7	adddaaddaa	attack hooded figure with sword
 30	7	rrradddaddada	take hood
 30	7	radddaaddaa	attack hooded figure with sword
@@ -202,63 +201,63 @@
 30	7	rrradddaddada	take hood
 30	7	radddaaddaa	attack hooded figure with sword
 30	7	rrradddaada	take hood
-30	7	radddddda	look
+30	7	badddddda	look
 30	7	sadddddaddadddddddddda	take hood
 30	7	adddaada	take cloak
 55	7	adda>>>>adat	east
 217	7	adda>>>>>>>>>>>>>addddat	north
-93	7	rradda>>>>adat	east
-172	7	ruda	ne
+93	7	adda>>>>adat	east
+172	7	rrruda	ne
 93	7	rudda	sw
-172	7	ruda	ne
+172	7	rrruda	ne
 93	7	rudda	sw
-172	7	ruda	ne
+172	7	rrruda	ne
 93	7	rudda	sw
-172	7	ruda	ne
+172	7	rrruda	ne
 93	7	rudda	sw
-172	7	ruda	ne
-172	7	rrradddaada	wake man
+172	7	rrruda	ne
+172	7	adddaada	wake man
 172	7	rradddaaddaddddda	give piece of waybread to old man
 172	7	rradddadada	open secret door
 98	7	udda	down
-6	7	rua	n
-6	7	rradddaadddddaddddaadda	break red beam of light with sword
-98	7	rradda>>>>>>>>>>>>>>>>>>addddddddddddddddddddddddddddddddddddddddddddddddat	south
-98	7	raddda	press red button
+6	7	rrua	n
+6	7	adddaadddddaddddaadda	break red beam of light with sword
+98	7	badda>>>>>>>>>>>>>>>>>>addddddddddddddddddddddddddddddddddddddddddddddddat	south
+98	7	rraddda	press red button
 6	7	ua	n
-169	7	rrradda>>>>>>>>>>>>>addddat	north
-160	7	rrrrradda>>>>>>>>>>>>>addddat	north
-160	7	rrrrrrrrrrrrrradddadddada	lift short pole
+169	7	adda>>>>>>>>>>>>>addddat	north
+160	7	adda>>>>>>>>>>>>>addddat	north
+160	7	adddadddada	lift short pole
+160	7	rrrrrrrrrrrradddaddddada	push red panel
 160	7	rrrrrrrrrradddaddddada	push red panel
-160	7	rrrrrrrrradddaddddada	push red panel
-160	7	rrrrrrrrradddadddadda	lower short pole
-160	7	rrrrrrrrrradddadddada	lift short pole
+160	7	rrrrrrrrrradddadddadda	lower short pole
+160	7	rrrrrrrrrrrradddadddada	lift short pole
+160	7	rrrrrrrrrrrradddaddddada	push red panel
 160	7	rrrrrrrrrradddaddddada	push red panel
-160	7	rrrrrrrrradddaddddada	push red panel
-160	7	rrrrrrrrradddaddddada	push red panel
-160	7	rrrrrrrrradddaddddada	push red panel
-160	7	rrrrrrrrradddadddadda	lower short pole
-160	7	rrrrrrrrrradddadddddada	push pine panel
+160	7	rrrrrrrrrradddaddddada	push red panel
+160	7	rrrrrrrrrradddaddddada	push red panel
+160	7	rrrrrrrrrradddadddadda	lower short pole
+160	7	rrrrrrrrrrrradddadddddada	push pine panel
 54	7	udddddddda	out
 54	7	rsddddadda	drink from vial
 44	7	ua	n
 224	7	rua	n
-105	7	rua	n
-105	7	rrradddddda	look
+105	7	rrrua	n
+105	7	badddddda	look
 159	7	adddaada	knock on wooden door
-190	7	rrrradda>>>>>>>>>>>>>addddat	north
-43	7	rradda>>>>adat	east
-19	7	rradda>>>>>>>>>>>>>addddat	north
-36	7	rrrrradda>>>>>>>>>>>>>addddat	north
-36	7	rrrrrradddadadauuua	turn dial to 4
-36	7	rrrradddaddaddda	press large button
-19	7	rrradda>>>>>>>>>>>>>>>>>>addddddddddddddddddddddddddddddddddddddddddddddddat	south
-19	7	rrrrradddadada	open cell door
-45	7	rrradda>>>>>>>>>>>>>>>>>>addddddddddddddddddddddddddddddddddddddddddddddddat	south
-45	7	rrrrrradddaadadddda	master, close door
-45	7	rrrrradddaadaaa	master, go North
-45	7	rrrrradddaadaddddddauuuuua	master, turn dial to 6
-204	7	rrrrradddaadaddddda	master, push button
-204	7	rrrrradddaddaddddaddddaddadddddda	unlock bronze door with strange key
-204	7	rradddaddada	open bronze door
-46	7	rradda>>>>>>>>>>>>>>>>>>addddddddddddddddddddddddddddddddddddddddddddddddat	south
+190	7	adda>>>>>>>>>>>>>addddat	north
+43	7	adda>>>>adat	east
+19	7	adda>>>>>>>>>>>>>addddat	north
+36	7	adda>>>>>>>>>>>>>addddat	north
+36	7	adddadadauuua	turn dial to 4
+36	7	radddaddaddda	press large button
+19	7	badda>>>>>>>>>>>>>>>>>>addddddddddddddddddddddddddddddddddddddddddddddddat	south
+19	7	adddadada	open cell door
+45	7	badda>>>>>>>>>>>>>>>>>>addddddddddddddddddddddddddddddddddddddddddddddddat	south
+45	7	adddaadadddda	master, close door
+45	7	radddaadaaa	master, go North
+45	7	radddaadaddddddauuuuua	master, turn dial to 6
+204	7	radddaadaddddda	master, push button
+204	7	adddaddaddddaddddaddadddddda	unlock bronze door with strange key
+204	7	rrrradddaddada	open bronze door
+46	7	badda>>>>>>>>>>>>>>>>>>addddddddddddddddddddddddddddddddddddddddddddddddat	south

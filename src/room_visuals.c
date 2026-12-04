@@ -1236,14 +1236,20 @@ static const ItemPlacement item_placements[] = {
 // The first box queued wins, giving sprites and special cases priority over
 // background anchors. Paint it after scenery and foreground overlays.
 static bool focus_box_pending;
+static bool measuring_focus;
 static int focus_box[4];
 static int focus_box_length;
 static unsigned current_focused;
+
+static bool focus_measured(void) {
+    return measuring_focus && focus_box_pending;
+}
 
 // The focused sprite's actual drawn rect, reported independently of the gold
 // box so the replay audit can prove the box surrounds the right thing.
 static void report_focused(unsigned object, int x, int y, int width, int height) {
 #ifdef VISUAL_QA
+    if (measuring_focus) return;
     extern void visual_qa_focused_visual(unsigned object, int kind, int x, int y, int width, int height);
     visual_qa_focused_visual(object, 0, x, y, width, height);
 #else
@@ -1253,6 +1259,7 @@ static void report_focused(unsigned object, int x, int y, int width, int height)
 
 static void report_focused_feature(unsigned object, int x, int y, int width, int height) {
 #ifdef VISUAL_QA
+    if (measuring_focus) return;
     extern void visual_qa_focused_visual(unsigned object, int kind, int x, int y, int width, int height);
     visual_qa_focused_visual(object, 1, x, y, width, height);
 #else
@@ -1272,8 +1279,10 @@ static void corners(unsigned object, int x, int y, int width, int height, int le
 #ifdef VISUAL_QA
     extern void visual_qa_marker(int x, int y, int width, int height);
     extern void visual_qa_focused_box(unsigned object, int x, int y, int width, int height);
-    visual_qa_marker(x, y, width, height);
-    if (!focus_box_pending) visual_qa_focused_box(object, x, y, width, height);
+    if (!measuring_focus) {
+        visual_qa_marker(x, y, width, height);
+        if (!focus_box_pending) visual_qa_focused_box(object, x, y, width, height);
+    }
 #endif
     if (focus_box_pending) return;
     focus_box_pending = true;
@@ -1282,7 +1291,7 @@ static void corners(unsigned object, int x, int y, int width, int height, int le
 }
 
 static void draw_scene_focus_box(void) {
-    if (!focus_box_pending) return;
+    if (!focus_box_pending || measuring_focus) return;
     int x = focus_box[0], y = focus_box[1], width = focus_box[2], height = focus_box[3];
     int length = focus_box_length;
     if (length > width) length = width;
@@ -1639,7 +1648,7 @@ static void draw_boat_cargo(unsigned focused_object, const SceneSprite *art, Sce
     unsigned step = 1u << shift;
     int width = (art->width + step - 1) >> shift, height = (art->height + step - 1) >> shift;
     int x = at.x - width / 2, y = at.y - height;
-    for (int row = 0; row < height; row++) {
+    for (int row = 0; !measuring_focus && row < height; row++) {
         const Color *source = art->pixels + row * step * art->width;
         for (int col = 0; col < width; col++) {
             Color sample = source[col * step];
@@ -1727,7 +1736,7 @@ static void draw_contents_sprite(unsigned object, const SceneSprite *art, SceneP
            ((art->height + step - 1) >> shift) > max_height) { step <<= 1; shift++; }
     int width = (art->width + step - 1) >> shift, height = (art->height + step - 1) >> shift;
     int x = at.x - width / 2, y = at.y - height;
-    for (int row = 0; row < height; row++) {
+    for (int row = 0; !measuring_focus && row < height; row++) {
         for (int col = 0; col < width; col++) {
             Color sample = art->pixels[row * step * art->width + col * step];
             if (sample & 0x8000) content_pixel(x + col, y + row, sample & 0x7fff);
@@ -2154,6 +2163,7 @@ static void draw_room_items(unsigned chapter, unsigned room, const Color *backgr
                 focus_feature_box(focused, at.x - 8, bounds.y - 1, 19, 34, 3);
             else if (selected)
                 focus_feature_box(object, bounds.x - 1, at.y - 29, bounds.width + 2, 30, 3);
+            if (focus_measured()) return;
             occupied[count++] = bounds;
             drawn[object] = true;
             continue;
@@ -2176,10 +2186,12 @@ static void draw_room_items(unsigned chapter, unsigned room, const Color *backgr
         if (chapter == 0) draw_zork1_item_contents(object, bounds, targets, focused);
         if (chapter == 1) draw_zork2_item_contents(object, bounds, targets, focused);
         if (chapter == 2) draw_zork3_item_contents(object, bounds, targets, focused);
+        if (focus_measured()) return;
         occupied[count++] = bounds;
         drawn[object] = true;
         if (chapter == 1 && room == ZORK2_WORKROOM)
             count += draw_stand_spheres(place, targets, focused, occupied + count, drawn);
+        if (focus_measured()) return;
     }
     const RoomFloor *floor = room_floor(background);
     if (!floor || !floor->left.y) return;
@@ -2208,6 +2220,7 @@ static void draw_room_items(unsigned chapter, unsigned room, const Color *backgr
             draw_contents_sprite(object, art, at, object == focused ? 20 : 5,
                                  object == focused ? 18 : 4,
                                  object == focused);
+            if (focus_measured()) return;
             if (object == focused) {
                 ItemBounds compact = contents_bounds(art, at, 20, 18);
                 report_focused(object, compact.x, compact.y, compact.width, compact.height);
@@ -2219,6 +2232,7 @@ static void draw_room_items(unsigned chapter, unsigned room, const Color *backgr
         if (chapter == 0) draw_zork1_item_contents(object, bounds, targets, focused);
         if (chapter == 1) draw_zork2_item_contents(object, bounds, targets, focused);
         if (chapter == 2) draw_zork3_item_contents(object, bounds, targets, focused);
+        if (focus_measured()) return;
         occupied[count++] = bounds;
         if (object == focused) {
             focused_art = art;
@@ -2464,6 +2478,7 @@ static void draw_zork2_bucket(unsigned room, const Targets *targets, unsigned fo
 }
 
 static void scene_segment(ScenePoint a, ScenePoint b, Color color) {
+    if (measuring_focus) return;
     int dx = b.x > a.x ? b.x - a.x : a.x - b.x;
     int dy = b.y > a.y ? a.y - b.y : b.y - a.y;
     int sx = a.x < b.x ? 1 : -1, sy = a.y < b.y ? 1 : -1;
@@ -2492,6 +2507,7 @@ static void draw_z2_well_etchings(unsigned focused) {
 }
 
 static void draw_scaled_scene_sprite(const SceneSprite *art, int x, int y, int width, int height) {
+    if (measuring_focus) return;
     int source_y = 0, y_error = 0;
     for (int row = 0; row < height; row++) {
         int source_x = 0, x_error = 0;
@@ -3037,14 +3053,14 @@ void draw_room_details(unsigned chapter, unsigned room, const Color *background,
             focus_feature_box(151, 100, 31, 40, 49, 4);
     }
     if (chapter == 2) {
-        if (room == 227) draw_museum_entrance_stone_door();
-        if (room == 45) {
+        if (room == 227 && !measuring_focus) draw_museum_entrance_stone_door();
+        if (room == 45 && !measuring_focus) {
             // Use the same bronze panel as the other cell, with either wooden door state.
             for (int y = 15; y < 53; y++)
                 for (int x = 108; x < 150; x++)
                     pixel(x, y, art_z3_prison_cell_bronze[(y - 5) * SCREEN_W + x]);
         }
-        if (room == ZORK3_DAMP_PASSAGE) {
+        if (room == ZORK3_DAMP_PASSAGE && !measuring_focus) {
             // Bring the lower stones down to the floor of the blocked channel.
             for (int y = 55; y < 63; y++) {
                 int inset = (y - 55) * 2;
@@ -3053,7 +3069,7 @@ void draw_room_details(unsigned chapter, unsigned room, const Color *background,
                 }
             }
         }
-        if (room == ZORK3_GREAT_DOOR && zork3_great_door_cleft_open()) {
+        if (room == ZORK3_GREAT_DOOR && !measuring_focus && zork3_great_door_cleft_open()) {
             // Fit the cleft artwork into the masonry beside the iron door.
             for (int y = 15; y < 89; y++) {
                 for (int x = 225; x < SCREEN_W; x++) {
@@ -3069,12 +3085,12 @@ void draw_room_details(unsigned chapter, unsigned room, const Color *background,
         }
         draw_z3_beam(room, targets);
         draw_jewel_room_door(room, focused);
-        if (room == ZORK3_PUZZLE_ENTRANCE) draw_puzzle_entrance_sandstone();
+        if (room == ZORK3_PUZZLE_ENTRANCE && !measuring_focus) draw_puzzle_entrance_sandstone();
         // Only Zork III has the blurred east exit in this shared cave.
         if (room == ZORK3_ROOM_8)
             draw_scaled_scene_sprite(&ArtRoom8ExitBlurred, 188, 26, 49, 52);
         if (room == 39) draw_z3_manhole(focused);
-        if (room == ZORK3_PARAPET) draw_z3_parapet();
+        if (room == ZORK3_PARAPET && !measuring_focus) draw_z3_parapet();
         if (room == 160) draw_z3_mirror_cues();
         if (room == ZORK3_ENGRAVINGS_ROOM) draw_z3_secret_door();
         if (room == ZORK3_SCENIC_VISTA) {
@@ -3128,7 +3144,9 @@ void draw_room_details(unsigned chapter, unsigned room, const Color *background,
         draw_z3_guardians(room, focused);
         draw_z3_cliff_rope(room, targets);
     }
+    if (focus_measured()) return;
     draw_room_items(chapter, room, background, targets, focused);
+    if (focus_measured()) return;
     if (chapter == 0 && room == 75) draw_zork1_trophy_case(targets, focused);
     if (chapter == 1 && in_scene(targets, 18) && z_parent(18) == room && z_parent(24) == 18) {
         const SceneSprite *wand = item_pose(1, 24);
@@ -3329,4 +3347,60 @@ void draw_puzzle_map(const PuzzleMap *map, const Targets *targets, unsigned focu
     draw_puzzle_special_targets(targets, focused);
     draw_puzzle_floor_items(targets, focused);
     draw_scene_focus_box();
+}
+
+void room_focus_order(unsigned chapter, unsigned room, const Color *background,
+                      const PuzzleMap *map, const Targets *targets, uint8_t order[TARGET_LIMIT]) {
+    uint32_t positions[TARGET_LIMIT];
+    measuring_focus = true;
+    video_suppress_drawing(true);
+    for (unsigned i = 0; i < targets->count; i++) {
+        focus_box_pending = false;
+        if (map) draw_puzzle_map(map, targets, targets->id[i]);
+        else if (background) draw_room_details(chapter, room, background, targets, targets->id[i]);
+        // Put broad scenery behind smaller, actionable props. Keep doors, people,
+        // and portable objects in the foreground group even when their box is
+        // large. Room concepts without a visible box remain last. Within each
+        // group, move left-to-right, then top-to-bottom, preserving story order
+        // for exact ties.
+        unsigned center_x = focus_box[0] + focus_box[2] / 2;
+        unsigned center_y = focus_box[1] + focus_box[3] / 2;
+        if (!focus_box_pending) positions[i] = UINT16_MAX;
+        else {
+            unsigned layer = room_focus_is_background(chapter, targets->id[i],
+                                                      focus_box[2], focus_box[3]);
+            positions[i] = layer * 32768 + center_x * 128 + center_y;
+        }
+        unsigned j = i;
+        while (j && positions[order[j - 1]] > positions[i]) {
+            order[j] = order[j - 1];
+            j--;
+        }
+        order[j] = i;
+    }
+    video_suppress_drawing(false);
+    measuring_focus = false;
+}
+
+bool room_focus_is_background(unsigned chapter, unsigned object, unsigned width, unsigned height) {
+    // Large scene anchors are usually broad landmarks (the house, forest,
+    // mountain range, river, and similar scenery). Keep small props ahead of
+    // them, but don't demote readable/portable props, people, or doors just
+    // because their artwork occupies more of the scene.
+    if (object <= z_object_count()) {
+        char name[Z_NAME_MAX];
+        story_name(chapter, object, name);
+        // Large landmarks go behind the props that explain or unlock them.
+        // Keep named interactables in front even when a scene gives them a
+        // generous target box.
+        if (text_has(name, "door") || text_has(name, "window") ||
+            text_has(name, "mailbox") || text_has(name, "letter") ||
+            text_has(name, "envelope")) return false;
+        if (text_has(name, "house") || text_has(name, "forest") ||
+            text_has(name, "tree") || text_has(name, "mountain range") ||
+            text_has(name, "river") || text_has(name, "stream")) return true;
+        if (z_attr(object, ATTR_PORTABLE) || z_attr(object, ATTR_READABLE) ||
+            z_attr(object, ATTR_ACTOR) || z_attr(object, ATTR_DOOR)) return false;
+    }
+    return width >= 112 || height >= 64 || width * height >= 5500;
 }
