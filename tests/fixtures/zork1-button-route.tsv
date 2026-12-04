@@ -112,7 +112,7 @@
 120	85	adddadaddda	take match
 224	85	badda>>>>>>>>>>>>>addddddddat	north
 224	85	adddaada	take wrench
-224	85	rrraddda	press yellow button
+224	85	rrrraddda	press yellow button
 120	85	badda>>>>>>>>>>>>>>>>>>adddddddddddddddddddddddddddddddddddddddddddddddddddddddat	south
 178	85	adda>>>>>>>>>>>>>>>>>>adddddddddddddddddddddddddddddddddddddddddddddddddddddddat	south
 178	85	adddadddaddddaddddadddddddaa	turn bolt with wrench
@@ -343,7 +343,7 @@
 93	276	ruda	up
 245	276	adda>>>>>>>>>>>>>>>>>>adddddddddddddddddddddddddddddddddddddddddddddddddddddddat	south
 245	276	rrsaddaa	put small pile of coal in basket
-245	276	addda	lower basket
+245	276	lladdda	lower basket
 93	276	badda>>>>>>>>>>>>>addddddddat	north
 46	276	ruda	down
 173	276	adda>>>>adat	east

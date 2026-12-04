@@ -8,7 +8,7 @@
 64	0	adda>>>>>>>>>>>>>>>>>>addddddddddddddddddddddddddddddddddddddddddddddddat	south
 102	0	adda>>>>>>>>>>>>>>>>>>addddddddddddddddddddddddddddddddddddddddddddddddat	south
 102	0	rsadda	drop lamp
-184	1	rradddadadda	enter lake
+184	1	rradda	enter lake
 12	1	rudddddda	down
 12	1	adddaadddadaddddddddddddddddda	get object
 184	1	udddddddda	up
@@ -31,7 +31,7 @@
 184	2	adddadadda	enter lake
 12	2	rudddddda	down
 12	2	adddaadddddadaddddddddddddddddda	get repellent
-184	2	radddaadddddadaddddddddddddddddda	get repellent
+184	2	badddaadddddadaddddddddddddddddda	get repellent
 184	2	adda>>>>>>>>>>>>>>>>>>>>addddddddddat	up
 216	2	adda>>>>>>>>>>>>>>>>>>addddddddddddddddddddddddddddddddddddddddddddddddat	south
 177	2	adda>>>>>>>>>>>>>>>>>>addddddddddddddddddddddddddddddddddddddddddddddddat	south
@@ -39,7 +39,7 @@
 155	2	adda>>>>>>>>>>>>>>>>>>addddddddddddddddddddddddddddddddddddddddddddddddat	south
 39	2	adda>>>>adat	east
 39	2	adddaada	take strange key
-39	2	radddaadda	open manhole cover
+39	2	radda	open manhole cover
 203	2	uda	down
 182	2	adda>>>>>>>>>>>>>addddat	north
 163	2	adda>>>>>>>>>>>>>addddat	north
@@ -59,7 +59,7 @@
 181	2	badddddda	look
 181	2	badddddda	look
 181	2	adddaada	hello sailor
-181	2	radddaaddda	take vial
+181	2	addda	take vial
 73	2	adda>>>>>>>>>>>>>addddat	north
 78	2	rua	ne
 112	2	rua	se
@@ -105,10 +105,10 @@
 176	3	badda>>>>>>>>>>>>>addddat	north
 227	3	adddadddaddadda	push gold machine South
 227	3	adddaddddddada	open stone door
-103	3	radddaaddada	push gold machine East
+103	3	llladdada	push gold machine East
 103	3	adddaada	enter gold machine
-103	3	rrradddadadauuuuuuu>uuuuuuu>uuuuuua	set dial to 776
-179	4	rrrradddadddada	push button
+103	3	ladauuuuuuu>uuuuuuu>uuuuuua	set dial to 776
+179	4	lada	push button
 179	4	adddadada	take golden ring
 179	4	baddddda	wait
 179	4	baddddda	wait
@@ -119,12 +119,12 @@
 28	4	adddaada	open wooden door
 66	4	badda>>>>>>>>>>>>>addddat	north
 66	4	rrrrrrrsadddddadddaddaddddda	put golden ring under seat
-66	4	rradddadddada	enter gold machine
-66	4	rrrrradddaddddadauuuuuuuuu>uuuu>uuuuuuuua	set dial to 948
-176	4	rrrrrradddaddddddada	push button
+66	4	rrrrrada	enter gold machine
+66	4	ladauuuuuuuuu>uuuu>uuuuuuuua	set dial to 948
+176	4	lada	push button
 176	4	adddadddada	get out of gold machine
-176	4	rrradddadddddadda	look under seat
-176	4	rradddadddddddada	open wooden door
+176	4	radda	look under seat
+176	4	llada	open wooden door
 227	4	badda>>>>>>>>>>>>>>>>>>addddddddddddddddddddddddddddddddddddddddddddddddat	south
 227	4	adddadada	open stone door
 103	4	badda>>>>adat	east
@@ -144,14 +144,14 @@
 194	5	adda>>>>>>>>>>>>>addddat	north
 194	5	adda>>>>adat	east
 194	5	adddaddada	push south wall
-194	5	rrradddaadda	take book
-194	5	rrradddaddada	push south wall
+194	5	radda	take book
+194	5	rada	push south wall
 194	5	badda>>>>adat	east
 194	5	uda	ne
 194	5	adddadddada	push west wall
-194	5	rrrradddadddada	push west wall
-194	5	rrrradddadddada	push west wall
-194	5	rrrradddadddada	push west wall
+194	5	ada	push west wall
+194	5	ada	push west wall
+194	5	ada	push west wall
 194	5	uda	ne
 194	5	uda	ne
 194	5	badda>>>>>>>>>>>>>addddat	north
@@ -163,8 +163,8 @@
 194	5	adda>>>>>>>>>>>>>addddat	north
 194	5	adddadddada	push west wall
 194	5	udddddda	nw
-194	5	rrrradddaddada	push south wall
-194	5	rradddaddada	push south wall
+194	5	rrada	push south wall
+194	5	ada	push south wall
 194	5	badda>>>>>>>>>>>>>>>>>>>>>>addddddddddddddat	west
 194	5	uddddddda	nw
 194	5	uddddddda	nw
@@ -173,12 +173,12 @@
 194	5	uddda	se
 194	5	uddda	se
 194	5	uda	ne
-194	5	rradddadddada	push west wall
-194	5	rrrradddadddada	push west wall
+194	5	rrada	push west wall
+194	5	ada	push west wall
 194	5	uddddda	sw
-194	5	rrrrradddadada	push north wall
-194	5	rrradddaada	push north wall
-194	5	rrradddaada	push north wall
+194	5	rada	push north wall
+194	5	ada	push north wall
+194	5	ada	push north wall
 194	5	udddddda	nw
 143	5	udddddda	up
 227	5	adda>>>>>>>>>>>>>addddat	north
@@ -192,15 +192,14 @@
 30	5	baddddda	wait
 30	6	baddddda	wait
 30	7	adddaaddaa	attack hooded figure with sword
-30	7	rrradddaddada	take hood
-30	7	radddaaddaa	attack hooded figure with sword
-30	7	rrradddaddada	take hood
-30	7	radddaaddaa	attack hooded figure with sword
-30	7	rrradddaddada	take hood
-30	7	radddaaddaa	attack hooded figure with sword
-30	7	rrradddaddada	take hood
-30	7	radddaaddaa	attack hooded figure with sword
-30	7	rrradddaada	take hood
+30	7	rrada	take hood
+30	7	raddaa	attack hooded figure with sword
+30	7	rrada	take hood
+30	7	raddaa	attack hooded figure with sword
+30	7	addaa	attack hooded figure with sword
+30	7	rrada	take hood
+30	7	raddaa	attack hooded figure with sword
+30	7	ada	take hood
 30	7	badddddda	look
 30	7	sadddddaddadddddddddda	take hood
 30	7	adddaada	take cloak
@@ -217,8 +216,8 @@
 93	7	rudda	sw
 172	7	rrruda	ne
 172	7	adddaada	wake man
-172	7	rradddaaddaddddda	give piece of waybread to old man
-172	7	rradddadada	open secret door
+172	7	rraddaddddda	give piece of waybread to old man
+172	7	rada	open secret door
 98	7	udda	down
 6	7	rrua	n
 6	7	adddaadddddaddddaadda	break red beam of light with sword
@@ -228,16 +227,16 @@
 169	7	adda>>>>>>>>>>>>>addddat	north
 160	7	adda>>>>>>>>>>>>>addddat	north
 160	7	adddadddada	lift short pole
-160	7	rrrrrrrrrrrradddaddddada	push red panel
-160	7	rrrrrrrrrradddaddddada	push red panel
-160	7	rrrrrrrrrradddadddadda	lower short pole
-160	7	rrrrrrrrrrrradddadddada	lift short pole
-160	7	rrrrrrrrrrrradddaddddada	push red panel
-160	7	rrrrrrrrrradddaddddada	push red panel
-160	7	rrrrrrrrrradddaddddada	push red panel
-160	7	rrrrrrrrrradddaddddada	push red panel
-160	7	rrrrrrrrrradddadddadda	lower short pole
-160	7	rrrrrrrrrrrradddadddddada	push pine panel
+160	7	rrada	push red panel
+160	7	ada	push red panel
+160	7	lladda	lower short pole
+160	7	ada	lift short pole
+160	7	rrada	push red panel
+160	7	ada	push red panel
+160	7	ada	push red panel
+160	7	ada	push red panel
+160	7	lladda	lower short pole
+160	7	rrrrrrrrada	push pine panel
 54	7	udddddddda	out
 54	7	rsddddadda	drink from vial
 44	7	ua	n
@@ -250,14 +249,14 @@
 19	7	adda>>>>>>>>>>>>>addddat	north
 36	7	adda>>>>>>>>>>>>>addddat	north
 36	7	adddadadauuua	turn dial to 4
-36	7	radddaddaddda	press large button
+36	7	rraddda	press large button
 19	7	badda>>>>>>>>>>>>>>>>>>addddddddddddddddddddddddddddddddddddddddddddddddat	south
 19	7	adddadada	open cell door
 45	7	badda>>>>>>>>>>>>>>>>>>addddddddddddddddddddddddddddddddddddddddddddddddat	south
 45	7	adddaadadddda	master, close door
-45	7	radddaadaaa	master, go North
-45	7	radddaadaddddddauuuuua	master, turn dial to 6
-204	7	radddaadaddddda	master, push button
+45	7	adaaa	master, go North
+45	7	adaddddddauuuuua	master, turn dial to 6
+204	7	adaddddda	master, push button
 204	7	adddaddaddddaddddaddadddddda	unlock bronze door with strange key
-204	7	rrrradddaddada	open bronze door
+204	7	rrrrada	open bronze door
 46	7	badda>>>>>>>>>>>>>>>>>>addddddddddddddddddddddddddddddddddddddddddddddddat	south

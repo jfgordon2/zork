@@ -336,27 +336,27 @@
 91	315	rrrrrrrrrsadda	drop coin
 91	315	sdaddadddddddddda	put black sphere in pentagram
 91	315	lllllada	take pearl necklace
-91	317	rrrradddaddaddaa	give pearl necklace to demon
-91	317	rrrrrrrrrradddadddddddddddada	take delicate gold key
-91	319	rrrradddaddaddaa	give delicate gold key to demon
-91	319	rrrrrrrrradddaddddddddddada	take statuette
-91	321	rrrradddaddaddaa	give statuette to demon
-91	321	rrrrrrrradddadddddddada	take fancy violin
-91	323	rrrradddaddaddaa	give fancy violin to demon
-91	323	rrrrrrrradddaddddddddada	take portrait
-91	325	rrrradddaddaddaa	give portrait to demon
-91	325	rrrrrrradddadddddddadda	take stack of zorkmid bills
-91	327	rrradddaddaddaa	give stack of zorkmid bills to demon
-91	327	rrrrrradddaddddddada	take ruby
-91	329	rrradddaddaddaa	give ruby to demon
-91	329	rrrrradddadddddada	take gaudy crown
-91	331	rrradddaddaddaa	give gaudy crown to demon
-91	331	rrrrradddaddddadda	take Flathead stamp
-91	333	rrradddaddaddaa	give Flathead stamp to demon
-91	333	rrrrradddadddadda	take coin
-91	335	rradddaddaddaa	give coin to demon
-91	335	rrrradddaddadaada	demon, give me wand
-91	365	radddaada	take wand
+91	317	rrrrrrrraddaa	give pearl necklace to demon
+91	317	rrrrada	take delicate gold key
+91	319	rrrrrrrraddaa	give delicate gold key to demon
+91	319	rrrada	take statuette
+91	321	llladdaa	give statuette to demon
+91	321	rrrrrrada	take fancy violin
+91	323	llladdaa	give fancy violin to demon
+91	323	rada	take portrait
+91	325	lladdaa	give portrait to demon
+91	325	lllladda	take stack of zorkmid bills
+91	327	lladdaa	give stack of zorkmid bills to demon
+91	327	rada	take ruby
+91	329	laddaa	give ruby to demon
+91	329	llada	take gaudy crown
+91	331	laddaa	give gaudy crown to demon
+91	331	ladda	take Flathead stamp
+91	333	laddaa	give Flathead stamp to demon
+91	333	rradda	take coin
+91	335	laddaa	give coin to demon
+91	335	adaada	demon, give me wand
+91	365	ada	take wand
 94	365	ua	n
 45	365	adda>>>>adat	east
 28	365	adda>>>>>>>>>>>>>addddddddddat	north
@@ -364,7 +364,7 @@
 144	365	uda	ne
 159	365	adda>>>>>>>>>>>>>>>>>>adddddddddddddddddddddddddddddddddddddddddddddddat	south
 159	365	rsaddddddadddadddddddddddaa	wave wand at menhir
-159	365	radaa>>>>>adddddddddddddddddddddat	say "float"
+159	365	badaa>>>>>ardddddddddat	say "float"
 128	365	udda	sw
 128	380	adddaada	take collar
 159	380	ua	ne
@@ -383,5 +383,5 @@
 125	400	badda>>>>>>>>>>>>>>>>>>adddddddddddddddddddddddddddddddddddddddddddddddat	south
 125	400	rrrsdaddddddadddaddddddddddaa	apply repellent to me
 125	400	sdddada	turn off lamp
-125	400	radddadddada	open secret door
+125	400	rada	open secret door
 230	400	badda>>>>>>>>>>>>>>>>>>adddddddddddddddddddddddddddddddddddddddddddddddat	south

@@ -159,8 +159,8 @@
 194	5	adda>>>>>>>>>>>>>addddat	north
 194	5	adddadddada	push west wall
 194	5	udddddda	nw
-194	5	rrrradddaddada	push south wall
-194	5	rradddaddada	push south wall
+194	5	rrada	push south wall
+194	5	ada	push south wall
 194	5	badda>>>>>>>>>>>>>>>>>>>>>>addddddddddddddat	west
 194	5	uddddddda	nw
 194	5	uddddddda	nw
@@ -169,12 +169,12 @@
 194	5	uddda	se
 194	5	uddda	se
 194	5	uda	ne
-194	5	rradddadddada	push west wall
-194	5	rrrradddadddada	push west wall
+194	5	rrada	push west wall
+194	5	ada	push west wall
 194	5	uddddda	sw
-194	5	rrrrradddadada	push north wall
-194	5	rrradddaada	push north wall
-194	5	rrradddaada	push north wall
+194	5	rada	push north wall
+194	5	ada	push north wall
+194	5	ada	push north wall
 194	5	udddddda	nw
 143	5	udddddda	up
 227	5	adda>>>>>>>>>>>>>addddat	north
@@ -191,12 +191,12 @@
 30	5	badddddda	look
 30	6	badddddda	look
 30	7	adddaaddaa	attack hooded figure with sword
-30	7	rrradddaddada	take hood
-30	7	radddaaddaa	attack hooded figure with sword
-30	7	rrradddaddada	take hood
-30	7	radddaaddaa	attack hooded figure with sword
-30	7	rrradddaada	take hood
-30	7	radddaada	take cloak
+30	7	rrada	take hood
+30	7	raddaa	attack hooded figure with sword
+30	7	rrada	take hood
+30	7	raddaa	attack hooded figure with sword
+30	7	rada	take hood
+30	7	rada	take cloak
 55	7	adda>>>>adat	east
 217	7	adda>>>>>>>>>>>>>addddat	north
 93	7	adda>>>>adat	east
@@ -210,8 +210,8 @@
 93	7	rudda	sw
 172	7	rrruda	ne
 172	7	adddaada	wake man
-172	7	rradddaaddaddddda	give piece of waybread to old man
-172	7	rradddadada	open secret door
+172	7	rraddaddddda	give piece of waybread to old man
+172	7	rada	open secret door
 98	7	udda	down
 6	7	rrua	n
 6	7	adddaadddddaddddaadda	break red beam of light with sword
@@ -242,14 +242,14 @@
 19	7	adda>>>>>>>>>>>>>addddat	north
 36	7	adda>>>>>>>>>>>>>addddat	north
 36	7	adddadadauuua	turn dial to 4
-36	7	radddaddaddda	press large button
+36	7	rraddda	press large button
 19	7	badda>>>>>>>>>>>>>>>>>>addddddddddddddddddddddddddddddddddddddddddddddddat	south
 19	7	adddadada	open cell door
 45	7	badda>>>>>>>>>>>>>>>>>>addddddddddddddddddddddddddddddddddddddddddddddddat	south
 45	7	adddaadadddda	master, close door
-45	7	radddaadaaa	master, go North
-45	7	radddaadaddddddauuuuua	master, turn dial to 6
-204	7	radddaadaddddda	master, push button
+45	7	adaaa	master, go North
+45	7	adaddddddauuuuua	master, turn dial to 6
+204	7	adaddddda	master, push button
 204	7	adddaddaddddaddddaddaddddda	unlock bronze door with strange key
-204	7	rrrradddaddada	open bronze door
+204	7	rrrrada	open bronze door
 46	7	badda>>>>>>>>>>>>>>>>>>addddddddddddddddddddddddddddddddddddddddddddddddat	south

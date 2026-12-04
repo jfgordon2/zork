@@ -398,7 +398,7 @@ static void browse_rows(void) {
 
 static void open_room_actions(void) {
     expect_screen(EXPLORE);
-    for (unsigned i = 0; focus != nearby.count && i <= nearby.count; i++) tap_button('r');
+    tap_button('b');
     require(focus == nearby.count, "Room actions could not be focused");
     tap_button('a');
     expect_screen(ROOM_ACTIONS);
