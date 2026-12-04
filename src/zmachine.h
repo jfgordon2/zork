@@ -38,6 +38,7 @@ bool z_submit(const char *line);
 bool z_submit_player_command(const char *line);
 // Read the exit property for a single direction command after submission.
 unsigned z_submitted_direction_property(void);
+bool z_submitted_room_look(void);
 ZResult z_run_player_command(unsigned budget);
 unsigned z_input_limit(void);
 uint16_t z_global(unsigned number);
@@ -52,6 +53,7 @@ void z_set_difficulty(unsigned options);
 unsigned z_difficulty(void);
 unsigned z_carrying_capacity_bonus(void);
 bool z_lantern_has_fuel(void);
+bool z_treasure_room_thief_attack(void);
 unsigned z_lake_air_turns_remaining(void);
 unsigned z_guardian_protection_turns_remaining(void);
 bool z_lake_roc_pending(void);

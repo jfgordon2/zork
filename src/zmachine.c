@@ -332,6 +332,15 @@ bool z_lantern_has_fuel(void) {
                                  difficulty_story->lantern_timer, false) != 0;
 }
 
+bool z_treasure_room_thief_attack(void) {
+    // Zork I release 119 summons the Thief on entry while I-THIEF is
+    // enabled and the player is alive. This clock runs indefinitely.
+    enum { DEAD = 96, THIEF_CLOCK = 0x2454, THIEF_TIMER = 0x8481 };
+    return difficulty_story == &story_difficulty[0] && !z_global(DEAD) &&
+           read_word(memory + THIEF_CLOCK) == THIEF_TIMER &&
+           read_word(memory + THIEF_CLOCK - 4) == 1;
+}
+
 unsigned z_lake_air_turns_remaining(void) {
     return difficulty_story
         ? clock_turns_remaining(difficulty_story->air_clock_entry, difficulty_story->hazard_timer[0], true)
@@ -555,16 +564,28 @@ bool z_submit_player_command(const char *line) {
     return player_prompt_saved;
 }
 
-unsigned z_submitted_direction_property(void) {
-    if (!player_prompt_saved) return 0;
+static unsigned submitted_word_count(void) {
     const uint8_t *input = memory + vm.operands[0];
     const uint8_t *parse = memory + vm.operands[1];
-    const uint8_t *token = parse + 2;
     unsigned words = parse[1];
     if (words > 1) {
-        const uint8_t *last = token + (words - 1) * 4;
+        const uint8_t *last = parse + 2 + (words - 1) * 4;
         if (last[2] == 1 && input[last[3]] == '.') words--;
     }
+    return words;
+}
+
+bool z_submitted_room_look(void) {
+    if (!player_prompt_saved || submitted_word_count() != 1) return false;
+    unsigned verb = read_word(memory + vm.operands[1] + 2);
+    // LOOK, L, STARE and GAZE share this verb in all three bundled stories.
+    return verb && memory[verb + 4] == 0x41 && memory[verb + 5] == 0xad;
+}
+
+unsigned z_submitted_direction_property(void) {
+    if (!player_prompt_saved) return 0;
+    const uint8_t *token = memory + vm.operands[1] + 2;
+    unsigned words = submitted_word_count();
     if (words == 2) {
         unsigned verb = read_word(token);
         // GO, WALK, RUN, STEP and PROCEED share this verb in all three stories.

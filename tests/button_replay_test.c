@@ -288,6 +288,7 @@ static void run_route(unsigned game, const char *route, unsigned seed,
             AudioCue cue = audio_take_story_cue();
             if (text_has(response, "the thief breathes his last breath")) {
                 require(cue == AUDIO_CUE_THIEF_DEFEAT, "defeating the thief did not play its cue");
+                require(!z_treasure_room_thief_attack(), "defeating the thief left his entry attack enabled");
                 checked_thief_defeat = true;
             } else if (text_has(response, "The thief is staggered") ||
                        text_has(response, "The thief is struck on the arm") ||
@@ -1302,6 +1303,73 @@ static void check_boat_launch(void) {
     puts("Zork I button replay passed boarding and launching the boat.");
 }
 
+static void check_white_cliffs_footpaths(void) {
+    static const struct {
+        const char *save;
+        unsigned beach, other, direction, back;
+    } cases[] = {
+        {"qa/mgba-room-gallery/route-data/zork-i-mine-audit/route-45-lit.sav",
+         ZORK1_WHITE_CLIFFS_BEACH, ZORK1_WHITE_CLIFFS_SHORE, 2, 0},
+        {"qa/mgba-room-gallery/checkpoints/zork-1-room-166.sav",
+         ZORK1_WHITE_CLIFFS_SHORE, ZORK1_WHITE_CLIFFS_BEACH, 0, 2},
+    };
+    fixture = "White Cliffs Beach footpaths";
+    fixture_line = 0;
+    for (unsigned i = 0; i < sizeof cases / sizeof *cases; i++) {
+        unsigned beach = cases[i].beach, other = cases[i].other, direction = cases[i].direction;
+        restore_checkpoint(0, cases[i].save);
+        if (room_object != beach) walk_to(3, beach);
+        require(boat_occupied_at(beach) && !available_travel_destination(beach, direction),
+                "guidance advertised the cliff path from an occupied boat");
+        if (beach == ZORK1_WHITE_CLIFFS_BEACH)
+            require(!available_travel_destination(beach, 3), "guidance advertised Damp Cave from the boat");
+        send_command("get out of boat"); finish_turn();
+        if (beach == ZORK1_WHITE_CLIFFS_BEACH) {
+            walk_to(3, ZORK1_DAMP_CAVE);
+            walk_to(1, beach);
+            collect_paths();
+            require(direction_to_previous_room() == 3, "West did not show the way back to Damp Cave");
+        }
+        walk_to(direction, other);
+        walk_to(cases[i].back, beach);
+        collect_paths();
+        route_destination = other;
+        refresh_route_guidance();
+        require(world_route_len == 1 && world_route_direction == direction &&
+                direction_to_previous_room() == direction, "the footpath lacked its route or return cue");
+        send_command("enter boat"); finish_turn();
+        require(boat_occupied_at(beach) && !world_route_len &&
+                direction_to_previous_room() == GRAPH_DIR_OTHER, "boarding kept the route or return cue");
+        if (beach == ZORK1_WHITE_CLIFFS_BEACH)
+            require(!available_travel_destination(beach, 3), "reboarding left West available");
+        send_command("get out of boat"); finish_turn();
+        require(world_route_len == 1, "disembarking did not restore route guidance");
+        send_command("take boat"); finish_turn();
+        require(z_parent(ZORK1_MAGIC_BOAT) == chapters[0].player && !world_route_len &&
+                direction_to_previous_room() == GRAPH_DIR_OTHER,
+                "carrying the inflated boat kept the route or return cue");
+        if (beach == ZORK1_WHITE_CLIFFS_BEACH)
+            require(!available_travel_destination(beach, 3), "carrying the boat left West available");
+        tap_button('u');
+        expect_screen(PATHS);
+        unsigned row = 0;
+        while (row < path_count && path_options[row] != direction) row++;
+        require(row < path_count, "Paths removed the blocked story command");
+        select_row(row);
+        render();
+        require(frame_has_label(165, TEXT_Y + 15 + (row - view_start(path_count)) * 10,
+                                "Too bulky", UI_WARNING) &&
+                !frame_has_label(48, TEXT_Y + 3, "White Cliffs Beach", PAPER),
+                "Paths did not replace the advertised destination with the boat restriction");
+        tap_button('b');
+        walk_to(direction, beach);
+        require(text_has(response, "The path is too narrow"), "the story accepted the carried boat on the footpath");
+        send_command("drop boat"); finish_turn();
+        require(world_route_len == 1, "dropping the boat did not restore the route after a failed move");
+        walk_to(direction, other);
+    }
+}
+
 static void check_temporary_map_passages(void) {
     fixture = "solid and immaterial rainbow guidance";
     restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/rainbow-solid.sav");
@@ -2161,6 +2229,61 @@ static void check_cyclops_offerings(void) {
     puts("Zork I button replay passed the blocked stair and Cyclops food-and-drink solution.");
 }
 
+static void check_cyclops_stair_guidance(void) {
+    fixture = "Zork I Cyclops stairs and Thief warning";
+    fixture_line = 0;
+    restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/cyclops-awake.sav");
+    require(!available_travel_destination(ZORK1_CYCLOPS_ROOM, 8) &&
+            !path_entry_warning(ZORK1_CYCLOPS_ROOM, 8),
+            "blocked stairs advertised a destination or danger warning");
+
+    restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/cyclops-sleep.sav");
+    require(available_travel_destination(ZORK1_CYCLOPS_ROOM, 8) == ZORK1_TREASURE_ROOM &&
+            path_entry_warning(ZORK1_CYCLOPS_ROOM, 8),
+            "sleeping Cyclops did not open the stairs with a warning");
+    enum { FOREST = 87 };
+    walk_to(8, FOREST);
+    require(text_has(response, "You have died") &&
+            world_graph_destination(&graph, ZORK1_CYCLOPS_ROOM, 8) != FOREST &&
+            world_graph_destination(&graph, ZORK1_CYCLOPS_ROOM, GRAPH_DIR_OTHER) == FOREST,
+            "the Thief's fatal attack became a staircase to the Forest");
+
+    restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/cyclops-ran.sav");
+    z_set_difficulty(DIFFICULTY_ROUTE);
+    // The map can mark a visited room even if this player has not used these stairs.
+    visited[ZORK1_TREASURE_ROOM / 8] |= 1u << (ZORK1_TREASURE_ROOM % 8);
+    require(world_graph_destination(&graph, ZORK1_CYCLOPS_ROOM, 8) == 0,
+            "fixture already has a recorded Up trip");
+    route_destination = ZORK1_TREASURE_ROOM;
+    refresh_route_guidance();
+    require(world_route_len == 1 && displayed_route_direction() == 8,
+            "guidance omitted the unlocked stairs with an active Thief");
+
+    open_map();
+    render();
+    const char *warning = "Danger ahead";
+    int right = 233 - label_width("Story") - 6 - 5;
+    require(frame_has_label(right - label_width(warning), 4, warning, UI_WARNING),
+            "Map omitted the active route warning");
+    screen = EXPLORE;
+    tap_button('u');
+    expect_screen(PATHS);
+    unsigned row = 0;
+    while (row < path_count && path_options[row] != 8) row++;
+    require(row < path_count, "Up missing from Paths");
+    select_row(row);
+    render();
+    int y = TEXT_Y + 15 + (row - view_start(path_count)) * 10;
+    require(frame_has_label(48, TEXT_Y + 3, "Treasure Room", PAPER) &&
+            frame_has_label(110, y, "Route", BACK) && frame_has_label(165, y, warning, UI_WARNING),
+            "Paths did not show the destination, guidance and warning together");
+    tap_button('b');
+    walk_to(8, ZORK1_TREASURE_ROOM);
+    require(text_has(response, "he rushes to its defense"), "the Thief did not defend the Treasure Room");
+    walk_to(9, ZORK1_CYCLOPS_ROOM);
+    puts("Zork I button replay passed Cyclops stair guidance and Thief danger.");
+}
+
 static void answer_riddle(const char *word) {
     char expected[COMMAND_SIZE];
     snprintf(expected, sizeof(expected), "answer \"%s\"", word);
@@ -2224,6 +2347,8 @@ static void check_puzzle_wall(void) {
     require(text_has(response, "wall slides forward") && z_global(1) == score + 1,
             "pushing the wall did not advance the puzzle");
     require(audio_take_story_cue() == AUDIO_CUE_WALL, "moving the wall did not cue the stone sound");
+    require(room_entry == transcript_count && !strncmp(room_entry_text(), room_name, strlen(room_name)),
+            "the puzzle push did not pin the new square description");
     walk_to(2, ROYAL_PUZZLE_ROOM);
     require(puzzle_map.valid && memcmp(original_map.tiles, puzzle_map.tiles, sizeof(puzzle_map.tiles)),
             "wall push and movement did not change the surveyed map");
@@ -2655,6 +2780,92 @@ static void check_cross_room_next_steps(void) {
     check_next_steps(beam_step, false);
     check_next_steps(button_step, true);
     puts("Zork III next steps passed discovery, cross-room suggestions, and puzzle progress.");
+}
+
+static void check_pinned_room_description(void) {
+    fixture = "pinned room description";
+    start_story(0, 7);
+    unsigned arrival = room_entry;
+    require(arrival && !text_has(room_entry_text(), "leaflet"), "unexpected opening description");
+    send_command("open mailbox"); finish_turn();
+    send_command("take leaflet"); finish_turn();
+    send_command("drop leaflet"); finish_turn();
+    send_command("look at mailbox"); finish_turn();
+    require(room_entry == arrival, "an object inspection replaced the room description");
+
+    look_around();
+    unsigned look = room_entry;
+    require(look == transcript_count && look > arrival &&
+            text_has(room_entry_text(), "leaflet") && room_entry_text()[0] != '>',
+            "Look did not pin the updated description without its command line");
+    send_command("take leaflet"); finish_turn();
+    unsigned moves = z_global(2);
+    unsigned entries = transcript_count;
+    tap_button('b');
+    require(show_room_text && room_text_page == 0 && focus == nearby.count &&
+            room_entry == look && text_has(room_entry_text(), "leaflet") &&
+            !busy && z_global(2) == moves && transcript_count == entries,
+            "B did not return to the pinned Look without spending a turn");
+
+    send_command("L."); finish_turn();
+    require(room_entry == transcript_count && room_entry > look &&
+            !text_has(room_entry_text(), "leaflet"), "the Look alias did not refresh the pin");
+    require(write_progress(), "could not save the updated description");
+    walk_to(2, 209);
+    require(text_has(room_entry_text(), "South of House"), "arrival did not replace the Look pin");
+    restore_saved_game();
+    finish_turn();
+    tap_button('b');
+    require(show_room_text && text_has(room_entry_text(), "West of House") &&
+            !text_has(room_entry_text(), "leaflet") &&
+            text_has(transcript_expanded, "> L."), "restore did not recover the Look pin");
+}
+
+static void check_light_reveals_room_description(void) {
+    static const char *const checkpoints[] = {
+        "qa/mgba-room-gallery/route-data/zork-i-mine-audit/cellar.sav",
+        "qa/mgba-room-gallery/route-data/zork-ii-finish/re-audit/route-19-lit.sav",
+    };
+    for (unsigned game = 0; game < CHAPTERS; game++) {
+        fixture = "lighting the lantern in darkness";
+        if (game < sizeof(checkpoints) / sizeof(*checkpoints)) {
+            fixture = checkpoints[game];
+            restore_checkpoint(game, checkpoints[game]);
+            send_command("turn off lamp"); finish_turn();
+            tap_button('b');
+            require(show_room_text && room_entry == transcript_count &&
+                    !strncmp(room_entry_text(), "It is now pitch black.", sizeof("It is now pitch black.") - 1),
+                    "B did not reread the new darkness description after the lantern went out");
+        } else {
+            start_story(game, 15);
+            send_command("take lamp"); finish_turn();
+            walk_to(2, 217);
+        }
+        unsigned room = room_object;
+        require(dark && text_has(room_entry_text(), "pitch black"), "expected the pinned darkness description");
+
+        send_command("turn on lamp"); finish_turn();
+        require(!dark && room_object == room && text_has(response, "now on") &&
+                room_entry == transcript_count && transcript_expand_entry(room_entry - 1) &&
+                text_has(transcript_expanded, "now on"),
+                "lighting the lantern did not record the newly revealed room and lamp response");
+        unsigned moves = z_global(2);
+        unsigned entries = transcript_count;
+        tap_button('b');
+        const char *pinned = room_entry_text();
+        require(show_room_text && !strncmp(pinned, room_name, strlen(room_name)) &&
+                !text_has(pinned, "now on") && !text_has(pinned, "pitch black") &&
+                !busy && z_global(2) == moves && transcript_count == entries,
+                "B did not reread the newly revealed room without spending a turn");
+        require(write_progress(), "could not save the revealed room");
+        restore_saved_game();
+        finish_turn();
+        tap_button('b');
+        pinned = room_entry_text();
+        require(show_room_text && !strncmp(pinned, room_name, strlen(room_name)) &&
+                !text_has(pinned, "now on") && text_has(transcript_expanded, "now on"),
+                "restoring did not preserve the revealed room description");
+    }
 }
 
 static void check_story_log_pagination(void) {
@@ -4115,6 +4326,16 @@ static void check_loud_room_audio(void) {
     send_command("echo"); finish_turn();
     require(text_has(response, "The acoustics of the room change subtly.") &&
             current_audio_track() == AUDIO_SILENCE, "accepted ECHO did not quiet the room");
+    unsigned echo_entry = room_entry;
+    require(echo_entry == transcript_count && !strncmp(room_entry_text(), "Loud Room", sizeof("Loud Room") - 1) &&
+            !text_has(room_entry_text(), "deafeningly loud") && !text_has(room_entry_text(), "acoustics"),
+            "the echo did not pin the quieter room description");
+    send_command("take bar"); finish_turn();
+    unsigned moves = z_global(2);
+    tap_button('b');
+    require(room_entry == echo_entry && show_room_text && z_global(2) == moves &&
+            text_has(room_entry_text(), "platinum bar"),
+            "B lost the pinned echo description after an ordinary command");
     send_command("west"); finish_turn();
     require(current_audio_track() == AUDIO_CAVE, "the roar interrupted music outside the Loud Room");
     send_command("east"); finish_turn();
@@ -5568,6 +5789,7 @@ int main(int argc, char **argv) {
     check_menhir_and_revealed_stairs_guidance();
     check_scenic_vista_return_guidance();
     check_cyclops_offerings();
+    check_cyclops_stair_guidance();
     check_zscii_decoding();
     check_tour_guidebook_text();
     check_cyclops_clue_visibility();
@@ -5575,6 +5797,7 @@ int main(int argc, char **argv) {
     check_riddle_retry();
     check_puzzle_wall();
     check_boat_launch();
+    check_white_cliffs_footpaths();
     check_temporary_map_passages();
     check_place_mat_actions();
     check_bulk_story_commands();
@@ -5622,6 +5845,8 @@ int main(int argc, char **argv) {
     check_carousel_map_spokes();
     check_window_map_routes();
     check_shared_layer_routes();
+    check_pinned_room_description();
+    check_light_reveals_room_description();
     check_story_log_pagination();
     check_long_story_log_entry();
     check_last_response_paging();

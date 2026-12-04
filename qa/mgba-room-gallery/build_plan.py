@@ -41,7 +41,7 @@ Z1_FIXED_SCENES = {
     53: 'z1_river_rapids', 72: 'z1_ladder_bottom', 89: 'z1_machine_room',
     93: 'z1_smelly_room', 111: 'z1_dam_base', 117: 'z1_strange_passage',
     120: 'z1_dam_lobby', 122: 'z1_gallery', 129: 'z1_altar',
-    156: 'z1_mine_dead_end', 160: 'z1_grate_clearing_leaves', 166: 'z1_white_cliffs',
+    156: 'z1_mine_dead_end', 160: 'z1_grate_clearing_leaves', 166: 'z1_white_cliffs_south',
     167: 'z1_forest167',
     171: 'z1_squeaky_room', 174: 'z1_river_bend', 182: 'z1_river_beach',
     184: 'z1_white_cliffs', 187: 'z1_attic', 202: 'z1_rainbow_top',
@@ -326,7 +326,7 @@ for cfg in chapters:
 # and writes checkpoints/zork-<n>-room-<id>.sav with the command log beside it.
 ROUTE_SAVE_DEFAULTS = {
     (0, 32): 'forest', (0, 167): 'forest', (0, 221): 'forest',
-    (0, 102): 'cavern', (0, 145): 'cavern', (0, 166): 'z1_white_cliffs',
+    (0, 102): 'cavern', (0, 145): 'cavern', (0, 166): 'z1_white_cliffs_south',
     (1, 95): 'z2_angled_northeast', (1, 142): 'z2_angled_northeast',
     (1, 185): 'z2_angled_northeast', (1, 226): 'z2_angled_northeast',
 }

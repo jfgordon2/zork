@@ -254,7 +254,7 @@ static const Color *zork1_location_art(void) {
                 return art_z1_grate_clearing_leaves;
             return art_z1_grate_clearing;
         case 171: return art_z1_squeaky_room;
-        case 166:
+        case 166: return art_z1_white_cliffs_south;
         case 184: return art_z1_white_cliffs;
         case 174: return art_z1_river_bend;
         case 182: return art_z1_river_beach;

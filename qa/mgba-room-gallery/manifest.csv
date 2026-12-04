@@ -77,7 +77,7 @@ Zork I,route room,0,156,Dead End,z1_mine_dead_end,qa/mgba-room-gallery/route-dat
 Zork I,route room,0,158,Maze,z1_maze,qa/mgba-room-gallery/route-data/zork-i-mine-audit/route-158-lit.sav,zork-i/room-158.png,qa/mgba-room-gallery/route-data/zork-i-mine-audit/route-replay.log,0,captured,room
 Zork I,route room,0,161,Maze,z1_maze,qa/mgba-room-gallery/checkpoints/zork-1-room-161.sav,zork-i/room-161.png,qa/mgba-room-gallery/checkpoints/zork-1-room-161.txt,0,captured,room
 Zork I,route room,0,162,Deep Canyon,z1_deep_canyon,qa/mgba-room-gallery/checkpoints/zork-1-room-162.sav,zork-i/room-162.png,qa/mgba-room-gallery/checkpoints/zork-1-room-162.txt,0,captured,room
-Zork I,route room,0,166,White Cliffs Beach,z1_white_cliffs,qa/mgba-room-gallery/checkpoints/zork-1-room-166.sav,zork-i/room-166.png,qa/mgba-room-gallery/checkpoints/zork-1-room-166.txt,0,captured,room
+Zork I,route room,0,166,White Cliffs Beach,z1_white_cliffs_south,qa/mgba-room-gallery/checkpoints/zork-1-room-166.sav,zork-i/room-166.png,qa/mgba-room-gallery/checkpoints/zork-1-room-166.txt,0,captured,room
 Zork I,route room,0,167,Forest,z1_forest167,qa/mgba-room-gallery/checkpoints/zork-1-room-167.sav,zork-i/room-167.png,qa/mgba-room-gallery/checkpoints/zork-1-room-167.txt,0,captured,room
 Zork I,route room,0,170,Maze,z1_maze,qa/mgba-room-gallery/route-data/zork-i-mine-audit/route-170-lit.sav,zork-i/room-170.png,qa/mgba-room-gallery/route-data/zork-i-mine-audit/route-replay.log,0,captured,room
 Zork I,route room,0,171,Squeaky Room,z1_squeaky_room,qa/mgba-room-gallery/route-data/zork-i-mine-audit/route-171-lit.sav,zork-i/room-171.png,qa/mgba-room-gallery/route-data/zork-i-mine-audit/route-replay.log,0,captured,room

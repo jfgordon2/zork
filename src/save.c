@@ -203,10 +203,10 @@ static void write_graph(volatile uint8_t *slot, unsigned end, uint32_t sequence,
             write_transcript = transcript_length != 0;
         }
         // If recent responses fill the log budget, keep the current room's
-        // complete arrival before the newest entries that still fit.
+        // pinned description before the newest entries that still fit.
         for (unsigned cursor = transcript_size; cursor;) {
             unsigned start = previous_transcript_entry(transcript, cursor);
-            if (transcript[start] == TRANSCRIPT_ROOM_ENTRY) {
+            if (transcript_room_marker(transcript[start])) {
                 if ((!write_transcript || transcript_start > start) && cursor - start <= max_text) {
                     room_start = start;
                     room_length = cursor - start;

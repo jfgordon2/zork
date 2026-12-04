@@ -94,6 +94,7 @@ static uint8_t visited[VISITED_BYTES];
 static WorldGraph graph GRAPH_STATE_SECTION;
 static uint8_t path_alias[12] GRAPH_STATE_SECTION;
 static uint8_t travel_room, travel_direction, turn_room, turn_container;
+static bool turn_room_look;
 static unsigned map_room;
 static WorldNode world_nodes[WORLD_NODE_CAP];
 static unsigned world_count;
@@ -179,7 +180,7 @@ static uint8_t transcript_rows[TRANSCRIPT_ENTRIES];
 static unsigned transcript_used, transcript_count, transcript_page;
 static char pending_command[COMMAND_SIZE];
 static bool transcript_trimmed;
-// One-based index of the current arrival in the transcript, or zero if absent.
+// One-based index of the pinned room description, or zero if absent.
 static unsigned room_entry GRAPH_STATE_SECTION;
 static unsigned room_text_page GRAPH_STATE_SECTION, room_text_pages GRAPH_STATE_SECTION;
 static bool show_room_text GRAPH_STATE_SECTION;
@@ -361,6 +362,8 @@ enum {
     ZORK1_CELLAR = 33, ZORK1_FALLS = 47, ZORK1_RAINBOW_END = 125,
     ZORK1_HADES_GATE = 38, ZORK1_LAND_OF_THE_DEAD = 13, ZORK1_MAINTENANCE_ROOM = 224,
     ZORK1_ALTAR = 129, ZORK1_CAVE_BELOW_ALTAR = 176,
+    ZORK1_DAMP_CAVE = 25, ZORK1_WHITE_CLIFFS_BEACH = 184,
+    ZORK1_WHITE_CLIFFS_SHORE = 166,
     ZORK1_DRAFTY_ROOM = 249, ZORK1_TIMBER_ROOM = 8,
     ZORK1_MIRROR_NORTH = 52, ZORK1_MIRROR_SOUTH = 110,
     ZORK1_RESERVOIR = 95, ZORK1_RESERVOIR_SOUTH = 123,
@@ -368,6 +371,7 @@ enum {
     ZORK1_RAINBOW = 202, ZORK1_MAGIC_BOAT = 208,
     ZORK1_GRATING = 29, ZORK1_GRATING_CLEARING = 160, ZORK1_GRATING_ROOM = 216,
     ZORK1_TROLL_ROOM = 127, ZORK1_EAST_WEST_PASSAGE = 130, ZORK1_MAZE_ENTRANCE = 104,
+    ZORK1_CYCLOPS_ROOM = 78, ZORK1_TREASURE_ROOM = 82,
     ZORK2_BUCKET = 52, ZORK2_CAROUSEL = 144, ZORK2_BALLOON = 169,
     ZORK2_RIDDLE_ROOM = 238, ZORK2_PEARL_ROOM = 38, ZORK2_RIDDLE_DOOR = 7,
     ZORK2_ICE_ROOM = 161, ZORK2_LAVA_ROOM = 15, ZORK2_CRYPT_ANTEROOM = 194, ZORK2_CRYPT = 125,
@@ -391,6 +395,7 @@ enum {
     ZORK1_HADES_CLEARED = 111,
     ZORK1_FLOOD_CHEST_HIGH = 11,
     ZORK1_TROLL_PASSAGE_CLEAR = 21,
+    ZORK1_CYCLOPS_PASSABLE = 10, ZORK1_CYCLOPS_FLED = 87,
     ZORK2_GLACIER_MELTED = 90,
     ZORK2_CERBERUS_COLLARED = 118, ZORK2_MARBLE_SHORTCUT_OPEN = 163,
     ZORK2_MENHIR_POSITION = 45, ZORK2_DIAMOND_SOLVED = 13,
@@ -544,8 +549,26 @@ static bool bank_teller_connection(unsigned from, unsigned to) {
     return teller == ZORK2_EAST_TELLER || teller == ZORK2_WEST_TELLER;
 }
 
+static unsigned white_cliffs_footpath_destination(unsigned room, unsigned direction) {
+    if (room == ZORK1_WHITE_CLIFFS_BEACH) {
+        if (direction == 2) return ZORK1_WHITE_CLIFFS_SHORE;
+        if (direction == 3) return ZORK1_DAMP_CAVE;
+    }
+    if (room == ZORK1_WHITE_CLIFFS_SHORE && direction == 0) return ZORK1_WHITE_CLIFFS_BEACH;
+    return 0;
+}
+
+static const char *white_cliffs_footpath_restriction(unsigned room) {
+    if (boat_occupied_at(room)) return "Leave boat";
+    // The story checks whether the player is carrying the inflated boat.
+    if (z_parent(ZORK1_MAGIC_BOAT) == chapters[0].player) return "Too bulky";
+    return NULL;
+}
+
 static const char *path_restriction(unsigned room, unsigned direction, unsigned fixed) {
     if (chapter == 0) {
+        if (white_cliffs_footpath_destination(room, direction))
+            return white_cliffs_footpath_restriction(room);
         if (squeeze_destination(room, direction) && !story_drafty_squeeze_fits()) return "Too bulky";
         if (room == ZORK1_DAM_BASE && fixed == ZORK1_DAM && boat_occupied_at(room))
             return "Leave boat";
@@ -583,6 +606,8 @@ static const char *path_restriction(unsigned room, unsigned direction, unsigned 
 static unsigned stateful_passage_destination(unsigned room, unsigned direction) {
     if (direction >= GRAPH_DIR_OTHER) return 0;
     if (chapter == 0) {
+        unsigned cliff = white_cliffs_footpath_destination(room, direction);
+        if (cliff) return white_cliffs_footpath_restriction(room) ? 0 : cliff;
         unsigned squeeze = squeeze_destination(room, direction);
         if (squeeze && story_drafty_squeeze_fits()) return squeeze;
         if (((room == ZORK1_GRATING_CLEARING && direction == 9) ||
@@ -612,7 +637,10 @@ static unsigned stateful_passage_destination(unsigned room, unsigned direction) 
             return fixed;
         if (room == 85 && direction == 10 && z_attr(243, ATTR_OPEN)) return 27;
         if (room == 27 && direction == 11 && z_attr(243, ATTR_OPEN)) return 85;
-        if (room == 78 && direction == 1 && z_global(87)) return 117; // Cyclops fled.
+        if (room == ZORK1_CYCLOPS_ROOM) {
+            if (direction == 8 && z_global(ZORK1_CYCLOPS_PASSABLE)) return ZORK1_TREASURE_ROOM;
+            if (direction == 1 && z_global(ZORK1_CYCLOPS_FLED)) return 117;
+        }
         if (fixed == ZORK1_BAT_ROOM && bat_protected())
             return ZORK1_BAT_ROOM;
     } else if (chapter == 1) {
@@ -1278,7 +1306,7 @@ static void transcript_load_saved(unsigned size, bool trimmed) {
         transcript_start[transcript_count] = (uint16_t)write;
         transcript_rows[transcript_count] = 0;
         transcript_length[transcript_count++] = (uint16_t)length;
-        if (transcript[start] == TRANSCRIPT_ROOM_ENTRY) room_entry = transcript_count;
+        if (transcript_room_marker(transcript[start])) room_entry = transcript_count;
         write += length;
         transcript[write++] = 0;
     }
@@ -1288,7 +1316,7 @@ static void transcript_load_saved(unsigned size, bool trimmed) {
 
 static void transcript_discard_oldest(void) {
     if (!transcript_count) return;
-    // Keep the current room's arrival even during an extended stay.
+    // Keep the pinned room description even during an extended stay.
     unsigned entry = room_entry == 1 && transcript_count > 1 ? 1 : 0;
     unsigned removed = transcript_length[entry] + 1;
     for (unsigned i = transcript_start[entry] + removed; i < transcript_used; i++)
@@ -1304,12 +1332,12 @@ static void transcript_discard_oldest(void) {
     transcript_trimmed = true;
 }
 
-static void transcript_record_entry(bool arrived) {
+static void transcript_record_entry(uint8_t room_marker) {
     unsigned command_length = 0;
     while (pending_command[command_length]) command_length++;
     unsigned response_length = 0;
     while (response[response_length]) response_length++;
-    if (!arrived && !command_length && !response_length) {
+    if (!room_marker && !command_length && !response_length) {
         pending_command[0] = 0;
         return;
     }
@@ -1337,7 +1365,8 @@ static void transcript_record_entry(bool arrived) {
         return;
     }
     unsigned encoded_size = command_size + response_encoded_size;
-    unsigned needed = encoded_size + 1 + arrived;
+    unsigned entry_size = encoded_size + (room_marker != 0);
+    unsigned needed = entry_size + 1;
     if (needed > sizeof(transcript)) {
         pending_command[0] = 0;
         return;
@@ -1356,36 +1385,64 @@ static void transcript_record_entry(bool arrived) {
     }
 
     unsigned start = transcript_used;
-    if (arrived) transcript[transcript_used++] = TRANSCRIPT_ROOM_ENTRY;
+    if (room_marker) transcript[transcript_used++] = room_marker;
     for (unsigned i = 0; i < encoded_size; i++) transcript[transcript_used + i] = (char)encoded[i];
     transcript_used += encoded_size;
-    transcript_length[transcript_count] = (uint16_t)(encoded_size + arrived);
+    transcript_length[transcript_count] = (uint16_t)entry_size;
     transcript_rows[transcript_count] = 0;
     transcript_start[transcript_count++] = (uint16_t)start;
-    if (arrived) room_entry = transcript_count;
+    if (room_marker) room_entry = transcript_count;
     transcript[transcript_used++] = 0;
     pending_command[0] = 0;
 }
 
 static void transcript_record_current(void) {
-    transcript_record_entry(false);
+    transcript_record_entry(0);
 }
 
 static bool transcript_expand_entry(unsigned entry) {
     const uint8_t *encoded = (const uint8_t *)transcript + transcript_start[entry];
-    unsigned marker = *encoded == TRANSCRIPT_ROOM_ENTRY;
+    unsigned marker = transcript_room_marker(*encoded);
     unsigned expanded_length;
     return transcript_codec_expand(encoded + marker, transcript_length[entry] - marker,
                                    transcript_expanded, sizeof(transcript_expanded), &expanded_length);
 }
 
+static const char *after_text_prefix(const char *line, const char *prefix) {
+    while (*prefix && *line == *prefix) { line++; prefix++; }
+    return *prefix ? NULL : line;
+}
+
+static const char *room_description_start(const char *line, uint8_t marker) {
+    while (*line) {
+        if (marker == TRANSCRIPT_ROOM_DARKNESS) {
+            if (after_text_prefix(line, "It is pitch black.") ||
+                after_text_prefix(line, "It is now pitch black."))
+                return line;
+        } else {
+            const char *tail = room_name[0] ? after_text_prefix(line, room_name) : NULL;
+            // Brief descriptions may end at the room name. Vehicles add a suffix.
+            if (tail && (!*tail || *tail == '\n' || after_text_prefix(tail, ", in the ")))
+                return line;
+        }
+        while (*line && *line != '\n') line++;
+        if (*line) line++;
+    }
+    return NULL;
+}
+
 static const char *room_entry_text(void) {
     if (!room_entry || !transcript_expand_entry(room_entry - 1))
-        return "Room entry text unavailable. Choose Look in Room actions for a fresh description.";
+        return "Room description unavailable. Choose Look in Room actions for a fresh description.";
     const char *line = transcript_expanded;
     if (line[0] == '>' && line[1] == ' ')
         while (*line && *line != '\n') line++;
     while (*line == '\n') line++;
+    uint8_t marker = transcript[transcript_start[room_entry - 1]];
+    if (marker == TRANSCRIPT_ROOM_DESCRIPTION || marker == TRANSCRIPT_ROOM_DARKNESS) {
+        const char *heading = room_description_start(line, marker);
+        if (heading) return heading;
+    }
     return line;
 }
 
@@ -1971,6 +2028,7 @@ static void send_command(const char *line) {
     }
     travel_room = 0;
     turn_room = room_object;
+    turn_room_look = z_submitted_room_look();
     if (screen == COMMAND) award_attempt |= ATTEMPT_TYPED_COMMAND;
     unsigned parent = z_parent(chapters[chapter].player);
     turn_container = (uint8_t)parent;
@@ -2104,6 +2162,8 @@ static void complete_turn(void) {
     unsigned after = z_global(0);
     bool restore_completed = restored_snapshot;
     bool arrived = !restore_completed && after != room_object;
+    bool looked = result == Z_PROMPT && turn_room && turn_room_look && !restore_completed;
+    bool was_dark = dark;
     bool restore_failed = !turn_room && text_has(response, "Save could not be read. A new game is starting.");
     AudioCue cue = committed_story_cue(after, found_cyclops_clue,
                                       known_spells != visual_state_wizard_spells());
@@ -2130,7 +2190,14 @@ static void complete_turn(void) {
         remove_finished_parser_prompt();
         screen = FINISHED;
     }
-    transcript_record_entry(arrived);
+    uint8_t room_marker = 0;
+    if (arrived || (looked && response_size && screen != FINISHED))
+        room_marker = TRANSCRIPT_ROOM_ENTRY;
+    else if (result == Z_PROMPT && screen != FINISHED && !restore_completed && (!dark || !was_dark)) {
+        uint8_t automatic = dark ? TRANSCRIPT_ROOM_DARKNESS : TRANSCRIPT_ROOM_DESCRIPTION;
+        if (room_description_start(response, automatic)) room_marker = automatic;
+    }
+    transcript_record_entry(room_marker);
     if (cue != AUDIO_CUE_NONE) {
         audio_set_track(current_audio_track());
         audio_play_story_cue(cue);
@@ -2587,6 +2654,13 @@ static const char *map_transfer_hint(void) {
     return NULL;
 }
 
+static const char *path_entry_warning(unsigned room, unsigned direction) {
+    if (chapter == 0 && room == ZORK1_CYCLOPS_ROOM && direction == 8 &&
+        z_global(ZORK1_CYCLOPS_PASSABLE) && z_treasure_room_thief_attack())
+        return "Danger ahead";
+    return NULL;
+}
+
 static void draw_map(void) {
     build_world_view();
     if (!world_ready) {
@@ -2610,6 +2684,8 @@ static void draw_map(void) {
                    world_route_rooms, world_route_directions,
                    light_hint || (warning && escape == GRAPH_DIR_OTHER) ? 0 : world_route_len);
     if (!warning) warning = wide_ledge_warning();
+    if (!warning && !light_hint && world_route_len)
+        warning = path_entry_warning(room_object, world_route_direction);
     draw_header(angled_room_number(map_room) ? "Maze history" : "Explored rooms",
                 "Story", false, false);
     char cue[32], destination[Z_NAME_MAX];
@@ -3697,8 +3773,10 @@ static void draw_drawer(void) {
             else if (direction == back_direction) label(110, y, "Way back", BACK);
             const char *restriction = path_restriction(room_object, direction,
                                                        fixed_exit_destination(room_object, direction));
+            const char *warning = path_entry_warning(room_object, direction);
             const char *movement = path_movement_cue(direction);
             if (restriction) label(165, y, restriction, UI_WARNING);
+            else if (warning) label(165, y, warning, UI_WARNING);
             else if (movement) label(165, y, movement, DIM);
             else if ((carousel_room(room_object) && (!carousel_stopped() || direction >= 8)) ||
                      (angled_room_number(room_object) && !known_travel_destination(room_object, direction)) ||
@@ -3759,7 +3837,7 @@ static void draw_controls(void) {
             {KEY_LEFT | KEY_RIGHT, NULL, "Page through room text"},
             {KEY_L | KEY_R, NULL, "Cycle object and room focus"},
             {KEY_A, NULL, "Open actions for current focus"},
-            {KEY_B, NULL, "Reread room entry text"},
+            {KEY_B, NULL, "Reread the room description"},
             {KEY_SELECT, NULL, "Open your bag"},
             {KEY_START, NULL, "Pause the game"},
         }, {
@@ -5433,8 +5511,9 @@ static const uint8_t room_music[CHAPTERS][256] = {
 };
 
 static bool zork1_encounter_active(unsigned room) {
-    if (room == 78 && z_parent(ZORK1_CYCLOPS) == room && !z_attr(ZORK1_CYCLOPS, ATTR_INVISIBLE) &&
-        !z_global(10) && !z_global(87)) return true; // CYCLOPS-ASLEEP and CYCLOPS-FLED.
+    if (room == ZORK1_CYCLOPS_ROOM && z_parent(ZORK1_CYCLOPS) == room &&
+        !z_attr(ZORK1_CYCLOPS, ATTR_INVISIBLE) && !z_global(ZORK1_CYCLOPS_PASSABLE))
+        return true;
     if (room == 127 && z_parent(ZORK1_TROLL) == room && !z_attr(ZORK1_TROLL, ATTR_INVISIBLE) &&
         !visual_state_troll_disappeared() && !zork1_villain_unconscious(ZORK1_TROLL)) return true;
     // The Thief moves between rooms and can be concealed even when present.
