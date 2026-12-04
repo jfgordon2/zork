@@ -127,7 +127,7 @@
 120	85	adddadaddda	take match
 224	85	badda>>>>>>>>>>>>>addddddddat	north
 224	85	adddaada	take wrench
-224	85	rrrraddda	press yellow button
+224	85	rrrrraddda	press yellow button
 120	85	badda>>>>>>>>>>>>>>>>>>adddddddddddddddddddddddddddddddddddddddddddddddddddddddat	south
 178	85	adda>>>>>>>>>>>>>>>>>>adddddddddddddddddddddddddddddddddddddddddddddddddddddddat	south
 178	85	adddadddaddddaddddadddddddaa	turn bolt with wrench
@@ -181,7 +181,7 @@
 82	120	addaddda	attack thief with nasty knife
 82	120	badddddda	look
 82	130	adddadddada	take chalice
-82	130	rrradda	take egg
+82	130	rrrradda	take egg
 82	136	sdaddddaddadddddddddda	take golden clockwork canary
 78	136	ua	down
 117	136	adda>>>>adat	east
@@ -193,7 +193,7 @@
 137	146	adda>>>>>>>>>>>>>addddddddat	north
 238	146	adda>>>>>>>>>>>>>addddddddat	north
 238	146	rrsaddda	wind golden clockwork canary
-238	147	rada	take beautiful brass bauble
+238	147	rrada	take beautiful brass bauble
 137	147	badda>>>>>>>>>>>>>>>>>>adddddddddddddddddddddddddddddddddddddddddddddddddddddddat	south
 85	147	adda>>>>adat	east
 27	147	adda>>>>>>>>>>>>>>>>>>>>>>addddddddddat	west
@@ -214,7 +214,7 @@
 2	166	adddadada	take brass bell
 241	166	badda>>>>adat	east
 241	166	adddaada	open gold coffin
-241	170	rradda	take sceptre
+241	170	rrradda	take sceptre
 2	170	badda>>>>>>>>>>>>>>>>>>>>>>addddddddddat	west
 129	170	adda>>>>>>>>>>>>>>>>>>adddddddddddddddddddddddddddddddddddddddddddddddddddddddat	south
 129	170	rsdddddaddddddddaddadddddddddda	take black book
@@ -269,7 +269,7 @@
 74	215	ruda	down
 125	215	adda>>>>>>>>>>>>>addddddddat	north
 125	215	rrsaddddddddaddadda	wave sceptre
-125	225	rrada	take pot of gold
+125	225	rrrada	take pot of gold
 74	225	udda	sw
 21	225	ruda	up
 22	225	rua	up
@@ -379,16 +379,16 @@
 89	289	ada	close machine
 89	289	raddaddddadddddddaa	turn switch with screwdriver
 89	289	lada	open machine
-89	299	rrada	take huge diamond
+89	299	rrrada	take huge diamond
 249	299	badda>>>>>>>>>>>>>addddddddat	north
 249	299	rsaddaa	put huge diamond in basket
 249	299	sdadddaa	put torch in basket
 249	299	saddaa	put screwdriver in basket
 8	299	badda>>>>adat	east
 8	299	adddaadda	take brass lantern
-8	299	rrradda	take clove of garlic
-8	299	rrada	take jade figurine
-8	299	rada	take sapphire-encrusted bracelet
+8	299	rrrradda	take clove of garlic
+8	299	rrrada	take jade figurine
+8	299	rrada	take sapphire-encrusted bracelet
 72	299	badda>>>>adat	east
 16	299	rudda	up
 3	299	rrua	up

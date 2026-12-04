@@ -524,7 +524,9 @@ static void browse_room(unsigned *paths, unsigned *targets) {
             previous = position;
         }
         tap_button('r');
-        require(focus == order[0], "R did not wrap to the leftmost target");
+        require(focus == nearby.count, "R did not wrap to Room Actions");
+        tap_button('r');
+        require(focus == order[0], "R did not continue from Room Actions to the leftmost target");
     }
     tap_button('b');
     require(focus == nearby.count, "B did not restore the Room focus");
@@ -534,7 +536,9 @@ static void browse_room(unsigned *paths, unsigned *targets) {
             require(focus == order[i - 1], "L did not reverse the rightward focus order");
         }
         tap_button('l');
-        require(focus == order[nearby.count - 1], "L did not wrap to the rightmost target");
+        require(focus == nearby.count, "L did not wrap to Room Actions");
+        tap_button('l');
+        require(focus == order[nearby.count - 1], "L did not continue from Room Actions to the rightmost target");
     }
     tap_button('b');
     require(focus == nearby.count, "B did not restore the Room focus");

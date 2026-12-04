@@ -4628,9 +4628,8 @@ static void cycle_room_focus(bool forward) {
         focus_order_valid = true;
     }
 
-    // Room focus is a starting point, not an item between the last and first
-    // visible targets. L/R therefore sweeps the target list continuously in
-    // its sorted visual order; B can always return to Room focus.
+    // Room Actions follows the rightmost target in the circular focus order.
+    // B remains a direct shortcut back to Room focus.
     if (focus == nearby.count) {
         focus = focus_order[forward ? 0 : nearby.count - 1];
         return;
@@ -4638,10 +4637,13 @@ static void cycle_room_focus(bool forward) {
 
     unsigned row = 0;
     while (row < nearby.count && focus_order[row] != focus) row++;
-    if (row == nearby.count) row = forward ? nearby.count - 1 : 0;
-    if (forward) row = row + 1 < nearby.count ? row + 1 : 0;
-    else row = row ? row - 1 : nearby.count - 1;
-    focus = focus_order[row];
+    if (row == nearby.count) {
+        focus = focus_order[forward ? 0 : nearby.count - 1];
+    } else if (forward) {
+        focus = row + 1 < nearby.count ? focus_order[row + 1] : nearby.count;
+    } else {
+        focus = row ? focus_order[row - 1] : nearby.count;
+    }
 }
 
 static void explore_pressed(uint16_t pressed) {

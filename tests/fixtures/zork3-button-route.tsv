@@ -38,7 +38,7 @@
 155	2	adda>>>>>>>>>>>>>>>>>>addddddddddddddddddddddddddddddddddddddddddddddddat	south
 39	2	adda>>>>adat	east
 39	2	adddaada	take strange key
-39	2	radda	open manhole cover
+39	2	adda	open manhole cover
 203	2	uda	down
 182	2	adda>>>>>>>>>>>>>addddat	north
 163	2	adda>>>>>>>>>>>>>addddat	north
@@ -115,7 +115,7 @@
 28	4	adddaada	open wooden door
 66	4	badda>>>>>>>>>>>>>addddat	north
 66	4	rrrrrrrsadddddadddaddaddddda	put golden ring under seat
-66	4	rrrrrada	enter gold machine
+66	4	rrrrrrada	enter gold machine
 66	4	ladauuuuuuuuu>uuuu>uuuuuuuua	set dial to 948
 176	4	lada	push button
 176	4	adddadddada	get out of gold machine
@@ -169,7 +169,7 @@
 194	5	uddda	se
 194	5	uddda	se
 194	5	uda	ne
-194	5	rrada	push west wall
+194	5	rrrada	push west wall
 194	5	ada	push west wall
 194	5	uddddda	sw
 194	5	rada	push north wall
@@ -192,11 +192,11 @@
 30	6	badddddda	look
 30	7	adddaaddaa	attack hooded figure with sword
 30	7	rrada	take hood
-30	7	raddaa	attack hooded figure with sword
+30	7	rraddaa	attack hooded figure with sword
 30	7	rrada	take hood
-30	7	raddaa	attack hooded figure with sword
+30	7	rraddaa	attack hooded figure with sword
 30	7	rada	take hood
-30	7	rada	take cloak
+30	7	rrada	take cloak
 55	7	adda>>>>adat	east
 217	7	adda>>>>>>>>>>>>>addddat	north
 93	7	adda>>>>adat	east
@@ -210,7 +210,7 @@
 93	7	rudda	sw
 172	7	rrruda	ne
 172	7	adddaada	wake man
-172	7	rraddaddddda	give piece of waybread to old man
+172	7	rrraddaddddda	give piece of waybread to old man
 172	7	rada	open secret door
 98	7	udda	down
 6	7	rrua	n
@@ -242,7 +242,7 @@
 19	7	adda>>>>>>>>>>>>>addddat	north
 36	7	adda>>>>>>>>>>>>>addddat	north
 36	7	adddadadauuua	turn dial to 4
-36	7	rraddda	press large button
+36	7	rrraddda	press large button
 19	7	badda>>>>>>>>>>>>>>>>>>addddddddddddddddddddddddddddddddddddddddddddddddat	south
 19	7	adddadada	open cell door
 45	7	badda>>>>>>>>>>>>>>>>>>addddddddddddddddddddddddddddddddddddddddddddddddat	south
@@ -251,5 +251,5 @@
 45	7	adaddddddauuuuua	master, turn dial to 6
 204	7	adaddddda	master, push button
 204	7	adddaddaddddaddddaddaddddda	unlock bronze door with strange key
-204	7	rrrrada	open bronze door
+204	7	rrrrrada	open bronze door
 46	7	badda>>>>>>>>>>>>>>>>>>addddddddddddddddddddddddddddddddddddddddddddddddat	south
