@@ -6006,8 +6006,9 @@ static void check_dpad_repeat_across_screen(void) {
 // Times the explored-rooms map on a late-game story: full rebuilds (opening the
 // map or changing level with L/R) and cursor moves. Run with --map-bench.
 static double bench_now_ms(void) {
+    // C11 timespec_get, unlike POSIX clock_gettime, is declared under -std=c11 on glibc too.
     struct timespec now;
-    clock_gettime(CLOCK_MONOTONIC, &now);
+    timespec_get(&now, TIME_UTC);
     return now.tv_sec * 1000.0 + now.tv_nsec / 1e6;
 }
 
