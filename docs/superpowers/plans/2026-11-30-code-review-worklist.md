@@ -15,7 +15,7 @@ latent probe/save issues, then tooling and UI layout, then the standalone covera
 **Tech stack:** freestanding C11 for ARM7TDMI (devkitARM), host C11 test binaries,
 GNU Make, Python 3 + Pillow, SDL-free GBA framebuffer rendering, mGBA for visual QA.
 
-**Source review:** [code-review-2026-11-30.md](../audits/code-review-2026-11-30.md)
+**Source review:** [code-review-2026-11-30.md](../../audits/code-review-2026-11-30.md)
 
 ---
 

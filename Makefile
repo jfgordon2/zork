@@ -33,7 +33,6 @@ EXTRA_SCENES += $(MIRROR_SCENES)
 EXTRA_ART = $(EXTRA_SCENES:%=build/%.rgb555)
 ENCOUNTER_ART = assets/encounter-options/imagegen-sprites
 ITEM_ART = assets/items
-DEMO = build/start.o build/adventure.o build/main.o build/video.o build/scenes.o
 TRILOGY = build/start.o build/trilogy.o build/chapter.o build/interaction.o build/save.o build/zmachine.o \
           build/video.o build/room_visuals.o build/puzzle_map.o build/world_graph.o build/world_map.o \
           build/trilogy-scenes.o build/stories.o build/visual_state.o build/transcript_codec.o \
@@ -50,7 +49,7 @@ STORY_DUMP_STAMP := build/story-dump/.stamp
 
 .DELETE_ON_ERROR:
 .PHONY: all test test-tools test-transcripts test-buttons test-button-screens test-action-profiles test-roms FORCE clean distclean
-all: zork-trilogy.gba zork-white-house.gba
+all: zork-trilogy.gba
 
 test: test-tools build/world-graph-test build/world-map-test build/story-test build/transcript-replay-test build/button-replay-test
 	build/story-test
@@ -76,13 +75,13 @@ test-action-profiles: build/transcript-replay-test
 		> build/action-profiles-check.log
 	diff -u tests/fixtures/action-profiles.tsv build/action-profiles-check.tsv
 
-test-roms: zork-trilogy.gba zork-white-house.gba
-	$(PYTHON) tests/rom_header_test.py zork-trilogy.gba zork-white-house.gba
+test-roms: zork-trilogy.gba
+	$(PYTHON) tests/rom_header_test.py zork-trilogy.gba
 
 # Never remove QA checkpoint saves; those are tracked fixtures under qa/.
 clean:
 	rm -rf build
-	rm -f zork-trilogy.gba zork-white-house.gba
+	rm -f zork-trilogy.gba
 
 distclean: clean
 	@find . -name __pycache__ -type d -prune -exec rm -rf {} +
@@ -146,17 +145,10 @@ build/button-replay-test: $(BUTTON_TEST_SOURCES) $(TEST_HEADERS) src/trilogy.c s
 
 zork-trilogy.gba: build/trilogy.elf tools/rom.py
 	$(OBJCOPY) -O binary $< $@
-	$(PYTHON) tools/rom.py $@ trilogy
+	$(PYTHON) tools/rom.py $@
 
 build/trilogy.elf: $(TRILOGY) src/gba.ld
 	$(CC) -mcpu=arm7tdmi -marm -nostdlib -T src/gba.ld -Wl,--gc-sections $(TRILOGY) -o $@
-
-zork-white-house.gba: build/zork.elf tools/rom.py
-	$(OBJCOPY) -O binary $< $@
-	$(PYTHON) tools/rom.py $@
-
-build/zork.elf: $(DEMO) src/gba.ld
-	$(CC) -mcpu=arm7tdmi -marm -nostdlib -T src/gba.ld -Wl,--gc-sections $(DEMO) -o $@
 
 build/zmachine.o: vendor/mojozork/mojozork.c
 
@@ -233,9 +225,8 @@ build/encounter_art.h: $(ENCOUNTER_ART)/frames.json $(wildcard $(ENCOUNTER_ART)/
 build/item_art.h: $(ITEM_ART)/frames.json $(wildcard $(ITEM_ART)/*.png) tools/encounters.py | build
 	$(PYTHON) tools/encounters.py $< $@
 
-build/scenes.o: $(ART)
 build/trilogy-scenes.o: src/scenes.S Makefile src/zork1_scenes.def src/zork2_scenes.def $(ART) $(EXTRA_ART) | build
-	$(CC) -mcpu=arm7tdmi -marm -DTRILOGY -c $< -o $@
+	$(CC) -mcpu=arm7tdmi -marm -c $< -o $@
 build/trilogy-scenes-host.S: tools/host_scenes.py src/scenes.S src/zork1_scenes.def src/zork2_scenes.def $(ART) $(EXTRA_ART) Makefile | build
 	$(PYTHON) tools/host_scenes.py $@
 build/trilogy-scenes-host.o: build/trilogy-scenes-host.S
@@ -261,4 +252,4 @@ build/z3_west_corridor.rgb555: assets/z3_east_corridor.png tools/scene.py Makefi
 build:
 	mkdir -p $@
 
--include $(DEMO:.o=.d) $(TRILOGY:.o=.d)
+-include $(TRILOGY:.o=.d)

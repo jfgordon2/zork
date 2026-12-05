@@ -6,7 +6,7 @@ The build embeds these mono signed 8-bit PCM files directly. They are sampled at
 
 1. Verify the upstream file against the manifest. Decode it with `ffmpeg -ss START -i SOURCE -t SECONDS -ac 1 -ar 12000 -f f32le -`. Use the manifest's resampled sample count divided by 12,000 for the duration.
 2. For a crossfaded loop, blend the final overlap into the first overlap with a linear ramp from tail to head, then remove the final overlap. Loop bounds are zero-based with an exclusive end.
-3. Use the [prototype converter](../../qa/audio-prototype/build.py) for the fixed-gain and quantization method. It measures active RMS above 10% of peak amplitude, applies one gain with a −9 dBFS peak limit, then rounds samples on a ±127 scale. Apply the listed linear tail fade to one-shots that specify one and pad with zeroes.
+3. Use the [audio normalization helper](../../tools/audio_normalization.py) for the fixed-gain and quantization method. It measures active RMS above 10% of peak amplitude, applies one gain with a −9 dBFS peak limit, then rounds samples on a ±127 scale. Apply the listed linear tail fade to one-shots that specify one and pad with zeroes.
 4. Compare the result with the shipped PCM hash and check the loudness and loop seam. The gain column is measured from the shipped render and rounded to 0.01 dB. Use the checked-in PCM as the reference when the rounded gain or decoder produces a different result.
 
 To regenerate the synthesized and layered sounds, run `python3 tools/render_audio_synthesis.py OUTPUT_DIRECTORY` from the repository root. The renderer uses deterministic synthesis and the shipped mirror scrape for the debris layer. The manifest lists that layer’s upstream ingredient and hash.

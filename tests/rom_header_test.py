@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate the GBA headers of the two built ROMs."""
+"""Validate the trilogy's GBA header."""
 
 import hashlib
 import pathlib
@@ -21,7 +21,6 @@ def check(path, title, game_code):
 
 
 if __name__ == "__main__":
-    assert len(sys.argv) == 3, "usage: rom_header_test.py TRILOGY.gba DEMO.gba"
+    assert len(sys.argv) == 2, "usage: rom_header_test.py TRILOGY.gba"
     check(sys.argv[1], b"ZORK TRILOGY", b"ZKTE")
-    check(sys.argv[2], b"ZORK I DEMO\0", b"ZK1E")
-    print("ROM headers passed.")
+    print("Trilogy ROM header passed.")

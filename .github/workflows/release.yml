@@ -1,8 +1,7 @@
-name: Build and release ROMs
+name: Build and release the trilogy ROM
 
-# Every merge to main builds and tests both cartridges, then publishes them as a
-# GitHub Release. The README links to releases/latest/download/<rom>.gba, which
-# always resolves to the newest release's assets.
+# Every merge to main builds and tests the trilogy, then publishes its ROM as
+# a GitHub Release. The README links to the newest release's ROM.
 on:
   push:
     branches: [main]
@@ -34,10 +33,10 @@ jobs:
       - name: Check action profiles
         run: make test-action-profiles
 
-      - name: Build ROMs
+      - name: Build trilogy ROM
         run: make all
 
-      - name: Check ROM headers
+      - name: Check ROM header
         run: make test-roms
 
       - name: Check button screens
@@ -46,9 +45,7 @@ jobs:
       - uses: actions/upload-artifact@v7.0.2
         with:
           name: roms
-          path: |
-            zork-trilogy.gba
-            zork-white-house.gba
+          path: zork-trilogy.gba
           if-no-files-found: error
 
   release:
@@ -67,9 +64,9 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           tag="build-${GITHUB_RUN_NUMBER}"
-          sha256sum zork-trilogy.gba zork-white-house.gba > SHA256SUMS.txt
-          gh release create "$tag" zork-trilogy.gba zork-white-house.gba SHA256SUMS.txt \
+          sha256sum zork-trilogy.gba > SHA256SUMS.txt
+          gh release create "$tag" zork-trilogy.gba SHA256SUMS.txt \
             --target "$GITHUB_SHA" \
             --title "Zork Trilogy build ${GITHUB_RUN_NUMBER}" \
-            --notes "Built from ${GITHUB_SHA::7} on main. Download zork-trilogy.gba for all three chapters, or zork-white-house.gba for the seven-room demo." \
+            --notes "Built from ${GITHUB_SHA::7} on main. Download zork-trilogy.gba for all three chapters." \
             --latest

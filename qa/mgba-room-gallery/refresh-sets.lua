@@ -5,7 +5,7 @@
 --   galleryCaptureRoot='/path/to/zork'; galleryRefreshSet='troll'
 --   dofile(galleryCaptureRoot..'/qa/mgba-room-gallery/refresh-sets.lua')
 -- For a one-off subset, set galleryRefreshLabels={...} and galleryRefreshReport='name'
--- instead of galleryRefreshSet. Results go to <name>-refresh-results.csv beside this file.
+-- instead of galleryRefreshSet. Reports go in build/mgba-room-captures/.
 -- For the whole gallery, use refresh-gallery.lua.
 local root = assert(galleryCaptureRoot, 'Set galleryCaptureRoot before loading refresh-sets.lua')
 
@@ -86,6 +86,6 @@ for label in pairs(wanted) do error('Capture label missing from plan: ' .. label
 
 roomCapturePlan = targets
 galleryCaptureStart, galleryCaptureEnd = 1, #targets
-galleryCaptureReportPath = root .. '/qa/mgba-room-gallery/' .. name .. '-refresh-results.csv'
+galleryCaptureReportPath = root .. '/build/mgba-room-captures/' .. name .. '-refresh-results.csv'
 galleryRefreshSet, galleryRefreshLabels, galleryRefreshReport = nil, nil, nil
 dofile(root .. '/qa/mgba-room-gallery/capture-gallery.lua')

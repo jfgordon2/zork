@@ -4,8 +4,9 @@
 local root = assert(galleryCaptureRoot, 'Set galleryCaptureRoot before loading this script')
 local gallery = root .. '/qa/mgba-room-gallery/'
 local routeRoot = gallery .. 'route-data/zork-iii-audit/'
-local vm = dofile(root .. '/build/mgba-room-captures/read-state.lua')
-local reportPath = gallery .. 'z3-ui-refresh-results.csv'
+local build = root .. '/build/mgba-room-captures/'
+local vm = dofile(build .. 'read-state.lua')
+local reportPath = build .. 'z3-ui-refresh-results.csv'
 local report = assert(io.open(reportPath, 'w'))
 report:write('screenshot,status,label,chapter,expected_room,actual_room\n')
 report:flush()

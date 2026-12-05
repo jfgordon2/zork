@@ -27,30 +27,8 @@ if results_path.is_file():
 # later complete pass supersedes any targeted captures it covered.
 targeted_results = {}
 targeted_result_mtimes = {}
-refresh_paths = [
-    GALLERY / 'cavern-refresh-results.csv',
-    GALLERY / 'mirror-state-refresh-results.csv',
-    GALLERY / 'state-cue-refresh-results.csv',
-    GALLERY / 'inventory-refresh-results.csv',
-    GALLERY / 'garlic-refresh-results.csv',
-    GALLERY / 'followup-refresh-results.csv',
-    GALLERY / 'well-refresh-results.csv',
-    GALLERY / 'red-mist-refresh-results.csv',
-    GALLERY / 'troll-refresh-results.csv',
-    GALLERY / 'guarded-open-refresh-results.csv',
-    GALLERY / 'door-pair-refresh-results.csv',
-    GALLERY / 'ice-frozen-refresh-results.csv',
-    GALLERY / 'cliff-man-refresh-results.csv',
-    GALLERY / 'boat-interior-refresh-results.csv',
-    GALLERY / 'art-followup-refresh-results.csv',
-    GALLERY / 'z3-routes-refresh-results.csv',
-    GALLERY / 'z3-ui-refresh-results.csv',
-    GALLERY / 'story-art-refresh-results.csv',
-    GALLERY / 'connected-art-refresh-results.csv',
-    GALLERY / 'great-door-cleft-refresh-results.csv',
-]
-existing_refresh_paths = [path for path in refresh_paths if path.is_file()]
-for refresh_path in existing_refresh_paths:
+refresh_paths = (ROOT / 'build' / 'mgba-room-captures').glob('*-refresh-results.csv')
+for refresh_path in sorted(refresh_paths):
     report_mtime = refresh_path.stat().st_mtime
     with refresh_path.open(newline='') as f:
         for result in csv.DictReader(f):
@@ -366,21 +344,6 @@ ROM SHA-256: `{rom_sha256}`
 - [Interactive room and state gallery](index.html)
 - [Complete CSV manifest](manifest.csv)
 - [Last full mGBA checkpoint verification results](capture-results.csv)
-- [Earlier targeted cavern art refresh report](cavern-refresh-results.csv)
-- [Targeted Hallway 169 open-panel state refresh](mirror-state-refresh-results.csv)
-- [Boat, menhir and cage state refresh](state-cue-refresh-results.csv)
-- [Inventory state refresh](inventory-refresh-results.csv)
-- [Well tether state refresh](well-refresh-results.csv)
-- [Red Mist story-dependent dark/visible states](red-mist-refresh-results.csv)
-- [Defeated Troll disappearance state](troll-refresh-results.csv)
-- [Frozen Ice Room pre-dragon route](ice-frozen-refresh-results.csv)
-- [Cliff Ledge upper-shelf character refresh](cliff-man-refresh-results.csv)
-- [Shared boat interior refresh across five aboard states](boat-interior-refresh-results.csv)
-- [Zork III alternate route captures](z3-routes-refresh-results.csv)
-- [Zork III Restore and ending UI captures](z3-ui-refresh-results.csv)
-- [Attic, fallen dragon, and Water Slide refresh](story-art-refresh-results.csv)
-- [Connected art and story-state refresh](connected-art-refresh-results.csv)
-- [Great Door earthquake states](great-door-cleft-refresh-results.csv)
 - [Zork III route coverage notes](../../docs/audits/zork-iii-route-coverage.md)
 - [Rooms without stable screenshots and route evidence](route-gaps.md)
 

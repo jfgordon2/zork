@@ -11,15 +11,15 @@ LOGO = bytes.fromhex(
 )
 
 
-def fix(path, trilogy=False):
+def fix(path):
     rom = bytearray(path.read_bytes())
     if len(rom) < 0xC0 or rom[3] != 0xEA:
         raise ValueError("missing GBA header and ARM entry branch")
     if len(LOGO) != 156:
         raise ValueError("invalid boot logo length")
     rom[4:0xA0] = LOGO
-    rom[0xA0:0xAC] = b"ZORK TRILOGY" if trilogy else b"ZORK I DEMO\0"
-    rom[0xAC:0xB0] = b"ZKTE" if trilogy else b"ZK1E"
+    rom[0xA0:0xAC] = b"ZORK TRILOGY"
+    rom[0xAC:0xB0] = b"ZKTE"
     rom[0xB0:0xB2] = b"00"
     rom[0xB2] = 0x96
     rom[0xBD] = (-sum(rom[0xA0:0xBD]) - 0x19) & 0xFF
@@ -27,4 +27,4 @@ def fix(path, trilogy=False):
 
 
 if __name__ == "__main__":
-    fix(Path(sys.argv[1]), trilogy=sys.argv[2:] == ["trilogy"])
+    fix(Path(sys.argv[1]))

@@ -49,7 +49,7 @@ def prepare() -> int:
         expected_records = sum(1 for _ in csv.DictReader(stream))
 
     run_id = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
-    report_path = GALLERY / f'capture-results-refresh-{run_id}.csv'
+    report_path = BUILD / f'capture-results-refresh-{run_id}.csv'
     context = {
         'rom_sha256': sha256(ROM),
         'prepared_utc': datetime.now(timezone.utc).isoformat(),

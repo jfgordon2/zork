@@ -26,7 +26,7 @@ Cleanup and connected-room verification and Follow-up fixes.
 
 Built-in ImageGen prompts specified the 240 × 102 production dimensions and the 240 × 76 visible band. The Land of Shadow set asked for separate flush rock and fog passages in room 30, a steep coast path in room 63, and a sharp terrain lip in room 123, using the existing hills, cave, and coast as references. The Menhir edit asked for rough limestone and squared blocks against the rear and right walls, leaving the southwest approach and stateful sprite clear. The museum edit asked for a crouch-width cleft left of the rusted iron door. The Great Door edit asked for the matching opening on the right of that door, with the same threshold and teal museum stone beyond it. The new and existing door art was aligned so the state transitions preserve the approaches.
 
-The affected gallery views were recaptured with mGBA 0.10.5. Targeted host renders checked intermediate rope and key states and both Museum Entrance door variants. [Connected-room capture report](../../qa/mgba-room-gallery/connected-art-refresh-results.csv) · [Great Door capture report](../../qa/mgba-room-gallery/great-door-cleft-refresh-results.csv)
+The affected gallery views were recaptured with mGBA 0.10.5. Targeted host renders checked intermediate rope and key states and both Museum Entrance door variants. [Gallery capture report](../../qa/mgba-room-gallery/capture-results.csv)
 
 ## Full gallery review
 
@@ -76,7 +76,7 @@ The sampled states also showed the torch leaving its pedestal when dropped, the 
 
 ## Follow-up fixes
 
-The rebuilt ROM was checked in mGBA 0.10.5 at 240 × 160. The [targeted capture report](../../qa/mgba-room-gallery/story-art-refresh-results.csv) records all four successful room and state checks.
+The rebuilt ROM was checked in mGBA 0.10.5 at 240 × 160. The [gallery capture report](../../qa/mgba-room-gallery/capture-results.csv) records all four successful room and state checks.
 
 - **Attic 187.** The restored rope sits on the floor beside the stair railing, and the knife sits on the table. The rope's selection corners follow the moved sprite. [Updated Attic frame](../../qa/mgba-room-gallery/zork-i/states/attic-rope.png)
 - **Deep Ford 231.** The post-encounter SRAM checkpoint restores with the fallen dragon across the water. The ordinary ford remains a separate gallery frame. [Fallen dragon](../../qa/mgba-room-gallery/zork-ii/states/dead-dragon-ford.png) · [Ordinary ford](../../qa/mgba-room-gallery/zork-ii/room-231.png)

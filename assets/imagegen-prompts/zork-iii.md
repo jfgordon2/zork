@@ -640,7 +640,7 @@ Zork III room 163 shows the dry channel again. The Aqueduct (203) says the chann
 - `z3_shadow_cliff.png`: Land of Shadow 170, looking west over the ocean. A cut switchback descends from the clifftop to the sandy beach far below; the ruined north wall ends at the edge.
 - `z3_mirror_hall_open.png` (formerly `z3_mirror_hall_v3.png`): Hallway 169 with the mirror panel moved aside. Its wooden back leans against the east wall, revealing the red/black and blue interior of Inside Mirror 160. The former reflective drafts are in `../../docs/art-history/encounter-options/retired-backgrounds/`.
 
-The Nov 20 art and boat-overlay follow-up was captured in mGBA; see `qa/mgba-room-gallery/art-followup-refresh-results.csv` and `docs/audits/visual-consistency-review.md`.
+The Nov 20 art and boat-overlay follow-up was captured in mGBA; see `qa/mgba-room-gallery/capture-results.csv` and `docs/audits/visual-consistency-review.md`.
 
 ### Zork III Underwater Lake · `z3_underwater.png`
 
@@ -678,7 +678,7 @@ The Nov 20 art and boat-overlay follow-up was captured in mGBA; see `qa/mgba-roo
 
 ## Approved scenery updates · 2026-11-20
 
-The approved native-size previews are retained under `qa/mgba-room-gallery/proposals/claude-2026-11-20/` as review evidence. These production files now use those images:
+The approved scenery is stored in these production assets:
 
 - `z3_great_door.png` (room 136): the monumental hall has the north arch and east rusted iron door described by the story; its focus anchors follow the two openings.
 - `z3_land_of_shadow_69.png` (room 69): low western and southern hills meet a massive northern wall with a passable rubble gap. It has its own scene mapping; room 170 continues to use `z3_shadow_cliff.png` for the ocean cliff.

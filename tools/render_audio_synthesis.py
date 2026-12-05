@@ -6,11 +6,11 @@ from array import array
 import math
 from pathlib import Path
 import random
-import runpy
+
+from audio_normalization import normalize
 
 ROOT = Path(__file__).resolve().parents[1]
 RATE = 12000
-normalize = runpy.run_path(str(ROOT / "qa/audio-prototype/build.py"))["normalize"]
 
 
 def peak_pcm(samples, peak):

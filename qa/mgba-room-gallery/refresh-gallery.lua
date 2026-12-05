@@ -6,5 +6,5 @@ local root=assert(galleryCaptureRoot,'Set galleryCaptureRoot before loading refr
 dofile(root..'/build/mgba-room-captures/plan.lua')
 galleryCaptureStart=1
 galleryCaptureEnd=#roomCapturePlan
-galleryCaptureReportPath=galleryCaptureReportPath or root..'/qa/mgba-room-gallery/capture-results-refresh.csv'
+galleryCaptureReportPath=galleryCaptureReportPath or root..'/build/mgba-room-captures/capture-results-refresh.csv'
 dofile(root..'/qa/mgba-room-gallery/capture-gallery.lua')

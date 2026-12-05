@@ -2,6 +2,7 @@
 
 - [Player guide](player-guide.md) covers paths, hints, the map, commands, and saves.
 - [Trilogy audio implementation plan](superpowers/plans/2026-12-01-trilogy-audio.md) covers music, playback and the 80-file RPG effects inventory.
+- [Audio prototype benchmarks](audits/audio-prototype-benchmarks.md) record the early mGBA playback and menu timing measurements.
 - [Trilogy achievements plan](superpowers/plans/2026-12-01-trilogy-achievements.md) proposes 19 optional achievements for each chapter.
 - [UI mockup tool](../tools/README.md) renders 240×160 previews with the game's current bitmap font and palette.
 - [audits/](audits/): the visual, story-consistency, and code reviews, newest findings last within each chapter.

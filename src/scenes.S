@@ -15,7 +15,6 @@ SCENE living
 SCENE living_moved
 SCENE cellar
 
-#ifdef TRILOGY
 SCENE barrow
 SCENE stairway
 SCENE cavern
@@ -134,4 +133,3 @@ SCENE z3_great_door_cleft
 #define ZORK2_SCENE(name, room, lx, ly, rx, ry) SCENE z2_##name
 #include "zork2_scenes.def"
 #undef ZORK2_SCENE
-#endif

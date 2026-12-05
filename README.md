@@ -2,7 +2,7 @@
 
 Play Infocom’s complete Zork I, II, and III on one GBA cartridge. The original story programs drive the puzzles, movement, and scoring, while the GBA interface adds illustrated rooms, selectable commands, and an exploration map.
 
-**[Download Zork Trilogy](https://github.com/jfgordon2/zork/releases/latest/download/zork-trilogy.gba)** · [White House demo](https://github.com/jfgordon2/zork/releases/latest/download/zork-white-house.gba) · [mGBA screenshot gallery](https://jfgordon2.github.io/zork/)
+**[Download Zork Trilogy](https://github.com/jfgordon2/zork/releases/latest/download/zork-trilogy.gba)** · [mGBA screenshot gallery](https://jfgordon2.github.io/zork/)
 
 ![The Dam, Gazebo, Lake Shore, and Royal Puzzle as displayed in mGBA](docs/images/visual-update.png)
 
@@ -32,7 +32,7 @@ See the [player guide](docs/player-guide.md) for exit indicators, word selection
 
 ## Build and test
 
-Build both ROMs into the checkout with the devkitPro devkitARM container.
+Build the trilogy ROM into the checkout with the devkitPro devkitARM container.
 
 ```sh
 docker build -t zork-gba-builder .
@@ -54,7 +54,7 @@ For a local build, install GNU Make, devkitARM, Python 3, and Pillow, then run `
 
 Run `make test` with a host C compiler. It covers story loading, parser behavior, saves, and controller-only routes through all three chapters, including alternate routes, recovery scenarios, and hints at puzzle milestones. Use `make test-buttons` for the controller replays on their own.
 
-Every push to `main` runs the tests, builds both ROMs, and publishes a release with SHA-256 checksums. [GitHub Releases](https://github.com/jfgordon2/zork/releases)
+Every push to `main` runs the tests, builds the trilogy ROM, and publishes a release with its SHA-256 checksum. [GitHub Releases](https://github.com/jfgordon2/zork/releases)
 
 ## Project documentation
 

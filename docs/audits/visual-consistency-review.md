@@ -285,7 +285,7 @@ I checked all captured gallery PNGs by exact file hash, grouped by game and room
 - **Zork II, Menhir Room:** the short-lived enchantment after waving the wand now adds a faint green glow and a green carved `F`. The blocking and enchanted frames differ; `menhir-enchanted` and `menhir-before-float` are duplicate saves from the same turn.
 - **Zork II, Cage:** the floor-level poison haze is now visible behind the cage bars. The game starts the gas on the same turn the cage falls, so `cage-entered`, `cage-poison` and `cage-trapped` are expected to remain identical.
 
-All nine refreshed screenshots reached their expected chapter and room in mGBA. The capture report is `qa/mgba-room-gallery/state-cue-refresh-results.csv`; the gallery's exact-duplicate labels are produced by `qa/mgba-room-gallery/finalize_gallery.py`.
+All nine refreshed screenshots reached their expected chapter and room in mGBA. The capture report is `qa/mgba-room-gallery/capture-results.csv`; the gallery's exact-duplicate labels are produced by `qa/mgba-room-gallery/finalize_gallery.py`.
 
 ## QA gallery refresh (Nov 19)
 
@@ -334,7 +334,7 @@ This pass used the 23:58 mGBA captures, which show exactly what the game display
 
 **Overlay bug (not art):** Z1 86 Stream drew a second boat on the beach while the player was aboard. Fixed in the generic loose-item renderer by suppressing the shore-side boat sprite whenever the player is inside it. The Nov 20 mGBA screenshot shows the interior raft rim and no second boat.
 
-**Approved art installed and captured Nov 20:** Forest 167 mountain reveal, post-melt Lava Room passage, paired Tiny/Dreary door swing, refreshed ladder views, softer rainbow, and Slide Room inscription. The rebuilt ROM was captured in mGBA; all 11 targeted captures reached their expected chapter and room. See [art-followup-refresh-results.csv](../../qa/mgba-room-gallery/art-followup-refresh-results.csv) and the [updated gallery](../../qa/mgba-room-gallery/index.html). The ladder pair is refreshed, though the ladder is seen from opposite ends and only the visible portion can be compared.
+**Approved art installed and captured Nov 20:** Forest 167 mountain reveal, post-melt Lava Room passage, paired Tiny/Dreary door swing, refreshed ladder views, softer rainbow, and Slide Room inscription. The rebuilt ROM was captured in mGBA; all 11 targeted captures reached their expected chapter and room. See [capture-results.csv](../../qa/mgba-room-gallery/capture-results.csv) and the [updated gallery](../../qa/mgba-room-gallery/index.html). The ladder pair is refreshed, though the ladder is seen from opposite ends and only the visible portion can be compared.
 
 Acceptable as is: Twisting and Winding Passages (102/145) use the generic cave, which fits "a winding passage". The Murky Room cannot be entered, and the dark rooms 155/177/228 show black.
 
@@ -348,7 +348,7 @@ All 275 named rooms were reviewed. Each room's text was shown with every capture
 
 | Room | Problem | Severity |
 | --- | --- | --- |
-| Z3 54 Hallway | Nov 20 review finding: the room appeared to use the no-mirror Guardians corridor image | Resolved: runtime selects `z3_mirror_hall_closed.png` and overlays the Guardian pair at distant scale. The Dec 2 mGBA capture confirms the mirror, channel, compass hole, and statues together. See [Hallway 54](../../qa/mgba-room-gallery/zork-iii/room-54.png) and the [capture report](../../qa/mgba-room-gallery/capture-results-refresh-20261202T164454Z.csv). | Resolved Dec 2 |
+| Z3 54 Hallway | Nov 20 review finding: the room appeared to use the no-mirror Guardians corridor image | Resolved: runtime selects `z3_mirror_hall_closed.png` and overlays the Guardian pair at distant scale. The Dec 2 mGBA capture confirms the mirror, channel, compass hole, and statues together. See [Hallway 54](../../qa/mgba-room-gallery/zork-iii/room-54.png) and the [capture report](../../qa/mgba-room-gallery/capture-results.csv). | Resolved Dec 2 |
 | Z3 136 Great Door | It draws a wooden door at right and a rock cleft at left. The text has only the north exit and the rusted iron door east | P3 |
 | Z3 69 Land of Shadow | "Bordered to the north by a massive stone wall … crumbled at one point". It uses the generic hills art | P3 |
 | Z3 216 Southern Shore | The "dark passage sloping steeply upward" to the south is not visible | P3 |
