@@ -408,11 +408,13 @@ enum {
 
 static const struct {
     uint16_t year;
-    uint8_t entrance, technology, jewel;
+    uint8_t entrance, technology, jewel, puzzle_entrance, side_room;
 } museum_eras[] = {
-    {776, ZORK3_MUSEUM_ENTRANCE, ZORK3_TECHNOLOGY_PAST, ZORK3_JEWEL_PAST},
-    {947, ZORK3_MUSEUM_ENTRANCE_ALT, ZORK3_TECHNOLOGY_947, ZORK3_JEWEL_947},
-    {948, ZORK3_MUSEUM_ENTRANCE_PRESENT, ZORK3_TECHNOLOGY_PRESENT, ZORK3_JEWEL_PRESENT},
+    {776, ZORK3_MUSEUM_ENTRANCE, ZORK3_TECHNOLOGY_PAST, ZORK3_JEWEL_PAST, 0, 0},
+    {947, ZORK3_MUSEUM_ENTRANCE_ALT, ZORK3_TECHNOLOGY_947, ZORK3_JEWEL_947,
+     ZORK3_PUZZLE_ENTRANCE, ZORK3_SIDE_ROOM},
+    {948, ZORK3_MUSEUM_ENTRANCE_PRESENT, ZORK3_TECHNOLOGY_PRESENT, ZORK3_JEWEL_PRESENT,
+     ZORK3_PUZZLE_ENTRANCE_ALT, ZORK3_SIDE_ROOM_ALT},
 };
 
 static bool carousel_room(unsigned room) { return chapter == 1 && room == ZORK2_CAROUSEL; }
@@ -2221,18 +2223,19 @@ static const uint8_t zork1_maze_rooms[] = {
 };
 static const uint8_t zork2_angled_rooms[] = {ZORK2_ANGLED_ENTRY, 75, 95, 121, 142, 185, 202, 226, 242};
 
-static unsigned maze_room_number(const uint8_t *rooms, unsigned count, unsigned room) {
+static unsigned room_list_number(const uint8_t *rooms, unsigned count, unsigned room) {
+    if (!room) return 0;
     for (unsigned i = 0; i < count; i++)
         if (rooms[i] == room) return i + 1;
     return 0;
 }
 
 static unsigned angled_room_number(unsigned room) {
-    return chapter == 1 ? maze_room_number(zork2_angled_rooms, sizeof(zork2_angled_rooms), room) : 0;
+    return chapter == 1 ? room_list_number(zork2_angled_rooms, sizeof(zork2_angled_rooms), room) : 0;
 }
 
 static unsigned maze_room_index(unsigned room) {
-    return chapter == 0 ? maze_room_number(zork1_maze_rooms, sizeof(zork1_maze_rooms), room) : 0;
+    return chapter == 0 ? room_list_number(zork1_maze_rooms, sizeof(zork1_maze_rooms), room) : 0;
 }
 
 static unsigned carousel_spoke(unsigned destination) {
@@ -2516,19 +2519,81 @@ static void build_world_view(void) {
     collect_live_vertical_exits();
 }
 
-static void world_label(uint8_t room, char out[Z_NAME_MAX]) {
+static void numbered_room_label(char out[Z_NAME_MAX], const char *prefix, unsigned index) {
+    char digits[8];
+    number(digits, index);
+    out[0] = 0;
+    append_text(out, Z_NAME_MAX, prefix);
+    append_text(out, Z_NAME_MAX, digits);
+}
+
+static bool distinct_room_label(uint8_t room, char out[Z_NAME_MAX]) {
     unsigned index = chapter == 0 ? maze_room_index(room) : angled_room_number(room);
     if (index) {
-        char digits[8];
-        number(digits, index);
-        out[0] = 0;
-        append_text(out, Z_NAME_MAX, chapter == 0 ? "Maze " : "Angled ");
-        append_text(out, Z_NAME_MAX, digits);
-    } else if (chapter == 2 &&
-               (room == ZORK3_PUZZLE_ENTRANCE || room == ZORK3_PUZZLE_ENTRANCE_ALT)) {
-        out[0] = 0;
-        append_text(out, Z_NAME_MAX, "Puzzle Entrance");
-    } else if (chapter == 2 && room == ROYAL_PUZZLE_ROOM) {
+        numbered_room_label(out, chapter == 0 ? "Maze " : "Angled ", index);
+        return true;
+    }
+
+    // Use story object order so numbers stay stable regardless of discovery order.
+    static const struct {
+        uint8_t chapter;
+        const char *prefix;
+        uint8_t rooms[10];
+    } repeated_names[] = {
+        {0, "Forest ", {32, 87, 167, 221}},
+        {0, "Coal Mine ", {3, 90, 112, 173}},
+        {0, "Frigid River ", {37, 45, 53, 174, 182}},
+        {0, "Cave ", {62, 176}},
+        {0, "Clearing ", {128, 160}},
+        {0, "Dead End ", {141, 143, 147, 153, 156}},
+        {2, "Hallway ", {44, 54, 113, 169, 224}},
+        {2, "Narrow Room ", {8, 48, 51, 58, 100, 119, 151, 161, 178, 221}},
+        {2, "Land of Shadow ", {23, 30, 63, 69, 123, 134, 170, 186}},
+        {2, "Prison Cell ", {ZORK3_PRISON_CELL, ZORK3_PRISON_CELL_ALT, ZORK3_PRISON_CELL_ISOLATED}},
+        {2, "Dead End ", {86, 138}},
+        {2, "Dark Place ", {155, 177}},
+    };
+    for (unsigned i = 0; i < sizeof(repeated_names) / sizeof(*repeated_names); i++) {
+        if (repeated_names[i].chapter != chapter) continue;
+        unsigned index = room_list_number(repeated_names[i].rooms, sizeof(repeated_names[i].rooms), room);
+        if (index) {
+            numbered_room_label(out, repeated_names[i].prefix, index);
+            return true;
+        }
+    }
+    if (chapter == 0) {
+        const char *name = NULL;
+        switch (room) {
+            case ZORK1_WHITE_CLIFFS_BEACH: name = "White Cliffs North"; break;
+            case ZORK1_WHITE_CLIFFS_SHORE: name = "White Cliffs South"; break;
+            case ZORK1_MIRROR_NORTH: name = "Mirror North"; break;
+            case ZORK1_MIRROR_SOUTH: name = "Mirror South"; break;
+        }
+        if (name) {
+            out[0] = 0;
+            append_text(out, Z_NAME_MAX, name);
+            return true;
+        }
+    } else if (chapter == 2 && room) {
+        for (unsigned i = 0; i < sizeof(museum_eras) / sizeof(*museum_eras); i++) {
+            const char *site = NULL;
+            if (room == museum_eras[i].technology) site = "Museum ";
+            else if (room == museum_eras[i].jewel) site = "Jewel ";
+            else if (room == museum_eras[i].entrance) site = "Museum Entrance ";
+            else if (room == museum_eras[i].puzzle_entrance) site = "Puzzle Entrance ";
+            else if (room == museum_eras[i].side_room) site = "Side Room ";
+            if (site) {
+                numbered_room_label(out, site, museum_eras[i].year);
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+static void world_label(uint8_t room, char out[Z_NAME_MAX]) {
+    if (distinct_room_label(room, out)) return;
+    if (chapter == 2 && room == ROYAL_PUZZLE_ROOM) {
         out[0] = 0;
         append_text(out, Z_NAME_MAX, "Royal Puzzle");
     } else {
@@ -2536,28 +2601,9 @@ static void world_label(uint8_t room, char out[Z_NAME_MAX]) {
     }
 }
 
-static void world_map_label(uint8_t room, char out[Z_NAME_MAX]) {
-    // Zork I names both cliff landings "White Cliffs Beach"; tell them apart on the map.
-    if (chapter == 0 && (room == ZORK1_WHITE_CLIFFS_BEACH || room == ZORK1_WHITE_CLIFFS_SHORE)) {
-        out[0] = 0;
-        append_text(out, Z_NAME_MAX, room == ZORK1_WHITE_CLIFFS_BEACH ? "White Cliffs North" : "White Cliffs South");
-        return;
-    }
-    const char *site = NULL;
-    if (chapter == 2) {
-        if (room == 5 || room == ZORK3_TECHNOLOGY_PAST || room == 176) site = "Museum ";
-        if (room == ZORK3_JEWEL_947 || room == ZORK3_JEWEL_PAST || room == ZORK3_JEWEL_PRESENT)
-            site = "Jewel ";
-    }
-    if (!site) {
-        world_label(room, out);
-        return;
-    }
-    char year[8];
-    number(year, museum_year(room));
-    out[0] = 0;
-    append_text(out, Z_NAME_MAX, site);
-    append_text(out, Z_NAME_MAX, year);
+static const char *current_room_label(char out[Z_NAME_MAX]) {
+    if (dark) return "Darkness";
+    return distinct_room_label((uint8_t)room_object, out) ? out : room_name;
 }
 
 static unsigned inverse_vertical_exit(unsigned focus, unsigned direction) {
@@ -2781,7 +2827,7 @@ static void draw_map(void) {
     const char *warning = room_hazard_warning(&escape);
     draw_world_map(&graph, world_nodes, world_count, (int16_t)(world_cx - 1),
                    (int16_t)(world_cy - 1), world_selected, (uint8_t)room_object,
-                   world_map_label, cached_map_edge_direction, cached_map_connection_style, (uint8_t)room_object,
+                   world_label, cached_map_edge_direction, cached_map_connection_style, (uint8_t)room_object,
                    world_route_rooms, world_route_directions,
                    light_hint || (warning && escape == GRAPH_DIR_OTHER) ? 0 : world_route_len);
     if (!warning) warning = wide_ledge_warning();
@@ -2797,7 +2843,7 @@ static void draw_map(void) {
     } else if (!status && route_destination) {
         status = "No known route";
         if (world_route_len) {
-            world_map_label(route_destination, destination);
+            world_label(route_destination, destination);
             status = destination;
         }
     } else if (!status) {
@@ -2873,8 +2919,9 @@ static void draw_explore(bool reviewing) {
     unsigned shown_page = room_text ? room_text_page : page;
     unsigned shown_pages = room_text ? room_text_pages : page_count;
     bool barrow_ending = chapter == 0 && zork1_barrow_finished();
+    char location[Z_NAME_MAX];
     const char *title = finished_prompt ? finished_title() :
-                        (barrow_ending ? "Inside the Barrow" : room_name);
+                        (barrow_ending ? "Inside the Barrow" : current_room_label(location));
     bool show_exits = !barrow_ending && screen != FINISHED;
     if (show_exits) collect_paths();
     draw_header(dark ? "Darkness" : title, NULL, show_exits, true);
@@ -3494,7 +3541,8 @@ static void draw_pause(void) {
     static const int tab_x[] = {32, 92, 151};
     static const int tab_width[] = {57, 56, 57};
     unsigned tab = pause_tab_for(selected);
-    const char *location = dark ? "Darkness" : room_name;
+    char room_label[Z_NAME_MAX];
+    const char *location = current_room_label(room_label);
     settings_banner("Paused", label_width(location) <= 174 ? location : chapters[chapter].title, 78, 15);
     for (unsigned i = 0; i < PAUSE_TAB_COUNT; i++) {
         bool active = i == tab;
@@ -4051,7 +4099,8 @@ static const ContextHint *hint_browser_context(unsigned row) {
 
 static void hints_header(void) {
     settings_header("Hints", "Story", 36);
-    paragraph(9, 43, 222, 1, dark ? "Darkness" : room_name, BACK);
+    char location[Z_NAME_MAX];
+    paragraph(9, 43, 222, 1, current_room_label(location), BACK);
 }
 
 static bool hint_home_enabled(unsigned row);
@@ -4108,7 +4157,8 @@ static void draw_hint_browser(void) {
     char position[16];
     counter_text(position, selected + 1, count);
     bool paged = count > HINT_BROWSER_ROWS;
-    hint_section_line(hint_local ? (dark ? "Darkness" : room_name) : invisiclues[chapter][hint_menu].title,
+    char location[Z_NAME_MAX];
+    hint_section_line(hint_local ? current_room_label(location) : invisiclues[chapter][hint_menu].title,
                       count ? position : NULL, paged && first != 0,
                       paged && first + HINT_BROWSER_ROWS < count);
     header(hint_local ? "Hints for this room" : "Browse all hints", "Hints");
@@ -4270,7 +4320,8 @@ static void draw_previous_hint(int y, const char *text) {
 static void draw_hints(void) {
     fill(0, 0, SCREEN_W, FOOT_Y, INK);
     // Guide topics name their section; room hints name the room.
-    const char *section = hint_local || !hint_topic ? (dark ? "Darkness" : room_name) :
+    char location[Z_NAME_MAX];
+    const char *section = hint_local || !hint_topic ? current_room_label(location) :
                           invisiclues[chapter][hint_topic->parent].title;
     header(section, "Hints");
     paragraph(9, 19, 222, 3, hint_question(), GOLD);

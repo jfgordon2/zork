@@ -1360,9 +1360,11 @@ static void check_white_cliffs_footpaths(void) {
         require(row < path_count, "Paths removed the blocked story command");
         select_row(row);
         render();
+        char destination[Z_NAME_MAX];
+        world_label(other, destination);
         require(frame_has_label(165, TEXT_Y + 15 + (row - view_start(path_count)) * 10,
                                 "Too bulky", UI_WARNING) &&
-                !frame_has_label(48, TEXT_Y + 3, "White Cliffs Beach", PAPER),
+                !frame_has_label(48, TEXT_Y + 3, destination, PAPER),
                 "Paths did not replace the advertised destination with the boat restriction");
         tap_button('b');
         walk_to(direction, beach);
@@ -3651,7 +3653,7 @@ static void check_royal_puzzle_world_map(void) {
     walk_to(9, cases[0].entrance);
     char name[Z_NAME_MAX];
     world_label(room_object, name);
-    require(!strcmp(name, "Puzzle Entrance"), "the entrance tile did not use its compact title");
+    require(!strcmp(name, "Puzzle Entrance 948"), "the entrance tile did not identify its museum era");
     walk_to(9, ROYAL_PUZZLE_ROOM);
     world_label(room_object, name);
     require(!strcmp(name, "Royal Puzzle"), "the interior tile did not identify the puzzle");
@@ -5630,20 +5632,110 @@ static void check_map_one_way_vertical(void) {
     puts("Map one-way vertical links passed walked and unwalked Maze 11 to Maze 5.");
 }
 
-// Zork I has two rooms named "White Cliffs Beach"; the map labels them apart,
-// while other screens keep the story's name.
+// Zork I keeps the bundled story's shared name for both cliff landings.
 static void check_map_white_cliffs_labels(void) {
     fixture = "White Cliffs map labels";
     fixture_line = 0;
     start_story(0, 7);
     char label[Z_NAME_MAX];
-    world_map_label(ZORK1_WHITE_CLIFFS_BEACH, label);
+    world_label(ZORK1_WHITE_CLIFFS_BEACH, label);
     require(!strcmp(label, "White Cliffs North"), "the northern landing was not labeled North");
-    world_map_label(ZORK1_WHITE_CLIFFS_SHORE, label);
-    require(!strcmp(label, "White Cliffs South"), "the southern landing was not labeled South");
     world_label(ZORK1_WHITE_CLIFFS_SHORE, label);
-    require(!strcmp(label, "White Cliffs Beach"), "the Paths name stopped using the story's room name");
+    require(!strcmp(label, "White Cliffs South"), "the southern landing was not labeled South");
+    z_name(ZORK1_WHITE_CLIFFS_SHORE, label, sizeof(label));
+    require(!strcmp(label, "White Cliffs Beach"), "the story's name for the landing changed");
     puts("White Cliffs map labels passed.");
+}
+
+static void check_distinct_map_labels(void) {
+    fixture = "Distinct map labels";
+    fixture_line = 0;
+    static const struct {
+        uint8_t chapter, room;
+        const char *label, *raw_name;
+    } cases[] = {
+        {0, 221, "Forest 4", "Forest"}, {0, 87, "Forest 2", "Forest"},
+        {0, 32, "Forest 1", "Forest"}, {0, 167, "Forest 3", "Forest"},
+        {0, 238, "Forest Path", "Forest Path"},
+        {0, 3, "Coal Mine 1", "Coal Mine"}, {0, 173, "Coal Mine 4", "Coal Mine"},
+        {0, 37, "Frigid River 1", "Frigid River"}, {0, 182, "Frigid River 5", "Frigid River"},
+        {0, 52, "Mirror North", "Mirror Room"}, {0, 110, "Mirror South", "Mirror Room"},
+        {0, 62, "Cave 1", "Cave"}, {0, 176, "Cave 2", "Cave"},
+        {0, 128, "Clearing 1", "Clearing"}, {0, 160, "Clearing 2", "Clearing"},
+        {0, 141, "Dead End 1", "Dead End"}, {0, 156, "Dead End 5", "Dead End"},
+        {2, 44, "Hallway 1", "Hallway"}, {2, 224, "Hallway 5", "Hallway"},
+        {2, 8, "Narrow Room 1", "Narrow Room"}, {2, 221, "Narrow Room 10", "Narrow Room"},
+        {2, 23, "Land of Shadow 1", "Land of Shadow"}, {2, 186, "Land of Shadow 8", "Land of Shadow"},
+        {2, 45, "Prison Cell 1", "Prison Cell"}, {2, 204, "Prison Cell 2", "Prison Cell"},
+        {2, 225, "Prison Cell 3", "Prison Cell"},
+        {2, 86, "Dead End 1", "Dead End"}, {2, 138, "Dead End 2", "Dead End"},
+        {2, 155, "Dark Place 1", "Dark Place"}, {2, 177, "Dark Place 2", "Dark Place"},
+        {2, 28, "Museum Entrance 776", "Museum Entrance"},
+        {2, 173, "Museum Entrance 947", "Museum Entrance"},
+        {2, 227, "Museum Entrance 948", "Museum Entrance"},
+        {2, 84, "Puzzle Entrance 947", "Royal Puzzle Entrance"},
+        {2, 143, "Puzzle Entrance 948", "Royal Puzzle Entrance"},
+        {2, 130, "Side Room 947", "Side Room"}, {2, 188, "Side Room 948", "Side Room"},
+        {2, 66, "Museum 776", "Technology Museum"}, {2, 103, "Jewel 948", "Jewel Room"},
+    };
+    char label[Z_NAME_MAX];
+    start_story(0, 7);
+    for (unsigned i = 0; i < sizeof(cases) / sizeof(*cases); i++) {
+        if (cases[i].chapter != chapter) start_story(cases[i].chapter, 15);
+        world_label(cases[i].room, label);
+        require(!strcmp(label, cases[i].label), "room label did not match its stable name");
+        z_name(cases[i].room, label, sizeof(label));
+        require(!strcmp(label, cases[i].raw_name), "the bundled room name changed");
+    }
+
+    for (unsigned game = 0; game < CHAPTERS; game++) {
+        start_story(game, 7);
+        unsigned rooms = z_parent(room_object);
+        char labels[256][Z_NAME_MAX] = {{0}};
+        for (unsigned room = 1; room <= z_object_count(); room++) {
+            if (z_parent(room) != rooms) continue;
+            world_label((uint8_t)room, labels[room]);
+            require(labels[room][0], "a room has an empty map label");
+            for (unsigned earlier = 1; earlier < room; earlier++) {
+                if (strcmp(labels[earlier], labels[room])) continue;
+                fprintf(stderr, "Zork %u rooms %u and %u share map label %s\n",
+                        game + 1, earlier, room, labels[room]);
+                require(false, "two rooms share a map label");
+            }
+        }
+    }
+    puts("Distinct map labels passed for all story rooms.");
+}
+
+static void check_gameplay_room_labels(void) {
+    fixture = "Room labels in gameplay";
+    fixture_line = 0;
+    restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/route-238-lit.sav");
+    walk_to(3, 87);
+    render();
+    require(frame_has_label(12, 4, "Forest 2", PAPER) && !strcmp(room_name, "Forest"),
+            "the gameplay header did not show Forest 2 alongside the original story name");
+    walk_to(1, 238);
+    tap_button('u');
+    expect_screen(PATHS);
+    unsigned row = 0;
+    while (row < path_count && path_options[row] != 3) row++;
+    require(row < path_count, "West missing from Forest Path");
+    select_row(row);
+    render();
+    require(frame_has_label(48, TEXT_Y + 3, "Forest 2", PAPER),
+            "the Paths destination did not match the gameplay header");
+
+    restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/route-227-lit.sav");
+    render();
+    require(frame_has_label(12, 4, "Museum Entrance 948", PAPER),
+            "the room header clipped or omitted the museum year");
+    restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/route-177-dark.sav");
+    render();
+    require(frame_has_label(12, 4, "Darkness", PAPER) &&
+            !frame_has_label(12, 4, "Dark Place 2", PAPER),
+            "the game exposed a distinct room label in darkness");
+    puts("Gameplay room labels passed.");
 }
 
 static void check_achievement_routes(void) {
@@ -6096,7 +6188,7 @@ static void bench_map(unsigned game, const char *route, unsigned seed, const cha
     start = bench_now_ms();
     for (unsigned i = 0; i < REBUILDS; i++)
         draw_world_map(&graph, world_nodes, world_count, (int16_t)(world_cx - 1), (int16_t)(world_cy - 1),
-                       world_selected, (uint8_t)room_object, world_map_label, map_edge_direction,
+                       world_selected, (uint8_t)room_object, world_label, map_edge_direction,
                        map_connection_style, (uint8_t)room_object, world_route_rooms, world_route_directions, 0);
     double draw = (bench_now_ms() - start) / REBUILDS;
     start = bench_now_ms();
@@ -6255,6 +6347,8 @@ int main(int argc, char **argv) {
     check_map_static_vertical_return();
     check_map_one_way_vertical();
     check_map_white_cliffs_labels();
+    check_distinct_map_labels();
+    check_gameplay_room_labels();
     check_royal_puzzle_world_map();
     check_maze_map_labels_and_exits();
     check_carousel_map_spokes();
