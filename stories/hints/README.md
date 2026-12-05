@@ -2,7 +2,6 @@
 
 These three JSON files are the Zork trilogy guides from the
 [PRIZM HTML edition](https://github.com/dfabulich/infocom-hints-html/tree/main/scraped-json).
-The project owner confirmed permission to include the hint text in this port.
 This material has its own copyright and is outside the trilogy source code's
 MIT license.
 
