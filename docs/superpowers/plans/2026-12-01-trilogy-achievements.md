@@ -47,12 +47,12 @@ Do not add a second bitset for clue discovery or partially completed puzzles. De
 | 1 | Down the Trap Door | Enter the cellar for the first time. | Public |
 | 2 | A Note from Home | Read the leaflet found outside the house. | Public |
 | 3 | Grate Expectations | Open the forest grate. | Public |
-| 4 | First Light Below | Enter the cellar with a working light source. | Public |
+| 4 | Sound Investment | Take the platinum bar from the Loud Room, by any solution the story accepts. | Hidden until the Loud Room is found; do not expose the solution word |
 | 5 | A Place for Treasure | Put the first treasure in the trophy case. | Public |
 | 6 | Dam Engineer | Change the dam controls so the reservoir reaches its drained state. | Public |
 | 7 | Riverwise | Complete a Frigid River boat crossing and reach a safe landing. | Public |
 | 8 | The Rainbow Road | Make the rainbow crossable and reach the other side. | Hidden until the rainbow is encountered |
-| 9 | Out of the Maze | Leave the maze alive for the first time. | Public |
+| 9 | Out of the Maze | Explore at least five maze rooms, then leave the maze alive. | Public |
 | 10 | Canary in a Coal Mine | Wind the clockwork canary and discover the resulting story event. | Hidden until the canary is found |
 | 11 | A Toll Paid | Get past the troll and leave its guarded passage alive. | Public |
 | 12 | A Shiny Distraction | Make a successful offering to the Thief that changes the encounter. | Hidden until the player meets the Thief |
@@ -99,11 +99,11 @@ Do not add a second bitset for clue discovery or partially completed puzzles. De
 | 5 | A Ring Through Time | Recover the ring hidden by the machine's changing state. | Hidden until the ring is discovered |
 | 6 | Three Times the View | Visit three distinct time-machine settings. | Hidden until the machine is discovered |
 | 7 | Museum Member | Reach and explore the Technology Museum. | Hidden until the museum is discovered |
-| 8 | Museum's Message | Read a plaque explaining the museum exhibits or the Crown Jewels. | Hidden until the museum is discovered |
+| 8 | Museum's Message | Read the plaque in the Technology Museum or the Crown Jewels room. | Hidden until the museum is discovered |
 | 9 | A Royal Move | Solve the Royal Puzzle and leave it. | Hidden until the puzzle is discovered |
 | 10 | Side-Room Tourist | Discover a side room off the Royal Puzzle route. | Hidden until the puzzle route is found |
 | 11 | Through the Looking Glass | Enter and safely exit the mirror-box route. | Hidden until the mirror mechanism is discovered |
-| 12 | Short Pole, Long Way | Use the short pole as part of a successful mirror-box solution. | Hidden until the mirror mechanism and pole are discovered |
+| 12 | Short Pole, Long Way | Use the short pole to steer the mirror box to the Dungeon Entrance. | Hidden until the mirror mechanism and pole are discovered |
 | 13 | A Narrow Escape | Reach a stable narrow room through the mirror route and return safely. | Hidden until the mirror route is discovered |
 | 14 | The Guardians' Secret | Pass the Guardians safely using a story-accepted approach. | Hidden until the Guardians are encountered |
 | 15 | The Hidden Way | Reveal and enter a secret passage. | Hidden until its clue or mechanism is discovered |

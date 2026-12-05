@@ -127,6 +127,8 @@ static void finish_turn(void) {
             if (award_earned(id) && !(before[id / 8] & (1u << (id % 8)))) {
                 require(id / AWARDS_PER_CHAPTER == chapter, "award credited to another chapter");
                 award_coverage[id] = true;
+                if (id == Z1_THE_FULL_COLLECTION)
+                    require(award_case_treasures() == 19, "The Full Collection fired without all 19 treasures");
             }
         }
     }
@@ -5565,6 +5567,33 @@ static void award_command(const char *command) {
     finish_turn();
 }
 
+// Submits a button route's recorded commands as text, stopping before the
+// `occurrence`th (1-based) use of `stop`.
+static void replay_route_commands(unsigned game, const char *route, unsigned seed, const char *stop,
+                                  unsigned occurrence) {
+    fixture = route;
+    fixture_line = 0;
+    memset(award_ledger, 0, sizeof award_ledger); // Start from no awards, as run_route does.
+    start_story(game, seed);
+    FILE *file = fopen(route, "r");
+    require(file != NULL, "could not open button fixture");
+    char line[512];
+    while (fgets(line, sizeof line, file)) {
+        fixture_line++;
+        if (line[0] == '#' || line[0] == '\n') continue;
+        char *command = line;
+        for (unsigned tabs = 0; tabs < 3 && command; tabs++) {
+            command = strchr(command, '\t');
+            if (command) command++;
+        }
+        require(command != NULL, "malformed button fixture line");
+        command[strcspn(command, "\r\n")] = 0;
+        if (!strcmp(command, stop) && !--occurrence) break;
+        award_command(command);
+    }
+    fclose(file);
+}
+
 static void check_achievement_routes(void) {
     fixture = "targeted achievement routes";
     fixture_line = 0;
@@ -5590,6 +5619,8 @@ static void check_achievement_routes(void) {
         award_command(mirror_route[i]);
     require(room_object == 113 && award_earned(Z3_A_NARROW_ESCAPE),
             "returning from Narrow Room 161 did not award it");
+    require(!award_earned(Z3_SHORT_POLE_LONG_WAY),
+            "leaving the mirror box for a Narrow Room awarded Short Pole, Long Way");
 
     restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/route-176-lit.sav");
     const char *const era_route[] = {
@@ -5616,6 +5647,188 @@ static void check_achievement_routes(void) {
     visited[clue / 8] |= clue_bit;
     award_command("say \"float\"");
     require(award_earned(Z2_SPELLBOOK_IN_PRACTICE), "the learned spell did not award it");
+
+    // Riverwise counts every safe landing, not only Sandy Beach.
+    restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/route-182-lit.sav");
+    require(room_object == 182 && z_parent(chapters[0].player) == ZORK1_MAGIC_BOAT,
+            "the river checkpoint did not start in the boat");
+    award_command("west");
+    require(room_object == ZORK1_WHITE_CLIFFS_SHORE && award_earned(Z1_RIVERWISE),
+            "landing at White Cliffs Beach did not award Riverwise");
+
+    // The Thief's Cache counts any treasure taken in the lair, not only the chalice.
+    // Replay the winning route by command text until the thief is dead, then take
+    // the egg he left behind before touching the chalice.
+    replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "take chalice", 1);
+    const unsigned egg = 105, chalice = 242;
+    require(room_object == ZORK1_TREASURE_ROOM && !z_parent(ZORK1_THIEF) && z_parent(egg) == room_object &&
+            z_parent(chalice) == room_object && !award_earned(Z1_THE_THIEF_S_CACHE),
+            "the route did not reach the lair with the thief's loot on the floor");
+    require(award_zork1_treasure(egg) && !award_zork1_treasure(227), "the treasure test did not match the story");
+    award_command("take egg");
+    require(z_parent(egg) == chapters[0].player && award_earned(Z1_THE_THIEF_S_CACHE),
+            "taking the egg from the lair did not award The Thief's Cache");
+
+    // Out of the Maze needs five different maze rooms; stepping in and back out does not count.
+    replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "west", 6);
+    require(room_object == ZORK1_TROLL_ROOM && !award_earned(Z1_OUT_OF_THE_MAZE),
+            "the route did not reach the Troll Room before the maze");
+    award_command("west");
+    require(award_maze(room_object), "west from the Troll Room did not enter the maze");
+    award_command("east");
+    require(room_object == ZORK1_TROLL_ROOM && award_maze_rooms_seen() < MAZE_ROOMS_TO_ESCAPE &&
+            !award_earned(Z1_OUT_OF_THE_MAZE), "leaving after one maze room awarded Out of the Maze");
+
+    // Sound Investment also accepts the dam solution: drain the reservoir, close the
+    // gates, and the Loud Room falls quiet without ECHO.
+    replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "take trunk of jewels", 1);
+    require(z_global(14) && z_global(56), "the route did not drain the reservoir with the gates open");
+    const char *const quiet_route[] = {
+        "south", "east", "take wrench", "turn bolt with wrench", "west", "sw", "south", "south", "east"
+    };
+    for (unsigned i = 0; i < sizeof quiet_route / sizeof *quiet_route; i++) award_command(quiet_route[i]);
+    require(room_object == ZORK1_LOUD_ROOM && !z_global(93) && !z_global(56) && z_global(14) &&
+            !award_earned(Z1_SOUND_INVESTMENT), "the dam route did not reach a quiet Loud Room without ECHO");
+    award_command("take platinum bar");
+    require(z_parent(ZORK1_PLATINUM_BAR) == chapters[0].player && award_earned(Z1_SOUND_INVESTMENT),
+            "taking the bar in the drained, quiet Loud Room did not award Sound Investment");
+
+    // A Helping Hand stays revealed after the player walks away from the old man.
+    replay_route_commands(2, "tests/fixtures/zork3-button-route.tsv", 15, "give piece of waybread to old man", 1);
+    require(room_object == ZORK3_ENGRAVINGS_ROOM && z_parent(ZORK3_OLD_MAN) == room_object &&
+            !award_earned(Z3_A_HELPING_HAND), "the route did not reach the old man before feeding him");
+    award_command("sw");
+    award_chapter = chapter;
+    award_from_launcher = false;
+    require(room_object != ZORK3_ENGRAVINGS_ROOM && award_revealed(Z3_A_HELPING_HAND),
+            "A Helping Hand hid again after leaving the old man");
+}
+
+// Restores a checkpoint and forgets any awards saved with it, so each check
+// starts from the story state alone.
+static void restore_without_awards(unsigned game, const char *save) {
+    restore_checkpoint(game, save);
+    memset(award_ledger, 0, sizeof award_ledger);
+}
+
+static void check_achievement_alternatives(void) {
+    fixture = "alternate achievement solutions";
+    fixture_line = 0;
+    const char *const z1 = "qa/mgba-room-gallery/route-data/zork-i-mine-audit/";
+    const char *const z2 = "qa/mgba-room-gallery/route-data/zork-ii-art/re-audit/";
+    const char *const z3 = "qa/mgba-room-gallery/route-data/zork-iii-audit/";
+    char path[160];
+#define CHECKPOINT(dir, name) (snprintf(path, sizeof path, "%s%s", dir, name), path)
+
+    // A Toll Paid: a knocked-out troll lets the player pass as well as a dead one.
+    restore_without_awards(0, CHECKPOINT(z1, "troll-after-attack.sav"));
+    award_command("kill troll with sword");
+    require(z_parent(ZORK1_TROLL) == ZORK1_TROLL_ROOM && zork1_villain_unconscious(ZORK1_TROLL),
+            "the troll checkpoint did not knock the troll out");
+    award_command("east");
+    // He comes round during this move; passing while he was down still counts.
+    require(room_object == ZORK1_EAST_WEST_PASSAGE && award_earned(Z1_A_TOLL_PAID),
+            "passing the unconscious troll did not award A Toll Paid");
+
+    // The Secret Door: the routes open the Marble Hall passage (via the princess), so
+    // check the Crypt's door: with the lamp off, its outline appears and can be opened.
+    restore_without_awards(1, "qa/mgba-room-gallery/route-data/zork-ii-finish/re-audit/route-125-lit.sav");
+    const char *const crypt[] = {"apply repellent to me", "turn off lamp", "open secret door"};
+    for (unsigned i = 0; i < sizeof crypt / sizeof *crypt; i++) award_command(crypt[i]);
+    require(room_object == ZORK2_CRYPT && text_has(response, "The secret door opens noiselessly") &&
+            award_earned(Z2_THE_SECRET_DOOR), "the Crypt's secret door did not award The Secret Door");
+
+    // Hot Air: the balloon can also take off from the Narrow Ledge, where it is tied up.
+    restore_without_awards(1, "qa/mgba-room-gallery/route-data/zork-ii-finish/re-audit/route-136-lit.sav");
+    const char *const ledge[] = {"north", "enter basket", "untie wire", "wait"};
+    for (unsigned i = 0; i < sizeof ledge / sizeof *ledge; i++) award_command(ledge[i]);
+    require(text_has(response, "The balloon leaves the ledge.") && award_earned(Z2_HOT_AIR),
+            "leaving the ledge in the balloon did not award Hot Air");
+
+    // The Dragon Outwitted also fires on reaching the lair once the dragon is gone.
+    restore_without_awards(1, CHECKPOINT(z2, "ice-melted.sav"));
+    const char *const lair[] = {"east", "north", "north", "north"};
+    for (unsigned i = 0; i < sizeof lair / sizeof *lair; i++) award_command(lair[i]);
+    require(room_object == ZORK2_DRAGONS_LAIR && award_earned(Z2_THE_DRAGON_OUTWITTED),
+            "reaching the lair after the dragon left did not award The Dragon Outwitted");
+
+    // Museum's Message: the Technology Museum's plaque counts, not only the Crown Jewels plaque.
+    restore_without_awards(2, CHECKPOINT(z3, "route-176-lit.sav"));
+    const char *const past[] = {"enter gold machine", "set dial to 776", "push button", "read plaque"};
+    for (unsigned i = 0; i < sizeof past / sizeof *past; i++) award_command(past[i]);
+    require(room_object == ZORK3_TECHNOLOGY_PAST && award_earned(Z3_MUSEUM_S_MESSAGE),
+            "reading the Technology Museum's plaque did not award Museum's Message");
+#undef CHECKPOINT
+    puts("Alternate achievement solutions passed for five awards.");
+}
+
+static void check_achievement_wrong_moves(void) {
+    fixture = "achievement wrong moves";
+    fixture_line = 0;
+    const char *const z1 = "qa/mgba-room-gallery/route-data/zork-i-mine-audit/";
+    const char *const z2 = "qa/mgba-room-gallery/route-data/zork-ii-art/re-audit/";
+    char path[160];
+#define CHECKPOINT(dir, name) (snprintf(path, sizeof path, "%s%s", dir, name), path)
+
+    // Riverwise: rowing back to the Dam Base is not a crossing.
+    restore_without_awards(0, CHECKPOINT(z1, "river-launched.sav"));
+    award_command("west");
+    require(room_object == ZORK1_DAM_BASE && !award_earned(Z1_RIVERWISE),
+            "returning to the Dam Base awarded Riverwise");
+
+    // The Altar's Lesson: the name only counts after reading the altar's clue.
+    restore_without_awards(0, CHECKPOINT(z1, "cyclops-awake.sav"));
+    require(!visual_state_cyclops_clue_read(), "the Cyclops checkpoint had already read the clue");
+    award_command("ulysses");
+    require(!award_earned(Z1_THE_ALTARS_LESSON), "the Cyclops name awarded the lesson without the clue");
+
+    // A Safe Landing: leaving the basket before any flight does not count.
+    restore_without_awards(1, CHECKPOINT(z2, "balloon-boarded.sav"));
+    award_command("stand");
+    require(z_parent(chapters[1].player) != ZORK2_BALLOON && !award_earned(Z2_A_SAFE_LANDING),
+            "stepping out of a grounded balloon awarded A Safe Landing");
+
+    // A Demon's Bargain: an offering the demon refuses does not count.
+    restore_without_awards(1, CHECKPOINT(z2, "demon-present.sav"));
+    award_command("give lamp to demon");
+    require(!award_earned(Z2_A_DEMON_S_BARGAIN), "a refused offering awarded A Demon's Bargain");
+
+    // Friend of the Watchdog: fighting Cerberus is not calming him.
+    restore_without_awards(1, CHECKPOINT(z2, "cerberus-guarding.sav"));
+    award_command("attack cerberus with sword");
+    require(!award_earned(Z2_FRIEND_OF_THE_WATCHDOG), "attacking Cerberus awarded Friend of the Watchdog");
+#undef CHECKPOINT
+    puts("Achievement wrong moves passed for five awards.");
+}
+
+static void check_achievement_reveals(void) {
+    fixture = "achievement reveal rules";
+    fixture_line = 0;
+    award_from_launcher = false;
+    memset(award_ledger, 0, sizeof award_ledger); // Earlier checks leave awards earned.
+    start_story(0, 7);
+    award_chapter = chapter;
+    require(!award_revealed(Z1_BELL_BOOK_AND_CANDLE) && !award_revealed(Z1_THE_FULL_COLLECTION) &&
+            !award_revealed(Z1_SOUND_INVESTMENT), "Zork I awards were revealed before their puzzles");
+    visited[ZORK1_LOUD_ROOM >> 3] |= 1u << (ZORK1_LOUD_ROOM & 7);
+    require(award_revealed(Z1_SOUND_INVESTMENT), "reaching the Loud Room did not reveal Sound Investment");
+    visited[ZORK1_HADES_GATE >> 3] |= 1u << (ZORK1_HADES_GATE & 7);
+    require(award_revealed(Z1_BELL_BOOK_AND_CANDLE), "reaching Hades did not reveal Bell, Book, and Candle");
+    require(award_revealed(Z1_THE_FULL_COLLECTION) == (award_case_treasures() >= ZORK1_FULL_COLLECTION_HINT),
+            "The Full Collection ignored the trophy case count");
+
+    start_story(1, 4372);
+    award_chapter = chapter;
+    require(!award_revealed(Z2_THE_SECRET_DOOR), "The Secret Door was revealed at the start");
+    visited[ZORK2_CRYPT >> 3] |= 1u << (ZORK2_CRYPT & 7);
+    require(award_revealed(Z2_THE_SECRET_DOOR), "reaching the Crypt did not reveal The Secret Door");
+
+    start_story(2, 15);
+    award_chapter = chapter;
+    require(!award_revealed(Z3_A_RING_THROUGH_TIME), "A Ring Through Time was revealed at the start");
+    award_unlock(Z3_MUSEUM_MEMBER);
+    require(award_revealed(Z3_A_RING_THROUGH_TIME), "finding the museum did not reveal A Ring Through Time");
+    puts("Achievement reveal rules passed for the hidden Zork I, II, and III awards.");
 }
 
 static void check_achievement_persistence(void) {
@@ -5896,6 +6109,9 @@ int main(int argc, char **argv) {
     check_interaction_consistency();
     require(!footer_overflowed, "a footer needed more than the screen width");
     check_achievement_routes();
+    check_achievement_reveals();
+    check_achievement_alternatives();
+    check_achievement_wrong_moves();
     check_achievement_persistence();
     check_trilogy_achievements();
     unsigned confirmed = 0;

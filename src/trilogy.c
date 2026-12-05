@@ -79,7 +79,7 @@ static bool pause_has_save;
 static bool restored_snapshot;
 static uint8_t award_ledger[ACHIEVEMENT_LEDGER_BYTES], award_attempt;
 static unsigned award_notice, award_notice_frames, award_chapter;
-static bool award_state_before, award_dam_before;
+static bool award_state_before, award_dam_before, award_troll_down_before;
 static bool award_from_launcher;
 static enum { AWARD_RESET_NONE, AWARD_RESET_DONE, AWARD_RESET_FAILED } award_reset_status;
 enum { ATTEMPT_TYPED_COMMAND = 1 };
@@ -2036,7 +2036,9 @@ static void send_command(const char *line) {
     turn_container = (uint8_t)parent;
     if (chapter == 0) {
         award_dam_before = z_global(14) != 0;
-        award_state_before = room_object == 82 ? z_parent(242) == chapters[0].player : z_attr(29, ATTR_OPEN);
+        award_state_before = z_attr(ZORK1_GRATING, ATTR_OPEN);
+        // The troll can come round during the turn the player walks past him.
+        award_troll_down_before = !z_parent(ZORK1_TROLL) || zork1_villain_unconscious(ZORK1_TROLL);
     } else if (chapter == 1) award_state_before = parent == 169;
     else award_state_before = z_parent(195) == chapters[2].player;
     capture_sound_state(line);
@@ -3514,6 +3516,9 @@ static bool award_revealed(unsigned id) {
     if (award_from_launcher || award_chapter != chapter) return false;
     switch (id) {
         case Z1_THE_RAINBOW_ROAD: return room_seen(47) || room_seen(125);
+        case Z1_SOUND_INVESTMENT: return room_seen(ZORK1_LOUD_ROOM);
+        case Z1_BELL_BOOK_AND_CANDLE: return room_seen(ZORK1_HADES_GATE);
+        case Z1_THE_FULL_COLLECTION: return award_case_treasures() >= ZORK1_FULL_COLLECTION_HINT;
         case Z1_CANARY_IN_A_COAL_MINE: return (award_attempt & Z1_SAW_CANARY) != 0;
         case Z1_A_SHINY_DISTRACTION: case Z1_THE_THIEF_S_CACHE: return room_seen(82);
         case Z1_BACK_FROM_THE_UNDERWORLD: return room_seen(13);
@@ -3532,12 +3537,15 @@ static bool award_revealed(unsigned id) {
         case Z2_THE_DRAGON_OUTWITTED: return room_seen(ZORK2_DRAGON_ROOM);
         case Z2_A_ROYAL_AUDIENCE: return room_seen(ZORK2_DRAGONS_LAIR);
         case Z2_FRIEND_OF_THE_WATCHDOG: return room_seen(162);
+        case Z2_THE_SECRET_DOOR: return room_seen(ZORK2_CRYPT) || room_seen(ZORK2_MARBLE_HALL);
         case Z2_A_DEMON_S_BARGAIN: return (award_attempt & Z2_MET_DEMON) != 0;
-        case Z3_A_HELPING_HAND: return room_object == ZORK3_ENGRAVINGS_ROOM && z_parent(ZORK3_OLD_MAN) == room_object;
+        case Z3_A_HELPING_HAND:
+            return room_seen(ZORK3_OLD_MAN) ||
+                   (room_object == ZORK3_ENGRAVINGS_ROOM && z_parent(ZORK3_OLD_MAN) == room_object);
         case Z3_LAKE_DIVER: return room_seen(ZORK3_LAKE);
         case Z3_A_CAN_DO_ATTITUDE: return room_seen(ZORK3_UNDERWATER) && z_parent(195) == ZORK3_UNDERWATER;
         case Z3_TIME_TRAVELER: case Z3_THREE_TIMES_THE_VIEW: return award_earned(Z3_MUSEUM_MEMBER);
-        case Z3_MUSEUM_S_MESSAGE: return award_earned(Z3_MUSEUM_MEMBER);
+        case Z3_MUSEUM_S_MESSAGE: case Z3_A_RING_THROUGH_TIME: return award_earned(Z3_MUSEUM_MEMBER);
         case Z3_A_ROYAL_MOVE: return room_seen(ROYAL_PUZZLE_ROOM);
         case Z3_SIDE_ROOM_TOURIST: return room_seen(ZORK3_PUZZLE_ENTRANCE) || room_seen(143);
         case Z3_THROUGH_THE_LOOKING_GLASS: case Z3_SHORT_POLE_LONG_WAY: case Z3_A_NARROW_ESCAPE:

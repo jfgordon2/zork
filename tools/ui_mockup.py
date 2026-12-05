@@ -384,7 +384,7 @@ def achievements():
             ("A Note from Home", "unlocked"),
             ("Grate Expectations", "unlocked"),
             ("A Place for Treasure", "new"),
-            ("First Light Below", "unlocked"),
+            ("Sound Investment", "unlocked"),
             ("Dam Engineer", "unlocked"),
             ("Undiscovered", "hidden"),
         ]),
