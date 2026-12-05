@@ -15,6 +15,7 @@ static unsigned known_travel_destination(unsigned room, unsigned direction);
 static unsigned available_travel_destination(unsigned room, unsigned direction);
 static unsigned canonical_traversal_direction(unsigned room, unsigned direction, unsigned destination);
 static unsigned angled_room_number(unsigned room);
+static bool dome_rope_available(void);
 
 enum {
     ART_Y = 15, ART_HEIGHT = 76, TEXT_Y = 91, FOOT_Y = 145,
@@ -361,7 +362,7 @@ enum {
     ZORK1_GARLIC = 217, ZORK1_BAT_ROOM = 235,
     ZORK1_CELLAR = 33, ZORK1_FALLS = 47, ZORK1_RAINBOW_END = 125,
     ZORK1_HADES_GATE = 38, ZORK1_LAND_OF_THE_DEAD = 13, ZORK1_MAINTENANCE_ROOM = 224,
-    ZORK1_ALTAR = 129, ZORK1_CAVE_BELOW_ALTAR = 176,
+    ZORK1_ALTAR = 129, ZORK1_CAVE_BELOW_ALTAR = 176, ZORK1_COFFIN = 179,
     ZORK1_DAMP_CAVE = 25, ZORK1_WHITE_CLIFFS_BEACH = 184,
     ZORK1_WHITE_CLIFFS_SHORE = 166,
     ZORK1_DRAFTY_ROOM = 249, ZORK1_TIMBER_ROOM = 8,
@@ -372,6 +373,7 @@ enum {
     ZORK1_GRATING = 29, ZORK1_GRATING_CLEARING = 160, ZORK1_GRATING_ROOM = 216,
     ZORK1_TROLL_ROOM = 127, ZORK1_EAST_WEST_PASSAGE = 130, ZORK1_MAZE_ENTRANCE = 104,
     ZORK1_CYCLOPS_ROOM = 78, ZORK1_TREASURE_ROOM = 82, ZORK1_STRANGE_PASSAGE = 117,
+    ZORK1_DOME_ROOM = 11, ZORK1_TORCH_ROOM = 18, ZORK1_ROPE = 58,
     ZORK2_BUCKET = 52, ZORK2_CAROUSEL = 144, ZORK2_BALLOON = 169,
     ZORK2_RIDDLE_ROOM = 238, ZORK2_PEARL_ROOM = 38, ZORK2_RIDDLE_DOOR = 7,
     ZORK2_ICE_ROOM = 161, ZORK2_LAVA_ROOM = 15, ZORK2_CRYPT_ANTEROOM = 194, ZORK2_CRYPT = 125,
@@ -397,6 +399,7 @@ enum {
     ZORK1_TROLL_PASSAGE_CLEAR = 21,
     ZORK1_CYCLOPS_PASSABLE = 10, // CYCLOPS-FLAG is set when asleep or fled.
     ZORK1_CYCLOPS_FLED = 87,    // MAGIC-FLAG opens both ends of the shortcut.
+    ZORK1_DOME_ROPE_TIED = 99,
     ZORK2_GLACIER_MELTED = 90,
     ZORK2_CERBERUS_COLLARED = 118, ZORK2_MARBLE_SHORTCUT_OPEN = 163,
     ZORK2_MENHIR_POSITION = 45, ZORK2_DIAMOND_SOLVED = 13,
@@ -568,8 +571,20 @@ static const char *white_cliffs_footpath_restriction(unsigned room) {
     return NULL;
 }
 
+static bool dome_descent(unsigned room, unsigned direction) {
+    return chapter == 0 && room == ZORK1_DOME_ROOM && direction == 9;
+}
+
+static bool altar_descent(unsigned room, unsigned direction) {
+    return chapter == 0 && room == ZORK1_ALTAR && direction == 9;
+}
+
 static const char *path_restriction(unsigned room, unsigned direction, unsigned fixed) {
     if (chapter == 0) {
+        if (dome_descent(room, direction) && !z_global(ZORK1_DOME_ROPE_TIED))
+            return dome_rope_available() ? "Tie rope" : "Need rope";
+        if (altar_descent(room, direction) && z_parent(ZORK1_COFFIN) == chapters[0].player)
+            return "Drop coffin";
         if (white_cliffs_footpath_destination(room, direction))
             return white_cliffs_footpath_restriction(room);
         if (squeeze_destination(room, direction) && !story_drafty_squeeze_fits()) return "Too bulky";
@@ -606,9 +621,28 @@ static const char *path_restriction(unsigned room, unsigned direction, unsigned 
     return NULL;
 }
 
+static unsigned zork1_maze_descent(unsigned room, unsigned direction) {
+    if (chapter != 0 || direction != 9) return 0;
+    // Release 119's MAZE-DIODES routine has four fixed, one-way descents.
+    switch (room) {
+        case 19: return 193;
+        case 42: return 218;
+        case 81: return 152;
+        case 158: return 147;
+        default: return 0;
+    }
+}
+
 static unsigned stateful_passage_destination(unsigned room, unsigned direction) {
     if (direction >= GRAPH_DIR_OTHER) return 0;
     if (chapter == 0) {
+        if (dome_descent(room, direction) && z_global(ZORK1_DOME_ROPE_TIED))
+            return ZORK1_TORCH_ROOM;
+        // The altar routine checks the coffin's parent on every command.
+        if (altar_descent(room, direction) && z_parent(ZORK1_COFFIN) != chapters[0].player)
+            return ZORK1_CAVE_BELOW_ALTAR;
+        unsigned descent = zork1_maze_descent(room, direction);
+        if (descent) return descent;
         unsigned cliff = white_cliffs_footpath_destination(room, direction);
         if (cliff) return white_cliffs_footpath_restriction(room) ? 0 : cliff;
         unsigned squeeze = squeeze_destination(room, direction);
@@ -842,6 +876,17 @@ static bool reachable_in_bag(unsigned object) {
     return false;
 }
 
+static bool dome_rope_available(void) {
+    return z_parent(ZORK1_ROPE) == ZORK1_DOME_ROOM || reachable_in_bag(ZORK1_ROPE);
+}
+
+static const char *route_rope_hint(void) {
+    if (world_route_len && dome_descent(room_object, world_route_direction) &&
+        !z_global(ZORK1_DOME_ROPE_TIED))
+        return "Tie rope to railing";
+    return NULL;
+}
+
 static bool portable_light_in(unsigned owner, unsigned depth) {
     unsigned transparent = chapter == 1 ? 7 : ATTR_TRANSPARENT;
     for (unsigned item = z_child(owner), remaining = z_object_count();
@@ -941,7 +986,8 @@ static unsigned displayed_route_direction(void) {
     unsigned escape;
     if (room_hazard_warning(&escape))
         return (z_difficulty() & DIFFICULTY_ROUTE) ? escape : GRAPH_DIR_OTHER;
-    if (!world_route_len || route_light_hint() || world_route_direction >= sizeof(path_alias))
+    if (!world_route_len || route_light_hint() || route_rope_hint() ||
+        world_route_direction >= sizeof(path_alias))
         return GRAPH_DIR_OTHER;
     unsigned direction = path_alias[world_route_direction];
     if (direction == world_route_direction ||
@@ -1644,7 +1690,8 @@ static void capture_sound_state(const char *line) {
     if (chapter == 2 && room_object == 45) cell_door_open_before = z_attr(183, ATTR_OPEN);
     if (chapter == 2 && room_object == ZORK3_PARAPET)
         parapet_dial_before = visual_state_parapet_dial();
-    if (chapter == 0 && room_object == 11) dome_rope_tied_before = z_global(99) != 0;
+    if (chapter == 0 && room_object == ZORK1_DOME_ROOM)
+        dome_rope_tied_before = z_global(ZORK1_DOME_ROPE_TIED) != 0;
     if (chapter == 1) teapot_full_before = z_parent(186) == 107;
     if (chapter == 0 && room_object == ZORK1_LIVING_ROOM) trophy_score_before = z_global(1);
     if (chapter == 1 && room_object == 94)
@@ -1777,7 +1824,8 @@ static AudioCue committed_story_cue(unsigned after, bool found_cyclops_clue, boo
         return AUDIO_CUE_ROBOT_MACHINE;
     if (chapter == 0 && text_has(response, "the rainbow appears to become solid"))
         return AUDIO_CUE_RAINBOW;
-    if (chapter == 0 && turn_room == 11 && after == 11 && !dome_rope_tied_before && z_global(99) &&
+    if (chapter == 0 && turn_room == ZORK1_DOME_ROOM && after == ZORK1_DOME_ROOM &&
+        !dome_rope_tied_before && z_global(ZORK1_DOME_ROPE_TIED) &&
         text_has(response, "The rope drops over the side and comes within ten feet of the floor."))
         return AUDIO_CUE_ROPE;
     if (chapter == 2 && turn_room == ZORK3_ENGRAVINGS_ROOM && after == ZORK3_ENGRAVINGS_ROOM &&
@@ -2341,7 +2389,9 @@ static unsigned map_connection_style(const GraphEdge *edge) {
     if (bank_teller_connection(edge->from, edge->to))
         return available_travel_destination(edge->to, direction) == edge->from
             ? MAP_STYLE_TWO_WAY : MAP_STYLE_ONE_WAY;
-    if (volcano_escape(edge->from, edge->to)) return MAP_STYLE_ONE_WAY;
+    if (volcano_escape(edge->from, edge->to) || zork1_maze_descent(edge->from, direction) ||
+        dome_descent(edge->from, direction) || altar_descent(edge->from, direction))
+        return MAP_STYLE_ONE_WAY;
     if ((edge->dir_flags & GRAPH_ONE_WAY) &&
         available_travel_destination(edge->to, world_graph_opposite(direction)) != edge->from)
         return MAP_STYLE_ONE_WAY;
@@ -2662,7 +2712,7 @@ static unsigned map_vertical_destination(uint16_t key) {
 
 static const char *map_above_label(unsigned destination) {
     unsigned focus = world_selected ? world_selected : map_room;
-    if ((chapter == 0 && ((focus == 18 && destination == 11) ||
+    if ((chapter == 0 && ((focus == ZORK1_TORCH_ROOM && destination == ZORK1_DOME_ROOM) ||
                           (focus == ZORK1_CAVE_BELOW_ALTAR && destination == ZORK1_ALTAR))) ||
         (chapter == 2 && ((focus == ZORK3_AQUEDUCT && destination == 39) ||
                           (focus == ZORK3_CLIFF_LEDGE && destination == ZORK3_CLIFF_TOP))))
@@ -2716,13 +2766,25 @@ static bool verified_route_edge(const GraphEdge *edge) {
     unsigned direction = edge->dir_flags & GRAPH_DIRECTION_MASK;
     if (!edge->to) return !stateful_passage_destination(edge->from, direction);
     if (observed_transfer(edge)) return false;
-    // Use the live exits for teller returns and the intentional volcano escape.
+    // Use live exits for teller returns and known one-way descents.
     if ((edge->dir_flags & GRAPH_ONE_WAY) &&
-        (bank_teller_connection(edge->from, edge->to) || volcano_escape(edge->from, edge->to)))
+        (bank_teller_connection(edge->from, edge->to) || volcano_escape(edge->from, edge->to) ||
+         dome_descent(edge->from, direction) || altar_descent(edge->from, direction)))
         return false;
     if (!room_seen(edge->to) || known_travel_destination(edge->from, direction) != edge->to)
         return false;
     return !(edge->dir_flags & GRAPH_CONDITIONAL) || available_travel_destination(edge->from, direction);
+}
+
+static uint8_t visited_path_with_dome_rope(unsigned room, unsigned direction) {
+    if (dome_descent(room, direction))
+        return room_seen(ZORK1_TORCH_ROOM) ? ZORK1_TORCH_ROOM : 0;
+    return visited_path_destination(room, direction);
+}
+
+static bool verified_route_edge_with_dome_rope(const GraphEdge *edge) {
+    return !dome_descent(edge->from, edge->dir_flags & GRAPH_DIRECTION_MASK) &&
+           verified_route_edge(edge);
 }
 
 static void refresh_route_guidance(void) {
@@ -2734,6 +2796,13 @@ static void refresh_route_guidance(void) {
                                            world_route_directions, world_route_rooms,
                                            sizeof(world_route_directions), false, 0,
                                            visited_path_destination, verified_route_edge);
+        if (!world_route_len && chapter == 0 && !z_global(ZORK1_DOME_ROPE_TIED) &&
+            room_seen(ZORK1_DOME_ROOM) && room_seen(ZORK1_TORCH_ROOM) && dome_rope_available()) {
+            world_route_len = world_graph_path(&graph, room_object, route_destination,
+                                               world_route_directions, world_route_rooms,
+                                               sizeof(world_route_directions), false, 0,
+                                               visited_path_with_dome_rope, verified_route_edge_with_dome_rope);
+        }
         unsigned vista_turns = scenic_vista_turns_remaining();
         if (vista_turns && world_route_len >= vista_turns) world_route_len = 0;
         if (world_route_len) world_route_direction = world_route_directions[0];
@@ -2823,21 +2892,22 @@ static void draw_map(void) {
     for (unsigned i = 0; i < world_count; i++)
         if (world_map_node_visible(&world_nodes[i], (int16_t)(world_cx - 1), (int16_t)(world_cy - 1)))
             world_node_ports(i);
-    const char *light_hint = route_light_hint();
+    const char *preparation = route_light_hint();
+    if (!preparation) preparation = route_rope_hint();
     unsigned escape;
     const char *warning = room_hazard_warning(&escape);
     draw_world_map(&graph, world_nodes, world_count, (int16_t)(world_cx - 1),
                    (int16_t)(world_cy - 1), world_selected, (uint8_t)room_object,
                    world_label, cached_map_edge_direction, cached_map_connection_style, (uint8_t)room_object,
                    world_route_rooms, world_route_directions,
-                   light_hint || (warning && escape == GRAPH_DIR_OTHER) ? 0 : world_route_len);
+                   preparation || (warning && escape == GRAPH_DIR_OTHER) ? 0 : world_route_len);
     if (!warning) warning = wide_ledge_warning();
-    if (!warning && !light_hint && world_route_len)
+    if (!warning && !preparation && world_route_len)
         warning = path_entry_warning(room_object, world_route_direction);
     draw_header(angled_room_number(map_room) ? "Maze history" : "Explored rooms",
                 "Story", false, false);
     char cue[32], destination[Z_NAME_MAX];
-    const char *status = warning ? warning : light_hint;
+    const char *status = warning ? warning : preparation;
     if (!status && (!route_destination || (route_destination == world_selected &&
          world_route_len == 1)) && map_maze_directions(cue)) {
         status = cue;
@@ -3341,6 +3411,7 @@ static void drawer_frame(const char *name, unsigned count, unsigned first) {
 static void draw_path_destination(void) {
     const char *warning = room_warning();
     const char *hint = warning ? warning : route_light_hint();
+    if (!hint) hint = route_rope_hint();
     if (!hint && chapter == 1 && room_object == ZORK2_LOW_ROOM && carousel_stopped())
         hint = "Directions scrambled";
     if (hint) {
@@ -3378,6 +3449,8 @@ static const char *path_movement_cue(unsigned direction) {
          (room_object == ZORK2_NARROW_LEDGE && direction == 3 && zork2_volcano_escape_open())))
         return "One-way descent";
     if (dark) return 0;
+    if (zork1_maze_descent(room_object, direction) || altar_descent(room_object, direction))
+        return "One-way descent";
 
     enum { UP = 1 << 8, DOWN = 1 << 9, IN = 1 << 10, OUT = 1 << 11 };
     static const struct {
@@ -3391,7 +3464,7 @@ static const char *path_movement_cue(unsigned direction) {
         {0, 33, UP, "Trap door"},             // Cellar
         {0, 160, DOWN, "Grating"},            // Clearing
         {0, 216, UP, "Grating"},              // Grating Room
-        {0, 11, DOWN, "Climb rope"},          // Dome Room
+        {0, ZORK1_DOME_ROOM, DOWN, "Climb rope"},
         {0, ZORK1_LADDER_TOP, DOWN, "Ladder"},
         {0, ZORK1_LADDER_BOTTOM, UP, "Ladder"},
         {0, 238, UP, "Climb tree"},            // Forest Path
@@ -3410,8 +3483,7 @@ static const char *path_movement_cue(unsigned direction) {
         // Keep scenery concealed until the story uncovers or sets it up.
         if (chapter == 0 &&
             ((room_object == ZORK1_LIVING_ROOM && z_attr(ZORK1_TRAP_DOOR, ATTR_INVISIBLE)) ||
-             (room_object == 160 && z_attr(29, ATTR_INVISIBLE)) ||
-             (room_object == 11 && !z_global(99)))) return 0;
+             (room_object == 160 && z_attr(29, ATTR_INVISIBLE)))) return 0;
         return cues[i].cue;
     }
     return 0;

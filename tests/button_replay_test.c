@@ -3272,6 +3272,104 @@ static void check_prison_door_and_rotation_guidance(void) {
     require(!world_route_len, "guidance treated the rotation as a walkable route");
 }
 
+static void check_dome_rope_guidance(void) {
+    fixture = "Dome Room rope guidance";
+    const char *untied = "qa/mgba-room-gallery/route-data/zork-i-mine-audit/route-11-lit.sav";
+    enum { ENGRAVINGS_CAVE = 69, TEMPLE = 2 };
+    restore_checkpoint(0, untied);
+    z_set_difficulty(DIFFICULTY_ROUTE);
+    require(room_object == ZORK1_DOME_ROOM && reachable_in_bag(ZORK1_ROPE) &&
+            !available_travel_destination(ZORK1_DOME_ROOM, 9),
+            "the untied carried rope was treated as ready to climb");
+    // These rooms can have been discovered on an earlier trip, before the rope was untied.
+    visited[ZORK1_TORCH_ROOM / 8] |= 1u << (ZORK1_TORCH_ROOM % 8);
+    visited[TEMPLE / 8] |= 1u << (TEMPLE % 8);
+    walk_to(3, ENGRAVINGS_CAVE);
+    route_destination = TEMPLE;
+    refresh_route_guidance();
+    require(world_route_len == 3 && displayed_route_direction() == 1 && !route_rope_hint(),
+            "guidance did not lead toward the Dome Room with a usable rope");
+    walk_to(1, ZORK1_DOME_ROOM);
+    require(world_route_len == 2 && route_rope_hint() &&
+            displayed_route_direction() == GRAPH_DIR_OTHER,
+            "guidance did not pause at the Dome Room to tie the rope");
+    walk_to(9, ZORK1_DOME_ROOM);
+    require(text_has(response, "fracturing many bones") && route_rope_hint(),
+            "a failed descent cleared the rope preparation cue");
+    open_map();
+    render();
+    const char *hint = "Tie rope to railing";
+    int right = 233 - label_width("Story") - 6 - 5;
+    require(frame_has_label(right - label_width(hint), 4, hint, BACK),
+            "Map omitted the rope preparation cue");
+    tap_button('b'); tap_button('t');
+
+    send_command("tie rope to railing"); finish_turn();
+    require(!route_rope_hint() && world_route_len == 2 && displayed_route_direction() == 9 &&
+            available_travel_destination(ZORK1_TORCH_ROOM, 8) != ZORK1_DOME_ROOM,
+            "tying the rope did not enable the one-way route");
+    tap_button('u');
+    expect_screen(PATHS);
+    unsigned row = 0;
+    while (row < path_count && path_options[row] != 9) row++;
+    require(row < path_count, "Down missing from the Dome Room");
+    select_row(row);
+    render();
+    require(frame_has_label(48, TEXT_Y + 3, "Torch Room", PAPER),
+            "Paths did not identify the destination under the rope");
+    tap_button('b');
+    walk_to(9, ZORK1_TORCH_ROOM);
+    walk_to(9, TEMPLE);
+    require(!route_destination, "following the rope route did not reach the marked Temple");
+
+    restore_checkpoint(0, untied);
+    visited[ZORK1_TORCH_ROOM / 8] |= 1u << (ZORK1_TORCH_ROOM % 8);
+    route_destination = ZORK1_TORCH_ROOM;
+    send_command("drop rope"); finish_turn();
+    require(z_parent(ZORK1_ROPE) == ZORK1_TORCH_ROOM && !world_route_len && !route_rope_hint(),
+            "guidance assumed a rope could be tied after it fell into the Torch Room");
+    puts("Dome Room rope guidance passed.");
+}
+
+static void check_altar_descent_guidance(void) {
+    fixture = "Altar descent with and without the coffin";
+    fixture_line = 0;
+    restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/coffin-carried.sav");
+    z_set_difficulty(DIFFICULTY_ROUTE);
+    walk_to(3, 2);
+    walk_to(2, ZORK1_ALTAR);
+    require(z_parent(ZORK1_COFFIN) == chapters[0].player, "expected to be carrying the coffin");
+    visited[ZORK1_CAVE_BELOW_ALTAR / 8] |= 1u << (ZORK1_CAVE_BELOW_ALTAR % 8);
+    route_destination = ZORK1_CAVE_BELOW_ALTAR;
+    refresh_route_guidance();
+    require(!available_travel_destination(ZORK1_ALTAR, 9) && !world_route_len,
+            "guidance offered Down while carrying the coffin");
+    walk_to(9, ZORK1_ALTAR);
+    require(text_has(response, "getting the coffin down there"),
+            "the story did not refuse the descent with the coffin");
+    send_command("drop coffin"); finish_turn();
+    require(world_route_len == 1 && displayed_route_direction() == 9 &&
+            !available_travel_destination(ZORK1_CAVE_BELOW_ALTAR, 8),
+            "dropping the coffin did not enable the one-way route");
+    tap_button('u');
+    expect_screen(PATHS);
+    unsigned row = 0;
+    while (row < path_count && path_options[row] != 9) row++;
+    require(row < path_count, "Down missing from Altar Paths");
+    select_row(row);
+    render();
+    require(frame_has_label(48, TEXT_Y + 3, "Cave 2", PAPER) &&
+            frame_has_label(165, TEXT_Y + 15 + (row - view_start(path_count)) * 10,
+                            "One-way descent", DIM),
+            "Paths omitted Cave 2 or its one-way cue");
+    tap_button('b');
+    walk_to(9, ZORK1_CAVE_BELOW_ALTAR);
+    require(!route_destination &&
+            world_graph_destination(&graph, ZORK1_ALTAR, 9) == ZORK1_CAVE_BELOW_ALTAR,
+            "Down did not reach and record Cave 2");
+    puts("Altar descent guidance passed.");
+}
+
 static void check_one_way_map_above(void) {
     static const struct {
         unsigned game, top, bottom;
@@ -3694,6 +3792,55 @@ static void check_royal_puzzle_world_map(void) {
                    steps, directions, 1);
     require(visual_qa_pixel(80, 33) != GOLD && visual_qa_pixel(120, 53) == GOLD,
             "a long route did not go around the intervening room tile");
+}
+
+static void check_zork1_maze_descents(void) {
+    static const struct {
+        const char *save;
+        uint8_t from, to;
+    } cases[] = {
+        {"qa/mgba-room-gallery/checkpoints/zork-1-room-19.sav", 19, 193},
+        {"qa/mgba-room-gallery/checkpoints/zork-1-room-42.sav", 42, 218},
+        {"qa/mgba-room-gallery/checkpoints/zork-1-room-81.sav", 81, 152},
+        {"qa/mgba-room-gallery/route-data/zork-i-mine-audit/route-158-lit.sav", 158, 147},
+    };
+    fixture = "Zork I one-way maze descents";
+    fixture_line = 0;
+    for (unsigned i = 0; i < sizeof(cases) / sizeof(*cases); i++) {
+        restore_checkpoint(0, cases[i].save);
+        unsigned from = cases[i].from, to = cases[i].to;
+        require(room_object == from && available_travel_destination(from, 9) == to &&
+                available_travel_destination(to, 8) != from,
+                "the maze descent did not predict the story destination or invented a return");
+        walk_to(9, to);
+        require(text_has(response, "You won't be able to get back up") &&
+                world_graph_destination(&graph, from, 9) == to,
+                "the descent did not record the story's one-way move");
+    }
+
+    // Return to Maze 11 after seeing Dead End 3 through the descent.
+    walk_to(2, 193);
+    walk_to(3, 54);
+    walk_to(8, 218);
+    walk_to(6, 134);
+    walk_to(1, 158);
+    z_set_difficulty(DIFFICULTY_ROUTE);
+    route_destination = 147;
+    refresh_route_guidance();
+    require(world_route_len == 1 && displayed_route_direction() == 9,
+            "guidance omitted the observed descent from Maze 11");
+    tap_button('u');
+    expect_screen(PATHS);
+    unsigned row = 0;
+    while (row < path_count && path_options[row] != 9) row++;
+    require(row < path_count, "Down missing from Maze 11 Paths");
+    select_row(row);
+    render();
+    require(frame_has_label(48, TEXT_Y + 3, "Dead End 3", PAPER) &&
+            frame_has_label(165, TEXT_Y + 15 + (row - view_start(path_count)) * 10,
+                            "One-way descent", DIM),
+            "Paths omitted the descent destination or one-way cue");
+    puts("Zork I maze descents passed.");
 }
 
 static void check_zork1_loopback_paths(void) {
@@ -6363,6 +6510,8 @@ int main(int argc, char **argv) {
     check_world_view();
     check_map_vertical_navigation();
     check_one_way_map_above();
+    check_dome_rope_guidance();
+    check_altar_descent_guidance();
     check_engraving_door_guidance();
     check_dungeon_entrance_guidance();
     check_museum_doors_by_era();
@@ -6381,6 +6530,7 @@ int main(int argc, char **argv) {
     check_royal_puzzle_world_map();
     check_maze_map_labels_and_exits();
     check_zork1_loopback_paths();
+    check_zork1_maze_descents();
     check_carousel_map_spokes();
     check_window_map_routes();
     check_shared_layer_routes();
