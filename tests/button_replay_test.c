@@ -3696,6 +3696,35 @@ static void check_royal_puzzle_world_map(void) {
             "a long route did not go around the intervening room tile");
 }
 
+static void check_zork1_loopback_paths(void) {
+    fixture = "Zork I loopback paths";
+    fixture_line = 0;
+    restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/route-134-lit.sav");
+    require(room_object == 134 && fixed_exit_destination(134, 3) == 134,
+            "Maze 9 did not have the expected West loop");
+    tap_button('u');
+    expect_screen(PATHS);
+    for (unsigned i = 0; i < path_count; i++)
+        require(path_options[i] != 3, "Maze 9 advertised West as a path");
+    require(!available_travel_destination(134, 3), "the West loop remained routable");
+    tap_button('b');
+    send_command("west"); finish_turn();
+    require(room_object == 134, "typed West stopped following the original story");
+    walk_to(1, 158);
+
+    unsigned current_room = room_object;
+    for (unsigned room = 1; room <= z_object_count(); room++) {
+        room_object = room;
+        collect_paths();
+        for (unsigned i = 0; i < path_count; i++)
+            require(fixed_exit_destination(room, path_options[i]) != room,
+                    "a fixed loopback appeared in Zork I Paths");
+    }
+    room_object = current_room;
+    collect_paths();
+    puts("Zork I loopback paths passed.");
+}
+
 static void check_maze_map_labels_and_exits(void) {
     char name[Z_NAME_MAX];
     fixture = "maze map navigation";
@@ -6351,6 +6380,7 @@ int main(int argc, char **argv) {
     check_gameplay_room_labels();
     check_royal_puzzle_world_map();
     check_maze_map_labels_and_exits();
+    check_zork1_loopback_paths();
     check_carousel_map_spokes();
     check_window_map_routes();
     check_shared_layer_routes();

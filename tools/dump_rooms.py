@@ -18,7 +18,7 @@ A0 = "\0\0\0\0\0\0abcdefghijklmnopqrstuvwxyz"
 A1 = "\0\0\0\0\0\0ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 A2 = "\0\0\0\0\0\0@\n0123456789.,!?_#'\"/\\-:()"  # 6=escape, 7=newline, 8..31 punct
 TABLES = (A0, A1, A2)
-DIRS = [(31, "north"), (30, "east"), (29, "south"), (28, "west"), (27, "northeast"),
+DIRS = [(31, "north"), (30, "east"), (28, "south"), (29, "west"), (27, "northeast"),
         (26, "northwest"), (25, "southeast"), (24, "southwest"), (23, "up"),
         (22, "down"), (21, "in"), (20, "out")]
 

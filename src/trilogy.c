@@ -2254,6 +2254,7 @@ static unsigned known_travel_destination(unsigned room, unsigned direction) {
         mirror_interior(room) || (carousel_room(room) && !carousel_stopped()))
         return 0;
     unsigned destination = fixed_exit_destination(room, direction);
+    if (destination == room) return 0;
     if (path_restriction(room, direction, destination)) return 0;
     if (direction == shore_swim_direction(room)) return ZORK3_LAKE;
     unsigned passage = stateful_passage_destination(room, direction);
@@ -3282,6 +3283,8 @@ static void collect_paths(void) {
             direction != 1 && direction != 5 && direction != 11)
             continue;
         size_t size = z_property(room_object, path_properties[direction], &exit);
+        // Zork I has passages that lead straight back to the room they start in.
+        if (chapter == 0 && size == 1 && exit[0] == room_object) continue;
         // Exit routines can still reject a candidate based on story state.
         if (royal_puzzle && puzzle_map.valid &&
             direction < 8 && puzzle_map.tiles[puzzle_neighbor[direction]] == PUZZLE_UNKNOWN)

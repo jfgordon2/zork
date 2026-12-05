@@ -58,7 +58,7 @@
 218	55	adddaddada	take leather bag of coins
 218	55	ada	take skeleton key
 134	55	udda	sw
-81	55	udda	up
+81	55	uda	up
 34	55	adda>>>>adat	east
 152	55	udda	up
 216	55	ua	ne
@@ -70,7 +70,7 @@
 34	55	uddda	down
 81	55	adda>>>>adat	east
 134	55	adda>>>>>>>>>>>>>addddddddat	north
-218	55	uddda	down
+218	55	udda	down
 134	55	rudda	sw
 158	55	adda>>>>adat	east
 170	55	adda>>>>>>>>>>>>>>>>>>adddddddddddddddddddddddddddddddddddddddddddddddddddddddat	south
@@ -342,9 +342,9 @@
 46	276	adddaada	take sapphire-encrusted bracelet
 173	276	badda>>>>adat	east
 90	276	uda	ne
-112	276	uda	se
-3	276	udda	sw
-16	276	udda	down
+112	276	ua	se
+3	276	uda	sw
+16	276	uda	down
 72	276	rruda	down
 156	276	adda>>>>>>>>>>>>>>>>>>adddddddddddddddddddddddddddddddddddddddddddddddddddddddat	south
 156	276	adddaada	take small pile of coal
@@ -363,9 +363,9 @@
 46	276	ruda	down
 173	276	adda>>>>adat	east
 90	276	uda	ne
-112	276	uda	se
-3	276	udda	sw
-16	276	udda	down
+112	276	ua	se
+3	276	uda	sw
+16	276	uda	down
 72	276	rruda	down
 8	276	adda>>>>>>>>>>>>>>>>>>>>>>addddddddddat	west
 8	276	addddddddda	drop all
