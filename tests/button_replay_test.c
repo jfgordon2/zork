@@ -5630,6 +5630,22 @@ static void check_map_one_way_vertical(void) {
     puts("Map one-way vertical links passed walked and unwalked Maze 11 to Maze 5.");
 }
 
+// Zork I has two rooms named "White Cliffs Beach"; the map labels them apart,
+// while other screens keep the story's name.
+static void check_map_white_cliffs_labels(void) {
+    fixture = "White Cliffs map labels";
+    fixture_line = 0;
+    start_story(0, 7);
+    char label[Z_NAME_MAX];
+    world_map_label(ZORK1_WHITE_CLIFFS_BEACH, label);
+    require(!strcmp(label, "White Cliffs North"), "the northern landing was not labeled North");
+    world_map_label(ZORK1_WHITE_CLIFFS_SHORE, label);
+    require(!strcmp(label, "White Cliffs South"), "the southern landing was not labeled South");
+    world_label(ZORK1_WHITE_CLIFFS_SHORE, label);
+    require(!strcmp(label, "White Cliffs Beach"), "the Paths name stopped using the story's room name");
+    puts("White Cliffs map labels passed.");
+}
+
 static void check_achievement_routes(void) {
     fixture = "targeted achievement routes";
     fixture_line = 0;
@@ -6238,6 +6254,7 @@ int main(int argc, char **argv) {
     check_map_unvisited_vertical();
     check_map_static_vertical_return();
     check_map_one_way_vertical();
+    check_map_white_cliffs_labels();
     check_royal_puzzle_world_map();
     check_maze_map_labels_and_exits();
     check_carousel_map_spokes();

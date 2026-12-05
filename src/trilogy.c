@@ -2537,6 +2537,12 @@ static void world_label(uint8_t room, char out[Z_NAME_MAX]) {
 }
 
 static void world_map_label(uint8_t room, char out[Z_NAME_MAX]) {
+    // Zork I names both cliff landings "White Cliffs Beach"; tell them apart on the map.
+    if (chapter == 0 && (room == ZORK1_WHITE_CLIFFS_BEACH || room == ZORK1_WHITE_CLIFFS_SHORE)) {
+        out[0] = 0;
+        append_text(out, Z_NAME_MAX, room == ZORK1_WHITE_CLIFFS_BEACH ? "White Cliffs North" : "White Cliffs South");
+        return;
+    }
     const char *site = NULL;
     if (chapter == 2) {
         if (room == 5 || room == ZORK3_TECHNOLOGY_PAST || room == 176) site = "Museum ";
@@ -2791,7 +2797,7 @@ static void draw_map(void) {
     } else if (!status && route_destination) {
         status = "No known route";
         if (world_route_len) {
-            world_label(route_destination, destination);
+            world_map_label(route_destination, destination);
             status = destination;
         }
     } else if (!status) {
