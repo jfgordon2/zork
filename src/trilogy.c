@@ -2458,6 +2458,32 @@ static void build_standard_map(unsigned root) {
     }
 }
 
+// Live Up/Down/In/Out exits of explored rooms, gathered once per rebuild. A room
+// reached by a one-way vertical exit the player has not walked (Zork I's Maze 11
+// Up to Maze 5, say) has no recorded link back, so the map points back along
+// these. If the list ever fills, the map just misses some of those back-links.
+enum { MAP_LIVE_VERTICAL_CAP = 48 };
+typedef struct { uint8_t from, to, direction; } LiveVerticalExit;
+static LiveVerticalExit map_live_vertical[MAP_LIVE_VERTICAL_CAP];
+static unsigned map_live_vertical_count;
+
+static void collect_live_vertical_exits(void) {
+    // Every explored room, not just this layout: the room a one-way exit leaves
+    // from may not be connected to the room being viewed.
+    map_live_vertical_count = 0;
+    for (unsigned room = 1; room < 256; room++) {
+        if (!room_seen(room)) continue;
+        for (unsigned direction = 8; direction < 12; direction++) {
+            unsigned destination = available_travel_destination(room, direction);
+            if (!destination || map_live_vertical_count == MAP_LIVE_VERTICAL_CAP) continue;
+            GraphEdge exit = {(uint8_t)room, (uint8_t)direction, (uint8_t)destination};
+            if (map_edge_direction(&exit) != direction) continue;
+            map_live_vertical[map_live_vertical_count++] =
+                (LiveVerticalExit){(uint8_t)room, (uint8_t)destination, (uint8_t)direction};
+        }
+    }
+}
+
 // Up/down/in/out markers (node flags bits 0-3) are only drawn for rooms on
 // screen, so each room's are worked out the first time it is needed.
 static uint8_t world_ports_known[(WORLD_NODE_CAP + 7) / 8];
@@ -2487,6 +2513,7 @@ static void build_world_view(void) {
         world_nodes[i].flags = 0;
     }
     for (unsigned i = 0; i < sizeof world_ports_known; i++) world_ports_known[i] = 0;
+    collect_live_vertical_exits();
 }
 
 static void world_label(uint8_t room, char out[Z_NAME_MAX]) {
@@ -2557,6 +2584,11 @@ static unsigned vertical_exit(unsigned focus, unsigned direction) {
         GraphEdge exit = {(uint8_t)focus, (uint8_t)direction, (uint8_t)destination};
         if (map_edge_direction(&exit) == direction) return destination;
     }
+    // An explored room whose live exit leads here (an unwalked one-way Up or Down).
+    unsigned opposite = world_graph_opposite(direction);
+    for (unsigned i = 0; i < map_live_vertical_count; i++)
+        if (map_live_vertical[i].to == focus && map_live_vertical[i].direction == opposite)
+            return map_live_vertical[i].from;
     return 0;
 }
 

@@ -5595,6 +5595,41 @@ static void replay_route_commands(unsigned game, const char *route, unsigned see
     fclose(file);
 }
 
+// Zork I's Maze 11 (room 158) has a one-way Up exit to Maze 5 (room 51). On the
+// map, L from Maze 11 follows that exit; Maze 5 must then show the lower level
+// and R must lead back, whether or not the player has walked the exit.
+static void check_map_one_way_vertical(void) {
+    enum { MAZE_11 = 158, MAZE_5 = 51 };
+    for (unsigned walked = 0; walked < 2; walked++) {
+        replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "south", 5);
+        fixture = walked ? "map one-way vertical (walked)" : "map one-way vertical (unwalked)";
+        require(room_object == MAZE_11 && available_travel_destination(MAZE_11, 8) == MAZE_5 &&
+                !available_travel_destination(MAZE_5, 9), "the maze no longer has a one-way Up exit");
+        if (walked) {
+            award_command("up");
+            require(room_object == MAZE_5, "going up from Maze 11 did not reach Maze 5");
+        } else {
+            // Reached some other way: explored, but the Up exit was never taken.
+            visited[MAZE_5 >> 3] |= 1u << (MAZE_5 & 7);
+        }
+        open_map();
+        render();
+        map_select_room(MAZE_11);
+        render();
+        require(map_vertical_destination(KEY_L) == MAZE_5, "L from Maze 11 did not lead to Maze 5");
+        update(KEY_L);
+        render();
+        require(map_room == MAZE_5, "L did not load Maze 5");
+        require(world_node_ports(world_node_index(MAZE_5)) & (1u << 1),
+                "Maze 5 did not show the lower level it was reached from");
+        require(map_vertical_destination(KEY_R) == MAZE_11, "R from Maze 5 did not lead back to Maze 11");
+        update(KEY_R);
+        render();
+        require(map_room == MAZE_11, "R did not return to Maze 11");
+    }
+    puts("Map one-way vertical links passed walked and unwalked Maze 11 to Maze 5.");
+}
+
 static void check_achievement_routes(void) {
     fixture = "targeted achievement routes";
     fixture_line = 0;
@@ -6202,6 +6237,7 @@ int main(int argc, char **argv) {
     check_prison_door_and_rotation_guidance();
     check_map_unvisited_vertical();
     check_map_static_vertical_return();
+    check_map_one_way_vertical();
     check_royal_puzzle_world_map();
     check_maze_map_labels_and_exits();
     check_carousel_map_spokes();
