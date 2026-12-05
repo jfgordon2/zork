@@ -32,6 +32,8 @@ typedef unsigned (*WorldMapStyleFn)(const GraphEdge *edge);
 unsigned world_map_layout(const WorldGraph *graph, unsigned root, unsigned anchor,
                           WorldNode *nodes, unsigned capacity, WorldMapDirectionFn map_direction);
 void world_map_offset(unsigned direction, int16_t *dx, int16_t *dy);
+// True when draw_world_map would draw this room's box at this pan.
+bool world_map_node_visible(const WorldNode *node, int16_t pan_x, int16_t pan_y);
 void draw_world_map(const WorldGraph *graph, const WorldNode *nodes, unsigned count,
                     int16_t pan_x, int16_t pan_y, uint8_t selected, uint8_t current,
                     WorldLabelFn label_fn, WorldMapDirectionFn map_direction, WorldMapStyleFn style_fn,

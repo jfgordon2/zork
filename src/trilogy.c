@@ -2344,6 +2344,44 @@ static unsigned map_connection_style(const GraphEdge *edge) {
     return edge->dir_flags & GRAPH_UNRETURNED ? MAP_STYLE_UNRETURNED : MAP_STYLE_TWO_WAY;
 }
 
+// The map asks for each connection's display direction and line style many times
+// per rebuild (layout, up/down markers, drawing). Both depend only on the story and
+// the graph, which cannot change while the map is open, so the map screen remembers
+// them per graph edge until the next rebuild.
+// Direction (low four bits, at most 15) and style (bits 4-6) share one byte per
+// edge to fit in EWRAM; 0xff marks an edge not worked out since the last rebuild.
+enum { MAP_EDGE_UNKNOWN = 0xff };
+static uint8_t map_edge_memo[GRAPH_EDGE_CAP];
+static bool map_edge_memo_ready;
+
+static void map_edge_memo_reset(void) {
+    for (unsigned i = 0; i < GRAPH_EDGE_CAP; i++) map_edge_memo[i] = MAP_EDGE_UNKNOWN;
+    map_edge_memo_ready = true;
+}
+
+// The packed direction and style of a stored graph edge, worked out once per
+// rebuild; MAP_EDGE_UNKNOWN for a temporary edge or when the map is not open
+// (the story may have moved on), so callers compute those directly.
+static unsigned map_edge_memo_entry(const GraphEdge *edge) {
+    uintptr_t at = (uintptr_t)edge, first = (uintptr_t)graph.edges;
+    if (!map_edge_memo_ready || screen != MAP || at < first ||
+        at >= (uintptr_t)(graph.edges + graph.count)) return MAP_EDGE_UNKNOWN;
+    uint8_t *entry = &map_edge_memo[edge - graph.edges];
+    if (*entry == MAP_EDGE_UNKNOWN)
+        *entry = (uint8_t)(map_edge_direction(edge) | map_connection_style(edge) << 4);
+    return *entry;
+}
+
+static unsigned cached_map_edge_direction(const GraphEdge *edge) {
+    unsigned entry = map_edge_memo_entry(edge);
+    return entry == MAP_EDGE_UNKNOWN ? map_edge_direction(edge) : entry & 15;
+}
+
+static unsigned cached_map_connection_style(const GraphEdge *edge) {
+    unsigned entry = map_edge_memo_entry(edge);
+    return entry == MAP_EDGE_UNKNOWN ? map_connection_style(edge) : entry >> 4;
+}
+
 static unsigned vertical_exit(unsigned focus, unsigned direction);
 
 static bool world_node_present(unsigned room) {
@@ -2394,7 +2432,7 @@ static void build_angled_map(unsigned root) {
 
 static void build_standard_map(unsigned root) {
     unsigned anchor = carousel_room(ZORK2_CAROUSEL) && room_seen(ZORK2_CAROUSEL) ? ZORK2_CAROUSEL : 0;
-    world_count = world_map_layout(&graph, root, anchor, world_nodes, WORLD_NODE_CAP, map_edge_direction);
+    world_count = world_map_layout(&graph, root, anchor, world_nodes, WORLD_NODE_CAP, cached_map_edge_direction);
     if (map_room && world_node_index(map_room) == world_count) world_count = 0;
     if (!world_count) {
         unsigned fallback = map_room ? map_room : room_object;
@@ -2420,19 +2458,35 @@ static void build_standard_map(unsigned root) {
     }
 }
 
+// Up/down/in/out markers (node flags bits 0-3) are only drawn for rooms on
+// screen, so each room's are worked out the first time it is needed.
+static uint8_t world_ports_known[(WORLD_NODE_CAP + 7) / 8];
+
+static unsigned world_node_ports(unsigned index) {
+    if (index >= world_count) return 0;
+    uint8_t bit = (uint8_t)(1u << (index & 7));
+    if (!(world_ports_known[index >> 3] & bit)) {
+        world_ports_known[index >> 3] |= bit;
+        uint8_t ports = 0;
+        if (!world_nodes[index].frontier)
+            for (unsigned b = 0; b < 4; b++)
+                if (vertical_exit(world_nodes[index].room, 8 + b)) ports |= (uint8_t)(1u << b);
+        world_nodes[index].flags = ports;
+    }
+    return world_nodes[index].flags;
+}
+
 static void build_world_view(void) {
+    map_edge_memo_reset();
     unsigned root = map_room ? map_room : room_object;
     if (angled_room_number(root)) build_angled_map(root);
     else build_standard_map(root);
     for (unsigned i = 0; i < world_count; i++) {
         if (!world_nodes[i].frontier && !room_seen(world_nodes[i].room))
             world_nodes[i].frontier = true;
-        if (world_nodes[i].frontier) continue;
-        uint8_t ports = 0;
-        for (unsigned bit = 0; bit < 4; bit++)
-            if (vertical_exit(world_nodes[i].room, 8 + bit)) ports |= (uint8_t)(1u << bit);
-        world_nodes[i].flags = ports;
+        world_nodes[i].flags = 0;
     }
+    for (unsigned i = 0; i < sizeof world_ports_known; i++) world_ports_known[i] = 0;
 }
 
 static void world_label(uint8_t room, char out[Z_NAME_MAX]) {
@@ -2477,8 +2531,8 @@ static unsigned inverse_vertical_exit(unsigned focus, unsigned direction) {
     unsigned opposite = world_graph_opposite(direction);
     for (unsigned i = graph.count; i > 0; i--) {
         const GraphEdge *edge = &graph.edges[i - 1];
-        if (edge->to == focus && map_edge_direction(edge) == opposite &&
-            map_connection_style(edge) != MAP_STYLE_NONE)
+        if (edge->to == focus && cached_map_edge_direction(edge) == opposite &&
+            cached_map_connection_style(edge) != MAP_STYLE_NONE)
             return edge->from;
     }
     return 0;
@@ -2492,8 +2546,8 @@ static unsigned vertical_exit(unsigned focus, unsigned direction) {
     if (!room_seen(focus)) return inverse_vertical_exit(focus, direction);
     for (unsigned i = graph.count; i > 0; i--) {
         const GraphEdge *edge = &graph.edges[i - 1];
-        if (edge->from == focus && edge->to && map_edge_direction(edge) == direction &&
-            map_connection_style(edge) != MAP_STYLE_NONE)
+        if (edge->from == focus && edge->to && cached_map_edge_direction(edge) == direction &&
+            cached_map_connection_style(edge) != MAP_STYLE_NONE)
             return edge->to;
     }
     unsigned room = inverse_vertical_exit(focus, direction);
@@ -2666,8 +2720,10 @@ static const char *path_entry_warning(unsigned room, unsigned direction) {
 }
 
 static void draw_map(void) {
-    build_world_view();
+    // The layout only changes when the map opens or L/R loads another room; panning
+    // just moves the cursor, so reuse the rooms built last time.
     if (!world_ready) {
+        build_world_view();
         unsigned index = world_node_index(map_room ? map_room : room_object);
         if (index < world_count) {
             world_cx = world_nodes[index].x;
@@ -2679,12 +2735,15 @@ static void draw_map(void) {
         map_update_focus();
         world_ready = true;
     }
+    for (unsigned i = 0; i < world_count; i++)
+        if (world_map_node_visible(&world_nodes[i], (int16_t)(world_cx - 1), (int16_t)(world_cy - 1)))
+            world_node_ports(i);
     const char *light_hint = route_light_hint();
     unsigned escape;
     const char *warning = room_hazard_warning(&escape);
     draw_world_map(&graph, world_nodes, world_count, (int16_t)(world_cx - 1),
                    (int16_t)(world_cy - 1), world_selected, (uint8_t)room_object,
-                   world_map_label, map_edge_direction, map_connection_style, (uint8_t)room_object,
+                   world_map_label, cached_map_edge_direction, cached_map_connection_style, (uint8_t)room_object,
                    world_route_rooms, world_route_directions,
                    light_hint || (warning && escape == GRAPH_DIR_OTHER) ? 0 : world_route_len);
     if (!warning) warning = wide_ledge_warning();
@@ -2737,6 +2796,7 @@ static void open_map(void) {
     map_room = room_object;
     world_selected = (uint8_t)room_object;
     world_ready = false;
+    map_edge_memo_ready = false; // Turns may have changed exits since the map was last open.
     screen = MAP;
 }
 

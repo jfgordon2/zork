@@ -166,11 +166,6 @@ static void world_line(int x, int y, int tx, int ty, Color color, unsigned style
     }
 }
 
-static unsigned node_index(const WorldNode *nodes, unsigned count, unsigned room) {
-    for (unsigned i = 0; i < count; i++) if (nodes[i].room == room) return i;
-    return count;
-}
-
 static MapPoint edge_endpoint(MapPoint center, MapPoint toward) {
     int hw = WORLD_CELL_W / 2 - 2, hh = WORLD_CELL_H_PIXELS / 2 - 2;
     return (MapPoint){
@@ -184,6 +179,18 @@ static MapPoint node_center(const WorldNode *node, int16_t pan_x, int16_t pan_y)
         8 + (node->x - pan_x) * WORLD_STEP_X + WORLD_CELL_W / 2,
         18 + (node->y - pan_y) * WORLD_STEP_Y + WORLD_CELL_H_PIXELS / 2,
     };
+}
+
+// True when no part of a connection can reach the map panel. Every segment of a
+// connection, including its routing through the gaps and a one-way arrowhead,
+// stays within the two room centers padded by half a grid step.
+static bool connection_offscreen(const WorldNode *from, const WorldNode *to, int16_t pan_x, int16_t pan_y) {
+    MapPoint a = node_center(from, pan_x, pan_y), b = node_center(to, pan_x, pan_y);
+    int left = (a.x < b.x ? a.x : b.x) - WORLD_STEP_X / 2 - 1;
+    int right = (a.x > b.x ? a.x : b.x) + WORLD_STEP_X / 2 + 1;
+    int top = (a.y < b.y ? a.y : b.y) - WORLD_STEP_Y / 2 - 1;
+    int bottom = (a.y > b.y ? a.y : b.y) + WORLD_STEP_Y / 2 + 1;
+    return right < 0 || left >= SCREEN_W || bottom < WORLD_PANEL_Y || top >= 145;
 }
 
 static void draw_connection(const WorldNode *from, const WorldNode *to,
@@ -218,6 +225,12 @@ static void draw_connection(const WorldNode *from, const WorldNode *to,
     }
 }
 
+bool world_map_node_visible(const WorldNode *node, int16_t pan_x, int16_t pan_y) {
+    int x = 8 + (node->x - pan_x) * WORLD_STEP_X;
+    int y = 18 + (node->y - pan_y) * WORLD_STEP_Y;
+    return x >= 0 && y >= WORLD_PANEL_Y && x + WORLD_CELL_W <= SCREEN_W && y + WORLD_CELL_H_PIXELS <= 143;
+}
+
 static void draw_shadow_copies(const WorldNode *nodes, unsigned count,
                                int16_t pan_x, int16_t pan_y) {
     for (unsigned i = 0; i < count; i++) {
@@ -247,6 +260,13 @@ void draw_world_map(const WorldGraph *graph, const WorldNode *nodes, unsigned co
     if (!count) {
         return;
     }
+    // Room-to-node lookups for every connection; the first node for a room wins,
+    // as node_index would find it.
+    enum { NO_NODE = 0xff };
+    uint8_t slot[256];
+    for (unsigned room = 0; room < 256; room++) slot[room] = NO_NODE;
+    for (unsigned i = count; i > 0; i--) slot[nodes[i - 1].room] = (uint8_t)(i - 1);
+#define NODE_SLOT(room) (slot[(room) & 0xff] == NO_NODE ? count : (unsigned)slot[(room) & 0xff])
 
     for (unsigned i = 0; i < graph->count; i++) {
         const GraphEdge *edge = &graph->edges[i];
@@ -254,9 +274,9 @@ void draw_world_map(const WorldGraph *graph, const WorldNode *nodes, unsigned co
         if (!edge->to || (edge_dir >= 8 && edge_dir <= 11) || edge_dir == WORLD_MAP_NO_LINK) continue;
         unsigned style = style_fn(edge);
         if (style == MAP_STYLE_NONE) continue;
-        unsigned a = node_index(nodes, count, edge->from);
-        unsigned b = node_index(nodes, count, edge->to);
-        if (a == count || b == count) continue;
+        unsigned a = NODE_SLOT(edge->from);
+        unsigned b = NODE_SLOT(edge->to);
+        if (a == count || b == count || connection_offscreen(&nodes[a], &nodes[b], pan_x, pan_y)) continue;
         Color color = style == MAP_STYLE_ONE_WAY ? UI_WARNING :
                       style == MAP_STYLE_TRANSFER ? HERE : LINE;
         draw_connection(&nodes[a], &nodes[b], pan_x, pan_y, color, style);
@@ -264,8 +284,8 @@ void draw_world_map(const WorldGraph *graph, const WorldNode *nodes, unsigned co
 
     for (unsigned i = 0; i < count; i++) {
         if (!nodes[i].frontier || !nodes[i].from) continue;
-        unsigned a = node_index(nodes, count, nodes[i].from);
-        if (a == count) continue;
+        unsigned a = NODE_SLOT(nodes[i].from);
+        if (a == count || connection_offscreen(&nodes[a], &nodes[i], pan_x, pan_y)) continue;
         draw_connection(&nodes[a], &nodes[i], pan_x, pan_y, DIM, MAP_STYLE_UNRETURNED);
     }
 
@@ -275,8 +295,8 @@ void draw_world_map(const WorldGraph *graph, const WorldNode *nodes, unsigned co
             unsigned to = route_rooms[i];
             GraphEdge step = {(uint8_t)from, route_directions[i], (uint8_t)to};
             unsigned direction = edge_direction(&step, map_direction);
-            unsigned a = node_index(nodes, count, from);
-            unsigned b = node_index(nodes, count, to);
+            unsigned a = NODE_SLOT(from);
+            unsigned b = NODE_SLOT(to);
             if (a < count && b < count && (direction < 8 || direction == GRAPH_DIR_OTHER))
                 draw_connection(&nodes[a], &nodes[b], pan_x, pan_y, GOLD, MAP_STYLE_TWO_WAY);
             from = to;
@@ -303,6 +323,5 @@ void draw_world_map(const WorldGraph *graph, const WorldNode *nodes, unsigned co
                   here ? HERE : nodes[i].frontier ? DIM : PAPER);
         if (here) fill(x + 1, y + 2, 2, WORLD_CELL_H_PIXELS - 4, HERE);
     }
-
-
+#undef NODE_SLOT
 }

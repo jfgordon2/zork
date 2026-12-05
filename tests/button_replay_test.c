@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 static unsigned route_seed;
 static const char *fixture;
@@ -3073,7 +3074,7 @@ static void check_map_vertical_navigation(void) {
     expect_screen(MAP);
     render();
     unsigned living = world_node_index(75);
-    require(living < world_count && (world_nodes[living].flags & 0x03) == 0x03,
+    require(living < world_count && (world_node_ports(living) & 0x03) == 0x03,
             "known up/down edges did not draw their shadows");
     tap_button('>');
     require(world_selected == 27, "D-pad did not move focus to the east room");
@@ -3889,7 +3890,7 @@ static void check_window_map_routes(void) {
             world_nodes[outside].x == world_nodes[kitchen].x + 1 &&
             world_nodes[outside].y == world_nodes[kitchen].y,
             "the kitchen window did not connect the map rooms on one layer");
-    require(!(world_nodes[kitchen].flags & (1 << 3)) && !(world_nodes[outside].flags & (1 << 2)),
+    require(!(world_node_ports(kitchen) & (1 << 3)) && !(world_node_ports(outside) & (1 << 2)),
             "the window still appeared as a layer change");
     tap_button('l');
     require(map_room == 187, "L stopped opening the Attic layer");
@@ -6002,9 +6003,124 @@ static void check_dpad_repeat_across_screen(void) {
     repeat_dpad(0);
 }
 
+// Times the explored-rooms map on a late-game story: full rebuilds (opening the
+// map or changing level with L/R) and cursor moves. Run with --map-bench.
+static double bench_now_ms(void) {
+    struct timespec now;
+    clock_gettime(CLOCK_MONOTONIC, &now);
+    return now.tv_sec * 1000.0 + now.tv_nsec / 1e6;
+}
+
+static void bench_map(unsigned game, const char *route, unsigned seed, const char *stop, const char *save_dir) {
+    replay_route_commands(game, route, seed, stop, 1);
+    if (save_dir) {
+        // Save the late-game story (with its explored map) for timing on the GBA.
+        require(write_progress(), "could not save the late-game story");
+        char path[512];
+        snprintf(path, sizeof path, "%s/zork%u-late.sav", save_dir, game + 1);
+        FILE *file = fopen(path, "wb");
+        require(file && fwrite(qa_sram, 1, sizeof qa_sram, file) == sizeof qa_sram && !fclose(file),
+                "could not write the late-game save");
+    }
+    open_map();
+    render();
+    enum { REBUILDS = 40, MOVES = 200 };
+    double start = bench_now_ms();
+    for (unsigned i = 0; i < REBUILDS; i++) {
+        world_ready = false;
+        render();
+    }
+    double rebuild = (bench_now_ms() - start) / REBUILDS;
+    static const uint16_t pan[] = {KEY_RIGHT, KEY_DOWN, KEY_LEFT, KEY_UP};
+    start = bench_now_ms();
+    for (unsigned i = 0; i < MOVES; i++) {
+        update(pan[(i / 3) % 4]);
+        render();
+    }
+    double move = (bench_now_ms() - start) / MOVES;
+    start = bench_now_ms();
+    for (unsigned i = 0; i < REBUILDS; i++) build_world_view();
+    double build = (bench_now_ms() - start) / REBUILDS;
+    start = bench_now_ms();
+    for (unsigned i = 0; i < REBUILDS; i++)
+        draw_world_map(&graph, world_nodes, world_count, (int16_t)(world_cx - 1), (int16_t)(world_cy - 1),
+                       world_selected, (uint8_t)room_object, world_map_label, map_edge_direction,
+                       map_connection_style, (uint8_t)room_object, world_route_rooms, world_route_directions, 0);
+    double draw = (bench_now_ms() - start) / REBUILDS;
+    start = bench_now_ms();
+    for (unsigned i = 0; i < REBUILDS; i++) { map_vertical_destination(KEY_L); map_vertical_destination(KEY_R); }
+    double vertical = (bench_now_ms() - start) / REBUILDS;
+    unsigned root = map_room ? map_room : room_object;
+    start = bench_now_ms();
+    for (unsigned i = 0; i < REBUILDS; i++)
+        world_count = world_map_layout(&graph, root, 0, world_nodes, WORLD_NODE_CAP, map_edge_direction);
+    double layout = (bench_now_ms() - start) / REBUILDS;
+    build_world_view();
+    start = bench_now_ms();
+    for (unsigned i = 0; i < REBUILDS; i++)
+        for (unsigned n = 0; n < world_count; n++)
+            for (unsigned bit = 0; bit < 4; bit++) vertical_exit(world_nodes[n].room, 8 + bit);
+    double ports = (bench_now_ms() - start) / REBUILDS;
+    printf("  build parts: layout %.3f ms, up/down ports %.3f ms\n", layout, ports);
+    printf("  parts: build %.3f ms, draw %.3f ms, up/down hints %.3f ms\n", build, draw, vertical);
+    require(screen == MAP, "the map benchmark left the map");
+    printf("Zork %u map: %u rooms placed, %u graph edges; rebuild %.3f ms, cursor move %.3f ms (host)\n",
+           game + 1, world_count, graph.count, rebuild, move);
+}
+
+// Writes the map screen after opening it and after each of a fixed run of
+// presses (pans in every direction, recenter, and L/R level changes) to
+// DIR/zorkN-map.bin, so two builds can be compared byte for byte.
+static void dump_map_frames(unsigned game, const char *route, unsigned seed, const char *stop,
+                            const char *dir) {
+    replay_route_commands(game, route, seed, stop, 1);
+    char path[512];
+    snprintf(path, sizeof path, "%s/zork%u-map.bin", dir, game + 1);
+    FILE *file = fopen(path, "wb");
+    require(file != NULL, "could not write the map dump");
+    open_map();
+    static const uint16_t presses[] = {
+        0, KEY_RIGHT, KEY_RIGHT, KEY_RIGHT, KEY_DOWN, KEY_DOWN, KEY_LEFT, KEY_LEFT, KEY_LEFT, KEY_LEFT,
+        KEY_UP, KEY_UP, KEY_UP, KEY_A, KEY_L, KEY_RIGHT, KEY_R, KEY_R, KEY_DOWN, KEY_L, KEY_A,
+        KEY_DOWN, KEY_DOWN, KEY_DOWN, KEY_RIGHT, KEY_RIGHT, KEY_UP, KEY_A
+    };
+    for (unsigned i = 0; i < sizeof presses / sizeof *presses; i++) {
+        if (presses[i]) update(presses[i]);
+        require(screen == MAP, "the map dump left the map");
+        render();
+        for (int y = 0; y < SCREEN_H; y++)
+            for (int x = 0; x < SCREEN_W; x++) {
+                Color pixel = visual_qa_pixel(x, y);
+                fwrite(&pixel, sizeof pixel, 1, file);
+            }
+    }
+    require(!fclose(file), "could not finish the map dump");
+}
+
+static void run_map_dump(const char *dir) {
+    dump_map_frames(0, "tests/fixtures/zork1-button-route.tsv", 7, "enter stone barrow", dir);
+    dump_map_frames(1, "tests/fixtures/zork2-button-route.tsv", 4372, "open secret door", dir);
+    dump_map_frames(2, "tests/fixtures/zork3-button-route.tsv", 15, "open bronze door", dir);
+}
+
+// With a directory, also writes zork1-late.sav ... zork3-late.sav there.
+static void run_map_bench(const char *save_dir) {
+    bench_map(0, "tests/fixtures/zork1-button-route.tsv", 7, "enter stone barrow", save_dir);
+    bench_map(1, "tests/fixtures/zork2-button-route.tsv", 4372, "open secret door", save_dir);
+    bench_map(2, "tests/fixtures/zork3-button-route.tsv", 15, "open bronze door", save_dir);
+}
+
 int main(int argc, char **argv) {
     if (argc == 4) {
         run_gallery(argv[1], argv[2], argv[3]);
+        return 0;
+    }
+    if (argc == 3 && !strcmp(argv[1], "--map-dump")) {
+        run_map_dump(argv[2]);
+        return 0;
+    }
+    if ((argc == 2 || argc == 3) && !strcmp(argv[1], "--map-bench")) {
+        run_map_bench(argc == 3 ? argv[2] : NULL);
         return 0;
     }
     require(argc == 1, "expected optional gallery plan, Examine report, and action report paths");
