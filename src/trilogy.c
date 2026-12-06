@@ -238,7 +238,6 @@ static const struct { const char *name, *summary; unsigned option; } difficulty_
     {"Longer lantern life", "The brass lantern burns longer.", DIFFICULTY_LANTERN},
     {"Gentler combat", "Softer hits and fewer hostile spells.", DIFFICULTY_COMBAT},
     {"More time in hazards", "Selected hazards advance more slowly.", DIFFICULTY_HAZARDS},
-    {"Route guidance", "Mark a visited room with Select on the map.", DIFFICULTY_ROUTE},
 };
 enum { DIFFICULTY_COUNT = sizeof difficulty_choices / sizeof *difficulty_choices };
 static unsigned controls_tab;
@@ -982,13 +981,12 @@ static const char *room_warning(void) {
 static unsigned urgent_route_direction(void) {
     unsigned direction;
     room_hazard_warning(&direction);
-    return (z_difficulty() & DIFFICULTY_ROUTE) ? direction : GRAPH_DIR_OTHER;
+    return direction;
 }
 
 static unsigned displayed_route_direction(void) {
     unsigned escape;
-    if (room_hazard_warning(&escape))
-        return (z_difficulty() & DIFFICULTY_ROUTE) ? escape : GRAPH_DIR_OTHER;
+    if (room_hazard_warning(&escape)) return escape;
     if (!world_route_len || route_light_hint() || route_rope_hint() ||
         world_route_direction >= sizeof(path_alias))
         return GRAPH_DIR_OTHER;
@@ -1167,15 +1165,15 @@ static unsigned hint_rank(uint16_t keys) {
     return 5;
 }
 
-static int hint_width(const FootHint *hint) {
+static int hint_width(const FootHint *hint, int badge_gap) {
     int width = key_badges(0, 0, hint->keys, hint->dim, false);
-    return hint->action && *hint->action ? width + 4 + label_width(hint->action) : width;
+    return hint->action && *hint->action ? width + badge_gap + label_width(hint->action) : width;
 }
 
-static void draw_hint(int x, const FootHint *hint) {
+static void draw_hint(int x, const FootHint *hint, int badge_gap) {
     int badges = key_badges(x, 148, hint->keys, hint->dim, true);
     if (hint->action && *hint->action)
-        label(x + badges + 4, 150, hint->action,
+        label(x + badges + badge_gap, 150, hint->action,
               (hint->dim & hint->keys) == hint->keys ? DIM : PAPER);
 }
 
@@ -1194,21 +1192,27 @@ static void footer_hints(const FootHint *hints, unsigned count) {
         sorted[j] = &hints[i];
     }
     bool back = count && hint_rank(sorted[count - 1]->keys) == 5;
-    int total = 0;
-    for (unsigned i = 0; i < count; i++) total += hint_width(sorted[i]);
+    int total = 0, badge_gap = 4;
+    for (unsigned i = 0; i < count; i++) total += hint_width(sorted[i], badge_gap);
     // The widest gap up to FOOT_GAP_MAX that fits (the GBA has no divide instruction).
     int gaps = (int)count - 1, gap = FOOT_GAP_MAX;
+    if (total + 2 * gaps > FOOT_RIGHT - FOOT_LEFT) {
+        badge_gap = 2;
+        total = 0;
+        for (unsigned i = 0; i < count; i++) total += hint_width(sorted[i], badge_gap);
+    }
     while (gap > 2 && total + gap * gaps > FOOT_RIGHT - FOOT_LEFT) gap--;
     if (total + gap * gaps > FOOT_RIGHT - FOOT_LEFT) footer_overflowed = true;
     int x = FOOT_LEFT;
     footer_drawn_count = count;
     for (unsigned i = 0; i < count; i++) {
         bool pinned = back && i == count - 1;
-        int at = pinned ? FOOT_RIGHT - hint_width(sorted[i]) : x;
-        draw_hint(at, sorted[i]);
+        int width = hint_width(sorted[i], badge_gap);
+        int at = pinned ? FOOT_RIGHT - width : x;
+        draw_hint(at, sorted[i], badge_gap);
         footer_drawn[i].keys = sorted[i]->keys;
         footer_drawn[i].x = at;
-        x += hint_width(sorted[i]) + gap;
+        x += width + gap;
     }
 }
 
@@ -1586,7 +1590,7 @@ static bool restore_progress(void) {
     if (ok) transcript_load_saved(saved_transcript_size, saved_transcript_trimmed);
     if (ok) {
         award_notice_frames = 0;
-        route_destination = (z_difficulty() & DIFFICULTY_ROUTE) ? saved_destination : 0;
+        route_destination = saved_destination;
         world_route_len = 0;
     }
     restored_snapshot = ok;
@@ -2813,8 +2817,7 @@ static void refresh_route_guidance(void) {
 }
 
 static bool map_can_mark(void) {
-    return (z_difficulty() & DIFFICULTY_ROUTE) && world_selected &&
-           world_selected != room_object && room_seen(world_selected);
+    return world_selected && world_selected != room_object && room_seen(world_selected);
 }
 
 static unsigned map_direction_between(unsigned from, unsigned to) {
@@ -2935,17 +2938,16 @@ static void draw_map(void) {
         if (width <= right - 86) label(right - width, 4, status, color);
         else paragraph(86, 4, right - 86, 1, status, color);
     }
-    bool guidance = (z_difficulty() & DIFFICULTY_ROUTE) != 0;
     unsigned up_room = map_vertical_destination(KEY_L);
-    const FootHint hints[] = {
+    FOOTER(
         {DPAD_KEYS, "Move", 0},
         {KEY_L, map_above_label(up_room), DIM_IF(!up_room, KEY_L)},
         {KEY_R, "Down", DIM_IF(!map_vertical_destination(KEY_R), KEY_R)},
-        {KEY_A, guidance ? "Here" : "Current", 0},
+        {KEY_A, route_destination && world_selected == route_destination ? "Clear" : "Mark",
+         DIM_IF(!map_can_mark(), KEY_A)},
         {KEY_B, "Back", 0},
-        {KEY_SELECT, world_selected == route_destination ? "Clear" : "Mark", DIM_IF(!map_can_mark(), KEY_SELECT)},
-    };
-    footer_hints(hints, guidance ? 6 : 5);
+        {KEY_SELECT, "Curr", 0}
+    );
 }
 
 static void open_map(void) {
@@ -2972,11 +2974,11 @@ static void map_pressed(uint16_t pressed) {
     else if (pressed & KEY_DOWN) map_move_cursor(0, 1);
     else if (pressed & KEY_LEFT) map_move_cursor(-1, 0);
     else if (pressed & KEY_RIGHT) map_move_cursor(1, 0);
-    else if ((pressed & KEY_SELECT) && map_can_mark()) {
+    else if ((pressed & KEY_A) && map_can_mark()) {
         route_destination = route_destination == world_selected ? 0 : world_selected;
         refresh_route_guidance();
         audio_play_ui_cue(AUDIO_CUE_CONFIRM);
-    } else if (pressed & KEY_A) {
+    } else if (pressed & KEY_SELECT) {
         map_select_room(room_object);
     }
 }
@@ -5353,10 +5355,6 @@ static void handle_input(uint16_t pressed) {
             invalidate_primary_menu_cache();
             z_set_difficulty(options);
             save_write_difficulty(SRAM, options);
-            if (!(options & DIFFICULTY_ROUTE)) {
-                route_destination = 0;
-                world_route_len = 0;
-            }
             audio_play_ui_cue(AUDIO_CUE_CONFIRM);
             break;
         }

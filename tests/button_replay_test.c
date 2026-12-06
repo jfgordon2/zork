@@ -625,8 +625,8 @@ static void browse_room(unsigned *paths, unsigned *targets) {
     expect_screen(MAP);
     map_room = 0;
     world_ready = false;
-    tap_button('a');
-    require(map_room == room_object, "A did not refocus on the player's room");
+    tap_button('s');
+    require(map_room == room_object, "Select did not refocus on the player's room");
     tap_button('b');
     expect_screen(PAUSE);
     select_row(5);
@@ -1626,7 +1626,6 @@ static void check_light_aware_guidance(void) {
     // Advance each dimming warning on the next turn, avoiding unrelated
     // encounters during a long wait in the underground.
     uint8_t dynamic[Z_DYNAMIC_MAX], stack[Z_STACK_WORDS * 2];
-    z_set_difficulty(DIFFICULTY_ROUTE);
     for (unsigned stage = 0; stage < 8 && z_lantern_has_fuel(); stage++) {
         ZResume state = z_resume();
         memcpy(dynamic, z_dynamic(), z_dynamic_size());
@@ -1647,7 +1646,6 @@ static void check_fluoresce_route_guidance(void) {
     fixture = "Zork II route guidance with Fluoresce";
     fixture_line = 0;
     restore_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-finish/re-audit/route-141-lit.sav");
-    z_set_difficulty(DIFFICULTY_ROUTE);
     send_command("drop matchbook"); finish_turn();
     route_destination = 80;
     refresh_route_guidance();
@@ -1689,7 +1687,6 @@ static void check_dark_stretch_before_entry(void) {
     fixture = "Zork III guidance warns before consecutive dark rooms";
     enum { JUNCTION = 217, CREEPY_CRAWL = 55 };
     start_story(2, 15);
-    z_set_difficulty(DIFFICULTY_ROUTE);
     send_command("take lamp"); finish_turn();
     send_command("turn on lamp"); finish_turn();
     walk_to(2, JUNCTION);
@@ -1731,7 +1728,6 @@ static bool room_warning_visible(const char *warning) {
 static void check_hades_route_guidance(void) {
     fixture = "Hades gate guidance before and after the ritual";
     restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/hades-warded.sav");
-    z_set_difficulty(DIFFICULTY_ROUTE);
     require(!known_travel_destination(ZORK1_HADES_GATE, 2), "guidance offered the warded gate");
     walk_to(2, ZORK1_HADES_GATE);
     require(text_has(response, "invisible force"), "the warded gate allowed passage");
@@ -1761,7 +1757,6 @@ static void check_hades_route_guidance(void) {
 static void check_reservoir_route_guidance(void) {
     fixture = "draining and refilling the reservoir";
     restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/dam-sluice-open.sav");
-    z_set_difficulty(DIFFICULTY_ROUTE);
     enum { DAM = 178 };
     walk_to(3, ZORK1_RESERVOIR_SOUTH);
     walk_to(0, ZORK1_RESERVOIR_SOUTH);
@@ -1814,12 +1809,11 @@ static void check_maintenance_flood_guidance(void) {
         send_command("wait"); finish_turn();
     }
     render();
-    require(room_warning_visible(flood_warning) && urgent_route_direction() == GRAPH_DIR_OTHER,
-            "the flood warning depended on Route Guidance");
+    require(room_warning_visible(flood_warning) && urgent_route_direction() == 2,
+            "the flood warning or escape cue was missing at default difficulty");
     send_command("wait"); finish_turn();
     send_command("wait"); finish_turn();
     require(text_has(response, "up to your neck"), "expected the last safe turn in the flood");
-    z_set_difficulty(DIFFICULTY_ROUTE);
     tap_button('u');
     expect_screen(PATHS);
     require(path_count == 1 && path_options[selected] == 2 && displayed_route_direction() == 2,
@@ -1835,7 +1829,6 @@ static void check_maintenance_flood_guidance(void) {
 static void check_underwater_route_guidance(void) {
     fixture = "low air guidance and forced surfacing";
     restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/route-184-lit.sav");
-    z_set_difficulty(DIFFICULTY_ROUTE);
     walk_to(9, ZORK3_UNDERWATER);
     require(z_lake_air_turns_remaining() == 2 && urgent_route_direction() == GRAPH_DIR_OTHER,
             "the initial dive showed a premature low-air warning");
@@ -1845,8 +1838,7 @@ static void check_underwater_route_guidance(void) {
     require(urgent_route_direction() == 8, "the last turn of air did not prioritize surfacing");
     z_set_difficulty(0);
     render();
-    require(room_warning_visible(low_air_warning), "the room hid low air with route guidance disabled");
-    z_set_difficulty(DIFFICULTY_ROUTE);
+    require(room_warning_visible(low_air_warning), "the room hid low air at default difficulty");
     tap_button('u');
     expect_screen(PATHS);
     require(path_options[selected] == 8 && displayed_route_direction() == 8,
@@ -1859,7 +1851,6 @@ static void check_underwater_route_guidance(void) {
     require(!room_warning_visible(low_air_warning), "the room warning stayed after surfacing");
 
     restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/route-184-lit.sav");
-    z_set_difficulty(DIFFICULTY_ROUTE);
     walk_to(9, ZORK3_UNDERWATER);
     send_command("wait"); finish_turn();
     world_graph_reset(&graph);
@@ -1931,7 +1922,6 @@ static void check_route_hazard_restrictions(void) {
 
     fixture = "roc blocks surfacing until its attack passes";
     restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/underwater.sav");
-    z_set_difficulty(DIFFICULTY_ROUTE);
     route_destination = ZORK3_LAKE;
     refresh_route_guidance();
     render();
@@ -1953,7 +1943,7 @@ static void check_safe_blast(void) {
     const char *warning = "Fuse lit - go N";
     z_set_difficulty(0);
     render();
-    require(room_warning_visible(warning), "the burning fuse warning was missing without guidance");
+    require(room_warning_visible(warning), "the burning fuse warning was missing at default difficulty");
     audio_take_story_cue();
     unsigned score = z_global(1), turns = z_global(2);
     open_room_actions();
@@ -1975,7 +1965,6 @@ static void check_safe_blast(void) {
     finish_turn();
     require(room_object == 182 && z_global(1) == score && z_global(2) == turns,
             "Restore did not recover the pre-blast room, score, and turn");
-    z_set_difficulty(DIFFICULTY_ROUTE);
     tap_button('u');
     expect_screen(PATHS);
     require(path_options[selected] == 0 && displayed_route_direction() == 0,
@@ -2000,7 +1989,6 @@ static void check_collapse_guidance_and_banker_escort(void) {
     fixture = "Zork II Dusty Room and Wide Ledge collapse";
     const char *save = "qa/mgba-room-gallery/route-data/zork-ii-art/re-audit/fuse-burning.sav";
     restore_checkpoint(1, save);
-    z_set_difficulty(DIFFICULTY_ROUTE);
     walk_to(0, ZORK2_WIDE_LEDGE);
     route_destination = ZORK2_DUSTY_ROOM;
     refresh_route_guidance();
@@ -2073,7 +2061,6 @@ static void check_guardian_route_guidance(void) {
     fixture = "Zork III timed Guardian guidance";
     const char *save = "qa/mgba-room-gallery/route-data/zork-iii-audit/guardians-after-potion.sav";
     restore_checkpoint(2, save);
-    z_set_difficulty(DIFFICULTY_ROUTE);
     require(z_guardian_protection_turns_remaining() == 2, "expected two protected moves");
     send_command("northeast"); finish_turn();
     require(room_object == ZORK3_GUARDIANS_HALL &&
@@ -2213,7 +2200,6 @@ static void check_scenic_vista_return_guidance(void) {
     fixture = "Zork III imminent Scenic Vista return";
     const char *save = "qa/mgba-room-gallery/route-data/zork-iii-audit/route-172-lit.sav";
     restore_checkpoint(2, save);
-    z_set_difficulty(DIFFICULTY_ROUTE);
     require(scenic_vista_turns_remaining() == 1, "expected the final turn of a Vista visit");
     route_destination = ZORK3_DAMP_PASSAGE;
     refresh_route_guidance();
@@ -2300,7 +2286,6 @@ static void check_cyclops_stair_guidance(void) {
             "the Thief's fatal attack became a staircase to the Forest");
 
     restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/cyclops-ran.sav");
-    z_set_difficulty(DIFFICULTY_ROUTE);
     require(available_travel_destination(ZORK1_CYCLOPS_ROOM, 8) == ZORK1_TREASURE_ROOM,
             "the stairs had no known destination after the Cyclops fled");
     // The map can mark a visited room even if this player has not used these stairs.
@@ -2337,7 +2322,6 @@ static void check_cyclops_stair_guidance(void) {
 
     // Arrive from Strange Passage before attempting the West return for the first time.
     restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/cyclops-ran.sav");
-    z_set_difficulty(DIFFICULTY_ROUTE);
     walk_to(1, ZORK1_STRANGE_PASSAGE);
     walk_to(1, ZORK1_LIVING_ROOM);
     require(world_graph_destination(&graph, ZORK1_LIVING_ROOM, 3) == 0 &&
@@ -3094,7 +3078,7 @@ static void check_world_view(void) {
     update(KEY_RIGHT);
     update(KEY_DOWN);
     render();
-    update(KEY_A);
+    update(KEY_SELECT);
     render();
     tap_button('b');
     expect_screen(PAUSE);
@@ -3123,8 +3107,8 @@ static void check_map_vertical_navigation(void) {
     tap_button('>');
     require(world_selected == 27, "D-pad did not move focus to the east room");
     require(audio_take_ui_cue() == AUDIO_CUE_MOVE, "changing the map node did not play a tick");
-    tap_button('a');
-    require(map_room == 75, "A did not return to the player's room");
+    tap_button('s');
+    require(map_room == 75, "Select did not return to the player's room");
     tap_button('l');
     require(map_room == 5, "L did not load the Up room");
     tap_button('r');
@@ -3169,14 +3153,17 @@ static void check_map_unvisited_vertical(void) {
     unsigned index = world_node_index(33);
     require(index < world_count && world_nodes[index].frontier,
             "a known unvisited room was not shown as ?");
+    require(footer_key_color(KEY_A, DIM), "A was enabled for an unvisited room");
+    tap_button('a');
+    require(map_room == 33 && !route_destination, "A marked or left an unvisited room");
     tap_button('r');
     require(map_room == 33, "a ? room offered another vertical move");
     tap_button('l');
     require(map_room == 75, "L did not return by the inverse direction");
     tap_button('r');
     require(map_room == 33, "R did not reopen the unvisited room");
-    tap_button('a');
-    require(map_room == 75, "A did not return from the ? room");
+    tap_button('s');
+    require(map_room == 75, "Select did not return from the ? room");
     tap_button('b');
     expect_screen(PAUSE);
 }
@@ -3319,7 +3306,6 @@ static void check_dome_rope_guidance(void) {
     const char *untied = "qa/mgba-room-gallery/route-data/zork-i-mine-audit/route-11-lit.sav";
     enum { ENGRAVINGS_CAVE = 69, TEMPLE = 2 };
     restore_checkpoint(0, untied);
-    z_set_difficulty(DIFFICULTY_ROUTE);
     require(room_object == ZORK1_DOME_ROOM && reachable_in_bag(ZORK1_ROPE) &&
             !available_travel_destination(ZORK1_DOME_ROOM, 9),
             "the untied carried rope was treated as ready to climb");
@@ -3377,7 +3363,6 @@ static void check_altar_descent_guidance(void) {
     fixture = "Altar descent with and without the coffin";
     fixture_line = 0;
     restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/coffin-carried.sav");
-    z_set_difficulty(DIFFICULTY_ROUTE);
     walk_to(3, 2);
     walk_to(2, ZORK1_ALTAR);
     require(z_parent(ZORK1_COFFIN) == chapters[0].player, "expected to be carrying the coffin");
@@ -3416,7 +3401,6 @@ static void check_ghost_altar_guidance(void) {
     fixture = "routing from Hades to the Altar as a ghost";
     fixture_line = 0;
     restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/route-176-lit.sav");
-    z_set_difficulty(DIFFICULTY_ROUTE);
     enum { MIRROR_NORTH = 52, NARROW_PASSAGE = 228, ROUND_ROOM = 15,
            ENGRAVINGS_CAVE = 69, TEMPLE = 2 };
     walk_to(0, MIRROR_NORTH);
@@ -3840,14 +3824,13 @@ static void check_royal_puzzle_world_map(void) {
     walk_to(9, ROYAL_PUZZLE_ROOM);
     world_label(room_object, name);
     require(!strcmp(name, "Royal Puzzle"), "the interior tile did not identify the puzzle");
-    z_set_difficulty(DIFFICULTY_ROUTE);
     open_pause_row(4);
     render();
     require(world_node_index(cases[0].entrance) == world_count, "the interior shares the entrance floor");
     tap_button('l');
     render();
     require(world_selected == cases[0].entrance, "L did not browse back to the entrance");
-    tap_button('s');
+    tap_button('a');
     require(route_destination == cases[0].entrance && !world_route_len,
             "map browsing inferred an escape from the initial puzzle position");
     z_set_difficulty(0);
@@ -3909,7 +3892,6 @@ static void check_zork1_maze_descents(void) {
     walk_to(8, 218);
     walk_to(6, 134);
     walk_to(1, 158);
-    z_set_difficulty(DIFFICULTY_ROUTE);
     route_destination = 147;
     refresh_route_guidance();
     require(world_route_len == 1 && displayed_route_direction() == 9,
@@ -4079,13 +4061,12 @@ static void check_menhir_and_revealed_stairs_guidance(void) {
             "guidance omitted Up from Cerberus Room");
     walk_to(8, ZORK2_ANGLED_ENTRY);
 
-    z_set_difficulty(DIFFICULTY_ROUTE);
     open_pause_row(4);
     expect_screen(MAP);
     render();
     tap_button('r');
     require(world_selected == ZORK2_CERBERUS_ROOM, "the revealed stairs did not open the lower map layer");
-    tap_button('s');
+    tap_button('a');
     require(route_destination == ZORK2_CERBERUS_ROOM && world_route_len == 1 && world_route_direction == 9,
             "the map did not route Down the revealed stairs");
     tap_button('b'); tap_button('t');
@@ -4143,7 +4124,6 @@ static void check_window_map_routes(void) {
     send_command("open window"); finish_turn();
     walk_to(10, 27);
     require(!world_graph_destination(&graph, 27, 11), "the test had already walked Out");
-    z_set_difficulty(DIFFICULTY_ROUTE);
 
     open_pause_row(4);
     expect_screen(MAP);
@@ -4163,7 +4143,7 @@ static void check_window_map_routes(void) {
     render();
     tap_button('>');
     require(world_selected == 85, "Behind House was not selectable to the right of the Kitchen");
-    tap_button('s');
+    tap_button('a');
     require(route_destination == 85 && world_route_len == 1 && world_route_direction == 11,
             "the open window did not offer a guided Out route");
     tap_button('b'); tap_button('t');
@@ -4174,7 +4154,7 @@ static void check_window_map_routes(void) {
     render();
     tap_button('<');
     require(world_selected == 27, "Kitchen was not selectable to the left of Behind House");
-    tap_button('s');
+    tap_button('a');
     require(route_destination == 27 && world_route_len == 1 && world_route_direction == 10,
             "the window did not offer a guided In route");
     tap_button('b'); tap_button('t');
@@ -4194,7 +4174,6 @@ static void check_window_map_routes(void) {
 static void walk_same_layer_route(unsigned destination, char pan, char shoulder,
                                   unsigned other_layer, unsigned direction) {
     unsigned origin = room_object;
-    z_set_difficulty(DIFFICULTY_ROUTE);
     open_pause_row(4);
     expect_screen(MAP);
     render();
@@ -4202,13 +4181,13 @@ static void walk_same_layer_route(unsigned destination, char pan, char shoulder,
         tap_button(shoulder);
         require(map_room == other_layer, "the shoulder button selected the wrong layer");
         render();
-        tap_button('a');
-        require(map_room == origin, "Here did not return to the current room");
+        tap_button('s');
+        require(map_room == origin, "Select did not return to the current room");
         render();
     }
     tap_button(pan);
     require(world_selected == destination, "the doorway destination was not selectable on the same layer");
-    tap_button('s');
+    tap_button('a');
     require(route_destination == destination && world_route_len == 1 && world_route_direction == direction,
             "the map did not provide a route through the doorway");
     tap_button('b'); tap_button('t');
@@ -4995,7 +4974,6 @@ static void check_pause_restore_continues(void) {
 static void check_saved_route_destination(void) {
     fixture = "save and restore a marked map destination";
     start_story(0, 7);
-    z_set_difficulty(DIFFICULTY_ROUTE);
     walk_to(2, 209);
     walk_to(1, 85);
     route_destination = 64;
@@ -5408,10 +5386,9 @@ static void check_compass_aliases(void) {
 
     open_pause_row(4);
     expect_screen(MAP);
-    z_set_difficulty(DIFFICULTY_ROUTE);
     map_select_room(137);
     render();
-    tap_button('s');
+    tap_button('a');
     require(world_route_len == 1 && world_route_direction == 7,
             "the walked alias was not routed as Northwest");
     tap_button('b');
@@ -5497,8 +5474,9 @@ static void check_lake_return_paths(void) {
     }
 }
 
-static void check_difficulty_route(void) {
-    fixture = "difficulty route guidance";
+static void check_default_route_guidance(void) {
+    fixture = "default route guidance and difficulty preferences";
+    save_write_difficulty(SRAM, 0);
     start_story(0, 7);
     tap_button('t');
     expect_screen(PAUSE);
@@ -5512,7 +5490,7 @@ static void check_difficulty_route(void) {
     tap_button('>');
     tap_button('a');
     expect_screen(DIFFICULTY_SETTINGS);
-    require(list_count() == 6, "difficulty options are missing");
+    require(list_count() == 5, "Difficulty did not show the five remaining options");
     unsigned moves = z_global(2);
     for (unsigned i = 0; i < list_count(); i++) {
         tap_button('a');
@@ -5520,8 +5498,13 @@ static void check_difficulty_route(void) {
     }
     require(z_difficulty() == DIFFICULTY_ALL && save_read_difficulty(SRAM) == DIFFICULTY_ALL &&
             z_global(2) == moves, "difficulty options did not toggle independently without spending a turn");
+    SRAM[SRAM_SIZE - 2] |= 1 << 5; // A preference byte written with the old Route guidance checkbox.
+    require(save_read_difficulty(SRAM) == DIFFICULTY_ALL,
+            "the old route preference invalidated the remaining difficulty options");
     render();
     tap_button('t');
+    z_set_difficulty(0);
+    save_write_difficulty(SRAM, 0);
     walk_to(2, 209);
     walk_to(1, 85);
     send_command("open window"); finish_turn();
@@ -5532,17 +5515,35 @@ static void check_difficulty_route(void) {
     open_pause_row(4);
     expect_screen(MAP);
     render();
+    require(footer_has("Curr", PAPER) && footer_key_color(KEY_SELECT, GOLD) &&
+            footer_has("Mark", DIM) && footer_key_color(KEY_A, DIM) && !footer_overflowed,
+            "the map footer did not show Select Curr and dim A Mark in the current room");
+    tap_button('a');
+    require(!route_destination && world_selected == 75, "A marked the current room");
     tap_button('>');
     require(world_selected == 27 && map_can_mark(), "a visited destination could not be marked");
-    tap_button('s');
+    render();
+    require(footer_has("Mark", PAPER) && footer_key_color(KEY_A, GOLD),
+            "the map did not enable A Mark for a visited room");
+    tap_button('a');
     render();
     require(route_destination == 27 && world_route_len == 1 && world_route_direction == 1,
             "the Map did not trace the route to the marked room");
+    require(footer_has("Clear", PAPER) && !footer_overflowed,
+            "the Mark cue did not change to Clear");
+    tap_button('a');
+    require(!route_destination && !world_route_len, "A did not clear the marked route");
+    tap_button('a');
     tap_button('s');
-    require(!route_destination && !world_route_len, "Select did not clear the marked route");
-    tap_button('s');
+    require(world_selected == 75 && map_room == 75 && route_destination == 27,
+            "Select did not recenter while preserving the route");
     tap_button('b');
     tap_button('t');
+    require(write_progress(), "could not save a route on default difficulty");
+    route_destination = 0;
+    restore_saved_game(); finish_turn();
+    require(route_destination == 27 && world_route_len == 1,
+            "restoring a save on default difficulty lost its route");
     tap_button('u');
     expect_screen(PATHS);
     unsigned row = 0;
@@ -5555,8 +5556,6 @@ static void check_difficulty_route(void) {
     finish_turn();
     require(room_object == 27 && !route_destination && !world_route_len,
             "the route did not clear on arrival");
-    save_write_difficulty(SRAM, 0);
-    z_set_difficulty(0);
 }
 
 static unsigned lantern_first_warning(unsigned game, unsigned options) {
@@ -6310,7 +6309,7 @@ static void check_trilogy_achievements(void) {
     }
     require(save_write_achievements(SRAM, award_ledger), "could not seed achievement ledger");
     save_write_audio(SRAM, AUDIO_LOW, AUDIO_HIGH);
-    save_write_difficulty(SRAM, DIFFICULTY_CAPACITY | DIFFICULTY_ROUTE);
+    save_write_difficulty(SRAM, DIFFICULTY_CAPACITY);
 
     screen = LAUNCHER;
     chapter = 2;
@@ -6486,8 +6485,8 @@ static void dump_map_frames(unsigned game, const char *route, unsigned seed, con
     open_map();
     static const uint16_t presses[] = {
         0, KEY_RIGHT, KEY_RIGHT, KEY_RIGHT, KEY_DOWN, KEY_DOWN, KEY_LEFT, KEY_LEFT, KEY_LEFT, KEY_LEFT,
-        KEY_UP, KEY_UP, KEY_UP, KEY_A, KEY_L, KEY_RIGHT, KEY_R, KEY_R, KEY_DOWN, KEY_L, KEY_A,
-        KEY_DOWN, KEY_DOWN, KEY_DOWN, KEY_RIGHT, KEY_RIGHT, KEY_UP, KEY_A
+        KEY_UP, KEY_UP, KEY_UP, KEY_SELECT, KEY_L, KEY_RIGHT, KEY_R, KEY_R, KEY_DOWN, KEY_L, KEY_SELECT,
+        KEY_DOWN, KEY_DOWN, KEY_DOWN, KEY_RIGHT, KEY_RIGHT, KEY_UP, KEY_SELECT
     };
     for (unsigned i = 0; i < sizeof presses / sizeof *presses; i++) {
         if (presses[i]) update(presses[i]);
@@ -6582,7 +6581,7 @@ int main(int argc, char **argv) {
     check_typed_travel_forms();
     check_compass_aliases();
     check_lake_return_paths();
-    check_difficulty_route();
+    check_default_route_guidance();
     check_longer_lantern_life();
     check_scene_music();
     check_loud_room_audio();

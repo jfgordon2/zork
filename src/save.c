@@ -10,7 +10,7 @@ enum {
     CHAPTER_OFFSET = 10, ROUTE_MARK_OFFSET = 11,
     AUDIO_PREFS_OFFSET = SRAM_SIZE - 1,
     DIFFICULTY_PREFS_OFFSET = AUDIO_PREFS_OFFSET - 1,
-    DIFFICULTY_PREFS_MAGIC = 0x80, LEGACY_EXTRA_CAPACITY = 0x69,
+    DIFFICULTY_PREFS_MAGIC = 0x80, LEGACY_EXTRA_CAPACITY = 0x69, LEGACY_ROUTE_GUIDANCE = 1 << 5,
     GRAPH_HEADER_SIZE = 11, GRAPH_MAGIC = 0x4757,
     TRANSCRIPT_HEADER_SIZE = 10, TRANSCRIPT_MAGIC = 0x4c47, TRANSCRIPT_ESCAPE = 0x1b
 };
@@ -37,7 +37,8 @@ void save_write_audio(volatile uint8_t *sram, AudioLevel music, AudioLevel effec
 unsigned save_read_difficulty(const volatile uint8_t *sram) {
     unsigned record = sram[DIFFICULTY_PREFS_OFFSET];
     if (record == LEGACY_EXTRA_CAPACITY) return DIFFICULTY_CAPACITY;
-    return (record & ~DIFFICULTY_ALL) == DIFFICULTY_PREFS_MAGIC ? record & DIFFICULTY_ALL : 0;
+    return (record & ~(DIFFICULTY_ALL | LEGACY_ROUTE_GUIDANCE)) == DIFFICULTY_PREFS_MAGIC
+        ? record & DIFFICULTY_ALL : 0;
 }
 
 void save_write_difficulty(volatile uint8_t *sram, unsigned options) {
