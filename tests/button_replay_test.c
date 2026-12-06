@@ -5588,6 +5588,53 @@ static void check_longer_lantern_life(void) {
     z_set_difficulty(0);
 }
 
+static void check_pause_from_room_menus(void) {
+    fixture = "Pause from room menus";
+    fixture_line = 0;
+    start_story(0, 7);
+    unsigned turn = z_global(2);
+
+    tap_button('u');
+    expect_screen(PATHS);
+    require(path_count > 1, "the test room needs multiple paths");
+    select_row(1);
+    audio_take_ui_cue();
+    tap_button('t');
+    expect_screen(PAUSE);
+    require(selected == 0 && audio_take_ui_cue() == AUDIO_CUE_PANEL,
+            "Start from Paths did not open Pause on Resume");
+    tap_button('t');
+    expect_screen(PATHS);
+    require(selected == 1, "Start did not resume the selected path");
+    tap_button('b');
+
+    tap_button('s');
+    expect_screen(BAG);
+    tap_button('t');
+    expect_screen(PAUSE);
+    tap_button('a');
+    expect_screen(BAG);
+    tap_button('b');
+
+    open_room_actions();
+    room_option("Nearby objects");
+    expect_screen(NEARBY);
+    tap_button('a');
+    expect_screen(VERBS);
+    unsigned verb = selected, object = action_object;
+    open_pause_row(PAUSE_AUDIO_ROW);
+    expect_screen(AUDIO_SETTINGS);
+    tap_button('t');
+    expect_screen(VERBS);
+    require(selected == verb && action_object == object,
+            "Start did not resume the same object action after visiting settings");
+    tap_button('t');
+    expect_screen(PAUSE);
+    tap_button('b');
+    expect_screen(VERBS);
+    require(z_global(2) == turn, "pausing from a room menu spent a story turn");
+}
+
 static void check_interaction_consistency(void) {
     fixture = "shared interaction rules";
     fixture_line = 0;
@@ -6636,6 +6683,7 @@ int main(int argc, char **argv) {
     check_full_hint_guides();
     check_context_ship_visibility();
     check_cross_room_next_steps();
+    check_pause_from_room_menus();
     check_interaction_consistency();
     require(!footer_overflowed, "a footer needed more than the screen width");
     check_achievement_routes();

@@ -18,6 +18,8 @@ The divider in **Room actions** separates free options, including **Score**, fro
 
 Entering a room puts focus on **Room actions**. Press **B** in the room to return to that focus and reread the original entry text without spending a turn. Use **Left / Right** to page through it.
 
+Press **Start** to pause from the room, Paths, Bag, or an action menu. **Resume** returns you to where you paused. In command entry and the word picker, **Start** sends the command.
+
 Choose **Start → Tools → Description length** to set how much the story describes when you enter rooms. **Brief** gives full descriptions on your first visit, **Verbose** gives them on every visit, and **Superbrief** shows only the room name. You can still use **Look** for the full description. The setting is kept with your chapter save.
 
 ## Carried items

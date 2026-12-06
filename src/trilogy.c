@@ -69,6 +69,7 @@ typedef struct { Screen screen; unsigned row; } MenuCursor;
 static void choose_action_list(Screen next, ActionGroup group);
 
 static Screen screen, command_back;
+static MenuCursor pause_origin;
 static MenuCursor object_origin, room_menu_origin, category_origin, argument_origin, speech_origin;
 static unsigned chapter, focus, selected, room_object;
 static uint8_t focus_order[TARGET_LIMIT];
@@ -1306,6 +1307,7 @@ static void transcript_clear(void) {
 static void reset_run_state(bool clear_text) {
     award_attempt = 0;
     award_notice_frames = 0;
+    pause_origin = (MenuCursor){EXPLORE, 0};
     invalidate_primary_menu_cache();
     if (clear_text) text_reset();
     screen = EXPLORE;
@@ -4641,6 +4643,22 @@ static bool pause_subscreen(Screen s) {
     }
 }
 
+static bool can_pause_from_room(Screen s) {
+    switch (s) {
+        case EXPLORE: case BAG: case NEARBY: case VERBS: case CATEGORIES: case GROUP:
+        case ORDERS_MENU: case SECOND_OBJECT: case HEADING: case DIAL: case ROOM_ACTIONS:
+        case SPEAK: case PATHS: case LEARNED_SPELLS:
+            return true;
+        default:
+            return false;
+    }
+}
+
+static void resume_from_pause(void) {
+    return_to(pause_origin);
+    pause_origin = (MenuCursor){EXPLORE, 0};
+}
+
 static bool action_equal(Action a, Action b) {
     if (a.kind != b.kind) return false;
     if ((!a.name) != (!b.name) || (a.name && !text_equal(a.name, b.name))) return false;
@@ -4888,7 +4906,7 @@ static void dial_pressed(uint16_t pressed) {
 
 static void handle_pause(void) {
     switch (selected) {
-        case 0: screen = EXPLORE; break;
+        case 0: resume_from_pause(); break;
         case 1: transcript_page = 0; screen = STORY_LOG; break;
         case 2: {
             bool saved = write_progress();
@@ -4968,11 +4986,7 @@ static void cycle_room_focus(bool forward) {
 static void explore_pressed(uint16_t pressed) {
     unsigned *shown_page = show_room_text ? &room_text_page : &page;
     unsigned shown_pages = show_room_text ? room_text_pages : page_count;
-    if (pressed & KEY_START) {
-        pause_has_save = save_exists(SRAM, chapter);
-        screen = PAUSE;
-        selected = 0;
-    } else if (pressed & KEY_SELECT) {
+    if (pressed & KEY_SELECT) {
         selected = 0;
         screen = BAG;
     } else if (pressed & KEY_UP) {
@@ -5028,6 +5042,7 @@ static void clamp_action_row(void) {
 static void back_out(void) {
     switch (screen) {
         case SLOT: screen = LAUNCHER; break;
+        case PAUSE: resume_from_pause(); break;
         case VERBS:
             if (story_menu_filter_active()) {
                 story_menu_filter_cancel();
@@ -5169,7 +5184,14 @@ static void handle_input(uint16_t pressed) {
     if ((pressed & KEY_START) && pause_subscreen(screen) && !title_achievement_screen(screen)) {
         if (screen == TEXT_REVIEW) page = page_before_review;
         if (screen == ACHIEVEMENTS || screen == ACHIEVEMENT_DETAIL) award_mark_read();
-        screen = EXPLORE;
+        resume_from_pause();
+        return;
+    }
+    if ((pressed & KEY_START) && can_pause_from_room(screen)) {
+        award_notice_frames = 0;
+        pause_origin = (MenuCursor){screen, selected};
+        pause_has_save = save_exists(SRAM, chapter);
+        open_menu(PAUSE);
         return;
     }
     if (screen == ACHIEVEMENTS || screen == ACHIEVEMENT_DETAIL) {
@@ -5195,7 +5217,7 @@ static void handle_input(uint16_t pressed) {
         return;
     }
     if (screen == EXPLORE) {
-        if (pressed & (KEY_LEFT | KEY_RIGHT | KEY_START)) award_notice_frames = 0;
+        if (pressed & (KEY_LEFT | KEY_RIGHT)) award_notice_frames = 0;
         explore_pressed(pressed);
         return;
     }
@@ -5316,7 +5338,7 @@ static void handle_input(uint16_t pressed) {
         unsigned tab = pause_tab_for(selected);
         unsigned row = 0;
         while (pause_rows[tab][row] != selected) row++;
-        if (pressed & KEY_START) screen = EXPLORE;
+        if (pressed & KEY_START) resume_from_pause();
         else if (pressed & (KEY_L | KEY_R)) {
             rotate(&tab, PAUSE_TAB_COUNT, (pressed & KEY_R) != 0);
             selected = pause_rows[tab][0];
@@ -5353,6 +5375,9 @@ static void handle_input(uint16_t pressed) {
         case DIFFICULTY_SETTINGS: {
             unsigned options = z_difficulty() ^ difficulty_choices[selected].option;
             invalidate_primary_menu_cache();
+            // Pending object actions may have been filtered with the old difficulty.
+            if (pause_origin.screen >= VERBS && pause_origin.screen <= DIAL)
+                pause_origin = (MenuCursor){EXPLORE, 0};
             z_set_difficulty(options);
             save_write_difficulty(SRAM, options);
             audio_play_ui_cue(AUDIO_CUE_CONFIRM);
@@ -5361,6 +5386,7 @@ static void handle_input(uint16_t pressed) {
         case DESCRIPTION_SETTINGS:
             if (selected != current_description_mode()) {
                 invalidate_primary_menu_cache();
+                pause_origin = (MenuCursor){EXPLORE, 0};
                 if (z_submit_player_command(description_modes[selected].command)) {
                     busy = true;
                     audio_play_ui_cue(AUDIO_CUE_CONFIRM);
@@ -5447,7 +5473,8 @@ static bool update(uint16_t pressed) {
         audio_play_ui_cue(AUDIO_CUE_SEND);
         return true;
     }
-    if ((before == EXPLORE && (screen == PAUSE || screen == BAG)) ||
+    if ((screen == PAUSE && before != PAUSE && (pressed & KEY_START)) ||
+        (before == EXPLORE && screen == BAG) ||
         (before == PAUSE && (screen == MAP || screen == HINT_HOME)) ||
         (before == LAUNCHER && screen == TRILOGY_ACHIEVEMENTS) ||
         (before == ROOM_ACTIONS && (screen == PATHS || screen == NEARBY))) {
