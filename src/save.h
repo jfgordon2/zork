@@ -7,7 +7,8 @@
 #include "puzzle_map.h"
 #include "world_graph.h"
 
-enum { CHAPTERS = 3, VISITED_BYTES = 32, SRAM_SIZE = 32768, ACHIEVEMENT_LEDGER_BYTES = 8 };
+enum { CHAPTERS = 3, VISITED_BYTES = 32, SRAM_SIZE = 32768, ACHIEVEMENT_LEDGER_BYTES = 8,
+       ITEM_ROOM_COUNT = 256 };
 
 bool save_read_audio(const volatile uint8_t *sram, AudioLevel *music, AudioLevel *effects);
 void save_write_audio(volatile uint8_t *sram, AudioLevel music, AudioLevel effects);
@@ -20,11 +21,11 @@ bool save_write_achievements(volatile uint8_t *sram, const uint8_t ledger[ACHIEV
 bool save_write_run(volatile uint8_t *sram, unsigned chapter, const uint8_t seen[VISITED_BYTES],
                     const WorldGraph *graph, const PuzzleMap *puzzle_map,
                     const uint8_t *transcript, unsigned transcript_size, bool transcript_trimmed,
-                    uint8_t attempt, uint8_t route_destination);
+                    uint8_t attempt, uint8_t route_destination, const uint8_t item_rooms[ITEM_ROOM_COUNT]);
 bool save_read_run(const volatile uint8_t *sram, unsigned chapter, uint8_t seen[VISITED_BYTES],
                    WorldGraph *graph, PuzzleMap *puzzle_map, uint8_t *transcript,
                    unsigned transcript_capacity, unsigned *transcript_size, bool *transcript_trimmed,
-                   uint8_t *attempt, uint8_t *route_destination);
+                   uint8_t *attempt, uint8_t *route_destination, uint8_t item_rooms[ITEM_ROOM_COUNT]);
 
 bool save_exists(const volatile uint8_t *sram, unsigned chapter);
 bool save_write(volatile uint8_t *sram, unsigned chapter, const uint8_t seen[VISITED_BYTES],

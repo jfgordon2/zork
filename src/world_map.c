@@ -234,7 +234,7 @@ bool world_map_node_visible(const WorldNode *node, int16_t pan_x, int16_t pan_y)
 static void draw_shadow_copies(const WorldNode *nodes, unsigned count,
                                int16_t pan_x, int16_t pan_y) {
     for (unsigned i = 0; i < count; i++) {
-        if (!nodes[i].flags) continue;
+        if (!(nodes[i].flags & 15)) continue;
         int x = 8 + (nodes[i].x - pan_x) * WORLD_STEP_X;
         int y = 18 + (nodes[i].y - pan_y) * WORLD_STEP_Y;
         if (x < 0 || y < WORLD_PANEL_Y || x + WORLD_CELL_W > SCREEN_W ||
@@ -321,7 +321,16 @@ void draw_world_map(const WorldGraph *graph, const WorldNode *nodes, unsigned co
         } else label_fn(nodes[i].room, text);
         paragraph(x + 7, y + 3, WORLD_CELL_W - 11, 3, text,
                   here ? HERE : nodes[i].frontier ? DIM : PAPER);
-        if (here) fill(x + 1, y + 2, 2, WORLD_CELL_H_PIXELS - 4, HERE);
+        bool has_items = !nodes[i].frontier && (nodes[i].flags & WORLD_NODE_ITEMS);
+        if (here) fill(x + 1, y + 2, 2, has_items ? WORLD_CELL_H_PIXELS - 12 : WORLD_CELL_H_PIXELS - 4, HERE);
+        if (has_items) {
+            // Five-pixel satchel fits in the margin to the left of the room name.
+            int bag_x = x + 2, bag_y = y + WORLD_CELL_H_PIXELS - 8;
+            fill(bag_x + 1, bag_y, 3, 1, GOLD);
+            fill(bag_x, bag_y + 1, 5, 4, GOLD);
+            pixel(bag_x + 2, bag_y + 2, background);
+            fill(bag_x + 1, bag_y + 5, 3, 1, GOLD);
+        }
     }
 #undef NODE_SLOT
 }

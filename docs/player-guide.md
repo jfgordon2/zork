@@ -50,12 +50,13 @@ The complete original InvisiClues guides are available online for [Zork I](https
 
 Choose **Start → Story → Map** to open the discovered world map. The D-pad pans the view, **L** loads the Up/Out room, **R** loads the Down/In room, **Select** centers the map on your current room, and **B** returns to the pause menu.
 
-Highlight a visited room and press **A** to mark it. The map traces a known route and **Paths** labels the next direction. Your mark stays in place if the game has no confirmed route. Press **A** again on the marked room to clear it.
+Highlight a visited room and press **A** to mark it. You can also mark a **?** room when a confirmed exit from a visited room currently leads there. The map traces the route through visited rooms, and **Paths** labels the next direction. An unvisited destination appears as **?** until you arrive. Your mark stays in place if the game has no confirmed route. Press **A** again on the marked room to clear it.
 
 - Solid edges are two-way, dashed edges have only been walked one way, dotted edges are conditional, and an arrow marks a refused return. A `?` box is a room you have seen an exit toward but not entered.
 - Teal dotted links mark past rides, portals, and time jumps. Guidance uses predictable walking exits, including the Carousel's compass exits when the room is stopped.
 - Vertical exits appear as same-size shadow copies behind each visible room: **Down/In** use a filled bottom-right shadow, **Up/Out** use an outline-only top-left shadow. There is no text in the shadow.
 - **L/R** load the vertical room into the map with its own connections. The map shows a `?` for unvisited rooms.
+- A small gold bag marks rooms where you last saw takeable items. Revisiting a room updates the marker. Items moved while you were away appear at their new locations once you find them there.
 
 The graph is discovered as you play and is saved with each chapter.
 

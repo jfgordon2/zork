@@ -171,6 +171,7 @@ static void start_story(unsigned game, unsigned seed) {
     travel_room = 0;
     finished_prompt = successful_ending = puzzle_map.valid = false;
     memset(visited, 0, sizeof(visited));
+    memset(last_seen_item_room, 0, sizeof(last_seen_item_room));
     text_reset();
     transcript_clear();
     visual_state_reset();
@@ -3166,6 +3167,79 @@ static void check_map_unvisited_vertical(void) {
     require(map_room == 75, "Select did not return from the ? room");
     tap_button('b');
     expect_screen(PAUSE);
+    tap_button('t');
+    send_command("move rug"); finish_turn();
+    send_command("open trap door"); finish_turn();
+    send_command("take lamp"); finish_turn();
+    send_command("turn on lamp"); finish_turn();
+    open_map();
+    render();
+    tap_button('r');
+    render();
+    require(world_selected == 33 && !room_seen(33) && footer_key_color(KEY_A, GOLD),
+            "opening the trap door did not enable marking the unexplored Cellar");
+    tap_button('a');
+    require(route_destination == 33 && world_route_len == 1 && world_route_direction == 9,
+            "the unexplored Cellar did not become the final destination");
+    tap_button('b'); tap_button('t');
+    send_command("close trap door"); finish_turn();
+    require(route_destination == 33 && !world_route_len,
+            "closing the hatch cleared the mark or left a route through it");
+    send_command("open trap door"); finish_turn();
+    require(world_route_len == 1 && displayed_route_direction() == 9,
+            "reopening the hatch did not resume the route");
+    walk_to(9, 33);
+    require(room_seen(33) && !route_destination, "entering the Cellar did not clear the frontier mark");
+}
+
+static void check_map_frontier_route(void) {
+    fixture = "mark and follow a route to an unexplored room";
+    fixture_line = 0;
+    start_story(0, 7);
+    enum { WEST = 64, SOUTH = 209, BEHIND = 85, CLEARING = 160 };
+    walk_to(2, SOUTH);
+    walk_to(3, WEST);
+    route_destination = CLEARING;
+    refresh_route_guidance();
+    require(!world_route_len, "guidance used unexplored Behind House as a shortcut to the Clearing");
+    route_destination = 0;
+    open_map();
+    render();
+    for (unsigned i = 0; i < 3; i++) tap_button('>');
+    render();
+    require(world_selected == BEHIND && !room_seen(BEHIND) && footer_key_color(KEY_A, GOLD),
+            "the Map did not offer to mark the frontier beyond a visited room");
+    tap_button('a');
+    render();
+    int right = 233 - label_width("Story") - 6 - 5;
+    require(route_destination == BEHIND && world_route_len == 2 &&
+            world_route_rooms[0] == SOUTH && world_route_rooms[1] == BEHIND &&
+            frame_has_label(right - label_width("?"), 4, "?", BACK),
+            "the Map did not route via the visited room while concealing the destination name");
+    tap_button('a');
+    require(!route_destination && !world_route_len, "A did not clear the frontier mark");
+    tap_button('a');
+
+    tap_button('b'); tap_button('t');
+    require(write_progress(), "could not save a mark for an unvisited room");
+    route_destination = 0;
+    restore_saved_game(); finish_turn();
+    require(route_destination == BEHIND && world_route_len == 2 && !room_seen(BEHIND),
+            "restoring the save lost the frontier mark");
+    walk_to(world_route_direction, SOUTH);
+    tap_button('u');
+    expect_screen(PATHS);
+    unsigned direction = displayed_route_direction();
+    unsigned row = 0;
+    while (row < path_count && path_options[row] != direction) row++;
+    require(row < path_count, "the route did not show the final direction");
+    select_row(row);
+    render();
+    require(frame_has_label(48, TEXT_Y + 3, "?", PAPER),
+            "Paths did not show the marked final destination as ?");
+    tap_button('a'); finish_turn();
+    require(room_object == BEHIND && room_seen(BEHIND) && !route_destination,
+            "following the final step did not discover the marked room and clear the mark");
 }
 
 static void check_map_static_vertical_return(void) {
@@ -3409,10 +3483,16 @@ static void check_ghost_altar_guidance(void) {
     walk_to(5, ENGRAVINGS_CAVE);
     walk_to(1, ZORK1_DOME_ROOM);
     send_command("untie rope"); finish_turn();
+    Targets before_death = carried;
     send_command("jump"); finish_turn();
     require(room_object == ZORK1_HADES_GATE && z_zork1_player_is_ghost() &&
             !dark && !z_child(chapters[0].player) && !z_global(ZORK1_DOME_ROPE_TIED),
             "jumping from the Dome Room did not make the player a ghost");
+    for (unsigned i = 0; i < before_death.count; i++) {
+        unsigned item = before_death.id[i];
+        require(!last_seen_item_room[item] || last_seen_item_room[item] == room_object,
+                "dying revealed a scattered item in a remote room");
+    }
 
     route_destination = ZORK1_ALTAR;
     refresh_route_guidance();
@@ -4005,7 +4085,7 @@ static void check_maze_map_labels_and_exits(void) {
     require(!route_destination, "the angular maze route did not clear on arrival");
     uint8_t direction;
     require(world_graph_path(&graph, 121, 19, &direction, NULL, 1,
-                             false, NULL, visited_path_destination, 0) == 1 && direction == 2,
+                             false, NULL, route_path_destination, 0) == 1 && direction == 2,
             "routing ignored the walked angular maze exit");
     route_destination = 202;
     refresh_route_guidance();
@@ -5184,6 +5264,83 @@ static void check_content_clipping(void) {
 static void set_fixture_parent(uint8_t *dynamic, unsigned object, unsigned parent) {
     unsigned table = ((unsigned)dynamic[10] << 8) | dynamic[11];
     dynamic[table + 62 + 9 * (object - 1) + 4] = parent;
+}
+
+static void relocate_fixture_item(unsigned item, unsigned destination) {
+    unsigned source = z_parent(item);
+    uint8_t *dynamic, *stack;
+    z_scratch(&dynamic, &stack);
+    ZResume state = z_resume();
+    memcpy(dynamic, z_dynamic(), z_dynamic_size());
+    memcpy(stack, z_stack_bytes(), state.sp * 2);
+    uint8_t *objects = dynamic + ((unsigned)dynamic[10] << 8 | dynamic[11]) + 62;
+    uint8_t *link = objects + 9 * (source - 1) + 6;
+    while (*link && *link != item) link = objects + 9 * (*link - 1) + 5;
+    require(*link == item, "fixture item was missing from its source room");
+    uint8_t *entry = objects + 9 * (item - 1);
+    uint8_t *first = objects + 9 * (destination - 1) + 6;
+    *link = entry[5];
+    entry[5] = *first;
+    *first = item;
+    set_fixture_parent(dynamic, item, destination);
+    z_load(&state, dynamic, stack);
+}
+
+static void check_last_seen_map_items(void) {
+    fixture = "last-seen items on the map";
+    fixture_line = 0;
+    start_story(0, 7);
+    enum { WEST = 64, SOUTH = 209, BEHIND = 85 };
+    open_map();
+    render();
+    unsigned west = world_node_index(WEST);
+    require(west < world_count && !(world_nodes[west].flags & WORLD_NODE_ITEMS),
+            "a closed mailbox or scenery revealed an item marker");
+    tap_button('b'); tap_button('t');
+    send_command("open mailbox"); finish_turn();
+    unsigned leaflet = 0;
+    for (unsigned i = 0; i < nearby.count; i++) {
+        char name[Z_NAME_MAX];
+        story_name(0, nearby.id[i], name);
+        if (text_has(name, "leaflet")) leaflet = nearby.id[i];
+    }
+    require(leaflet && last_seen_item_room[leaflet] == WEST, "opening the mailbox did not record the leaflet");
+    open_map();
+    render();
+    west = world_node_index(WEST);
+    require(west < world_count && (world_nodes[west].flags & WORLD_NODE_ITEMS),
+            "the observed leaflet did not put a bag on the map");
+    tap_button('b'); tap_button('t');
+    send_command("close mailbox"); finish_turn();
+    require(!last_seen_item_room[leaflet], "a closed container kept its contents marked");
+    send_command("open mailbox"); finish_turn();
+    send_command("take leaflet"); finish_turn();
+    require(!last_seen_item_room[leaflet], "taking the leaflet did not remove its map location");
+    walk_to(2, SOUTH);
+    send_command("drop leaflet"); finish_turn();
+    require(last_seen_item_room[leaflet] == SOUTH, "dropping the leaflet did not mark its new location");
+    walk_to(3, WEST);
+
+    // Simulate the thief relocating an item while the player is elsewhere.
+    relocate_fixture_item(leaflet, BEHIND);
+    send_command("look"); finish_turn();
+    require(last_seen_item_room[leaflet] == SOUTH, "an unseen relocation leaked its destination");
+    require(write_progress(), "could not save the last-seen location");
+    last_seen_item_room[leaflet] = 0;
+    restore_saved_game(); finish_turn();
+    require(last_seen_item_room[leaflet] == SOUTH, "Restore lost the saved item location");
+    open_map();
+    render();
+    unsigned south = world_node_index(SOUTH), behind = world_node_index(BEHIND);
+    require(south < world_count && behind < world_count && world_nodes[behind].frontier &&
+            (world_nodes[south].flags & WORLD_NODE_ITEMS) && !(world_nodes[behind].flags & WORLD_NODE_ITEMS),
+            "the Map revealed an item's new location before discovery");
+    tap_button('b'); tap_button('t');
+    walk_to(2, SOUTH);
+    require(!last_seen_item_room[leaflet], "returning to the empty room left its last-seen marker");
+    walk_to(1, BEHIND);
+    require(last_seen_item_room[leaflet] == BEHIND, "finding the relocated item did not mark its new room");
+    puts("Last-seen item map markers passed.");
 }
 
 static void check_crowded_contents(void) {
@@ -6675,6 +6832,7 @@ int main(int argc, char **argv) {
     check_cliff_climb_and_map();
     check_prison_door_and_rotation_guidance();
     check_map_unvisited_vertical();
+    check_map_frontier_route();
     check_map_static_vertical_return();
     check_map_one_way_vertical();
     check_map_white_cliffs_labels();
@@ -6693,6 +6851,7 @@ int main(int argc, char **argv) {
     check_long_story_log_entry();
     check_last_response_paging();
     check_content_clipping();
+    check_last_seen_map_items();
     check_crowded_contents();
     check_layout_pixels();
     check_jewel_cage_pixels();

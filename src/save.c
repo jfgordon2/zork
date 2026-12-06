@@ -74,10 +74,13 @@ static uint32_t hash(const volatile uint8_t *data, unsigned size) {
 enum {
     AWARD_OFFSET = CHAPTERS * 2 * BANK_SIZE,
     AWARD_RECORD_SIZE = 20, AWARD_MAGIC = 0x4341, AWARD_FORMAT = 1,
-    AWARD_SEQ = 4, AWARD_BITS = 8, AWARD_HASH = 16
+    AWARD_SEQ = 4, AWARD_BITS = 8, AWARD_HASH = 16,
+    ITEM_MAP_OFFSET = AWARD_OFFSET + 2 * AWARD_RECORD_SIZE,
+    ITEM_MAP_HEADER = 8, ITEM_MAP_SIZE = ITEM_MAP_HEADER + ITEM_ROOM_COUNT,
+    ITEM_MAP_MAGIC = 0x4954454d
 };
-_Static_assert(AWARD_OFFSET + 2 * AWARD_RECORD_SIZE <= DIFFICULTY_PREFS_OFFSET,
-               "achievement ledger overlaps preferences");
+_Static_assert(ITEM_MAP_OFFSET + CHAPTERS * 2 * ITEM_MAP_SIZE <= DIFFICULTY_PREFS_OFFSET,
+               "saved map items overlap preferences");
 _Static_assert(AWARD_BITS + ACHIEVEMENT_LEDGER_BYTES == AWARD_HASH,
                "achievement ledger overlaps checksum");
 
@@ -350,7 +353,7 @@ static bool decode(unsigned *pos, unsigned end, uint8_t *a, const uint8_t *base,
 bool save_write_run(volatile uint8_t *sram, unsigned chapter, const uint8_t seen[VISITED_BYTES],
                                 const WorldGraph *graph, const PuzzleMap *puzzle_map,
                                 const uint8_t *transcript, unsigned transcript_size, bool transcript_trimmed,
-                    uint8_t attempt, uint8_t route_destination) {
+                    uint8_t attempt, uint8_t route_destination, const uint8_t item_rooms[ITEM_ROOM_COUNT]) {
     if (chapter >= CHAPTERS) return false;
     ZResume state = z_resume();
     if (!z_valid_resume(&state)) return false;
@@ -415,6 +418,14 @@ bool save_write_run(volatile uint8_t *sram, unsigned chapter, const uint8_t seen
     put(slot + 12, hash(payload, end) ^ sequence ^ ((uint32_t)route_destination << 24), 4);
     for (unsigned i = 0; i < end; i++) slot[HEADER_SIZE + i] = payload[i];
     write_graph(slot, end, sequence, graph, transcript, transcript_size, transcript_trimmed);
+    // Pair each item map with its story bank without taking space from the transcript.
+    if (item_rooms) {
+        volatile uint8_t *item_map = sram + ITEM_MAP_OFFSET + (chapter * 2 + (current == 0)) * ITEM_MAP_SIZE;
+        put(item_map, 0, 4);
+        for (unsigned i = 0; i < ITEM_ROOM_COUNT; i++) item_map[ITEM_MAP_HEADER + i] = item_rooms[i];
+        put(item_map + 4, hash(item_map + ITEM_MAP_HEADER, ITEM_ROOM_COUNT) ^ get(slot + 12, 4), 4);
+        put(item_map, ITEM_MAP_MAGIC, 4);
+    }
     put(slot, signature, 4);
     return get(slot, 4) == signature &&
         (hash(slot + HEADER_SIZE, end) ^ sequence ^
@@ -425,7 +436,7 @@ bool save_write_with_transcript(volatile uint8_t *sram, unsigned chapter, const 
                                 const WorldGraph *graph, const PuzzleMap *puzzle_map,
                                 const uint8_t *transcript, unsigned transcript_size, bool transcript_trimmed) {
     return save_write_run(sram, chapter, seen, graph, puzzle_map, transcript, transcript_size,
-                          transcript_trimmed, 1, 0); // Caller did not track keyboard use.
+                          transcript_trimmed, 1, 0, NULL); // Caller did not track keyboard use.
 }
 
 bool save_write(volatile uint8_t *sram, unsigned chapter, const uint8_t seen[VISITED_BYTES],
@@ -436,7 +447,7 @@ bool save_write(volatile uint8_t *sram, unsigned chapter, const uint8_t seen[VIS
 bool save_read_run(const volatile uint8_t *sram, unsigned chapter, uint8_t seen[VISITED_BYTES],
                                WorldGraph *graph, PuzzleMap *puzzle_map, uint8_t *transcript,
                                unsigned transcript_capacity, unsigned *transcript_size, bool *transcript_trimmed,
-                   uint8_t *attempt, uint8_t *route_destination) {
+                   uint8_t *attempt, uint8_t *route_destination, uint8_t item_rooms[ITEM_ROOM_COUNT]) {
     if (chapter >= CHAPTERS) return false;
     unsigned index = bank_number(sram, chapter);
     if (index >= 2) return false;
@@ -489,8 +500,15 @@ bool save_read_run(const volatile uint8_t *sram, unsigned chapter, uint8_t seen[
     if (attempt) *attempt = payload[16] & 0x80 ? (payload[16] >> 1) & 0x3f : 1;
     if (route_destination) {
         unsigned mark = slot[ROUTE_MARK_OFFSET];
-        *route_destination = mark && mark != z_global(0) && (seen[mark >> 3] & (1u << (mark & 7)))
-            ? (uint8_t)mark : 0;
+        // A saved final destination can still be unexplored or temporarily blocked.
+        *route_destination = mark != z_global(0) ? (uint8_t)mark : 0;
+    }
+    if (item_rooms) {
+        const volatile uint8_t *item_map = sram + ITEM_MAP_OFFSET + (chapter * 2 + index) * ITEM_MAP_SIZE;
+        bool valid = get(item_map, 4) == ITEM_MAP_MAGIC && get(item_map + 4, 4) ==
+            (hash(item_map + ITEM_MAP_HEADER, ITEM_ROOM_COUNT) ^ get(slot + 12, 4));
+        for (unsigned i = 0; i < ITEM_ROOM_COUNT; i++)
+            item_rooms[i] = valid ? item_map[ITEM_MAP_HEADER + i] : 0;
     }
     return true;
 }
@@ -499,7 +517,7 @@ bool save_read_with_transcript(const volatile uint8_t *sram, unsigned chapter, u
                                WorldGraph *graph, PuzzleMap *puzzle_map, uint8_t *transcript,
                                unsigned transcript_capacity, unsigned *transcript_size, bool *transcript_trimmed) {
     return save_read_run(sram, chapter, seen, graph, puzzle_map, transcript, transcript_capacity,
-                         transcript_size, transcript_trimmed, 0, 0);
+                         transcript_size, transcript_trimmed, 0, 0, NULL);
 }
 
 bool save_read(const volatile uint8_t *sram, unsigned chapter, uint8_t seen[VISITED_BYTES],

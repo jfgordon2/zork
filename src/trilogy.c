@@ -88,6 +88,7 @@ enum { ATTEMPT_TYPED_COMMAND = 1 };
 static bool finished_prompt, successful_ending;
 static unsigned entropy_state;
 static uint8_t visited[VISITED_BYTES];
+static uint8_t last_seen_item_room[ITEM_ROOM_COUNT];
 #if defined(__arm__) && !defined(__aarch64__)
 #define GRAPH_STATE_SECTION __attribute__((section(".iwram")))
 #else
@@ -108,7 +109,7 @@ static uint16_t map_return_key;
 // The largest bundled story has 111 rooms with exits.
 enum { WORLD_ROUTE_CAP = 128 };
 static uint8_t world_route_rooms[WORLD_ROUTE_CAP];
-static uint8_t world_route_directions[WORLD_ROUTE_CAP];
+static uint8_t world_route_directions[WORLD_ROUTE_CAP] GRAPH_STATE_SECTION;
 static unsigned world_route_len;
 static uint8_t world_route_direction;
 static uint8_t route_destination GRAPH_STATE_SECTION;
@@ -1323,6 +1324,7 @@ static void reset_run_state(bool clear_text) {
     finished_prompt = successful_ending = false;
     transcript_clear();
     for (unsigned i = 0; i < VISITED_BYTES; i++) visited[i] = 0;
+    for (unsigned i = 0; i < ITEM_ROOM_COUNT; i++) last_seen_item_room[i] = 0;
     visual_state_reset();
 }
 
@@ -1577,7 +1579,7 @@ static uint32_t entropy(void) { return (entropy_state * 747796405u) ^ 29429773u;
 static bool write_progress(void) {
     bool ok = save_write_run(SRAM, chapter, visited, &graph, &puzzle_map,
                                          (const uint8_t *)transcript, transcript_used, transcript_trimmed,
-                                         award_attempt, route_destination);
+                                         award_attempt, route_destination, last_seen_item_room);
     if (ok) has_progress = true;
     return ok;
 }
@@ -1588,7 +1590,7 @@ static bool restore_progress(void) {
     bool ok = save_read_run(SRAM, chapter, visited, &graph, &puzzle_map,
                                         (uint8_t *)transcript, sizeof(transcript),
                                         &saved_transcript_size, &saved_transcript_trimmed, &award_attempt,
-                                        &saved_destination);
+                                        &saved_destination, last_seen_item_room);
     if (ok) transcript_load_saved(saved_transcript_size, saved_transcript_trimmed);
     if (ok) {
         award_notice_frames = 0;
@@ -1626,6 +1628,40 @@ static void restore_saved_game(void) {
 static const ZPlatform io = {story_text, fatal_error, entropy, write_progress, restore_progress,
                              story_restarted};
 
+static bool room_item_is_accessible(unsigned item, unsigned room) {
+    if (item >= ITEM_ROOM_COUNT || !z_attr(item, ATTR_PORTABLE) || z_attr(item, ATTR_ACTOR))
+        return false;
+    for (unsigned depth = 0, parent = z_parent(item); parent && depth < TARGET_LIMIT;
+         depth++, parent = z_parent(parent)) {
+        if (parent == room) return true;
+        if (parent == chapters[chapter].player || z_attr(parent, ATTR_ACTOR) ||
+            !z_attr(parent, ATTR_OPEN)) return false;
+    }
+    return false;
+}
+
+static void remember_room_items(unsigned room, const Targets *previous_carried, bool dropped_here) {
+    // Only the current room can be checked. Remote movement is discovered on a later visit.
+    for (unsigned item = 1; item < ITEM_ROOM_COUNT; item++)
+        if (last_seen_item_room[item] &&
+            ((!dark && last_seen_item_room[item] == room) || player_carries_through_containers(item)))
+            last_seen_item_room[item] = 0;
+    if (!room_seen(room)) return;
+    if (!dark) {
+        for (unsigned i = 0; i < nearby.count; i++) {
+            unsigned item = nearby.id[i];
+            if (room_item_is_accessible(item, room)) last_seen_item_room[item] = room;
+        }
+    } else if (dropped_here) {
+        // A successful drop identifies the location even if the player cannot see the floor.
+        for (unsigned i = 0; i < previous_carried->count; i++) {
+            unsigned item = previous_carried->id[i];
+            if (item < ITEM_ROOM_COUNT && z_parent(item) == room && z_attr(item, ATTR_PORTABLE))
+                last_seen_item_room[item] = room;
+        }
+    }
+}
+
 static void refresh_scope(void) {
     focus_order_valid = false;
     unsigned room = z_global(0);
@@ -1643,6 +1679,7 @@ static void refresh_scope(void) {
     unsigned old = focus < nearby.count ? nearby.id[focus] : 0;
     Targets previous_carried = carried;
     story_targets(chapter, &nearby, &carried);
+    remember_room_items(room, &previous_carried, !moved && text_has(response, "Dropped."));
     unsigned dropped_focus = story_focus_dropped_item(&previous_carried, room, &nearby);
     if (!moved && dropped_focus < nearby.count) {
         focus = dropped_focus;
@@ -2493,6 +2530,9 @@ static void build_angled_map(unsigned root) {
     }
 }
 
+// Unvisited rooms with a live exit from an explored room. Rebuilt with the map.
+static uint8_t map_frontier_exits[VISITED_BYTES];
+
 static void build_standard_map(unsigned root) {
     unsigned anchor = carousel_room(ZORK2_CAROUSEL) && room_seen(ZORK2_CAROUSEL) ? ZORK2_CAROUSEL : 0;
     world_count = world_map_layout(&graph, root, anchor, world_nodes, WORLD_NODE_CAP, cached_map_edge_direction);
@@ -2508,8 +2548,10 @@ static void build_standard_map(unsigned root) {
         if (index == world_count) continue;
         for (unsigned direction = 0; direction < 8; direction++) {
             unsigned destination = known_travel_destination(room, direction);
-            if (!destination || room_seen(destination) || world_node_present(destination)) continue;
+            if (!destination || room_seen(destination)) continue;
             if (available_travel_destination(room, direction) != destination) continue;
+            map_frontier_exits[destination >> 3] |= 1u << (destination & 7);
+            if (world_node_present(destination)) continue;
             GraphEdge exit = {(uint8_t)room, (uint8_t)direction, (uint8_t)destination};
             unsigned mapped = map_edge_direction(&exit);
             if (mapped >= 8) continue;
@@ -2538,7 +2580,10 @@ static void collect_live_vertical_exits(void) {
         if (!room_seen(room)) continue;
         for (unsigned direction = 8; direction < 12; direction++) {
             unsigned destination = available_travel_destination(room, direction);
-            if (!destination || map_live_vertical_count == MAP_LIVE_VERTICAL_CAP) continue;
+            if (!destination) continue;
+            if (!room_seen(destination))
+                map_frontier_exits[destination >> 3] |= 1u << (destination & 7);
+            if (map_live_vertical_count == MAP_LIVE_VERTICAL_CAP) continue;
             GraphEdge exit = {(uint8_t)room, (uint8_t)direction, (uint8_t)destination};
             if (map_edge_direction(&exit) != direction) continue;
             map_live_vertical[map_live_vertical_count++] =
@@ -2560,20 +2605,27 @@ static unsigned world_node_ports(unsigned index) {
         if (!world_nodes[index].frontier)
             for (unsigned b = 0; b < 4; b++)
                 if (vertical_exit(world_nodes[index].room, 8 + b)) ports |= (uint8_t)(1u << b);
-        world_nodes[index].flags = ports;
+        world_nodes[index].flags |= ports;
     }
-    return world_nodes[index].flags;
+    return world_nodes[index].flags & 15;
 }
 
 static void build_world_view(void) {
     map_edge_memo_reset();
+    for (unsigned i = 0; i < sizeof map_frontier_exits; i++) map_frontier_exits[i] = 0;
     unsigned root = map_room ? map_room : room_object;
     if (angled_room_number(root)) build_angled_map(root);
     else build_standard_map(root);
+    uint8_t item_rooms[VISITED_BYTES] = {0};
+    for (unsigned item = 1; item < ITEM_ROOM_COUNT; item++) {
+        unsigned room = last_seen_item_room[item];
+        if (room) item_rooms[room >> 3] |= 1u << (room & 7);
+    }
     for (unsigned i = 0; i < world_count; i++) {
-        if (!world_nodes[i].frontier && !room_seen(world_nodes[i].room))
-            world_nodes[i].frontier = true;
-        world_nodes[i].flags = 0;
+        unsigned room = world_nodes[i].room;
+        if (!room_seen(room)) world_nodes[i].frontier = true;
+        world_nodes[i].flags = !world_nodes[i].frontier &&
+            (item_rooms[room >> 3] & (1u << (room & 7))) ? WORLD_NODE_ITEMS : 0;
     }
     for (unsigned i = 0; i < sizeof world_ports_known; i++) world_ports_known[i] = 0;
     collect_live_vertical_exits();
@@ -2766,9 +2818,11 @@ static void map_move_cursor(int dx, int dy) {
     map_update_focus();
 }
 
-static uint8_t visited_path_destination(unsigned room, unsigned direction) {
+static uint8_t route_path_destination(unsigned room, unsigned direction) {
     unsigned destination = available_travel_destination(room, direction);
-    return room_seen(destination) ? destination : 0;
+    // An unexplored room can be reached as the final stop via a live exit only.
+    return room_seen(destination) || (destination == route_destination && room_seen(room))
+        ? destination : 0;
 }
 
 static bool verified_route_edge(const GraphEdge *edge) {
@@ -2788,7 +2842,7 @@ static bool verified_route_edge(const GraphEdge *edge) {
 static uint8_t visited_path_with_dome_rope(unsigned room, unsigned direction) {
     if (dome_descent(room, direction))
         return room_seen(ZORK1_TORCH_ROOM) ? ZORK1_TORCH_ROOM : 0;
-    return visited_path_destination(room, direction);
+    return route_path_destination(room, direction);
 }
 
 static bool verified_route_edge_with_dome_rope(const GraphEdge *edge) {
@@ -2798,13 +2852,12 @@ static bool verified_route_edge_with_dome_rope(const GraphEdge *edge) {
 
 static void refresh_route_guidance(void) {
     world_route_len = 0;
-    if (route_destination && (route_destination == room_object || !room_seen(route_destination)))
-        route_destination = 0;
+    if (route_destination == room_object) route_destination = 0;
     if (route_destination) {
         world_route_len = world_graph_path(&graph, room_object, route_destination,
                                            world_route_directions, world_route_rooms,
                                            sizeof(world_route_directions), false, 0,
-                                           visited_path_destination, verified_route_edge);
+                                           route_path_destination, verified_route_edge);
         if (!world_route_len && chapter == 0 && !z_global(ZORK1_DOME_ROPE_TIED) &&
             room_seen(ZORK1_DOME_ROOM) && room_seen(ZORK1_TORCH_ROOM) && dome_rope_available()) {
             world_route_len = world_graph_path(&graph, room_object, route_destination,
@@ -2819,7 +2872,9 @@ static void refresh_route_guidance(void) {
 }
 
 static bool map_can_mark(void) {
-    return world_selected && world_selected != room_object && room_seen(world_selected);
+    return world_selected && world_selected != room_object &&
+           (room_seen(world_selected) || world_selected == route_destination ||
+            (world_ready && (map_frontier_exits[world_selected >> 3] & (1u << (world_selected & 7)))));
 }
 
 static unsigned map_direction_between(unsigned from, unsigned to) {
@@ -2921,10 +2976,10 @@ static void draw_map(void) {
         status = cue;
     } else if (!status && route_destination) {
         status = "No known route";
-        if (world_route_len) {
+        if (world_route_len && room_seen(route_destination)) {
             world_label(route_destination, destination);
             status = destination;
-        }
+        } else if (world_route_len) status = "?";
     } else if (!status) {
         if (chapter == 0 && world_selected == ZORK1_CELLAR && !trapdoor_open() &&
             world_graph_destination(&graph, ZORK1_LIVING_ROOM, 9) == ZORK1_CELLAR)
@@ -3433,10 +3488,12 @@ static void draw_path_destination(void) {
 
     unsigned direction = path_options[selected];
     unsigned destination = available_travel_destination(room_object, direction);
-    if (destination == room_object || !room_seen(destination)) return;
+    if (!destination || destination == room_object) return;
+    bool seen = room_seen(destination);
+    if (!seen && destination != route_destination) return;
 
-    char name[Z_NAME_MAX];
-    world_label(destination, name);
+    char name[Z_NAME_MAX] = "?";
+    if (seen) world_label(destination, name);
     enum { NAME_X = 48, NAME_WIDTH = 164 };
     if (label_width(name) > NAME_WIDTH) {
         const char *end;

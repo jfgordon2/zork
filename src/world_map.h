@@ -20,6 +20,7 @@ _Static_assert(sizeof(WorldNode) == 8, "WorldNode must stay packed");
 
 enum {
     WORLD_NODE_CAP = 192,
+    WORLD_NODE_ITEMS = 1u << 4,
     WORLD_MAP_NO_LINK = GRAPH_DIR_OTHER + 1,
     WORLD_MAP_HISTORY_LINK,
     WORLD_MAP_TRANSFER_LINK
