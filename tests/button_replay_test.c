@@ -1643,6 +1643,48 @@ static void check_light_aware_guidance(void) {
             "an exhausted lantern was treated as eligible");
 }
 
+static void check_fluoresce_route_guidance(void) {
+    fixture = "Zork II route guidance with Fluoresce";
+    fixture_line = 0;
+    restore_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-finish/re-audit/route-141-lit.sav");
+    z_set_difficulty(DIFFICULTY_ROUTE);
+    send_command("drop matchbook"); finish_turn();
+    route_destination = 80;
+    refresh_route_guidance();
+    require(room_object == 141 && world_route_len == 2 &&
+            !z_attr(248, ATTR_LIT) && !z_attr(80, ATTR_LIT),
+            "the checkpoint did not have a two-room dark route");
+
+    // Shorten the lamp's countdowns so the story burns it out in place.
+    enum { LANTERN_TICKS = 0x250d };
+    uint8_t dynamic[Z_DYNAMIC_MAX], stack[Z_STACK_WORDS * 2];
+    for (unsigned i = 0; i < 4 && z_lantern_has_fuel(); i++) {
+        ZResume state = z_resume();
+        memcpy(dynamic, z_dynamic(), z_dynamic_size());
+        memcpy(stack, z_stack_bytes(), state.sp * 2);
+        dynamic[LANTERN_TICKS] = 0;
+        dynamic[LANTERN_TICKS + 1] = 1;
+        z_load(&state, dynamic, stack);
+        send_command("wait"); finish_turn();
+    }
+    const char *hint = route_light_hint();
+    require(dark && !z_lantern_has_fuel() && hint && !strcmp(hint, "No usable light") &&
+            displayed_route_direction() == GRAPH_DIR_OTHER,
+            "guidance did not warn before the Wizard cast Fluoresce");
+
+    send_command("wait"); finish_turn();
+    render();
+    require(text_has(response, "Fluoresce") && !dark && !route_light_hint() &&
+            displayed_route_direction() == 1,
+            "guidance still required portable light after Fluoresce");
+    walk_to(1, 248);
+    require(!dark && !route_light_hint() && world_route_len == 1,
+            "guidance lost the light from Fluoresce after entering the next room");
+    walk_to(2, 80);
+    require(!dark && !route_destination, "guidance did not reach the marked room using Fluoresce");
+    puts("Zork II Fluoresce route guidance passed.");
+}
+
 static void check_dark_stretch_before_entry(void) {
     fixture = "Zork III guidance warns before consecutive dark rooms";
     enum { JUNCTION = 217, CREEPY_CRAWL = 55 };
@@ -3368,6 +3410,49 @@ static void check_altar_descent_guidance(void) {
             world_graph_destination(&graph, ZORK1_ALTAR, 9) == ZORK1_CAVE_BELOW_ALTAR,
             "Down did not reach and record Cave 2");
     puts("Altar descent guidance passed.");
+}
+
+static void check_ghost_altar_guidance(void) {
+    fixture = "routing from Hades to the Altar as a ghost";
+    fixture_line = 0;
+    restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/route-176-lit.sav");
+    z_set_difficulty(DIFFICULTY_ROUTE);
+    enum { MIRROR_NORTH = 52, NARROW_PASSAGE = 228, ROUND_ROOM = 15,
+           ENGRAVINGS_CAVE = 69, TEMPLE = 2 };
+    walk_to(0, MIRROR_NORTH);
+    walk_to(0, NARROW_PASSAGE);
+    walk_to(0, ROUND_ROOM);
+    walk_to(5, ENGRAVINGS_CAVE);
+    walk_to(1, ZORK1_DOME_ROOM);
+    send_command("untie rope"); finish_turn();
+    send_command("jump"); finish_turn();
+    require(room_object == ZORK1_HADES_GATE && z_zork1_player_is_ghost() &&
+            !dark && !z_child(chapters[0].player) && !z_global(ZORK1_DOME_ROPE_TIED),
+            "jumping from the Dome Room did not make the player a ghost");
+
+    route_destination = ZORK1_ALTAR;
+    refresh_route_guidance();
+    static const struct { unsigned direction, room; } route[] = {
+        {8, ZORK1_CAVE_BELOW_ALTAR}, {0, MIRROR_NORTH}, {0, NARROW_PASSAGE},
+        {0, ROUND_ROOM}, {5, ENGRAVINGS_CAVE}, {1, ZORK1_TORCH_ROOM},
+        {2, TEMPLE}, {2, ZORK1_ALTAR},
+    };
+    for (unsigned i = 0; i < sizeof(route) / sizeof(*route); i++) {
+        fixture_line = i + 1;
+        render();
+        // The Paths drawer shows the Torch Room's South descent as Down.
+        unsigned shown = room_object == ZORK1_TORCH_ROOM ? 9 : route[i].direction;
+        require(world_route_len && !route_light_hint() && !route_rope_hint() &&
+                displayed_route_direction() == shown &&
+                world_route_rooms[0] == route[i].room,
+                "guidance did not offer the next step to the Altar");
+        walk_to(route[i].direction, route[i].room);
+    }
+    require(!route_destination, "guidance did not clear the Altar mark");
+    send_command("pray"); finish_turn();
+    require(!z_zork1_player_is_ghost() && text_has(response, "deep in the woods"),
+            "praying at the Altar did not revive the player");
+    puts("Hades to Altar ghost guidance passed.");
 }
 
 static void check_one_way_map_above(void) {
@@ -6455,6 +6540,7 @@ int main(int argc, char **argv) {
               "drink from vial", stdout);
     check_grating_route();
     check_light_aware_guidance();
+    check_fluoresce_route_guidance();
     check_dark_stretch_before_entry();
     check_hades_route_guidance();
     check_reservoir_route_guidance();
@@ -6512,6 +6598,7 @@ int main(int argc, char **argv) {
     check_one_way_map_above();
     check_dome_rope_guidance();
     check_altar_descent_guidance();
+    check_ghost_altar_guidance();
     check_engraving_door_guidance();
     check_dungeon_entrance_guidance();
     check_museum_doors_by_era();

@@ -332,11 +332,23 @@ bool z_lantern_has_fuel(void) {
                                  difficulty_story->lantern_timer, false) != 0;
 }
 
+bool z_zork1_player_is_ghost(void) {
+    enum { DEAD = 96 };
+    return difficulty_story == &story_difficulty[0] && z_global(DEAD) != 0;
+}
+
+bool z_player_can_see_in_darkness(void) {
+    // Zork II's Fluoresce spell sets ALWAYS-LIT for the rest of the game.
+    enum { ALWAYS_LIT = 26 };
+    return z_zork1_player_is_ghost() ||
+           (difficulty_story == &story_difficulty[1] && z_global(ALWAYS_LIT));
+}
+
 bool z_treasure_room_thief_attack(void) {
     // Zork I release 119 summons the Thief on entry while I-THIEF is
     // enabled and the player is alive. This clock runs indefinitely.
-    enum { DEAD = 96, THIEF_CLOCK = 0x2454, THIEF_TIMER = 0x8481 };
-    return difficulty_story == &story_difficulty[0] && !z_global(DEAD) &&
+    enum { THIEF_CLOCK = 0x2454, THIEF_TIMER = 0x8481 };
+    return difficulty_story == &story_difficulty[0] && !z_zork1_player_is_ghost() &&
            read_word(memory + THIEF_CLOCK) == THIEF_TIMER &&
            read_word(memory + THIEF_CLOCK - 4) == 1;
 }

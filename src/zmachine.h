@@ -53,6 +53,8 @@ void z_set_difficulty(unsigned options);
 unsigned z_difficulty(void);
 unsigned z_carrying_capacity_bonus(void);
 bool z_lantern_has_fuel(void);
+bool z_zork1_player_is_ghost(void);
+bool z_player_can_see_in_darkness(void);
 bool z_treasure_room_thief_attack(void);
 unsigned z_lake_air_turns_remaining(void);
 unsigned z_guardian_protection_turns_remaining(void);

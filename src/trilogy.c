@@ -665,6 +665,8 @@ static unsigned stateful_passage_destination(unsigned room, unsigned direction) 
         unsigned rainbow = rainbow_exit(room, direction);
         if (rainbow && z_global(108)) return rainbow; // The sceptre can toggle solidity.
         unsigned fixed = fixed_exit_destination(room, direction);
+        // The Dome Room pulls ghosts over the railing on entry.
+        if (fixed == ZORK1_DOME_ROOM && z_zork1_player_is_ghost()) return ZORK1_TORCH_ROOM;
         if (room == ZORK1_DAM_BASE && fixed == ZORK1_DAM && !boat_occupied_at(room))
             return fixed;
         if (room == ZORK1_RESERVOIR && fixed == ZORK1_STREAM)
@@ -899,7 +901,8 @@ static bool portable_light_in(unsigned owner, unsigned depth) {
 }
 
 static const char *route_light_hint(void) {
-    if (!world_route_len || z_attr(world_route_rooms[0], ATTR_LIT)) return NULL;
+    if (!world_route_len || z_attr(world_route_rooms[0], ATTR_LIT) ||
+        z_player_can_see_in_darkness()) return NULL;
     // Entering one dark room from light is safe. Ask before a second dark
     // step would be required, unless the player is carrying a light.
     if (!dark && (world_route_len < 2 || z_attr(world_route_rooms[1], ATTR_LIT) ||
@@ -3444,6 +3447,8 @@ static void draw_path_destination(void) {
 
 static const char *path_movement_cue(unsigned direction) {
     if (direction == shore_swim_direction(room_object)) return "Enter lake";
+    if (chapter == 0 && fixed_exit_destination(room_object, direction) == ZORK1_DOME_ROOM &&
+        z_zork1_player_is_ghost()) return "Pulled down";
     if (chapter == 1 &&
         ((room_object == ZORK2_CRYPT && direction == 2 && z_attr(ZORK2_CRYPT_SECRET_DOOR, ATTR_OPEN)) ||
          (room_object == ZORK2_NARROW_LEDGE && direction == 3 && zork2_volcano_escape_open())))
