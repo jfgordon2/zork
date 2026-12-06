@@ -19,7 +19,7 @@ static bool dome_rope_available(void);
 
 enum {
     ART_Y = 15, ART_HEIGHT = 76, TEXT_Y = 91, FOOT_Y = 145,
-    STORY_LINES = 4, MENU_LINES = 4, LOG_SCREEN_LINES = 11,
+    STORY_LINES = 4, MENU_LINES = 4, DRAWER_ROW_HEIGHT = 10, LOG_SCREEN_LINES = 11,
     DPAD_REPEAT_DELAY = 20, DPAD_REPEAT_INTERVAL = 5,
     TRANSCRIPT_CAPACITY = 24576, TRANSCRIPT_ENTRY_CAPACITY = 8192,
     TRANSCRIPT_ENTRIES = 1024
@@ -3500,8 +3500,8 @@ static const char *path_movement_cue(unsigned direction) {
 
 static void drawer_row(unsigned first, unsigned i, const char *name, unsigned object,
                        const char *weight, bool nested) {
-    int y = TEXT_Y + 14 + (i - first) * 10;
-    if (i == selected) draw_selected_row(7, y, 226, 10);
+    int y = TEXT_Y + 14 + (i - first) * DRAWER_ROW_HEIGHT;
+    if (i == selected) draw_selected_row(7, y, 226, DRAWER_ROW_HEIGHT);
     int text_x = nested ? 22 : 14;
     if (object) {
         draw_story_icon(chapter, object, text_x, y);
@@ -3622,28 +3622,29 @@ static void settings_tabs(const char *const names[3], unsigned active, int y) {
 }
 
 static void draw_pause(void) {
+    enum { TAB_Y = TEXT_Y + 3, TAB_HEIGHT = 13, ROW_Y = TAB_Y + TAB_HEIGHT + 2 };
     static const int tab_x[] = {32, 92, 151};
     static const int tab_width[] = {57, 56, 57};
     unsigned tab = pause_tab_for(selected);
     char room_label[Z_NAME_MAX];
     const char *location = current_room_label(room_label);
-    settings_banner("Paused", label_width(location) <= 174 ? location : chapters[chapter].title, 78, 15);
+    settings_banner("Paused", label_width(location) <= 174 ? location : chapters[chapter].title, TEXT_Y, ART_Y);
     for (unsigned i = 0; i < PAUSE_TAB_COUNT; i++) {
         bool active = i == tab;
         Color face = active ? GOLD : PANEL;
-        box(tab_x[i], 83, tab_width[i], 13, face, active ? face : LINE);
+        box(tab_x[i], TAB_Y, tab_width[i], TAB_HEIGHT, face, active ? face : LINE);
         label(tab_x[i] + (tab_width[i] - label_width(pause_tabs[i])) / 2,
-              86, pause_tabs[i], active ? INK : PAPER);
+              TAB_Y + 3, pause_tabs[i], active ? INK : PAPER);
     }
-    label(12, 86, "<", BACK);
-    label(222, 86, ">", BACK);
+    label(12, TAB_Y + 3, "<", BACK);
+    label(222, TAB_Y + 3, ">", BACK);
     for (unsigned row = 0; row < pause_counts[tab]; row++) {
         unsigned option = pause_rows[tab][row];
         int x = row % 2 ? 122 : 9;
-        int y = pause_counts[tab] > 4 ? 98 + (row / 2) * 15 : 102 + (row / 2) * 18;
+        int y = ROW_Y + (row / 2) * DRAWER_ROW_HEIGHT;
         bool active = option == selected;
-        if (active) draw_selected_row(x, y, 109, 13);
-        label(x + 14, y + 3, pause_options[option],
+        if (active) draw_selected_row(x, y, 109, DRAWER_ROW_HEIGHT);
+        label(x + 14, y + 1, pause_options[option],
               !pause_option_enabled(option) ? DIM : active ? FOCUS_TEXT : PAPER);
     }
     FOOTER({DPAD_KEYS, "Move", 0}, {KEY_L | KEY_R, "Tabs", 0}, {KEY_A, "Select", 0},
@@ -3998,7 +3999,7 @@ static void draw_drawer(void) {
         }
         if (id) story_name(chapter, id, item);
         if (screen == ROOM_ACTIONS && i == ROOM_ACTION_FIRST_TURN && i != first)
-            fill(14, TEXT_Y + 13 + (i - first) * 10, 212, 1, LINE);
+            fill(14, TEXT_Y + 13 + (i - first) * DRAWER_ROW_HEIGHT, 212, 1, LINE);
         char weight[8];
         bool bag = screen == BAG;
         if (bag) number(weight, story_item_weight(chapter, id));
@@ -4007,7 +4008,7 @@ static void draw_drawer(void) {
         if (screen == PATHS) {
             unsigned direction = path_options[i];
             const uint8_t *exit;
-            int y = TEXT_Y + 15 + (i - first) * 10;
+            int y = TEXT_Y + 15 + (i - first) * DRAWER_ROW_HEIGHT;
             if (direction == route_direction)
                 label(110, y, direction == urgent_direction ? "Now" : "Route", BACK);
             else if (direction == back_direction) label(110, y, "Way back", BACK);

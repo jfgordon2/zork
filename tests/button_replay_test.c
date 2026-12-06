@@ -5728,8 +5728,28 @@ static void check_interaction_consistency(void) {
 }
 
 static void check_layout_pixels(void) {
-    fixture = "controls and hint footer pixels";
+    fixture = "Pause drawer pixels";
+    fixture_line = 0;
     start_story(0, 7);
+    tap_button('t');
+    expect_screen(PAUSE);
+    for (unsigned tab = 0; tab < PAUSE_TAB_COUNT; tab++) {
+        unsigned last = pause_counts[tab] - 2;
+        select_row(pause_rows[tab][0]);
+        render();
+        require(visual_qa_pixel(0, TEXT_Y) == LINE &&
+                visual_qa_pixel(110, 109) == CURSOR_FILL &&
+                visual_qa_pixel(110, 118) == CURSOR_FILL &&
+                visual_qa_pixel(110, 119) == INK,
+                "Pause did not match the Paths drawer top and ten-pixel highlight");
+        select_row(pause_rows[tab][last]);
+        render();
+        require(visual_qa_pixel(110, 109 + last / 2 * 10) == CURSOR_FILL &&
+                footer_has("Resume", PAPER) && !footer_overflowed,
+                "the compact Pause rows did not fit above the footer");
+    }
+
+    fixture = "controls and hint footer pixels";
     screen = CONTROLS;
     controls_tab = 0;
     render();
