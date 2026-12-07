@@ -24,7 +24,7 @@ Choose **Start → Tools → Description length** to set how much the story desc
 
 ## Carried items
 
-Press **Select** to open the Bag. The header shows the weight of your gear and how much gear you can carry, starting at **Load 0/95** with an empty Bag at full capacity. The numbers on the right show each item's weight in story units. A container's number includes its contents, and any visible contents appear indented beneath it.
+Press **Select** to open the Bag. The header shows the weight of your gear and how much gear you can carry, starting at **Load 0/95** with an empty Bag at full capacity. The numbers on the right show each item's weight in story units. A container's number includes its contents, and any visible contents appear indented beneath it. Light sources that burn down show what is left beside their weight: a five-part bar for the lantern or lamp and the candles, gold while lit, and a count of matches left on the matchbook.
 
 ## Adjust difficulty
 

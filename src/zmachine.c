@@ -300,18 +300,18 @@ typedef struct {
     uint16_t lantern_timer, hazard_timer[2];
     uint16_t lantern_clock_entry, air_clock_entry;
     uint32_t combat;
-    uint8_t winner_global, player;
+    uint8_t winner_global, player, lamp_table_global;
 } StoryDifficulty;
 
 // Addresses in the three bundled story images. The take checks are in ITAKE;
 // the tick lookup is in CLOCKER. Timer values are packed routine addresses.
 static const StoryDifficulty story_difficulty[] = {
     // I: lantern, maintenance flood, river current, VILLAIN-BLOW result.
-    {119, 0xbf44, 0x9955, 0x9999, 0x567f, 0x7316, {0x6386, 0x789b}, 0x2448, 0, 0x10316, 130, 44},
+    {119, 0xbf44, 0x9955, 0x9999, 0x567f, 0x7316, {0x6386, 0x789b}, 0x2448, 0, 0x10316, 130, 44, 58},
     // II: lantern, gas cage, ledge collapse, Wizard spell chance.
-    {63, 0x4492, 0x9b65, 0x9ba7, 0x562b, 0x6d26, {0x6152, 0x5608}, 0x250f, 0, 0x1191f, 134, 40},
+    {63, 0x4492, 0x9b65, 0x9ba7, 0x562b, 0x6d26, {0x6152, 0x5608}, 0x250f, 0, 0x1191f, 134, 40, 60},
     // III: lantern, lake dive, pine wall, shadow's heavy wound chance.
-    {25, 0xf645, 0x989a, 0x98de, 0x4ef7, 0x4f77, {0x8a11, 0x5f3d}, 0x221a, 0x2208, 0xfc3f, 167, 35},
+    {25, 0xf645, 0x989a, 0x98de, 0x4ef7, 0x4f77, {0x8a11, 0x5f3d}, 0x221a, 0x2208, 0xfc3f, 167, 35, 72},
 };
 static const StoryDifficulty *difficulty_story Z_PROBE_WORK_SECTION;
 static unsigned difficulty_options Z_PROBE_WORK_SECTION;
@@ -330,6 +330,39 @@ bool z_lantern_has_fuel(void) {
     return difficulty_story &&
            clock_turns_remaining(difficulty_story->lantern_clock_entry,
                                  difficulty_story->lantern_timer, false) != 0;
+}
+
+// A light that burns down in stages: a clock entry counts down to the next
+// stage, and a table of {ticks, message} pairs ending at 0 lists the stages
+// after it. The table global points at the next pair.
+static unsigned staged_light_turns(unsigned clock_entry, unsigned timer, unsigned table_global) {
+    unsigned turns = clock_turns_remaining(clock_entry, timer, false);
+    if (!turns) return 0;
+    for (unsigned entry = z_global(table_global);
+         entry + 2 <= original_size && read_word(memory + entry) && read_word(memory + entry) <= INT16_MAX;
+         entry += 4)
+        turns += read_word(memory + entry);
+    return turns;
+}
+
+unsigned z_lantern_turns_remaining(void) {
+    return difficulty_story ? staged_light_turns(difficulty_story->lantern_clock_entry,
+                                                 difficulty_story->lantern_timer,
+                                                 difficulty_story->lamp_table_global) : 0;
+}
+
+unsigned z_candle_turns_remaining(void) {
+    // Only Zork I has candles: I-CANDLES and CANDLE-TABLE.
+    enum { CANDLE_CLOCK = 0x244e, CANDLE_TIMER = 0x732b, CANDLE_TABLE = 106 };
+    return difficulty_story == &story_difficulty[0] ? staged_light_turns(CANDLE_CLOCK, CANDLE_TIMER, CANDLE_TABLE) : 0;
+}
+
+unsigned z_matches_remaining(void) {
+    // MATCH-COUNT refuses to light the last one, so a fresh book of 6 lights 5.
+    enum { ZORK1_MATCH_COUNT = 77, ZORK2_MATCH_COUNT = 79 };
+    unsigned count = difficulty_story == &story_difficulty[0] ? z_global(ZORK1_MATCH_COUNT) :
+                     difficulty_story == &story_difficulty[1] ? z_global(ZORK2_MATCH_COUNT) : 0;
+    return count ? count - 1 : 0;
 }
 
 bool z_zork1_player_is_ghost(void) {

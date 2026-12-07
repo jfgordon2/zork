@@ -6176,6 +6176,65 @@ static void check_next_steps_room_first(void) {
     puts("Next steps listed the current room first, opened linked hints, and cleared the dam suggestion once solved.");
 }
 
+// The Bag shows how much light the lantern and candles have left and how many
+// matches remain. Fresh stories must match the meter's full amounts, and the
+// drawn bars must track the story's clocks.
+static Color light_segment(unsigned row, unsigned segment) {
+    int y = TEXT_Y + 15 + (int)(row - view_start(list_count())) * DRAWER_ROW_HEIGHT;
+    return visual_qa_pixel(LIGHT_METER_RIGHT - LIGHT_METER_SEGMENTS * 4 + 2 + (int)segment * 4, y + 3);
+}
+
+static unsigned bag_row(unsigned id) {
+    for (unsigned i = 0; i < carried.count; i++)
+        if (carried.id[i] == id) return i;
+    fail("the light source is not in the Bag");
+    return 0;
+}
+
+static void check_light_meters(void) {
+    fixture = "Bag light meters";
+    fixture_line = 0;
+    for (unsigned game = 0; game < 3; game++) {
+        start_story(game, 7);
+        require(z_lantern_turns_remaining() == lantern_full_turns[game], "a fresh lantern did not start full");
+        require(z_matches_remaining() == (game < 2 ? 5u : 0u), "a fresh matchbook did not hold five matches");
+        require(z_candle_turns_remaining() == (game ? 0u : (unsigned)ZORK1_CANDLE_TURNS),
+                "fresh candles did not start full");
+    }
+    require(light_meter_segments(0, 385) == 0 && light_meter_segments(1, 385) == 1 &&
+            light_meter_segments(385, 385) == 5 && light_meter_segments(154, 385) == 2 &&
+            light_meter_segments(155, 385) == 3, "light meter segments did not round up");
+
+    // At the Entrance to Hades the candles burn, the lantern is off, and one match is used.
+    replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "read black book", 2);
+    unsigned lantern = z_lantern_turns_remaining(), candles = z_candle_turns_remaining();
+    require(lantern && lantern < 385 && candles && candles < 75 && z_matches_remaining() == 4,
+            "the route did not burn the lantern, candles, and a match");
+    tap_button('s');
+    expect_screen(BAG);
+    unsigned row = bag_row(ZORK1_CANDLES);
+    while (selected != row) tap_button('d');
+    render();
+    for (unsigned i = 0; i < LIGHT_METER_SEGMENTS; i++)
+        require(light_segment(row, i) == (i < light_meter_segments(candles, 75) ? GOLD : LINE),
+                "the burning candles did not show a gold meter");
+    row = bag_row(lantern_ids[0]);
+    while (selected != row) tap_button('d');
+    render();
+    unsigned filled = light_meter_segments(lantern, 385);
+    require(filled > 0 && filled < LIGHT_METER_SEGMENTS, "the lantern meter was not partly full");
+    for (unsigned i = 0; i < LIGHT_METER_SEGMENTS; i++)
+        require(light_segment(row, i) == (i < filled ? PAPER : LINE), "the unlit lantern meter was wrong");
+    row = bag_row(matchbook_ids[0]);
+    while (selected != row) tap_button('d');
+    render();
+    int y = TEXT_Y + 15 + (int)(row - view_start(list_count())) * DRAWER_ROW_HEIGHT;
+    require(frame_has_label(LIGHT_METER_RIGHT - label_width("4 left"), y, "4 left", DIM),
+            "the matchbook did not show its remaining matches");
+    tap_button('b');
+    puts("Bag light meters passed full amounts, burning and unlit bars, and the match count.");
+}
+
 // Zork I's Maze 11 (room 158) has a one-way Up exit to Maze 5 (room 51). On the
 // map, L from Maze 11 follows that exit; Maze 5 must then show the lower level
 // and R must lead back, whether or not the player has walked the exit.
@@ -6958,6 +7017,7 @@ int main(int argc, char **argv) {
     check_context_ship_visibility();
     check_cross_room_next_steps();
     check_next_steps_room_first();
+    check_light_meters();
     check_pause_from_room_menus();
     check_interaction_consistency();
     require(!footer_overflowed, "a footer needed more than the screen width");

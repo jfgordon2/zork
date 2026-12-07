@@ -4007,6 +4007,45 @@ static void draw_trilogy_achievements(void) {
            {KEY_A, "Select", 0}, {KEY_B, "Back", 0});
 }
 
+// Light sources that burn down show what is left beside their weight: a bar
+// for the lantern and candles (gold while lit) and a count for the matches.
+enum { LIGHT_METER_RIGHT = 212, LIGHT_METER_SEGMENTS = 5 };
+static const uint8_t lantern_ids[] = {146, 149, 126};
+static const uint16_t lantern_full_turns[] = {385, 650, 650};
+enum { ZORK1_CANDLES = 26, ZORK1_CANDLE_TURNS = 75 };
+static const uint8_t matchbook_ids[] = {17, 23, 0};
+
+// Segments to fill, rounding up so any light left shows at least one.
+static unsigned light_meter_segments(unsigned remaining, unsigned full) {
+    unsigned filled = 0;
+    while (filled < LIGHT_METER_SEGMENTS && remaining * LIGHT_METER_SEGMENTS > filled * full) filled++;
+    return filled;
+}
+
+static void draw_light_meter(unsigned id, int y) {
+    if (!id) return;
+    if (id == matchbook_ids[chapter]) {
+        char text[12];
+        number(text, z_matches_remaining());
+        append_text(text, sizeof text, " left");
+        label(LIGHT_METER_RIGHT - label_width(text), y, text, DIM);
+        return;
+    }
+    unsigned remaining, full;
+    if (id == lantern_ids[chapter]) {
+        remaining = z_lantern_turns_remaining();
+        full = lantern_full_turns[chapter];
+    } else if (chapter == 0 && id == ZORK1_CANDLES) {
+        remaining = z_candle_turns_remaining();
+        full = ZORK1_CANDLE_TURNS;
+    } else return;
+    unsigned filled = light_meter_segments(remaining, full);
+    Color lit = z_attr(id, ATTR_LIT) ? GOLD : PAPER;
+    int x = LIGHT_METER_RIGHT - LIGHT_METER_SEGMENTS * 4 + 1;
+    for (unsigned i = 0; i < LIGHT_METER_SEGMENTS; i++)
+        fill(x + (int)i * 4, y + 1, 3, 5, i < filled ? lit : LINE);
+}
+
 static void draw_drawer(void) {
     char object[Z_NAME_MAX], item[Z_NAME_MAX];
     const char *title_text = "";
@@ -4081,6 +4120,7 @@ static void draw_drawer(void) {
         if (bag) number(weight, story_item_weight(chapter, id));
         drawer_row(first, i, name, id, bag ? weight : NULL,
                    bag && z_parent(id) != chapters[chapter].player);
+        if (bag) draw_light_meter(id, TEXT_Y + 15 + (int)(i - first) * DRAWER_ROW_HEIGHT);
         if (screen == PATHS) {
             unsigned direction = path_options[i];
             const uint8_t *exit;
