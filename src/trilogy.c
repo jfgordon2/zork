@@ -217,7 +217,7 @@ static const ActionGroup groups[] = {INSPECT, HANDLE, USE, COMBINE, TOOLS, MOVE}
 static const char *const pause_options[] = {
     "Resume", "Story so far", "Save game", "Restore saved game", "Map", "Last response",
     "Enter command...", "Controls", "Return to trilogy", "Hints", "Audio", "Achievements",
-    "Description length", "Difficulty"
+    "Description length", "Adjust difficulty"
 };
 enum { PAUSE_HINTS_ROW = 9, PAUSE_AUDIO_ROW = 10, PAUSE_AWARDS_ROW = 11,
        PAUSE_DESCRIPTION_ROW = 12, PAUSE_DIFFICULTY_ROW = 13, HINT_STEPS = 3 };
@@ -3755,7 +3755,7 @@ static void draw_description_settings(void) {
 
 static void draw_difficulty_settings(void) {
     unsigned options = z_difficulty();
-    menu_banner("Difficulty", "Game", ART_Y, NULL);
+    menu_banner("Adjust difficulty", "Game", ART_Y, NULL);
     for (unsigned i = 0; i < DIFFICULTY_COUNT; i++) {
         int y = 20 + (int)i * 20;
         bool active = i == selected;

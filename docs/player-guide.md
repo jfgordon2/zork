@@ -26,9 +26,9 @@ Choose **Start → Tools → Description length** to set how much the story desc
 
 Press **Select** to open the Bag. The header shows the weight of your gear and how much gear you can carry, starting at **Load 0/95** with an empty Bag at full capacity. The numbers on the right show each item's weight in story units. A container's number includes its contents, and any visible contents appear indented beneath it.
 
-## Difficulty
+## Adjust difficulty
 
-Choose **Start → Game → Difficulty**. Use **Up / Down** to move and **A** to toggle an option. The settings apply immediately and are remembered across all three chapters. Each starts off for a new cartridge.
+Choose **Start → Game → Adjust difficulty**. Use **Up / Down** to move and **A** to toggle an option. The settings apply immediately and are remembered across all three chapters. Each starts off for a new cartridge.
 
 - **Increased carrying capacity** adds 25 units to the pickup limit. Injuries still reduce your available capacity.
 - **Predictable pickups** removes ordinary pickup fumbles when you are holding many items. Weight and the Wizard’s Fumble spell still apply.
