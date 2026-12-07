@@ -194,14 +194,28 @@ static const ReplayHintCheckpoint replay_hint_checkpoints[] = {
 
 static void check_replay_hint(const ReplayHintCheckpoint *checkpoint, bool before);
 
-// Every suggestion Next steps could offer now must fit its two-line slot, and
-// the candidate list must never fill up (that would silently drop suggestions).
+// Next steps rows wrap the way draw_next_steps lays them out.
+static bool next_step_fits(const NextStep *step) {
+    char amount[16];
+    next_step_amount(step, amount);
+    const char *end;
+    const char *rest = wrap_line(step->text, next_step_first_width(amount), &end);
+    return !*wrap_line(rest, NEXT_STEP_RIGHT - NEXT_STEP_X, &end);
+}
+
+// Every suggestion Next steps could offer now must fit its two-line row and
+// link to a real guide question, and the candidate list must never fill up
+// (that would silently drop suggestions).
 static bool check_next_step_candidates(void) {
     NextStepList list;
     collect_next_steps(&list);
     require(list.count < NEXT_STEP_CANDIDATES, "Next steps ran out of room for suggestions");
     for (unsigned i = 0; i < list.count; i++) {
-        require(wrapped_lines(list.items[i].text, 216, 3) <= 2, "a Next steps suggestion is longer than two lines");
+        require(next_step_fits(&list.items[i]), "a Next steps suggestion is longer than two lines");
+        if (list.items[i].topic && !next_step_topic(&list.items[i])) {
+            fprintf(stderr, "Next steps topic not in the guide: %s\n", list.items[i].topic);
+            exit(EXIT_FAILURE);
+        }
         for (unsigned j = 0; j < i; j++)
             require(list.items[i].text != list.items[j].text, "a Next steps suggestion was offered twice");
     }
@@ -343,7 +357,7 @@ static void run_route(unsigned game, const char *route, unsigned seed,
             "controller-only ending did not award Controller in Hand");
     require(!alternate_command || used_alternate, "replay did not use the required alternate action");
     require(checked_hints, "winning replay did not reach its before-and-after hint check");
-    const char *leftover[NEXT_STEP_LIMIT];
+    NextStep leftover[NEXT_STEP_LIMIT];
     require(!story_next_steps(leftover), "a Next steps suggestion outlasted the puzzle it describes");
     require(suggested_turns * 3 >= turns, "Next steps had suggestions on too few turns of the route");
     if (game == 0) require(checked_thief_hit && checked_thief_defeat, "replay did not verify thief combat cues");
@@ -2775,10 +2789,10 @@ static bool open_next_steps(void) {
 
 static bool shows_next_step(const char *expected) {
     expect_screen(NEXT_STEPS);
-    const char *steps[NEXT_STEP_LIMIT];
+    NextStep steps[NEXT_STEP_LIMIT];
     unsigned count = story_next_steps(steps);
     for (unsigned i = 0; i < count; i++)
-        if (!strcmp(steps[i], expected)) return true;
+        if (!strcmp(steps[i].text, expected)) return true;
     return false;
 }
 
@@ -6102,25 +6116,64 @@ static void replay_route_commands(unsigned game, const char *route, unsigned see
 // Suggestions for the room the player is standing in come first, ahead of
 // earlier puzzles elsewhere that are still open.
 static void check_next_steps_room_first(void) {
-    fixture = "Zork I next steps ordering";
+    fixture = "Zork I next steps ordering and hint links";
     fixture_line = 0;
+    const char *dam = "Find a way to open the gates of the dam.";
     replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "turn bolt with wrench", 1);
     require(room_object == 178, "the route did not reach the Dam");
-    const char *steps[NEXT_STEP_LIMIT];
+    unsigned turn = z_global(2);
+    NextStep steps[NEXT_STEP_LIMIT];
     unsigned count = story_next_steps(steps);
     require(count >= 2, "the Dam checkpoint did not offer several suggestions");
-    require(!strcmp(steps[0], "Find a way to open the gates of the dam."),
-            "the current room's suggestion was not listed first");
+    require(!strcmp(steps[0].text, dam), "the current room's suggestion was not listed first");
+
+    // A opens the linked question; B comes back to the same row.
     open_hint_home();
     require(open_next_steps(), "Next steps was not available with open suggestions");
+    require(selected == 0, "Next steps did not start on its first suggestion");
     render();
+    require(footer_key_color(KEY_A, GOLD), "Select was dimmed for a suggestion with a guide question");
+    tap_button('a');
+    expect_screen(HINTS);
+    require(hint_topic && !strcmp(hint_topic->title, "How is the control panel operated?") && !hint_step,
+            "Select did not open the suggestion's guide question");
+    render();
+    require(frame_has_label(12, 4, "Next steps", PAPER), "the linked hint did not keep the Next steps header");
+    tap_button('a');
+    require(hint_step == 1, "the linked question did not reveal its first clue");
     tap_button('b');
+    expect_screen(NEXT_STEPS);
+    require(selected == 0, "Back from the hint did not return to the same suggestion");
+
+    tap_button('b');
+    expect_screen(HINT_HOME);
+    require(selected == NEXT_STEP_HINTS, "Back from Next steps lost its row");
     close_hint_home();
+    require(z_global(2) == turn, "browsing Next steps used a turn");
+
     award_command("turn bolt with wrench");
     count = story_next_steps(steps);
     for (unsigned i = 0; i < count; i++)
-        require(strcmp(steps[i], "Find a way to open the gates of the dam."), "opening the gates left its suggestion");
-    puts("Next steps listed the current room first and cleared the dam suggestion once solved.");
+        require(strcmp(steps[i].text, dam), "opening the gates left its suggestion");
+
+    // Back in the Living Room with treasures, the trophy case suggestion leads
+    // and has no guide question, so A stays dimmed and does nothing.
+    replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "put trunk of jewels in trophy case", 1);
+    count = story_next_steps(steps);
+    require(count >= 2 && !next_step_topic(&steps[0]) && next_step_topic(&steps[1]),
+            "the Living Room did not lead with its unlinked trophy case suggestion");
+    open_hint_home();
+    require(open_next_steps(), "Next steps was not available in the Living Room");
+    render();
+    require(footer_key_color(KEY_A, DIM), "Select was not dimmed for a suggestion without a guide question");
+    tap_button('a');
+    expect_screen(NEXT_STEPS);
+    tap_button('d');
+    render();
+    require(selected == 1 && footer_key_color(KEY_A, GOLD), "Select did not light up for a linked suggestion");
+    tap_button('b');
+    close_hint_home();
+    puts("Next steps listed the current room first, opened linked hints, and cleared the dam suggestion once solved.");
 }
 
 // Zork I's Maze 11 (room 158) has a one-way Up exit to Maze 5 (room 51). On the
