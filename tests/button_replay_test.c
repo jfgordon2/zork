@@ -194,6 +194,20 @@ static const ReplayHintCheckpoint replay_hint_checkpoints[] = {
 
 static void check_replay_hint(const ReplayHintCheckpoint *checkpoint, bool before);
 
+// Every suggestion Next steps could offer now must fit its two-line slot, and
+// the candidate list must never fill up (that would silently drop suggestions).
+static bool check_next_step_candidates(void) {
+    NextStepList list;
+    collect_next_steps(&list);
+    require(list.count < NEXT_STEP_CANDIDATES, "Next steps ran out of room for suggestions");
+    for (unsigned i = 0; i < list.count; i++) {
+        require(wrapped_lines(list.items[i].text, 216, 3) <= 2, "a Next steps suggestion is longer than two lines");
+        for (unsigned j = 0; j < i; j++)
+            require(list.items[i].text != list.items[j].text, "a Next steps suggestion was offered twice");
+    }
+    return list.count != 0;
+}
+
 static bool has_recorded_transfer(unsigned from, unsigned to) {
     for (unsigned i = 0; i < graph.count; i++)
         if (graph.edges[i].from == from && graph.edges[i].to == to &&
@@ -212,7 +226,7 @@ static void run_route(unsigned game, const char *route, unsigned seed,
 
     FILE *file = fopen(route, "r");
     require(file != NULL, "could not open button fixture");
-    unsigned turns = 0;
+    unsigned turns = 0, suggested_turns = 0;
     bool read_plaque = false;
     bool used_alternate = false;
     bool checked_hints = false;
@@ -319,6 +333,7 @@ static void run_route(unsigned game, const char *route, unsigned seed,
             check_replay_hint(hint, false);
             checked_hints = true;
         }
+        if (check_next_step_candidates()) suggested_turns++;
         turns++;
     }
     require(!ferror(file), "could not read complete button fixture");
@@ -328,6 +343,9 @@ static void run_route(unsigned game, const char *route, unsigned seed,
             "controller-only ending did not award Controller in Hand");
     require(!alternate_command || used_alternate, "replay did not use the required alternate action");
     require(checked_hints, "winning replay did not reach its before-and-after hint check");
+    const char *leftover[NEXT_STEP_LIMIT];
+    require(!story_next_steps(leftover), "a Next steps suggestion outlasted the puzzle it describes");
+    require(suggested_turns * 3 >= turns, "Next steps had suggestions on too few turns of the route");
     if (game == 0) require(checked_thief_hit && checked_thief_defeat, "replay did not verify thief combat cues");
     if (game == 2) {
         require(successful_ending, "Zork III successful ending did not appear");
@@ -6081,6 +6099,30 @@ static void replay_route_commands(unsigned game, const char *route, unsigned see
     fclose(file);
 }
 
+// Suggestions for the room the player is standing in come first, ahead of
+// earlier puzzles elsewhere that are still open.
+static void check_next_steps_room_first(void) {
+    fixture = "Zork I next steps ordering";
+    fixture_line = 0;
+    replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "turn bolt with wrench", 1);
+    require(room_object == 178, "the route did not reach the Dam");
+    const char *steps[NEXT_STEP_LIMIT];
+    unsigned count = story_next_steps(steps);
+    require(count >= 2, "the Dam checkpoint did not offer several suggestions");
+    require(!strcmp(steps[0], "Find a way to open the gates of the dam."),
+            "the current room's suggestion was not listed first");
+    open_hint_home();
+    require(open_next_steps(), "Next steps was not available with open suggestions");
+    render();
+    tap_button('b');
+    close_hint_home();
+    award_command("turn bolt with wrench");
+    count = story_next_steps(steps);
+    for (unsigned i = 0; i < count; i++)
+        require(strcmp(steps[i], "Find a way to open the gates of the dam."), "opening the gates left its suggestion");
+    puts("Next steps listed the current room first and cleared the dam suggestion once solved.");
+}
+
 // Zork I's Maze 11 (room 158) has a one-way Up exit to Maze 5 (room 51). On the
 // map, L from Maze 11 follows that exit; Maze 5 must then show the lower level
 // and R must lead back, whether or not the player has walked the exit.
@@ -6862,6 +6904,7 @@ int main(int argc, char **argv) {
     check_full_hint_guides();
     check_context_ship_visibility();
     check_cross_room_next_steps();
+    check_next_steps_room_first();
     check_pause_from_room_menus();
     check_interaction_consistency();
     require(!footer_overflowed, "a footer needed more than the screen width");

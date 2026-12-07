@@ -4351,43 +4351,154 @@ static unsigned hint_count(void) {
     return hint_topic ? hint_topic->count : HINT_STEPS;
 }
 
-enum { NEXT_STEP_LIMIT = 4 };
+enum { NEXT_STEP_LIMIT = 4, NEXT_STEP_CANDIDATES = 24 };
+
+// A suggestion appears once the player has found the puzzle it is about and
+// disappears when the story state shows it solved. `room` is where it happens,
+// so suggestions for the current room are listed first; 0 means anywhere.
+typedef struct { uint8_t room; const char *text; } NextStep;
+typedef struct { NextStep items[NEXT_STEP_CANDIDATES]; unsigned count; } NextStepList;
+
+static void suggest(NextStepList *list, bool when, unsigned room, const char *text) {
+    if (when && list->count < NEXT_STEP_CANDIDATES) list->items[list->count++] = (NextStep){(uint8_t)room, text};
+}
+
+static bool carried_by(unsigned object, unsigned player) {
+    unsigned holder = z_parent(object);
+    return holder && (holder == player || z_parent(holder) == player);
+}
+
+static const uint8_t zork1_treasures[] = {
+    105, 115, 80, 149, 133, 97, 229, 23, 242, 92, 201, 154, 179, 204, 140, 12, 10, 214, 192, 119, 126
+};
+
+static void zork1_next_steps(NextStepList *list, unsigned player) {
+    bool carrying_treasure = false;
+    for (unsigned i = 0; i < sizeof zork1_treasures; i++)
+        if (carried_by(zork1_treasures[i], player)) carrying_treasure = true;
+    unsigned book = z_parent(196);
+    bool book_unread = room_seen(129) && !visual_state_cyclops_clue_read();
+
+    suggest(list, !room_seen(27) && !room_seen(75), 0, "Find a way into the white house.");
+    suggest(list, room_seen(75) && !room_seen(33), 75, "Search the Living Room for a way down.");
+    suggest(list, carrying_treasure && room_seen(75), 75, "Bring your treasures to the trophy case in the Living Room.");
+    suggest(list, room_seen(127) && z_parent(150) == 127, 127, "Get past the troll in the Troll Room.");
+    suggest(list, room_seen(11) && !z_global(99) && !room_seen(18), 11, "Find a way down from the Dome Room.");
+    suggest(list, book_unread && book == player, 0, "Read the black book in your bag.");
+    suggest(list, book_unread && (book == 129 || (book == 35 && z_parent(35) == 129)), 129,
+            "Read the black book at the Altar.");
+    suggest(list, room_seen(78) && z_parent(199) == 78 && !room_seen(82) && !room_seen(117), 78,
+            "Get past the cyclops in the Cyclops Room.");
+    suggest(list, z_parent(105) == player && !z_attr(105, ATTR_OPEN) && z_parent(164), 0,
+            "Find someone skilled enough to open the jeweled egg.");
+    suggest(list, room_seen(82) && z_parent(164), 82, "Defeat the thief in the Treasure Room when you're ready.");
+    suggest(list, room_seen(216) && z_parent(96) == player && !z_attr(29, ATTR_OPEN), 216,
+            "Revisit the Grating Room with the skeleton key.");
+    suggest(list, room_seen(178) && !z_global(56), 178, "Find a way to open the gates of the dam.");
+    suggest(list, room_seen(205) && z_parent(201) == 205 && !z_global(93), 205,
+            "Quiet the Loud Room to claim the platinum bar.");
+    suggest(list, z_parent(80) == player && !z_parent(133), 0, "Wind the golden canary somewhere in the forest.");
+    suggest(list, room_seen(38) && !z_global(111), 38, "Find a way past the spirits at the Entrance to Hades.");
+    suggest(list, (room_seen(125) || room_seen(47)) && !z_global(108), 125, "Find a way to make the rainbow solid.");
+    suggest(list, room_seen(8) && !room_seen(249), 8, "Find a way through the narrow passage in the Timber Room.");
+    suggest(list, room_seen(89) && !z_parent(192), 89, "Figure out the machine in the Machine Room.");
+    suggest(list, room_seen(111) && z_parent(219) == 111, 111, "Find a way to inflate the pile of plastic at Dam Base.");
+    suggest(list, room_seen(111) && z_parent(208) == 111 && z_parent(player) != 208, 111, "Board the boat at Dam Base.");
+    suggest(list, z_parent(185) == player && !z_attr(185, ATTR_OPEN), 0, "Open the red buoy.");
+    suggest(list, room_seen(155) && z_attr(126, ATTR_INVISIBLE), 155, "Search the sand in the Sandy Cave.");
+    suggest(list, z_global(107) && z_parent(24) == 197, 75, "Take the ancient map from the trophy case.");
+    suggest(list, z_global(107) && z_parent(24) == player && !room_seen(244), 0, "Follow the ancient map.");
+}
+
+static void zork2_next_steps(NextStepList *list, unsigned player) {
+    bool full_teapot = z_parent(186) == 107 && z_parent(107) == player;
+    bool holding_sphere = z_parent(29) == player || z_parent(31) == player || z_parent(33) == player;
+
+    suggest(list, room_seen(238) && !z_attr(7, ATTR_OPEN), 238, "Try an answer to the riddle in the Riddle Room.");
+    suggest(list, room_seen(119) && z_parent(52) == 119 && full_teapot, 119,
+            "Return to the Circular Room with the full teapot.");
+    suggest(list, room_seen(119) && !room_seen(8) && !full_teapot, 119, "Find a way up the well in the Circular Room.");
+    suggest(list, room_seen(190) && !room_seen(122), 190, "Sample the cakes in the Tea Room.");
+    suggest(list, room_seen(82) && z_parent(39) == 82, 82, "Find a way to deal with the pool in the Pool Room.");
+    suggest(list, room_object == 106, 106, "Get someone to lift the cage.");
+    suggest(list, room_seen(54) && z_parent(29) == 54 && room_object != 106, 54,
+            "Find a safe way to take the red sphere in the Dingy Closet.");
+    suggest(list, room_seen(144) && !z_global(6), 144, "Find a way to stop the Carousel Room from spinning.");
+    suggest(list, z_global(6) && z_parent(140) == 22, 144, "Open the steel box in the Carousel Room.");
+    suggest(list, room_seen(46) && !z_global(19), 46, "Find a way through the locked door in the Tiny Room.");
+    suggest(list, room_seen(248) && !z_global(90), 248, "Find a way past the dragon in the Dragon Room.");
+    suggest(list, room_seen(201) && z_parent(150) == 201 && !z_global(82), 201, "Help the princess in the Dragon's Lair.");
+    suggest(list, z_global(82) && z_parent(150), 0, "Follow the princess.");
+    suggest(list, room_seen(201) && z_parent(3) == 81, 201, "Search the Dragon's Lair.");
+    suggest(list, room_seen(28) && !z_global(142) && !z_attr(43, ATTR_OPEN), 28,
+            "Get past the lizard in the Guarded Room.");
+    suggest(list, room_seen(28) && z_parent(127) == player && !z_attr(43, ATTR_OPEN), 28,
+            "Try the delicate gold key on the door in the Guarded Room.");
+    if (room_seen(ZORK2_AQUARIUM_ROOM)) {
+        suggest(list, z_parent(ZORK2_SERPENT) == ZORK2_AQUARIUM && z_parent(223) == player, ZORK2_AQUARIUM_ROOM,
+                "Bring the sword to the Aquarium Room.");
+        suggest(list, z_parent(31) == ZORK2_AQUARIUM_ROOM, ZORK2_AQUARIUM_ROOM,
+                "Collect the exposed sphere in the Aquarium Room.");
+    }
+    suggest(list, room_seen(94) && !z_parent(197) && holding_sphere, 94,
+            "Set the crystal spheres on the stands in the Wizard's Workroom.");
+    suggest(list, z_parent(36) == player && !z_parent(229) && room_seen(91), 91,
+            "Try the black sphere in the Pentagram Room.");
+    suggest(list, z_parent(229) == 91 && z_parent(24) == 18, 91, "Win the demon's help in the Pentagram Room.");
+    suggest(list, z_parent(24) == player && room_seen(159) && !room_seen(128), 159,
+            "Use the wand on the menhir in the Menhir Room.");
+    suggest(list, room_seen(162) && z_parent(72) != 58, 162, "Calm the three-headed dog in the Cerberus Room.");
+    suggest(list, room_seen(ZORK2_CRYPT) && !z_attr(151, ATTR_OPEN), ZORK2_CRYPT, "Search the Crypt for a way onward.");
+    suggest(list, room_seen(176) && !room_seen(13) && !room_seen(143), 176, "Find a way up the volcano.");
+    suggest(list, room_seen(182) && z_parent(146) == 132, 182, "Find a way to open the box in the Dusty Room.");
+    suggest(list, (room_seen(200) || room_seen(64)) && z_parent(179) == 2, 0, "Find a way into the bank's vault.");
+}
+
+static void zork3_next_steps(NextStepList *list, unsigned player) {
+    bool mirror_reached = room_seen(160);
+    suggest(list, room_seen(102) && !z_parent(90), 102, "Search beneath the surface of the lake.");
+    suggest(list, room_seen(218) && z_parent(65) == 218, 218, "Find a way to get the chest off the Cliff Ledge.");
+    suggest(list, room_seen(103) && z_parent(111) == 61, 103, "Recover the treasure stolen from the Jewel Room.");
+    suggest(list, z_parent(111) == player && z_global(43) == 776, 0, "Bring the golden ring back to your own time.");
+    suggest(list, !z_parent(111) && z_global(60) && z_global(43) == 948, 176,
+            "Retrieve the golden ring from where you hid it.");
+    suggest(list, room_seen(ROYAL_PUZZLE_ROOM) && (!z_parent(77) || z_parent(77) == ROYAL_PUZZLE_ROOM),
+            ROYAL_PUZZLE_ROOM, "Find the book hidden in the Royal Puzzle.");
+    suggest(list, z_parent(77) == player && room_object == ROYAL_PUZZLE_ROOM, ROYAL_PUZZLE_ROOM,
+            "Find your way out of the Royal Puzzle.");
+    suggest(list, room_seen(30) && z_parent(59) == 110, 30, "Unmask the hooded figure in the Land of Shadow.");
+    suggest(list, z_parent(59) == 30, 30, "Take the cloak in the Land of Shadow.");
+    suggest(list, room_seen(ZORK3_ENGRAVINGS_ROOM) && !z_attr(222, ATTR_OPEN), ZORK3_ENGRAVINGS_ROOM,
+            "Uncover the secret of the Engravings Room.");
+    suggest(list, !mirror_reached && room_seen(ZORK3_BEAM_ROOM) && z_parent(202) == player, ZORK3_BEAM_ROOM,
+            "Bring the sword to the Beam Room.");
+    suggest(list, !mirror_reached && room_seen(ZORK3_BUTTON_ROOM) && z_parent(202) == ZORK3_BEAM_ROOM &&
+            !zork3_mirror_panel_open(), ZORK3_BUTTON_ROOM, "Check the controls in the Button Room.");
+    suggest(list, mirror_reached && !room_seen(105), 160, "Work the controls to move the mirror.");
+    suggest(list, room_seen(105) && !room_seen(159), 105, "Find a way through the door at the Dungeon Entrance.");
+    suggest(list, room_seen(36) && !room_seen(45), 36, "Work out the dial and button on the Parapet.");
+    suggest(list, room_seen(45) && !room_seen(ZORK3_PRISON_CELL_ALT), 45, "Find a way out of the Prison Cell.");
+    suggest(list, room_seen(ZORK3_PRISON_CELL_ALT) && z_parent(13) == player && !z_attr(209, ATTR_OPEN),
+            ZORK3_PRISON_CELL_ALT, "Revisit the bronze door in the Prison Cell with the strange key.");
+}
+
+// Fills `steps` with up to NEXT_STEP_LIMIT suggestions, those for the current
+// room first and the rest in story order.
+static void collect_next_steps(NextStepList *list) {
+    list->count = 0;
+    unsigned player = chapters[chapter].player;
+    if (chapter == 0) zork1_next_steps(list, player);
+    else if (chapter == 1) zork2_next_steps(list, player);
+    else zork3_next_steps(list, player);
+}
 
 static unsigned story_next_steps(const char *steps[NEXT_STEP_LIMIT]) {
+    NextStepList list;
+    collect_next_steps(&list);
     unsigned count = 0;
-    unsigned player = chapters[chapter].player;
-    if (chapter == 0) {
-        if (room_seen(129) && !visual_state_cyclops_clue_read()) {
-            unsigned book_location = z_parent(196);
-            if (book_location == player) steps[count++] = "Read the black book in your bag.";
-            else if (book_location == 129 || (book_location == 35 && z_parent(35) == 129))
-                steps[count++] = "Read the black book at the Altar.";
-        }
-        if (room_seen(216) && z_parent(96) == player && !z_attr(29, ATTR_OPEN))
-            steps[count++] = "Revisit the Grating Room with the skeleton key.";
-        if (room_seen(111) && z_parent(208) == 111 && z_parent(player) != 208)
-            steps[count++] = "Board the boat at Dam Base.";
-    } else if (chapter == 1) {
-        if (room_seen(238) && !z_attr(7, ATTR_OPEN))
-            steps[count++] = "Try an answer to the riddle in the Riddle Room.";
-        if (room_seen(ZORK2_AQUARIUM_ROOM)) {
-            if (z_parent(ZORK2_SERPENT) == ZORK2_AQUARIUM && z_parent(223) == player)
-                steps[count++] = "Bring the sword to the Aquarium Room.";
-            else if (z_parent(31) == ZORK2_AQUARIUM_ROOM)
-                steps[count++] = "Collect the exposed sphere in the Aquarium Room.";
-        }
-        if (room_seen(119) && z_parent(52) == 119 && z_parent(186) == 107 &&
-            z_parent(107) == player)
-            steps[count++] = "Return to the Circular Room with the full teapot.";
-    } else {
-        if (!room_seen(160) && room_seen(ZORK3_BEAM_ROOM) && z_parent(202) == player)
-            steps[count++] = "Bring the sword to the Beam Room.";
-        if (!room_seen(160) && room_seen(ZORK3_BUTTON_ROOM) && z_parent(202) == ZORK3_BEAM_ROOM &&
-            !zork3_mirror_panel_open())
-            steps[count++] = "Check the controls in the Button Room.";
-        if (room_seen(ZORK3_PRISON_CELL_ALT) && z_parent(13) == player && !z_attr(209, ATTR_OPEN))
-            steps[count++] = "Revisit the bronze door in the Prison Cell with the strange key.";
-    }
+    for (unsigned pass = 0; pass < 2; pass++)
+        for (unsigned i = 0; i < list.count && count < NEXT_STEP_LIMIT; i++)
+            if ((list.items[i].room == room_object) == (pass == 0)) steps[count++] = list.items[i].text;
     return count;
 }
 
