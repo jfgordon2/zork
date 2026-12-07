@@ -4415,6 +4415,11 @@ static const uint8_t zork1_treasures[] = {
 };
 
 static void zork1_next_steps(NextStepList *list, unsigned player) {
+    // A spirit can do nothing else until it returns to life.
+    if (z_zork1_player_is_ghost()) {
+        suggest(list, true, 129, "Find a way to resurrect yourself.", "What happens when you die in Zork I?");
+        return;
+    }
     bool carrying_treasure = false;
     for (unsigned i = 0; i < sizeof zork1_treasures; i++)
         if (carried_by(zork1_treasures[i], player)) carrying_treasure = true;

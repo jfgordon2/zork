@@ -6235,6 +6235,32 @@ static void check_light_meters(void) {
     puts("Bag light meters passed full amounts, burning and unlit bars, and the match count.");
 }
 
+// After dying in Zork I with the Altar already visited, the player wanders as a
+// spirit. Next steps then offers only the way back to life, and clears it once
+// the player prays at the Altar.
+static void check_next_steps_spirit(void) {
+    fixture = "Zork I next steps as a spirit";
+    fixture_line = 0;
+    const char *revive = "Find a way to resurrect yourself.";
+    replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "read black book", 1);
+    static const char *const die[] = {"down", "turn off brass lantern", "north", "north", "north"};
+    for (unsigned i = 0; i < sizeof die / sizeof *die; i++) award_command(die[i]);
+    require(z_zork1_player_is_ghost(), "the grue did not leave the player a spirit");
+    NextStep steps[NEXT_STEP_LIMIT];
+    require(story_next_steps(steps) == 1 && !strcmp(steps[0].text, revive) && next_step_topic(&steps[0]),
+            "a spirit was not told only to come back to life");
+    static const char *const walk[] = {"up", "north", "north", "north", "southeast", "east", "down", "south", "south"};
+    for (unsigned i = 0; i < sizeof walk / sizeof *walk; i++) award_command(walk[i]);
+    require(room_object == 129, "the spirit did not reach the Altar");
+    require(story_next_steps(steps) == 1, "the spirit's suggestion changed before praying");
+    award_command("pray");
+    require(!z_zork1_player_is_ghost(), "praying at the Altar did not restore the player");
+    unsigned count = story_next_steps(steps);
+    for (unsigned i = 0; i < count; i++)
+        require(strcmp(steps[i].text, revive), "the spirit suggestion outlasted coming back to life");
+    puts("Zork I next steps guided a spirit back to life and cleared once revived.");
+}
+
 // Zork I's Maze 11 (room 158) has a one-way Up exit to Maze 5 (room 51). On the
 // map, L from Maze 11 follows that exit; Maze 5 must then show the lower level
 // and R must lead back, whether or not the player has walked the exit.
@@ -7018,6 +7044,7 @@ int main(int argc, char **argv) {
     check_cross_room_next_steps();
     check_next_steps_room_first();
     check_light_meters();
+    check_next_steps_spirit();
     check_pause_from_room_menus();
     check_interaction_consistency();
     require(!footer_overflowed, "a footer needed more than the screen width");
