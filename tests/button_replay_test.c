@@ -5855,8 +5855,8 @@ static void check_interaction_consistency(void) {
     expect_screen(WORDS);
     require(word_count > WORD_PAGE, "the A words fit on one page");
     render();
-    require(footer_has("Page", PAPER) && footer_has("Clear", DIM),
-            "the word list footer did not show Page and a dimmed Clear");
+    require(footer_has("Page", PAPER) && footer_has("Delete", DIM),
+            "the word list footer did not show Page and a dimmed Delete");
     tap_button('a');
     expect_screen(LETTERS);
     require(spoken_count == 1, "A did not add a word");
@@ -5910,7 +5910,7 @@ static void check_layout_pixels(void) {
     screen = CONTROLS;
     controls_tab = 0;
     render();
-    require(frame_has_label(70, 130, "Pause the game", PAPER),
+    require(frame_has_label(70, 109, "Pause the game", PAPER),
             "last controls row was clipped");
     require(footer_has("Back", PAPER) && footer_has("Tabs", PAPER),
             "controls text displaced the footer");

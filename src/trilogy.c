@@ -3665,8 +3665,11 @@ static void settings_banner(const char *name, const char *section, int art_end, 
     menu_banner(name, section, art_end, art);
 }
 
-static void settings_header(const char *name, const char *section, int art_end) {
-    settings_banner(name, section, art_end, 34);
+// Pause sub-screens use the plain header with no art band; the room art stays
+// on the Pause screen itself.
+static void settings_header(const char *name, const char *section) {
+    fill(0, 0, SCREEN_W, FOOT_Y, INK);
+    header(name, section);
 }
 
 static void settings_tabs(const char *const names[3], unsigned active, int y) {
@@ -3693,8 +3696,11 @@ static void draw_pause(void) {
         label(tab_x[i] + (tab_width[i] - label_width(pause_tabs[i])) / 2,
               TAB_Y + 3, pause_tabs[i], active ? INK : PAPER);
     }
-    label(12, TAB_Y + 3, "<", BACK);
-    label(222, TAB_Y + 3, ">", BACK);
+    // Gold triangles matching the scroll arrows mark that L/R switch tabs.
+    for (int step = 0; step <= 2; step++) {
+        fill(15 + step, TAB_Y + 6 - step, 1, 1 + step * 2, GOLD);
+        fill(224 - step, TAB_Y + 6 - step, 1, 1 + step * 2, GOLD);
+    }
     for (unsigned row = 0; row < pause_counts[tab]; row++) {
         unsigned option = pause_rows[tab][row];
         int x = row % 2 ? 122 : 9;
@@ -3715,12 +3721,23 @@ static unsigned current_description_mode(void) {
     return z_global(verbose[chapter]) ? 1 : 0;
 }
 
+// A round marker for a one-of-several choice, so it never reads as Difficulty's
+// checkboxes: a ring, filled gold for the setting in use.
+static void draw_radio(int x, int y, bool on) {
+    static const char *const ring[7] = {"..###..", ".#...#.", "#.....#", "#.....#", "#.....#", ".#...#.", "..###.."};
+    static const char *const dot[7] = {".......", "..###..", ".#####.", ".#####.", ".#####.", "..###..", "......."};
+    for (int row = 0; row < 7; row++)
+        for (int col = 0; col < 7; col++) {
+            if (ring[row][col] == '#') pixel(x + col, y + row, on ? GOLD : LINE);
+            else if (on && dot[row][col] == '#') pixel(x + col, y + row, GOLD);
+        }
+}
+
 static void draw_setting_choice(int y, const char *name, const char *summary, bool active, bool applied) {
     if (active) draw_selected_row(8, y, 224, 24);
-    box(16, y + 4, 8, 8, applied ? GOLD : INK, applied ? GOLD : LINE);
+    draw_radio(16, y + 4, applied);
     label(30, y + 4, name, active ? FOCUS_TEXT : PAPER);
     label(30, y + 14, summary, active ? PAPER : DIM);
-    if (applied) label(226 - label_width("Current"), y + 4, "Current", GOLD);
 }
 
 static void draw_description_settings(void) {
@@ -3759,9 +3776,9 @@ static void draw_difficulty_settings(void) {
 
 static void draw_audio_settings(void) {
     static const char *const levels[] = {"Off", "Low", "High"};
-    settings_header("Audio", "Tools", 68);
+    settings_header("Audio", "Tools");
     for (unsigned row = 0; row < 2; row++) {
-        int y = 79 + row * 32;
+        int y = 24 + row * 32;
         bool active = selected == row;
         AudioLevel level = row ? audio_effect_level() : audio_music_level();
         if (active) draw_selected_row(8, y, 224, 26);
@@ -3887,15 +3904,17 @@ static void draw_achievements(void) {
     if (detail) {
         unsigned id = rows[selected];
         bool earned = award_earned(id);
-        box(8, 22, 224, 43, PANEL, GOLD);
-        draw_award_check(16, 29, earned, false);
-        label(29, 28, awards[id].name, FOCUS_TEXT);
-        if (!earned && id == Z1_THE_ALTARS_LESSON) label(29, 44, "Clue Found", GOLD);
-        fill(8, 71, 224, 1, LINE);
-        paragraph(12, 79, 216, 3, awards[id].description, PAPER);
-        box(8, 116, 224, 19, BLACK, LINE);
-        draw_award_check(16, 122, earned, false);
-        label(29, 122, earned ? "Unlocked" : "Not yet earned", GOLD);
+        // One card: name with its status on the right, then the description. The
+        // Altar's Lesson shows when its clue has been read before it is earned.
+        const char *status = earned ? "Unlocked" :
+                             id == Z1_THE_ALTARS_LESSON ? "Clue found" : "Not yet earned";
+        box(8, 22, 224, 80, PANEL, earned ? GOLD : LINE);
+        draw_award_check(15, 29, earned, false);
+        label(28, 29, awards[id].name, FOCUS_TEXT);
+        label(225 - label_width(status), 29, status,
+              earned || id == Z1_THE_ALTARS_LESSON ? GOLD : DIM);
+        fill(15, 42, 210, 1, LINE);
+        paragraph(15, 49, 208, 4, awards[id].description, PAPER);
         FOOTER({KEY_B, "Back", 0});
         return;
     }
@@ -3905,7 +3924,7 @@ static void draw_achievements(void) {
     label(8, 21, chapters[award_chapter].subtitle, GOLD);
     char progress[32], total[8];
     number(progress, unlocked);
-    append_text(progress, sizeof(progress), " / ");
+    append_text(progress, sizeof(progress), "/");
     number(total, AWARDS_PER_CHAPTER);
     append_text(progress, sizeof(progress), total);
     append_text(progress, sizeof(progress), " Unlocked");
@@ -3931,14 +3950,14 @@ static void draw_achievements(void) {
         label(24, y + 2, awards[id].name, i == selected ? FOCUS_TEXT : award_earned(id) ? PAPER : DIM);
         if (id == fresh) label(202, y + 2, "New", GOLD);
     }
-    FootHint move = {KEY_UP | KEY_DOWN, "Move",
+    FootHint move = {KEY_UP | KEY_DOWN, "Choose",
                      DIM_IF(!selected, KEY_UP) | DIM_IF(selected + 1 == count, KEY_DOWN)};
-    FootHint details = {KEY_A, "Details", DIM_IF(rows[selected] == AWARD_COUNT, KEY_A)};
+    FootHint details = {KEY_A, "Select", DIM_IF(rows[selected] == AWARD_COUNT, KEY_A)};
     if (award_from_launcher)
         FOOTER(move, details, {KEY_B, "Back", 0});
     else
-        FOOTER(move, {KEY_L, "", DIM_IF(!award_chapter, KEY_L)},
-               {KEY_R, "Chapter", DIM_IF(award_chapter + 1 == CHAPTERS, KEY_R)},
+        FOOTER(move, {KEY_L | KEY_R, "Chapter",
+                      (uint16_t)(DIM_IF(!award_chapter, KEY_L) | DIM_IF(award_chapter + 1 == CHAPTERS, KEY_R))},
                details, {KEY_B, "Back", 0});
 }
 
@@ -4150,14 +4169,14 @@ static void draw_controls(void) {
             {KEY_A, NULL, "Choose a letter or add a word"},
             {KEY_L | KEY_R, NULL, "Page through the word list"},
             {KEY_B, NULL, "Go back"},
-            {KEY_SELECT, NULL, "Clear the last word or letter"},
+            {KEY_SELECT, NULL, "Delete the last word or letter"},
             {KEY_START, NULL, "Send the command"},
         }
     };
-    settings_header("Controls", "Tools", 36);
-    settings_tabs(tabs, controls_tab, 40);
+    settings_header("Controls", "Tools");
+    settings_tabs(tabs, controls_tab, 19);
     for (unsigned i = 0; i < 7 && rows[controls_tab][i].action; i++) {
-        int y = 56 + i * 12;
+        int y = 35 + i * 12;
         const char *legend = rows[controls_tab][i].legend;
         if (legend) {
             int w = label_width(legend) + 6;
@@ -4171,8 +4190,8 @@ static void draw_controls(void) {
         label(70, y + 2, rows[controls_tab][i].action, PAPER);
         fill(8, y + 11, 224, 1, PANEL);
     }
-    if (controls_tab == 1) label(10, 133, "Room actions: objects and speech", BACK);
-    if (controls_tab == 2) label(10, 133, "Choose command words and Enter command", BACK);
+    if (controls_tab == 1) label(10, 112, "Room actions: objects and speech", BACK);
+    if (controls_tab == 2) label(10, 112, "Choose command words and Enter command", BACK);
     FOOTER({KEY_L | KEY_R, "Tabs", 0}, {KEY_B, "Back", 0});
 }
 
@@ -4240,9 +4259,9 @@ static const ContextHint *hint_browser_context(unsigned row) {
 }
 
 static void hints_header(void) {
-    settings_header("Hints", "Story", 36);
+    settings_header("Hints", "Story");
     char location[Z_NAME_MAX];
-    paragraph(9, 43, 222, 1, current_room_label(location), BACK);
+    paragraph(9, 22, 222, 1, current_room_label(location), BACK);
 }
 
 static bool hint_home_enabled(unsigned row);
@@ -4260,7 +4279,7 @@ static void draw_hint_home(void) {
     hints_header();
     unsigned enabled_rows = 0;
     for (unsigned row = 0; row < HINT_HOME_COUNT; row++) {
-        int y = 56 + row * 28;
+        int y = 35 + row * 28;
         bool active = row == selected;
         bool enabled = hint_home_enabled(row);
         enabled_rows += enabled;
@@ -4373,12 +4392,12 @@ static unsigned story_next_steps(const char *steps[NEXT_STEP_LIMIT]) {
 }
 
 static void draw_next_steps(void) {
-    settings_header("Next steps", "Hints", 36);
+    settings_header("Next steps", "Hints");
     const char *steps[NEXT_STEP_LIMIT];
     unsigned count = story_next_steps(steps);
-    if (!count) paragraph(8, 48, 224, 3, "No suggestions yet. Explore and check back later.", DIM);
+    if (!count) paragraph(8, 27, 224, 3, "No suggestions yet. Explore and check back later.", DIM);
     for (unsigned i = 0; i < count; i++) {
-        int y = 42 + i * 25;
+        int y = 21 + i * 25;
         fill(8, y + 4, 2, 7, GOLD);
         paragraph(16, y, 216, 2, steps[i], PAPER);
     }
@@ -4570,7 +4589,7 @@ static void draw_speech(void) {
     FootHint hints[5] = {
         {KEY_A, word_delete_focused ? "Delete" : screen == LETTERS ? "Choose" : "Add",
          DIM_IF(word_delete_focused ? !spoken_count : full || (screen == WORDS && !word_count), KEY_A)},
-        {KEY_SELECT, "Clear", DIM_IF(!spoken_count, KEY_SELECT)},
+        {KEY_SELECT, "Delete", DIM_IF(!spoken_count, KEY_SELECT)},
         {KEY_START, "Send", DIM_IF(!spoken_count, KEY_START)},
         {KEY_B, "Back", 0},
         {KEY_L | KEY_R, "Page", 0},
