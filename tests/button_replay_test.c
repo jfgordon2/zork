@@ -638,10 +638,19 @@ static void browse_room(unsigned *paths, unsigned *targets) {
     tap_button('t');
     expect_screen(PAUSE);
     require(selected == 0, "Pause did not start on Resume");
+    tap_button('d');
+    require(selected == 2, "Down did not reach Save");
     tap_button('>');
-    require(selected == 2, "Right did not reach Save");
+    require(selected == PAUSE_DIFFICULTY_ROW, "Right did not reach Adjust difficulty");
     tap_button('d');
     require(selected == 8, "Down did not reach Return to trilogy");
+    tap_button('u');
+    tap_button('u');
+    require(selected == PAUSE_AWARDS_ROW, "Up did not reach Achievements");
+    tap_button('d');
+    tap_button('d');
+    tap_button('<');
+    require(selected == (pause_has_save ? 3u : 8u), "Left from Return to trilogy skipped badly");
     tap_button('r');
     require(selected == 4, "R did not open the Story tab");
     tap_button('l');
@@ -5671,12 +5680,14 @@ static void check_default_route_guidance(void) {
     expect_screen(PAUSE);
     tap_button('>');
     tap_button('d');
-    tap_button('d');
     require(selected == PAUSE_DIFFICULTY_ROW && pause_tab_for(selected) == GAME_TAB,
             "Difficulty could not be reached from the Game tab");
     tap_button('<');
-    require(selected == PAUSE_AWARDS_ROW, "Achievements is not beside Difficulty");
+    require(selected == 2, "Save game is not beside Adjust difficulty");
     tap_button('>');
+    tap_button('u');
+    require(selected == PAUSE_AWARDS_ROW, "Achievements is not above Adjust difficulty");
+    tap_button('d');
     tap_button('a');
     expect_screen(DIFFICULTY_SETTINGS);
     require(list_count() == 5, "Difficulty did not show the five remaining options");
@@ -6658,8 +6669,7 @@ static void check_achievement_persistence(void) {
 
     update(KEY_START);
     expect_screen(PAUSE);
-    update(KEY_DOWN);
-    update(KEY_DOWN);
+    update(KEY_RIGHT);
     require(selected == PAUSE_AWARDS_ROW, "could not select Achievements from Game");
     update(KEY_A);
     expect_screen(ACHIEVEMENTS);

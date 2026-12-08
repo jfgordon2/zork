@@ -224,7 +224,7 @@ enum { PAUSE_HINTS_ROW = 9, PAUSE_AUDIO_ROW = 10, PAUSE_AWARDS_ROW = 11,
 enum { GAME_TAB, STORY_TAB, TOOLS_TAB, PAUSE_TAB_COUNT };
 static const char *const pause_tabs[] = {"Game", "Story", "Tools"};
 static const unsigned pause_rows[][6] = {
-    {0, 2, 3, 8, PAUSE_AWARDS_ROW, PAUSE_DIFFICULTY_ROW}, {4, 1, 9, 5},
+    {0, PAUSE_AWARDS_ROW, 2, PAUSE_DIFFICULTY_ROW, 3, 8}, {4, 1, 9, 5},
     {PAUSE_AUDIO_ROW, 7, 6, PAUSE_DESCRIPTION_ROW}
 };
 static const unsigned pause_counts[] = {6, 4, 4};
@@ -5688,13 +5688,13 @@ static void handle_input(uint16_t pressed) {
             selected = pause_rows[tab][0];
         } else if (pressed & (KEY_UP | KEY_DOWN | KEY_LEFT | KEY_RIGHT)) {
             unsigned target = row ^ ((pressed & (KEY_UP | KEY_DOWN)) ? 2u : 1u);
-            if (pause_counts[tab] > 4) {
-                if (pressed & KEY_UP) {
-                    target = row >= 2 ? row - 2 : row;
-                    if (!pause_option_enabled(pause_rows[tab][target])) target = 0;
-                } else if (pressed & KEY_DOWN) {
-                    target = row + 2 < pause_counts[tab] ? row + 2 : row;
-                    if (!pause_option_enabled(pause_rows[tab][target])) target = 4;
+            if (pause_counts[tab] > 4 && (pressed & (KEY_UP | KEY_DOWN))) {
+                // Taller tabs stop at the column ends and step over disabled rows.
+                bool down = (pressed & KEY_DOWN) != 0;
+                for (target = row;;) {
+                    if (down ? target + 2 >= pause_counts[tab] : target < 2) { target = row; break; }
+                    target = down ? target + 2 : target - 2;
+                    if (pause_option_enabled(pause_rows[tab][target])) break;
                 }
             }
             // Disabled options stay visible but the cursor never lands on them.
