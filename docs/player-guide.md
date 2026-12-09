@@ -32,9 +32,11 @@ Choose **Start → Game → Adjust difficulty**. Use **Up / Down** to move and *
 
 - **Increased carrying capacity** adds 25 units to the pickup limit. Injuries still reduce your available capacity.
 - **Predictable pickups** removes ordinary pickup fumbles when you are holding many items. Weight and the Wizard’s Fumble spell still apply.
-- **Longer lantern life** makes the brass lantern burn about twice as long. The lantern still dims before it goes out.
+- **Longer-lasting light** makes the brass lantern, the candles, and each match burn about twice as long. The lantern and candles still dim before they go out.
 - **Gentler combat** softens heavy hits in Zork I and III and makes the Wizard cast hostile spells less often in Zork II.
+- **Gentler thief** stops the thief in Zork I from taking the lantern, torch, candles, or matchbook, whether you carry them or leave them in a room. He still steals other treasures.
 - **More time in hazards** slows selected timers. These include the flood and river in Zork I, the gas cage and crumbling ledge in Zork II, and the lake dive and pine wall in Zork III.
+- **Keep belongings on death** leaves everything you carry with you when you die, instead of scattering it around the map. Other effects of dying, such as lost points, still apply.
 
 ## Story history
 

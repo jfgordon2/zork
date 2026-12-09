@@ -5690,7 +5690,7 @@ static void check_default_route_guidance(void) {
     tap_button('d');
     tap_button('a');
     expect_screen(DIFFICULTY_SETTINGS);
-    require(list_count() == 5, "Difficulty did not show the five remaining options");
+    require(list_count() == DIFFICULTY_COUNT && DIFFICULTY_COUNT == 7, "Difficulty did not show all seven options");
     unsigned moves = z_global(2);
     for (unsigned i = 0; i < list_count(); i++) {
         tap_button('a');
@@ -5698,6 +5698,20 @@ static void check_default_route_guidance(void) {
     }
     require(z_difficulty() == DIFFICULTY_ALL && save_read_difficulty(SRAM) == DIFFICULTY_ALL &&
             z_global(2) == moves, "difficulty options did not toggle independently without spending a turn");
+    // Six rows fit; the header chevrons show the seventh above or below.
+    int arrows = 233 - label_width("Game") - 21;
+    require(selected == 0, "the difficulty cursor did not wrap to the first option");
+    render();
+    require(visual_qa_pixel(arrows + 2, 6) == DIM && visual_qa_pixel(arrows + 12, 6) == GOLD &&
+            frame_has_label(30, 22, difficulty_choices[0].name, FOCUS_TEXT),
+            "the top of the difficulty list did not mark more options below");
+    tap_button('u');
+    render();
+    require(selected == DIFFICULTY_COUNT - 1 && visual_qa_pixel(arrows + 2, 6) == GOLD &&
+            visual_qa_pixel(arrows + 12, 6) == DIM &&
+            frame_has_label(30, 122, difficulty_choices[DIFFICULTY_COUNT - 1].name, FOCUS_TEXT),
+            "the bottom of the difficulty list did not scroll or mark more options above");
+    tap_button('d');
     SRAM[SRAM_SIZE - 2] |= 1 << 5; // A preference byte written with the old Route guidance checkbox.
     require(save_read_difficulty(SRAM) == DIFFICULTY_ALL,
             "the old route preference invalidated the remaining difficulty options");
@@ -5781,7 +5795,7 @@ static void check_longer_lantern_life(void) {
     fixture = "longer lantern life";
     for (unsigned game = 0; game < CHAPTERS; game++) {
         unsigned standard = lantern_first_warning(game, 0);
-        unsigned longer = lantern_first_warning(game, DIFFICULTY_LANTERN);
+        unsigned longer = lantern_first_warning(game, DIFFICULTY_LIGHT);
         require(longer >= standard + 190, "the brass lantern did not last longer");
     }
     save_write_difficulty(SRAM, 0);
@@ -6244,6 +6258,115 @@ static void check_light_meters(void) {
             "the matchbook did not show its remaining matches");
     tap_button('b');
     puts("Bag light meters passed full amounts, burning and unlit bars, and the match count.");
+}
+
+// Longer-lasting light slows the candle and match clocks the same way it slows
+// the lantern's.
+static unsigned zork1_match_turns(unsigned options) {
+    save_write_difficulty(SRAM, options);
+    replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "read black book", 2);
+    award_command("light match");
+    require(z_attr(matchbook_ids[0], ATTR_LIT), "the match did not light");
+    for (unsigned turns = 1; turns < 20; turns++) {
+        award_command("look");
+        if (!z_attr(matchbook_ids[0], ATTR_LIT)) return turns;
+    }
+    fail("the match never went out");
+}
+
+static unsigned zork1_candle_burn(unsigned options) {
+    save_write_difficulty(SRAM, options);
+    replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "read black book", 2);
+    unsigned before = z_candle_turns_remaining();
+    for (unsigned i = 0; i < 20; i++) award_command("wait"); // Each wait passes three turns.
+    return before - z_candle_turns_remaining();
+}
+
+static void check_longer_light_sources(void) {
+    fixture = "longer-lasting candles and matches";
+    unsigned standard = zork1_candle_burn(0), longer = zork1_candle_burn(DIFFICULTY_LIGHT);
+    require(standard >= 50 && longer * 2 + 2 >= standard && longer * 2 <= standard + 2,
+            "the candles did not burn at half speed");
+    standard = zork1_match_turns(0);
+    longer = zork1_match_turns(DIFFICULTY_LIGHT);
+    require(longer > standard, "the match did not burn longer");
+    save_write_difficulty(SRAM, 0);
+    printf("Longer-lasting light passed candles at half speed and a match lasting %u turns instead of %u.\n",
+           longer, standard);
+}
+
+// The thief wanders the caves and pockets junk left in rooms you have seen.
+// Leave the lantern in the Strange Passage and wait in the Living Room, which
+// he never enters.
+static unsigned thief_turns_to_take_lantern(unsigned options, unsigned limit, bool *visited) {
+    enum { THIEF = 164, STRANGE_PASSAGE = 117 };
+    save_write_difficulty(SRAM, options);
+    replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7,
+                          "put leather bag of coins in trophy case", 1);
+    award_command("west");
+    require(room_object == STRANGE_PASSAGE, "the route did not reach the Strange Passage");
+    award_command("drop brass lantern");
+    award_command("east");
+    for (unsigned turn = 1; turn <= limit; turn++) {
+        award_command("wait");
+        if (z_parent(THIEF) == STRANGE_PASSAGE) *visited = true;
+        if (z_parent(lantern_ids[0]) != STRANGE_PASSAGE) return turn;
+    }
+    return 0;
+}
+
+static void check_gentler_thief(void) {
+    fixture = "gentler thief";
+    bool visited = false;
+    unsigned taken = thief_turns_to_take_lantern(0, 3000, &visited);
+    require(taken && z_parent(lantern_ids[0]) == 164, "the thief never took the lantern");
+    visited = false;
+    require(!thief_turns_to_take_lantern(DIFFICULTY_THIEF, 3000, &visited) && visited,
+            "the gentler thief took the lantern or never passed by it");
+    save_write_difficulty(SRAM, 0);
+    printf("Gentler thief passed: the lantern stayed put (taken after %u turns without it).\n", taken);
+}
+
+// Dying normally strews your belongings around the map. With the option on,
+// you keep them, including through a Zork I spirit's resurrection.
+static bool carried_after_death(unsigned game, unsigned options) {
+    static const uint8_t players[] = {44, 40, 35};
+    save_write_difficulty(SRAM, options);
+    if (game == 0) {
+        replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "read black book", 1);
+        static const char *const die[] = {"down", "turn off brass lantern", "north", "north", "north"};
+        for (unsigned i = 0; i < sizeof die / sizeof *die; i++) award_command(die[i]);
+        require(z_zork1_player_is_ghost(), "the grue did not leave the player a spirit");
+    } else {
+        start_story(game, 7);
+        award_command("take lamp");
+        static const char *const walk[] = {"north", "south", "east", "west", "up", "down"};
+        bool died = false;
+        for (unsigned i = 0; i < 400 && !died; i++) {
+            if (i == 2) award_command("turn off lamp");
+            send_command(walk[i % 6]);
+            finish_turn();
+            died = text_has(response, "You have died");
+        }
+        require(died, "wandering in the dark never ended in death");
+    }
+    return z_parent(lantern_ids[game]) == players[game];
+}
+
+static void check_keep_belongings(void) {
+    fixture = "keep belongings on death";
+    for (unsigned game = 0; game < CHAPTERS; game++) {
+        require(!carried_after_death(game, 0), "dying did not scatter the lantern");
+        require(carried_after_death(game, DIFFICULTY_BELONGINGS), "dying took the lantern despite the option");
+        if (game) continue;
+        static const char *const walk[] = {"up", "north", "north", "north", "southeast", "east", "down",
+                                           "south", "south", "pray"};
+        for (unsigned i = 0; i < sizeof walk / sizeof *walk; i++) award_command(walk[i]);
+        require(!z_zork1_player_is_ghost() && z_parent(lantern_ids[0]) == 44,
+                "the resurrected player lost the lantern");
+    }
+    save_write_difficulty(SRAM, 0);
+    puts("Keep belongings on death passed for all three chapters and a Zork I resurrection.");
 }
 
 // After dying in Zork I with the Altar already visited, the player wanders as a
@@ -7054,6 +7177,9 @@ int main(int argc, char **argv) {
     check_cross_room_next_steps();
     check_next_steps_room_first();
     check_light_meters();
+    check_longer_light_sources();
+    check_gentler_thief();
+    check_keep_belongings();
     check_next_steps_spirit();
     check_pause_from_room_menus();
     check_interaction_consistency();

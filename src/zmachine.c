@@ -301,17 +301,24 @@ typedef struct {
     uint16_t lantern_clock_entry, air_clock_entry;
     uint32_t combat;
     uint8_t winner_global, player, lamp_table_global;
+    uint16_t candle_timer, match_timer;
+    uint32_t death_scatter, death_lamp_return;
 } StoryDifficulty;
 
 // Addresses in the three bundled story images. The take checks are in ITAKE;
 // the tick lookup is in CLOCKER. Timer values are packed routine addresses.
+// death_scatter is JIGS-UP's call to the routine that strews your belongings;
+// Zork III's JIGS-UP also sends the lamp back to the Endless Stair first.
 static const StoryDifficulty story_difficulty[] = {
-    // I: lantern, maintenance flood, river current, VILLAIN-BLOW result.
-    {119, 0xbf44, 0x9955, 0x9999, 0x567f, 0x7316, {0x6386, 0x789b}, 0x2448, 0, 0x10316, 130, 44, 58},
-    // II: lantern, gas cage, ledge collapse, Wizard spell chance.
-    {63, 0x4492, 0x9b65, 0x9ba7, 0x562b, 0x6d26, {0x6152, 0x5608}, 0x250f, 0, 0x1191f, 134, 40, 60},
+    // I: lantern, maintenance flood, river current, VILLAIN-BLOW result; I-CANDLES, I-MATCH.
+    {119, 0xbf44, 0x9955, 0x9999, 0x567f, 0x7316, {0x6386, 0x789b}, 0x2448, 0, 0x10316, 130, 44, 58,
+     0x732b, 0x7307, 0x10fe2, 0},
+    // II: lantern, gas cage, ledge collapse, Wizard spell chance; match.
+    {63, 0x4492, 0x9b65, 0x9ba7, 0x562b, 0x6d26, {0x6152, 0x5608}, 0x250f, 0, 0x1191f, 134, 40, 60,
+     0, 0x6cb4, 0x12433, 0},
     // III: lantern, lake dive, pine wall, shadow's heavy wound chance.
-    {25, 0xf645, 0x989a, 0x98de, 0x4ef7, 0x4f77, {0x8a11, 0x5f3d}, 0x221a, 0x2208, 0xfc3f, 167, 35, 72},
+    {25, 0xf645, 0x989a, 0x98de, 0x4ef7, 0x4f77, {0x8a11, 0x5f3d}, 0x221a, 0x2208, 0xfc3f, 167, 35, 72,
+     0, 0, 0x0dcc1, 0x0dca0},
 };
 static const StoryDifficulty *difficulty_story Z_PROBE_WORK_SECTION;
 static unsigned difficulty_options Z_PROBE_WORK_SECTION;
@@ -426,8 +433,9 @@ bool z_wide_ledge_collapse_pending(void) {
             clock_turns_remaining(LEDGE_CLOCK, difficulty_story->hazard_timer[1], true));
 }
 
-enum { JG_SMALL_VARIABLE = 0x23, JG_TWO_VARIABLES = 0x63,
-       LOADW_VARIABLE_SMALL = 0x4f, LOADW_TWO_VARIABLES = 0x6f };
+enum { JG_SMALL_VARIABLE = 0x23, JG_TWO_VARIABLES = 0x63, TEST_ATTR_VARIABLE_SMALL = 0x4a,
+       INSERT_OBJ_VARIABLE_SMALL = 0x4e, LOADW_VARIABLE_SMALL = 0x4f, LOADW_TWO_VARIABLES = 0x6f,
+       CALL_VARIABLE = 0xe0 };
 
 static void difficulty_take_jg(void) {
     unsigned pc = vm.logical_pc;
@@ -468,10 +476,45 @@ static void difficulty_clock_loadw(void) {
     // A zero tick skips this event for the current turn without mutating its
     // saved countdown. The normal clock and all other events still advance.
     unsigned timer = read_word(memory + vm.operands[0] + 4);
-    bool lantern = (difficulty_options & DIFFICULTY_LANTERN) && timer == difficulty_story->lantern_timer;
+    bool lantern = (difficulty_options & DIFFICULTY_LIGHT) && timer &&
+                   (timer == difficulty_story->lantern_timer || timer == difficulty_story->candle_timer ||
+                    timer == difficulty_story->match_timer);
     bool hazard = (difficulty_options & DIFFICULTY_HAZARDS) &&
                   (timer == difficulty_story->hazard_timer[0] || timer == difficulty_story->hazard_timer[1]);
     if (lantern || hazard) write_word(varAddress(vm.pc[-1], 0, 1), 0);
+}
+
+// Zork I's thief skips anything with SACREDBIT. ROB checks it for each object
+// it might move to WHERE, and STEAL-JUNK for each object lying in a room.
+enum { ZORK1_ROB_SACRED = 0x10ae6, ZORK1_STEAL_JUNK_SACRED = 0x10a7b,
+       ZORK1_THIEF = 164, ZORK1_MATCHBOOK = 17, ZORK1_LIGHTBIT = 31 };
+
+static bool zork1_light_source(unsigned object) {
+    const uint8_t *attributes = memory + vm.header.objtab_addr + 62 + 9 * (object - 1);
+    return object == ZORK1_MATCHBOOK || (attributes[ZORK1_LIGHTBIT / 8] & (0x80 >> (ZORK1_LIGHTBIT & 7)));
+}
+
+static void difficulty_thief_test_attr(void) {
+    unsigned pc = vm.logical_pc;
+    unsigned object = vm.operands[0];
+    if ((pc == ZORK1_STEAL_JUNK_SACRED ||
+         (pc == ZORK1_ROB_SACRED && read_word(varAddress(2, 0, 0)) == ZORK1_THIEF)) &&
+        object && object <= objects && zork1_light_source(object)) {
+        doBranch(1);
+        return;
+    }
+    opcode_test_attr();
+}
+
+// Calling routine 0 is a legal no-op that returns false, so the death
+// sequence runs as usual but leaves the player's belongings in place.
+static void difficulty_death_call(void) {
+    if (vm.logical_pc == difficulty_story->death_scatter) vm.operands[0] = 0;
+    opcode_call();
+}
+
+static void difficulty_death_insert_obj(void) {
+    if (vm.logical_pc != difficulty_story->death_lamp_return) opcode_insert_obj();
 }
 
 static void install_difficulty_hooks(void) {
@@ -482,8 +525,14 @@ static void install_difficulty_hooks(void) {
     vm.opcodes[JG_TWO_VARIABLES].fn = take || (combat && release == 63) ? difficulty_take_jg : opcode_jg;
     vm.opcodes[JG_SMALL_VARIABLE].fn = combat && release == 25 ? difficulty_shadow_jg : opcode_jg;
     vm.opcodes[LOADW_TWO_VARIABLES].fn = combat && release == 119 ? difficulty_villain_loadw : opcode_loadw;
-    vm.opcodes[LOADW_VARIABLE_SMALL].fn = options & (DIFFICULTY_LANTERN | DIFFICULTY_HAZARDS) ?
+    vm.opcodes[LOADW_VARIABLE_SMALL].fn = options & (DIFFICULTY_LIGHT | DIFFICULTY_HAZARDS) ?
                                          difficulty_clock_loadw : opcode_loadw;
+    vm.opcodes[TEST_ATTR_VARIABLE_SMALL].fn = (options & DIFFICULTY_THIEF) && release == 119 ?
+                                             difficulty_thief_test_attr : opcode_test_attr;
+    bool belongings = (options & DIFFICULTY_BELONGINGS) != 0;
+    vm.opcodes[CALL_VARIABLE].fn = belongings ? difficulty_death_call : opcode_call;
+    vm.opcodes[INSERT_OBJ_VARIABLE_SMALL].fn = belongings && difficulty_story->death_lamp_return ?
+                                               difficulty_death_insert_obj : opcode_insert_obj;
 }
 
 void z_set_difficulty(unsigned options) {

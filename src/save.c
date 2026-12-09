@@ -10,6 +10,10 @@ enum {
     CHAPTER_OFFSET = 10, ROUTE_MARK_OFFSET = 11,
     AUDIO_PREFS_OFFSET = SRAM_SIZE - 1,
     DIFFICULTY_PREFS_OFFSET = AUDIO_PREFS_OFFSET - 1,
+    // Options added after the first five live in their own byte, stored with
+    // their inverted bits so blank SRAM reads as off.
+    DIFFICULTY_EXTRA_OFFSET = DIFFICULTY_PREFS_OFFSET - 1,
+    DIFFICULTY_BYTE_OPTIONS = 0x1f, DIFFICULTY_EXTRA_SHIFT = 5,
     DIFFICULTY_PREFS_MAGIC = 0x80, LEGACY_EXTRA_CAPACITY = 0x69, LEGACY_ROUTE_GUIDANCE = 1 << 5,
     GRAPH_HEADER_SIZE = 11, GRAPH_MAGIC = 0x4757,
     TRANSCRIPT_HEADER_SIZE = 10, TRANSCRIPT_MAGIC = 0x4c47, TRANSCRIPT_ESCAPE = 0x1b
@@ -37,12 +41,17 @@ void save_write_audio(volatile uint8_t *sram, AudioLevel music, AudioLevel effec
 unsigned save_read_difficulty(const volatile uint8_t *sram) {
     unsigned record = sram[DIFFICULTY_PREFS_OFFSET];
     if (record == LEGACY_EXTRA_CAPACITY) return DIFFICULTY_CAPACITY;
-    return (record & ~(DIFFICULTY_ALL | LEGACY_ROUTE_GUIDANCE)) == DIFFICULTY_PREFS_MAGIC
-        ? record & DIFFICULTY_ALL : 0;
+    if ((record & ~(DIFFICULTY_BYTE_OPTIONS | LEGACY_ROUTE_GUIDANCE)) != DIFFICULTY_PREFS_MAGIC) return 0;
+    unsigned options = record & DIFFICULTY_BYTE_OPTIONS;
+    unsigned extra = sram[DIFFICULTY_EXTRA_OFFSET];
+    if ((extra >> 4) == ((extra & 15) ^ 15)) options |= (extra & 15) << DIFFICULTY_EXTRA_SHIFT;
+    return options & DIFFICULTY_ALL;
 }
 
 void save_write_difficulty(volatile uint8_t *sram, unsigned options) {
-    sram[DIFFICULTY_PREFS_OFFSET] = DIFFICULTY_PREFS_MAGIC | (options & DIFFICULTY_ALL);
+    unsigned extra = (options & DIFFICULTY_ALL) >> DIFFICULTY_EXTRA_SHIFT;
+    sram[DIFFICULTY_EXTRA_OFFSET] = ((extra ^ 15) << 4) | extra;
+    sram[DIFFICULTY_PREFS_OFFSET] = DIFFICULTY_PREFS_MAGIC | (options & DIFFICULTY_BYTE_OPTIONS);
 }
 
 static const uint32_t signature = 0x31524f5a;  /* ZOR1 */
@@ -79,7 +88,7 @@ enum {
     ITEM_MAP_HEADER = 8, ITEM_MAP_SIZE = ITEM_MAP_HEADER + ITEM_ROOM_COUNT,
     ITEM_MAP_MAGIC = 0x4954454d
 };
-_Static_assert(ITEM_MAP_OFFSET + CHAPTERS * 2 * ITEM_MAP_SIZE <= DIFFICULTY_PREFS_OFFSET,
+_Static_assert(ITEM_MAP_OFFSET + CHAPTERS * 2 * ITEM_MAP_SIZE <= DIFFICULTY_EXTRA_OFFSET,
                "saved map items overlap preferences");
 _Static_assert(AWARD_BITS + ACHIEVEMENT_LEDGER_BYTES == AWARD_HASH,
                "achievement ledger overlaps checksum");

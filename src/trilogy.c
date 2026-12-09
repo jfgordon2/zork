@@ -237,9 +237,11 @@ enum { DESCRIPTION_COUNT = sizeof description_modes / sizeof *description_modes 
 static const struct { const char *name, *summary; unsigned option; } difficulty_choices[] = {
     {"Increased carrying capacity", "Carry 25 more units.", DIFFICULTY_CAPACITY},
     {"Predictable pickups", "Skip ordinary pickup fumbles.", DIFFICULTY_PICKUPS},
-    {"Longer lantern life", "The brass lantern burns longer.", DIFFICULTY_LANTERN},
+    {"Longer-lasting light", "Lantern, candles, and matches burn longer.", DIFFICULTY_LIGHT},
     {"Gentler combat", "Softer hits and fewer hostile spells.", DIFFICULTY_COMBAT},
+    {"Gentler thief", "The thief leaves your light sources alone.", DIFFICULTY_THIEF},
     {"More time in hazards", "Selected hazards advance more slowly.", DIFFICULTY_HAZARDS},
+    {"Keep belongings on death", "Your things stay with you when you die.", DIFFICULTY_BELONGINGS},
 };
 enum { DIFFICULTY_COUNT = sizeof difficulty_choices / sizeof *difficulty_choices };
 static unsigned controls_tab;
@@ -3756,11 +3758,16 @@ static void draw_description_settings(void) {
 static void draw_difficulty_settings(void) {
     unsigned options = z_difficulty();
     menu_banner("Adjust difficulty", "Game", ART_Y, NULL);
-    for (unsigned i = 0; i < DIFFICULTY_COUNT; i++) {
-        int y = 20 + (int)i * 20;
+    enum { ROW_TOP = 20, ROW_HEIGHT = 20, ROWS_ON_SCREEN = (FOOT_Y - ROW_TOP) / ROW_HEIGHT };
+    unsigned first = selected < ROWS_ON_SCREEN ? 0 : selected - ROWS_ON_SCREEN + 1;
+    // The chevrons sit in the header, just left of the section name.
+    if ((unsigned)DIFFICULTY_COUNT > ROWS_ON_SCREEN)
+        scroll_arrows(233 - label_width("Game") - 21, 6, first != 0, first + ROWS_ON_SCREEN < DIFFICULTY_COUNT);
+    for (unsigned i = first; i < DIFFICULTY_COUNT && i < first + ROWS_ON_SCREEN; i++) {
+        int y = ROW_TOP + (int)(i - first) * ROW_HEIGHT;
         bool active = i == selected;
         bool checked = (options & difficulty_choices[i].option) != 0;
-        if (active) draw_selected_row(8, y, 224, 19);
+        if (active) draw_selected_row(8, y, 224, ROW_HEIGHT - 1);
         box(16, y + 3, 8, 8, checked ? GOLD : INK, checked ? GOLD : LINE);
         if (checked) {
             pixel(18, y + 6, INK);
