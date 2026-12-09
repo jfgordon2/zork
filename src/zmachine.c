@@ -149,6 +149,17 @@ static void port_restart(void);
 static bool port_save(void);
 static bool port_restore(void);
 
+#ifdef Z_MEMORY_AUDIT
+// Counts how the interpreter reads story memory, split at the start of static
+// memory: everything below it changes during play, everything above never does.
+static ZMemoryAudit memory_audit;
+static uint16_t audit_static_start, audit_high_start;
+#define Z_AUDIT_TABLE(offset) \
+    ((offset) < audit_static_start ? memory_audit.table_dynamic++ : \
+     (offset) < audit_high_start ? memory_audit.table_static++ : memory_audit.table_high++)
+#define Z_AUDIT_TEXT_WORD() (memory_audit.text_words++)
+#endif
+
 #include "../vendor/mojozork/mojozork.c"
 
 static ZMachineState vm;
@@ -612,6 +623,18 @@ static ZResult z_run_counted(unsigned budget, unsigned *used) {
             z_profile_slow_pc = trace_pc;
             z_profile_slow_opcode = memory[trace_pc];
         }
+#elif defined(Z_MEMORY_AUDIT)
+        const uint8_t *before = vm.pc;
+        audit_static_start = vm.header.staticmem_addr;
+        audit_high_start = read_word(memory + 4);
+        runInstruction();
+        // Straight-line decoding reads the next bytes in order. Anything else
+        // is a jump, call, or return, after which the next fetch is random.
+        ptrdiff_t step = vm.pc - before;
+        memory_audit.instructions++;
+        if (*before == 0xb2 || *before == 0xb3) memory_audit.code_bytes++; // print text counted as text
+        else if (step > 0 && step <= 8) memory_audit.code_bytes += (unsigned)step;
+        else memory_audit.code_jumps++;
 #else
         runInstruction();
 #endif
@@ -620,6 +643,10 @@ static ZResult z_run_counted(unsigned budget, unsigned *used) {
     if (used) *used = executed;
     return vm.waiting_for_line ? Z_PROMPT : vm.quit ? Z_ENDED : Z_BUSY;
 }
+
+#ifdef Z_MEMORY_AUDIT
+ZMemoryAudit z_memory_audit(void) { return memory_audit; }
+#endif
 
 ZResult z_run(unsigned budget) {
     return z_run_counted(budget, NULL);

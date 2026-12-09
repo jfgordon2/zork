@@ -106,8 +106,14 @@ static ZMachineState *GState = NULL;
 static uint8 *get_virtualized_mem_ptr(const uint16 offset);
 static uint16 remap_objectid(const uint16 objid);
 
+// Optional memory-access audit hooks; the port defines them for an audit build.
+#ifndef Z_AUDIT_TABLE
+#define Z_AUDIT_TABLE(offset) ((void)0)
+#define Z_AUDIT_TEXT_WORD() ((void)0)
+#endif
+
 #ifndef MULTIZORK
-static uint8 *get_virtualized_mem_ptr(const uint16 offset) { return GState->story + offset; }
+static uint8 *get_virtualized_mem_ptr(const uint16 offset) { Z_AUDIT_TABLE(offset); return GState->story + offset; }
 static uint16 remap_objectid(const uint16 objid) { return objid; }
 #endif
 
@@ -911,6 +917,7 @@ static uintptr decode_zscii(const uint8 *_str, const int abbr, char *buf, uintpt
         if ((size_t)(str - GState->story) + 1 >= GState->story_len) {
             GState->die("Unterminated story text");
         }
+        Z_AUDIT_TEXT_WORD();
         code = READUI16(str);
 
         // characters are 5 bits each, packed three to a 16-bit word.

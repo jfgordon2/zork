@@ -48,7 +48,7 @@ CONFIG_STAMP := build/.config
 STORY_DUMP_STAMP := build/story-dump/.stamp
 
 .DELETE_ON_ERROR:
-.PHONY: all test test-tools test-transcripts test-buttons test-button-screens test-action-profiles test-roms FORCE clean distclean
+.PHONY: all test memory-audit test-tools test-transcripts test-buttons test-button-screens test-action-profiles test-roms FORCE clean distclean
 all: zork-trilogy.gba
 
 test: test-tools build/world-graph-test build/world-map-test build/story-test build/transcript-replay-test build/button-replay-test
@@ -141,6 +141,17 @@ build/button-replay-test: $(BUTTON_TEST_SOURCES) $(TEST_HEADERS) src/trilogy.c s
                           build/action_profiles.inc build/trilogy-scenes-host.o build/encounter_art.h \
                           build/item_art.h vendor/mojozork/mojozork.c | build
 	$(HOST_CC) -O2 -std=c11 -Wall -Wextra -Werror -fno-builtin -DVISUAL_QA -Isrc -Ibuild \
+		$(BUTTON_TEST_SOURCES) build/trilogy-scenes-host.o -o $@
+
+# Counts how the interpreter reads story memory over the six winning routes.
+memory-audit: build/memory-audit
+	build/memory-audit --memory-audit
+
+build/memory-audit: $(BUTTON_TEST_SOURCES) $(TEST_HEADERS) src/trilogy.c src/room_visuals.h src/audio.h \
+                    build/action_profiles.inc build/trilogy-scenes-host.o build/encounter_art.h \
+                    build/item_art.h build/invisiclues.inc src/achievements.inc src/achievement_catalog.def \
+                    vendor/mojozork/mojozork.c | build
+	$(HOST_CC) -O2 -std=c11 -Wall -Wextra -Werror -fno-builtin -DVISUAL_QA -DZ_MEMORY_AUDIT -Isrc -Ibuild \
 		$(BUTTON_TEST_SOURCES) build/trilogy-scenes-host.o -o $@
 
 zork-trilogy.gba: build/trilogy.elf tools/rom.py

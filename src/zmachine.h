@@ -33,6 +33,12 @@ typedef struct {
 
 void z_start(const uint8_t *story, size_t size, const ZPlatform *platform);
 ZResult z_run(unsigned budget);
+#ifdef Z_MEMORY_AUDIT
+typedef struct {
+    unsigned long instructions, code_bytes, code_jumps, text_words, table_dynamic, table_static, table_high;
+} ZMemoryAudit;
+ZMemoryAudit z_memory_audit(void);
+#endif
 bool z_submit(const char *line);
 // Player commands can rewind a failed turn to the preceding prompt.
 bool z_submit_player_command(const char *line);

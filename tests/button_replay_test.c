@@ -7090,6 +7090,48 @@ static void run_map_bench(const char *save_dir) {
     bench_map(2, "tests/fixtures/zork3-button-route.tsv", 15, "open bronze door", save_dir);
 }
 
+#ifdef Z_MEMORY_AUDIT
+// Plays the six winning routes through the button UI, including the menu
+// probes, and reports how the interpreter read story memory. Static reads are
+// the ones that would move from EWRAM to the cartridge if only dynamic memory
+// stayed in RAM. Cycle estimates use EWRAM at 3 cycles per access and ROM at
+// the cartridge's 3/1 wait states: 4 cycles for a random access, 2 sequential.
+static void run_memory_audit(void) {
+    static FILE *quiet;
+    if (!quiet) quiet = fopen("/dev/null", "w");
+    run_route(0, "tests/fixtures/zork1-button-route.tsv", 7, 244, 350, NULL, quiet);
+    run_route(1, "tests/fixtures/zork2-button-route.tsv", 4372, 230, 400, NULL, quiet);
+    run_route(2, "tests/fixtures/zork3-button-route.tsv", 15, ZORK3_TREASURY, 7, NULL, quiet);
+    run_route(0, "tests/fixtures/zork1-alternate-button-route.tsv", 7, 244, 350,
+              "unlock grating with skeleton key", quiet);
+    run_route(1, "tests/fixtures/zork2-alternate-button-route.tsv", 4372, 230, 400, "kick dragon", quiet);
+    run_route(2, "tests/fixtures/zork3-alternate-button-route.tsv", 15, ZORK3_TREASURY, 7,
+              "drink from vial", quiet);
+    ZMemoryAudit a = z_memory_audit();
+    // Text is read a 16-bit word at a time; code and tables a byte or word per access.
+    double reads = (double)a.code_bytes + a.text_words + a.table_static;
+    double ewram = 3.0 * reads;
+    // Best case: bytes after a jump stream in order at 2 cycles. Worst case: the
+    // interpreter's own work between reads makes every access random, at 4.
+    double rom_best = 4.0 * a.code_jumps + 2.0 * (a.code_bytes - a.code_jumps) + 2.0 * a.text_words +
+                      4.0 * a.table_static;
+    double rom_worst = 4.0 * reads;
+    printf("Instructions executed:      %lu\n", a.instructions);
+    printf("Code bytes in order:        %lu (%.2f per instruction)\n", a.code_bytes,
+           (double)a.code_bytes / a.instructions);
+    printf("Jumps, calls, and returns:  %lu (%.1f%% of instructions)\n", a.code_jumps,
+           100.0 * a.code_jumps / a.instructions);
+    printf("Text words decoded:         %lu\n", a.text_words);
+    printf("Table reads, dynamic:       %lu (stay in RAM)\n", a.table_dynamic);
+    printf("Table reads, static:        %lu (would move to ROM)\n", a.table_static);
+    printf("Table reads, high memory:   %lu (code and text area)\n", a.table_high);
+    printf("Reads that would move to ROM: %.0f (%.2f per instruction)\n", reads, reads / a.instructions);
+    printf("Cycles for those reads: EWRAM %.0f; ROM %.0f to %.0f (%+.0f%% to %+.0f%%)\n", ewram, rom_best,
+           rom_worst, 100.0 * (rom_best - ewram) / ewram, 100.0 * (rom_worst - ewram) / ewram);
+    printf("Extra cycles per instruction in the worst case: %.2f\n", (rom_worst - ewram) / a.instructions);
+}
+#endif
+
 int main(int argc, char **argv) {
     if (argc == 4) {
         run_gallery(argv[1], argv[2], argv[3]);
@@ -7103,6 +7145,12 @@ int main(int argc, char **argv) {
         run_map_bench(argc == 3 ? argv[2] : NULL);
         return 0;
     }
+#ifdef Z_MEMORY_AUDIT
+    if (argc == 2 && !strcmp(argv[1], "--memory-audit")) {
+        run_memory_audit();
+        return 0;
+    }
+#endif
     require(argc == 1, "expected optional gallery plan, Examine report, and action report paths");
     run_route(0, "tests/fixtures/zork1-button-route.tsv", 7, 244, 350, NULL, stdout);
     run_route(1, "tests/fixtures/zork2-button-route.tsv", 4372, 230, 400, NULL, stdout);
