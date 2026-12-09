@@ -81,14 +81,42 @@ program counter and text move to ROM:
 B gives up about 7 KB compared with A and avoids nearly all of A's risk. A could follow
 later if the static tables ever need to leave RAM too.
 
+## Layout B results
+
+Layout B is now the default. `make STORY_IN_RAM=1` builds the old layout, which copies
+the whole story to EWRAM, for comparison.
+
+- **Memory:** `__bss_end` moved from `0x0203e134` to `0x0202c5d0`, freeing 72,548 bytes
+  of EWRAM. About 80 KB of EWRAM is now free in total.
+- **Tests:** `make test` passes in both layouts. Two places read story bytes above high
+  memory and needed changes:
+  - The light meter's stage tables. They now read through the interpreter.
+  - One test that patches code in RAM. It now patches the original image too.
+- **Speed:** PROFILE builds time each story run with timer 2, at 65.536 kHz. Six
+  action-menu builds ran in mGBA from the same saves in both layouts:
+
+  | Action menu | Instructions | Story in RAM | Story in ROM | Slower |
+  |---|---|---|---|---|
+  | Zork I, Living Room lantern | 6,832 | 425.7 ms | 438.8 ms | 3.1% |
+  | Zork I, treasure bag | 10,294 | 656.3 ms | 677.1 ms | 3.2% |
+  | Zork II, gazebo teapot | 8,522 | 533.5 ms | 550.5 ms | 3.2% |
+  | Zork III, gold in Technology Museum | 16,728 | 1,033.4 ms | 1,065.1 ms | 3.1% |
+  | Zork III, wooden item in museum | 17,550 | 1,101.8 ms | 1,135.2 ms | 3.0% |
+  | Zork III, hallway wall | 5,950 | 365.0 ms | 376.3 ms | 3.1% |
+
+  Both layouts ran the same instructions. Overall, the ROM layout is 3.1% slower.
+- **Per instruction:** the ROM layout adds about 32 cycles per instruction, on top of
+  about 1,050. That is more than the audit's worst-case estimate of 3 cycles.
+  - The audit counted only story byte reads.
+  - The rest is probably mGBA's cartridge timing. A slow ROM read interrupts the
+    cartridge prefetch, which also slows the interpreter's own code fetches from ROM.
+  - Even so, the cost is about a thirtieth of a second on the slowest menu.
+- **The other six records** in `profile-primary-actions.lua` ended on a screen the
+  script does not know. That happened in both layouts. Those menus were not timed.
+
 ## Next steps
 
-1. Build layout B on a branch behind a compile-time switch, so both layouts can be built
-   from one tree.
-2. Run `make test` and `make memory-audit` against it. Every route, save, and restore
-   test must pass unchanged.
-3. Measure on the GBA: `make PROFILE=1 zork-trilogy.gba` in mGBA, comparing turn times
-   and menu-probe times between the two builds on the same saves. Busy rooms and the
-   action menu are the cases to watch.
-4. If the cost is acceptable, make B the default and decide what the freed 72 KB is for,
-   for example undo or a longer Story so far.
+1. Merge the branch, or keep it until the freed memory has a use.
+2. Decide what the freed 72 KB is for, for example undo or a longer Story so far.
+3. Update `profile-primary-actions.lua` for the current menu screens, so all 12 records
+   are timed.

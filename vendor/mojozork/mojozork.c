@@ -63,8 +63,12 @@ typedef struct ZHeader
 typedef struct ZMachineState
 {
     uint32 instructions_run;
-    uint8 *story;
+    uint8 *story;  // writable story bytes below ram_len
     uintptr story_len;
+    // The unchanging story image: code and text are always read from here, and
+    // any byte at or above ram_len. The port may point it at the cartridge.
+    const uint8 *rom;
+    uintptr ram_len;
     ZHeader header;
     uint32 logical_pc;
     const uint8 *pc;  // program counter
@@ -102,6 +106,19 @@ typedef struct ZMachineState
 
 static ZMachineState *GState = NULL;
 
+// Story bytes below ram_len come from the writable copy; the rest come from the
+// unchanging image, which holds every routine and string.
+static inline const uint8 *story_read_ptr(const uint32 addr)
+{
+    return addr < GState->ram_len ? GState->story + addr : GState->rom + addr;
+}
+
+static inline uint32 story_offset(const uint8 *ptr)
+{
+    const uintptr p = (uintptr) ptr, ram = (uintptr) GState->story;
+    return (uint32) ((p >= ram && p < ram + GState->ram_len) ? p - ram : p - (uintptr) GState->rom);
+}
+
 
 static uint8 *get_virtualized_mem_ptr(const uint16 offset);
 static uint16 remap_objectid(const uint16 objid);
@@ -113,7 +130,7 @@ static uint16 remap_objectid(const uint16 objid);
 #endif
 
 #ifndef MULTIZORK
-static uint8 *get_virtualized_mem_ptr(const uint16 offset) { Z_AUDIT_TABLE(offset); return GState->story + offset; }
+static uint8 *get_virtualized_mem_ptr(const uint16 offset) { Z_AUDIT_TABLE(offset); return (uint8 *) story_read_ptr(offset); }
 static uint16 remap_objectid(const uint16 objid) { return objid; }
 #endif
 
@@ -121,13 +138,13 @@ static uint16 remap_objectid(const uint16 objid) { return objid; }
 static uint8 *unpackAddress(const uint32 addr)
 {
     if (GState->header.version <= 3) {
-        return (GState->story + (addr * 2));
+        return (uint8 *) (GState->rom + (addr * 2));
     } else if (GState->header.version <= 5) {
-        return (GState->story + (addr * 4));
+        return (uint8 *) (GState->rom + (addr * 4));
     } else if (GState->header.version <= 6) {
         GState->die("write me");  //   4P + 8R_O    Versions 6 and 7, for routine calls ... or 4P + 8S_O    Versions 6 and 7, for print_paddr
     } else if (GState->header.version <= 8) {
-        return (GState->story + (addr * 8));
+        return (uint8 *) (GState->rom + (addr * 8));
     }
 
     GState->die("FIXME Unsupported version for packed addressing");
@@ -183,7 +200,7 @@ static void opcode_call(void)
         WRITEUI16(store, 0);
     } else {
         const uint8 *routine = unpackAddress(operands[0]);
-        GState->logical_pc = (uint32) (routine - GState->story);
+        GState->logical_pc = (uint32) (routine - GState->rom);
         const uint8 numlocals = *(routine++);
         if (numlocals > 15) {
             GState->die("Routine has too many local variables (%u)", numlocals);
@@ -194,7 +211,7 @@ static void opcode_call(void)
         *(GState->sp++) = (uint16) storeid;  // save where we should store the call's result.
 
         // next instruction to run upon return.
-        const uint32 pcoffset = (uint32) (GState->pc - GState->story);
+        const uint32 pcoffset = (uint32) (GState->pc - GState->rom);
         *(GState->sp++) = (pcoffset & 0xFFFF);
         *(GState->sp++) = ((pcoffset >> 16) & 0xFFFF);
 
@@ -239,7 +256,7 @@ static void doReturn(const uint16 val)
         GState->die("Stack underflow in return operation");
 
     dbg("popping stack for return\n");
-    dbg("returning: initial pc=%X, bp=%u, sp=%u\n", (unsigned int) (GState->pc-GState->story), (unsigned int) GState->bp, (unsigned int) (GState->sp-GState->stack));
+    dbg("returning: initial pc=%X, bp=%u, sp=%u\n", (unsigned int) (GState->pc-GState->rom), (unsigned int) GState->bp, (unsigned int) (GState->sp-GState->stack));
 
     GState->sp = GState->stack + GState->bp;  // this dumps all the locals and data pushed on the stack during the routine.
     GState->sp--;  // dump our copy of numlocals
@@ -248,11 +265,11 @@ static void doReturn(const uint16 val)
     GState->sp -= 2;  // point to start of our saved program counter.
     const uint32 pcoffset = ((uint32) GState->sp[0]) | (((uint32) GState->sp[1]) << 16);
 
-    GState->pc = GState->story + pcoffset;  // next instruction is one following our original call.
+    GState->pc = GState->rom + pcoffset;  // next instruction is one following our original call.
 
     const uint8 storeid = (uint8) *(--GState->sp);  // pop the result storage location.
 
-    dbg("returning: new pc=%X, bp=%u, sp=%u\n", (unsigned int) (GState->pc-GState->story), (unsigned int) GState->bp, (unsigned int) (GState->sp-GState->stack));
+    dbg("returning: new pc=%X, bp=%u, sp=%u\n", (unsigned int) (GState->pc-GState->rom), (unsigned int) GState->bp, (unsigned int) (GState->sp-GState->stack));
     uint8 *store = varAddress(storeid, 1, 0);  // and store the routine result.
     WRITEUI16(store, val);
 }
@@ -914,7 +931,7 @@ static uintptr decode_zscii(const uint8 *_str, const int abbr, char *buf, uintpt
     uint16 zscii_code = 0;
 
     do {
-        if ((size_t)(str - GState->story) + 1 >= GState->story_len) {
+        if ((size_t) story_offset(str) + 1 >= GState->story_len) {
             GState->die("Unterminated story text");
         }
         Z_AUDIT_TEXT_WORD();
@@ -958,7 +975,7 @@ static uintptr decode_zscii(const uint8 *_str, const int abbr, char *buf, uintpt
                 const uint16 abbraddr = READUI16(ptr);
                 uintptr abbr_decoded_chars = buflen;
                 if (abbraddr * 2u + 1 >= GState->story_len) GState->die("Invalid text abbreviation");
-                decode_zscii(GState->story + (abbraddr * sizeof (uint16)), 1, buf, &abbr_decoded_chars);
+                decode_zscii(story_read_ptr(abbraddr * sizeof (uint16)), 1, buf, &abbr_decoded_chars);
                 decoded_chars += abbr_decoded_chars;
                 buf += (buflen < abbr_decoded_chars) ? buflen : abbr_decoded_chars;
                 buflen = (buflen < abbr_decoded_chars) ? 0 : (buflen - abbr_decoded_chars);
@@ -1091,7 +1108,7 @@ static void opcode_print_obj(void)
 
 static void opcode_print_addr(void)
 {
-    print_zscii(GState->story + GState->operands[0], false);
+    print_zscii(story_read_ptr(GState->operands[0]), false);
 }
 
 static void opcode_print_paddr(void)
@@ -1363,7 +1380,7 @@ static void runInstruction(void)
 {
     FIXME("verify PC is sane");
 
-    GState->logical_pc = (uint32) (GState->pc - GState->story);
+    GState->logical_pc = (uint32) (GState->pc - GState->rom);
     uint8 opcode = *(GState->pc++);
 
     const Opcode *op = NULL;
@@ -1709,18 +1726,21 @@ static void calculateActualChecksum(void)
         total *= 8;
     }
 
-    const uint8 *ptr = GState->story;
-    for (uint32 i = 0x40; i < total; i++) {
+    const uint8 *ptr = GState->rom;
+    for (uint32 i = 0x40; i < total && i < GState->story_len; i++) {
         checksum += ptr[i];
     }
 
     GState->calculated_checksum = checksum;
 }
 
-static void initStory(uint8 *story, const uint32 storylen)
+// ram holds a copy of the first ram_len bytes of rom; storylen is the full size.
+static void initStory(uint8 *ram, const uint32 ram_len, const uint8 *rom, const uint32 storylen)
 {
-    GState->story = story;
+    GState->story = ram;
     GState->story_len = (uintptr) storylen;
+    GState->rom = rom;
+    GState->ram_len = (uintptr) ram_len;
     GState->instructions_run = 0;
     GState->pc = 0;
     GState->logical_pc = 0;
@@ -1805,7 +1825,7 @@ static void initStory(uint8 *story, const uint32 storylen)
     initOpcodeTable();
 
     FIXME("in ver6+, this is the address of a main() routine, not a raw instruction address.");
-    GState->pc = GState->story + GState->header.pc_start;
+    GState->pc = GState->rom + GState->header.pc_start;
     GState->logical_pc = (uint32) GState->header.pc_start;
     GState->bp = 0;
     GState->sp = GState->stack;

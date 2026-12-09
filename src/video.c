@@ -125,7 +125,21 @@ uint16_t video_profile_trace_read(void) {
     REG16(0x04000106) = 0;
     return ticks;
 }
+
+// TM2, prescaler 256 (65.536 kHz, a one-second wrap). Times each story run.
+void video_profile_vm_start(void) {
+    REG16(0x04000108) = 0;
+    REG16(0x0400010a) = 0x0082;
+}
+
+uint16_t video_profile_vm_read(void) {
+    uint16_t ticks = REG16(0x04000108);
+    REG16(0x0400010a) = 0;
+    return ticks;
+}
 #else
+void video_profile_vm_start(void) {}
+uint16_t video_profile_vm_read(void) { return 0; }
 void video_profile_timer_start(void) {}
 uint16_t video_profile_timer_read(void) { return 0; }
 void video_profile_token_timer_start(void) {}

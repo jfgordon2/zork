@@ -8,18 +8,38 @@
 uint16_t z_profile_tokenize_ticks;
 uint16_t z_profile_hash_ticks;
 uint16_t z_profile_restore_ticks;
+// Story execution time in 65.536 kHz ticks and the instructions it ran.
+uint32_t z_profile_vm_ticks, z_profile_vm_instructions;
 #endif
 #ifdef PROFILE_TRACE
 uint16_t z_profile_slow_pc, z_profile_slow_ticks;
 uint8_t z_profile_slow_opcode;
 #endif
 
-// The largest bundled story, Zork II release 63, is 92,524 bytes. z_start
-// rejects anything larger, so a new story file fails loudly in the tests.
-enum { MAX_STORY = 92528, MAX_STREAMS = 8 };
-static uint8_t memory[MAX_STORY] __attribute__((aligned(4)));
+// Only the story bytes below high memory (the dynamic area and the static
+// tables) are copied to RAM. Routines and strings are read from the original
+// image, which on the GBA is the cartridge. Build with Z_STORY_IN_RAM to copy
+// the whole story instead, for timing comparisons. z_start rejects a story that
+// does not fit, so a new story file fails loudly in the tests.
+#ifdef Z_STORY_IN_RAM
+enum { Z_RAM_MAX = 92528 };  // Zork II release 63, the largest story, is 92,524 bytes.
+#else
+enum { Z_RAM_MAX = 19968 };  // Zork III release 25 has the highest high memory, at 19,962.
+#endif
+enum { MAX_STREAMS = 8 };
+static uint8_t memory[Z_RAM_MAX] __attribute__((aligned(4)));
 static const uint8_t *original;
-static size_t original_size;
+static size_t original_size, ram_size;
+
+static size_t story_ram_size(const uint8_t *story, size_t size) {
+#ifdef Z_STORY_IN_RAM
+    (void)story;
+    return size;
+#else
+    (void)size;
+    return (size_t)story[4] << 8 | story[5]; // high memory base
+#endif
+}
 static unsigned story_generation;
 static const ZPlatform *platform;
 static unsigned objects;
@@ -246,7 +266,7 @@ static void fatal(const char *reason, ...) {
         probe_longjmp(&probe_jump);
     }
 #endif
-    platform->fatal(reason, pc, pc < original_size ? memory[pc] : 0);
+    platform->fatal(reason, pc, pc < original_size ? vm.rom[pc] : 0);
     for (;;) {}
 }
 
@@ -358,10 +378,13 @@ bool z_lantern_has_fuel(void) {
 static unsigned staged_light_turns(unsigned clock_entry, unsigned timer, unsigned table_global) {
     unsigned turns = clock_turns_remaining(clock_entry, timer, false);
     if (!turns) return 0;
+    // The stage tables are constant, and some sit above high memory, so read
+    // them through the interpreter's view of the whole story.
     for (unsigned entry = z_global(table_global);
-         entry + 2 <= original_size && read_word(memory + entry) && read_word(memory + entry) <= INT16_MAX;
+         entry + 2 <= original_size && read_word(story_read_ptr(entry)) &&
+         read_word(story_read_ptr(entry)) <= INT16_MAX;
          entry += 4)
-        turns += read_word(memory + entry);
+        turns += read_word(story_read_ptr(entry));
     return turns;
 }
 
@@ -562,9 +585,14 @@ unsigned z_carrying_capacity_bonus(void) {
 }
 
 static void port_restart(void) {
-    memcpy(memory, original, original_size);
+    ram_size = story_ram_size(original, original_size);
+    memcpy(memory, original, ram_size);
     random_seed = port_entropy();
-    initStory(memory, original_size);
+#ifdef Z_STORY_IN_RAM
+    initStory(memory, ram_size, memory, original_size);
+#else
+    initStory(memory, ram_size, original, original_size);
+#endif
     install_difficulty_hooks();
     screen_enabled = true;
     depth = 0;
@@ -588,8 +616,10 @@ void z_start(const uint8_t *story, size_t size, const ZPlatform *io) {
     dictionary_cache_clear();
     vm.writestr = output;
     vm.die = fatal;
-    if (size < 64 || size > sizeof(memory) || story[0] != 3 || read_word(story + 14) > Z_DYNAMIC_MAX ||
-        read_word(story + 26) * 2u > size) fatal("Invalid Zork story file");
+    if (size < 64 || story[0] != 3 || read_word(story + 14) > Z_DYNAMIC_MAX ||
+        read_word(story + 26) * 2u > size || read_word(story + 4) > size ||
+        read_word(story + 14) > read_word(story + 4) || story_ram_size(story, size) > sizeof(memory))
+        fatal("Invalid Zork story file");
     for (unsigned i = 0; i < sizeof story_difficulty / sizeof *story_difficulty; i++) {
         const StoryDifficulty *candidate = &story_difficulty[i];
         if (read_word(story + 2) == candidate->release && read_word(story + 28) == candidate->checksum) {
@@ -611,17 +641,20 @@ void z_start(const uint8_t *story, size_t size, const ZPlatform *io) {
 
 static ZResult z_run_counted(unsigned budget, unsigned *used) {
     unsigned executed = 0;
+#if defined(PROFILE) && !defined(PROFILE_TRACE)
+    video_profile_vm_start();
+#endif
     while (executed < budget && !vm.waiting_for_line && !vm.quit) {
-        if ((size_t)(vm.pc - memory) >= original_size) fatal("Program counter outside story");
+        if ((size_t)(vm.pc - vm.rom) >= original_size) fatal("Program counter outside story");
 #ifdef PROFILE_TRACE
-        uint16_t trace_pc = (uint16_t)(vm.pc - memory);
+        uint16_t trace_pc = (uint16_t)(vm.pc - vm.rom);
         video_profile_trace_start();
         runInstruction();
         uint16_t trace_ticks = video_profile_trace_read();
         if (trace_ticks > z_profile_slow_ticks) {
             z_profile_slow_ticks = trace_ticks;
             z_profile_slow_pc = trace_pc;
-            z_profile_slow_opcode = memory[trace_pc];
+            z_profile_slow_opcode = vm.rom[trace_pc];
         }
 #elif defined(Z_MEMORY_AUDIT)
         const uint8_t *before = vm.pc;
@@ -640,6 +673,10 @@ static ZResult z_run_counted(unsigned budget, unsigned *used) {
 #endif
         executed++;
     }
+#if defined(PROFILE) && !defined(PROFILE_TRACE)
+    z_profile_vm_ticks += video_profile_vm_read();
+    z_profile_vm_instructions += executed;
+#endif
     if (used) *used = executed;
     return vm.waiting_for_line ? Z_PROMPT : vm.quit ? Z_ENDED : Z_BUSY;
 }
@@ -1290,7 +1327,7 @@ unsigned z_dynamic_size(void) { return vm.header.staticmem_addr; }
 const uint8_t *z_stack_bytes(void) { return (const uint8_t *)vm.stack; }
 
 ZResume z_resume(void) {
-    return (ZResume){vm.pc - memory, random_seed, vm.sp - vm.stack, vm.bp,
+    return (ZResume){vm.pc - vm.rom, random_seed, vm.sp - vm.stack, vm.bp,
                      vm.operands[0], vm.operands[1], vm.waiting_for_line != 0};
 }
 
@@ -1303,7 +1340,7 @@ bool z_valid_resume(const ZResume *s) {
 void z_load(const ZResume *s, const uint8_t *dynamic, const uint8_t *stack) {
     copy_dynamic_memory(memory, dynamic, vm.header.staticmem_addr);
     memcpy(vm.stack, stack, s->sp * 2u);
-    vm.pc = memory + s->pc;
+    vm.pc = vm.rom + s->pc;
     vm.logical_pc = s->pc;
     vm.sp = vm.stack + s->sp;
     vm.bp = s->bp;

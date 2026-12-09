@@ -5149,6 +5149,10 @@ static void check_pause_restore_root_frame(void) {
     unsigned offset = entry - (pc + 3);
     dynamic[pc + 3] = offset >> 8;
     dynamic[pc + 4] = offset;
+    // Code is read from the original story image, not the RAM copy. On the host
+    // that image is start_story's buffer, so patch it to match; it is reloaded
+    // from the file for the next fixture.
+    memcpy((uint8_t *)z_original() + pc, dynamic + pc, 5);
     ZResume state = z_resume();
     state.pc = pc;
     state.waiting = false;
