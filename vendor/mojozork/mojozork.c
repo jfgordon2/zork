@@ -1032,7 +1032,9 @@ static uintptr print_zscii(const uint8 *_str, bool inline_text)
         } while (!(_str[consumed - 2] & 0x80));
         return consumed;
     }
-    static char buffer[4096];
+    // The longest string in the bundled stories is Zork III's mirror-box
+    // description at 1,334 characters; a longer one stops with an error.
+    static char buffer[2048];
     uintptr length = sizeof(buffer);
     uintptr consumed = decode_zscii(_str, 0, buffer, &length);
     if (length > sizeof(buffer)) GState->die("Story text exceeds output buffer");

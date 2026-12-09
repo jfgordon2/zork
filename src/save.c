@@ -55,14 +55,19 @@ void save_write_difficulty(volatile uint8_t *sram, unsigned options) {
 }
 
 static const uint32_t signature = 0x31524f5a;  /* ZOR1 */
-static uint8_t payload[BANK_SIZE - HEADER_SIZE];
-#if defined(__arm__) && !defined(__aarch64__)
-#define GRAPH_SAVE_SECTION __attribute__((section(".iwram")))
-#else
-#define GRAPH_SAVE_SECTION
-#endif
-static uint8_t graph_bytes[GRAPH_ENCODED_MAX] GRAPH_SAVE_SECTION;
-static WorldGraph graph_trim GRAPH_SAVE_SECTION;
+// Saving copies the story payload to SRAM before it encodes the map graph, and
+// restoring never encodes one, so the graph's work buffers can share the space.
+static union {
+    uint8_t payload[BANK_SIZE - HEADER_SIZE];
+    struct {
+        uint8_t bytes[GRAPH_ENCODED_MAX];
+        WorldGraph trim;
+    } graph;
+} save_work;
+_Static_assert(sizeof save_work == BANK_SIZE - HEADER_SIZE, "graph work buffers outgrew the save payload");
+#define payload save_work.payload
+#define graph_bytes save_work.graph.bytes
+#define graph_trim save_work.graph.trim
 
 static uint32_t get(const volatile uint8_t *p, unsigned bytes) {
     uint32_t value = 0;

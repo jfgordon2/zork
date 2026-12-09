@@ -14,7 +14,9 @@ uint16_t z_profile_slow_pc, z_profile_slow_ticks;
 uint8_t z_profile_slow_opcode;
 #endif
 
-enum { MAX_STORY = 96 * 1024, MAX_STREAMS = 8 };
+// The largest bundled story, Zork II release 63, is 92,524 bytes. z_start
+// rejects anything larger, so a new story file fails loudly in the tests.
+enum { MAX_STORY = 92528, MAX_STREAMS = 8 };
 static uint8_t memory[MAX_STORY] __attribute__((aligned(4)));
 static const uint8_t *original;
 static size_t original_size;
