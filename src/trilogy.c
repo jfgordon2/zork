@@ -89,6 +89,12 @@ static bool finished_prompt, successful_ending;
 static unsigned entropy_state;
 static uint8_t visited[VISITED_BYTES];
 static uint8_t last_seen_item_room[ITEM_ROOM_COUNT];
+// Hint nudges: two bits per room count the attention it has had. Each arrival
+// adds one, and so does every HINT_NUDGE_TURNS turns spent there in one visit.
+enum { ROOM_ATTENTION_FULL = 3, HINT_NUDGE_TURNS = 5 };
+static unsigned room_attention_turns;
+static bool hint_nudge; // The current room has had full attention and an open, hinted goal.
+static void update_hint_nudge(void);
 #if defined(__arm__) && !defined(__aarch64__)
 #define GRAPH_STATE_SECTION __attribute__((section(".iwram")))
 #else
@@ -96,6 +102,8 @@ static uint8_t last_seen_item_room[ITEM_ROOM_COUNT];
 #endif
 static WorldGraph graph GRAPH_STATE_SECTION;
 static uint8_t path_alias[12] GRAPH_STATE_SECTION;
+// EWRAM is full; IWRAM had exactly this much room left above the stack reserve.
+static uint8_t room_attention[ROOM_ATTENTION_BYTES] GRAPH_STATE_SECTION;
 static uint8_t travel_room, travel_direction, turn_room, turn_container;
 static bool turn_room_look;
 static unsigned map_room;
@@ -242,6 +250,7 @@ static const struct { const char *name, *summary; unsigned option; } difficulty_
     {"Gentler thief", "The thief leaves your light sources alone.", DIFFICULTY_THIEF},
     {"More time in hazards", "Selected hazards advance more slowly.", DIFFICULTY_HAZARDS},
     {"Keep belongings on death", "Your things stay with you when you die.", DIFFICULTY_BELONGINGS},
+    {"Hint nudges", "Flags a room where a hint could help.", DIFFICULTY_HINTS},
 };
 enum { DIFFICULTY_COUNT = sizeof difficulty_choices / sizeof *difficulty_choices };
 static unsigned controls_tab;
@@ -1327,6 +1336,9 @@ static void reset_run_state(bool clear_text) {
     transcript_clear();
     for (unsigned i = 0; i < VISITED_BYTES; i++) visited[i] = 0;
     for (unsigned i = 0; i < ITEM_ROOM_COUNT; i++) last_seen_item_room[i] = 0;
+    for (unsigned i = 0; i < ROOM_ATTENTION_BYTES; i++) room_attention[i] = 0;
+    room_attention_turns = 0;
+    hint_nudge = false;
     visual_state_reset();
 }
 
@@ -1581,7 +1593,7 @@ static uint32_t entropy(void) { return (entropy_state * 747796405u) ^ 29429773u;
 static bool write_progress(void) {
     bool ok = save_write_run(SRAM, chapter, visited, &graph, &puzzle_map,
                                          (const uint8_t *)transcript, transcript_used, transcript_trimmed,
-                                         award_attempt, route_destination, last_seen_item_room);
+                                         award_attempt, route_destination, last_seen_item_room, room_attention);
     if (ok) has_progress = true;
     return ok;
 }
@@ -1592,8 +1604,9 @@ static bool restore_progress(void) {
     bool ok = save_read_run(SRAM, chapter, visited, &graph, &puzzle_map,
                                         (uint8_t *)transcript, sizeof(transcript),
                                         &saved_transcript_size, &saved_transcript_trimmed, &award_attempt,
-                                        &saved_destination, last_seen_item_room);
+                                        &saved_destination, last_seen_item_room, room_attention);
     if (ok) transcript_load_saved(saved_transcript_size, saved_transcript_trimmed);
+    room_attention_turns = 0;
     if (ok) {
         award_notice_frames = 0;
         route_destination = saved_destination;
@@ -1678,6 +1691,7 @@ static void refresh_scope(void) {
     restored_snapshot = false;
     if (chapter == 2 && room == ROYAL_PUZZLE_ROOM) puzzle_map_update(&puzzle_map, response, &response_size);
     if (!dark && room && room < 256) visited[room >> 3] |= 1u << (room & 7);
+    update_hint_nudge();
     unsigned old = focus < nearby.count ? nearby.id[focus] : 0;
     Targets previous_carried = carried;
     story_targets(chapter, &nearby, &carried);
@@ -2233,6 +2247,18 @@ static void record_room_arrival(unsigned after, AudioCue cue) {
         world_graph_blocked(&graph, ZORK1_CELLAR, 8);
 }
 
+static unsigned room_attention_level(unsigned room) {
+    return room < ITEM_ROOM_COUNT ? (room_attention[room >> 2] >> ((room & 3) * 2)) & 3 : 0;
+}
+
+static void note_room_attention(unsigned room, bool arrived) {
+    if (arrived) room_attention_turns = 0;
+    else if (++room_attention_turns < HINT_NUDGE_TURNS) return;
+    else room_attention_turns = 0;
+    if (room && room < ITEM_ROOM_COUNT && room_attention_level(room) < ROOM_ATTENTION_FULL)
+        room_attention[room >> 2] += 1u << ((room & 3) * 2);
+}
+
 static void complete_turn(void) {
     ZResult result = z_run_player_command(6000);
     if (result == Z_BUSY) return;
@@ -2282,6 +2308,7 @@ static void complete_turn(void) {
         world_graph_blocked(&graph, travel_room, travel_direction);
     }
     travel_room = turn_room = 0;
+    if (result == Z_PROMPT && !restore_completed) note_room_attention(after, arrived);
     refresh_scope();
     if (route_destination) refresh_route_guidance();
     text_pages();
@@ -3119,6 +3146,14 @@ static void draw_explore(bool reviewing) {
             label(warning_x, TEXT_Y + 3, warning, UI_WARNING);
             fill(warning_x - 5, TEXT_Y + 3, 1, 7, LINE);
             text_right = warning_x - 8;
+        }
+        if (!warning && hint_nudge && !busy && !reviewing && screen == EXPLORE &&
+            (z_difficulty() & DIFFICULTY_HINTS)) {
+            static const char nudge[] = "Hint available";
+            int nudge_x = text_right - label_width(nudge);
+            label(nudge_x, TEXT_Y + 3, nudge, BACK);
+            fill(nudge_x - 5, TEXT_Y + 3, 1, 7, LINE);
+            text_right = nudge_x - 8;
         }
         if (room_strip) {
             char item[Z_NAME_MAX] = "Room actions";
@@ -4617,6 +4652,17 @@ static const HintEntry *find_hint_topic_in(const HintEntry *guide, unsigned menu
 }
 
 // The guide question a suggestion links to, or NULL when it has none.
+static const HintEntry *next_step_topic(const NextStep *step);
+
+static void update_hint_nudge(void) {
+    hint_nudge = false;
+    if (room_attention_level(room_object) < ROOM_ATTENTION_FULL) return;
+    NextStepList list;
+    collect_next_steps(&list);
+    for (unsigned i = 0; i < list.count && !hint_nudge; i++)
+        hint_nudge = list.items[i].room == room_object && next_step_topic(&list.items[i]);
+}
+
 static const HintEntry *next_step_topic(const NextStep *step) {
     return step->topic ? find_hint_topic_in(invisiclues[chapter], 0, step->topic) : NULL;
 }

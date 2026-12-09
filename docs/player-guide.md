@@ -37,6 +37,7 @@ Choose **Start → Game → Adjust difficulty**. Use **Up / Down** to move and *
 - **Gentler thief** stops the thief in Zork I from taking the lantern, torch, candles, or matchbook, whether you carry them or leave them in a room. He still steals other treasures.
 - **More time in hazards** slows selected timers. These include the flood and river in Zork I, the gas cage and crumbling ledge in Zork II, and the lake dive and pine wall in Zork III.
 - **Keep belongings on death** leaves everything you carry with you when you die, instead of scattering it around the map. Other effects of dying, such as lost points, still apply.
+- **Hint nudges** shows a teal **Hint available** on the right of the row above the story text when you seem stuck on a puzzle. It appears after you return to a room three times, or spend about ten turns there, while that room has an unsolved goal with a hint in Next steps. A hazard warning takes its place while one is showing. Room attention is kept in your save.
 
 ## Story history
 

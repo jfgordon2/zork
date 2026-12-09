@@ -5690,7 +5690,7 @@ static void check_default_route_guidance(void) {
     tap_button('d');
     tap_button('a');
     expect_screen(DIFFICULTY_SETTINGS);
-    require(list_count() == DIFFICULTY_COUNT && DIFFICULTY_COUNT == 7, "Difficulty did not show all seven options");
+    require(list_count() == DIFFICULTY_COUNT && DIFFICULTY_COUNT == 8, "Difficulty did not show all eight options");
     unsigned moves = z_global(2);
     for (unsigned i = 0; i < list_count(); i++) {
         tap_button('a');
@@ -6367,6 +6367,45 @@ static void check_keep_belongings(void) {
     }
     save_write_difficulty(SRAM, 0);
     puts("Keep belongings on death passed for all three chapters and a Zork I resurrection.");
+}
+
+static bool shows_hint_nudge(void) {
+    render();
+    for (int x = 60; x + label_width("Hint available") <= SCREEN_W; x++)
+        if (frame_has_label(x, TEXT_Y + 3, "Hint available", BACK)) return true;
+    return false;
+}
+
+// Hint nudges flag a room once it has had three steps of attention: one per
+// arrival and one per five turns spent there, while a hinted goal is open.
+static void check_hint_nudges(void) {
+    enum { DAM = 178 };
+    save_write_difficulty(SRAM, DIFFICULTY_HINTS);
+    replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "turn bolt with wrench", 1);
+    fixture = "hint nudges";
+    require(room_object == DAM, "the route did not reach the Dam");
+    for (unsigned i = 0; i < ROOM_ATTENTION_BYTES; i++) room_attention[i] = 0;
+    award_command("down");
+    award_command("up");
+    require(room_object == DAM && room_attention_level(DAM) == 1, "arriving did not count as attention");
+    for (unsigned i = 0; i < HINT_NUDGE_TURNS; i++) award_command("look");
+    require(room_attention_level(DAM) == 2 && !hint_nudge && !shows_hint_nudge(),
+            "the Dam was flagged before it had full attention");
+    for (unsigned i = 0; i < HINT_NUDGE_TURNS; i++) award_command("look");
+    require(hint_nudge && shows_hint_nudge(), "the Dam was not flagged after three steps of attention");
+    z_set_difficulty(0);
+    require(!shows_hint_nudge(), "the hint nudge showed with the option off");
+    z_set_difficulty(DIFFICULTY_HINTS);
+    require(write_progress(), "could not save the room attention");
+    for (unsigned i = 0; i < ROOM_ATTENTION_BYTES; i++) room_attention[i] = 0;
+    restore_saved_game(); finish_turn();
+    require(room_attention_level(DAM) == ROOM_ATTENTION_FULL && hint_nudge,
+            "restoring the save lost the room attention");
+    award_command("turn bolt with wrench");
+    require(!hint_nudge && !shows_hint_nudge(), "the hint nudge stayed after the dam puzzle was solved");
+    save_write_difficulty(SRAM, 0);
+    z_set_difficulty(0);
+    puts("Hint nudges passed arrivals, turns spent, the option, save and restore, and clearing once solved.");
 }
 
 // After dying in Zork I with the Altar already visited, the player wanders as a
@@ -7180,6 +7219,7 @@ int main(int argc, char **argv) {
     check_longer_light_sources();
     check_gentler_thief();
     check_keep_belongings();
+    check_hint_nudges();
     check_next_steps_spirit();
     check_pause_from_room_menus();
     check_interaction_consistency();
