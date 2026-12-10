@@ -502,11 +502,6 @@ static unsigned browse_targets(Screen target_screen) {
     return count;
 }
 
-static bool path_listed(unsigned direction) {
-    for (unsigned i = 0; i < path_count; i++) if (path_options[i] == direction) return true;
-    return false;
-}
-
 static void walk_to(unsigned direction, unsigned destination) {
     tap_button('u');
     expect_screen(PATHS);
@@ -3344,6 +3339,15 @@ static void check_great_door_cleft_guidance(void) {
             "guidance omitted the westbound cleft");
 }
 
+static bool path_labeled(unsigned direction, const char *text) {
+    unsigned row = 0;
+    while (row < path_count && path_options[row] != direction) row++;
+    require(row < path_count, "a labeled exit was missing from Paths");
+    select_row(row);
+    render();
+    return frame_has_label(165, TEXT_Y + 15 + (int)(row - view_start(path_count)) * 10, text, DIM);
+}
+
 static void check_cliff_climb_and_map(void) {
     fixture = "Zork III one-way cliff descent and rope lift";
     restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/route-109-lit.sav");
@@ -3360,7 +3364,7 @@ static void check_cliff_climb_and_map(void) {
     tap_button('b');
     tap_button('t');
     tap_button('u');
-    require(!path_listed(8), "Paths offered the climb back up");
+    require(path_labeled(8, "No way"), "the climb back up was not marked No way");
     tap_button('b');
     send_command("up"); finish_turn();
     require(room_object == ZORK3_CLIFF_LEDGE && text_has(response, "slide back down"),
@@ -4398,22 +4402,13 @@ static void check_map_areas_stay_apart(void) {
     puts("Unconnected map areas stayed apart.");
 }
 
-static bool path_labeled(unsigned direction, const char *text) {
-    unsigned row = 0;
-    while (row < path_count && path_options[row] != direction) row++;
-    require(row < path_count, "a labeled exit was missing from Paths");
-    select_row(row);
-    render();
-    return frame_has_label(165, TEXT_Y + 15 + (int)(row - view_start(path_count)) * 10, text, DIM);
-}
-
 static void check_path_labels(void) {
     fixture = "Paths labels";
     fixture_line = 0;
     enum { FLAG_RAINBOW = 108 };
     for (unsigned game = 0; game < CHAPTERS; game++) {
         start_story(game, 7);
-        static const uint8_t worth_reading[CHAPTERS] = {7, 5, 6};
+        static const uint8_t worth_reading[CHAPTERS] = {10, 6, 8};
         unsigned rooms = z_parent(room_object), start = room_object, refused = 0;
         for (unsigned room = 1; room < 256; room++) {
             if (z_parent(room) != rooms || (game == 1 && angled_room_number(room))) continue;
@@ -4434,7 +4429,7 @@ static void check_path_labels(void) {
     start_story(0, 7);
     tap_button('u');
     expect_screen(PATHS);
-    require(!path_listed(1) && path_listed(4) && path_listed(6), "Paths listed the boarded front door");
+    require(path_labeled(1, "No way"), "the boarded front door was not marked No way");
     require(path_labeled(6, "Conditional") && !path_labeled(4, "Conditional"),
             "only the sealed barrow path should be Conditional");
     tap_button('b');

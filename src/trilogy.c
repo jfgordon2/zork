@@ -394,21 +394,27 @@ static bool refusal_worth_reading(unsigned room, unsigned direction) {
         {0, 18, 8},   // Torch Room: the rope is out of reach.
         {0, 25, 2},   // Damp Cave: too narrow for most insects.
         {0, 33, 3},   // Cellar: the ramp.
+        {0, 47, 9},   // Aragain Falls: a long way down.
+        {0, 64, 1},   // West of House: the boarded door.
         {0, 87, 3},   // Forest: needs a machete.
         {0, 106, 9},  // Chasm: are you out of your mind?
+        {0, 174, 3},  // Frigid River: steering off the rocks.
         {0, 245, 9},  // Shaft Room: you wouldn't fit.
         {0, 247, 9},  // East of Chasm: the infernal regions.
         {1, 51, 11},  // Inside the Barrow: the door shut behind you.
         {1, 168, 9},  // Narrow Tunnel: nearly a fatal fall.
         {1, 190, 1},  // Tea Room: the mouse hole.
         {1, 200, 0},  // Safety Depository: the curtain of light.
+        {1, 231, 1},  // Deep Ford: nearly drowning.
         {1, 231, 3},  // Deep Ford: a drier route.
         {2, 28, 3},   // Museum Entrance, 776: the guards locked the door.
         {2, 36, 0},   // Parapet: the fire pit.
         {2, 173, 3},  // Museum Entrance, 947: the door is rusted shut.
         {2, 181, 3},  // Flathead Ocean: you wouldn't last a minute.
         {2, 192, 1},  // Room 8: a fierce wind.
+        {2, 203, 8},  // Aqueduct: no way back up the manhole.
         {2, 211, 8},  // Endless Stair: the stairs are endless.
+        {2, ZORK3_CLIFF_LEDGE, 8}, // Cliff Ledge: no climbing back up the rope.
     };
     for (unsigned i = 0; i < sizeof(kept) / sizeof(*kept); i++)
         if (kept[i].chapter == chapter && kept[i].room == room && kept[i].direction == direction) return true;
