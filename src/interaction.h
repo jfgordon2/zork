@@ -30,6 +30,8 @@ unsigned story_filter_defaults_masked(unsigned chapter, unsigned id, bool carrie
 // then probe one candidate per call. The caller steps once per frame.
 bool story_menu_filter_begin(unsigned chapter, unsigned id, bool carried,
                              Action list[MAX_ACTIONS], unsigned count);
+// Whether story_actions would probe the story before returning.
+bool story_actions_block(unsigned chapter, unsigned id, bool carried);
 bool story_menu_filter_step(void);
 void story_menu_filter_batch_begin(void);
 void story_menu_filter_batch_end(void);

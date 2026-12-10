@@ -131,10 +131,14 @@ typedef struct {
     uint32_t generation;
     Action actions[MAX_ACTIONS];
 } PrimaryMenuCache;
-static PrimaryMenuCache primary_menu_cache[2];
+enum { PRIMARY_MENU_CACHE = 16 };
+static PrimaryMenuCache primary_menu_cache[PRIMARY_MENU_CACHE];
 static unsigned primary_menu_recent;
 static uint32_t primary_menu_generation;
 static bool menu_filter_running, menu_filter_armed;
+// The running filter was started ahead of its menu, while the player reads.
+static bool menu_prefill, menu_prefill_finished;
+static unsigned menu_prefill_idle;
 static bool primary_menu_refresh_needed;
 static uint32_t menu_filter_ticks;
 static struct {
@@ -142,21 +146,27 @@ static struct {
     uint16_t room;
     bool carried;
 } menu_filter_key;
-static void invalidate_primary_menu_cache(void) {
-    // A command can change any room/object/action interaction state; one
-    // generation bump retires both entries without walking the array.
-    primary_menu_generation++;
-    primary_menu_refresh_needed = false;
+static void cancel_menu_filter(void) {
     if (story_menu_filter_active()) story_menu_filter_cancel();
     menu_filter_running = false;
     menu_filter_armed = false;
+    menu_prefill = false;
 }
-static PrimaryMenuCache *cached_primary_menu(void) {
-    for (unsigned i = 0; i < 2; i++) {
+static void invalidate_primary_menu_cache(void) {
+    // A command can change any room/object/action interaction state; one
+    // generation bump retires every entry without walking the array.
+    primary_menu_generation++;
+    primary_menu_refresh_needed = false;
+    cancel_menu_filter();
+    menu_prefill_finished = false;
+    menu_prefill_idle = 0;
+}
+static PrimaryMenuCache *cached_primary_menu(unsigned object, bool is_carried) {
+    for (unsigned i = 0; i < PRIMARY_MENU_CACHE; i++) {
         PrimaryMenuCache *entry = &primary_menu_cache[i];
         if (entry->valid && entry->generation == primary_menu_generation &&
-            entry->chapter == chapter && entry->carried == verb_is_bag &&
-            entry->room == z_global(0) && entry->object == action_object)
+            entry->chapter == chapter && entry->carried == is_carried &&
+            entry->room == z_global(0) && entry->object == object)
             return entry;
     }
     return NULL;
@@ -5073,10 +5083,26 @@ static bool refresh_filter_menu(void) {
     return changed;
 }
 
+// Show state-compatible candidates immediately; the main loop advances the
+// remaining filter one candidate (or effect probe) at a time.
+static unsigned begin_menu_filter(unsigned object, bool is_carried, Action list[MAX_ACTIONS]) {
+    unsigned count = story_actions(chapter, object, is_carried, PRIMARY, list);
+    story_menu_filter_begin(chapter, object, is_carried, list, count);
+    menu_filter_key.chapter = chapter;
+    menu_filter_key.id = object;
+    menu_filter_key.carried = is_carried;
+    menu_filter_key.room = (uint16_t)z_global(0);
+    menu_filter_running = true;
+    menu_filter_armed = false;
+    menu_filter_ticks = 0;
+    menu_prefill = false;
+    return story_menu_filter_display(list, MAX_ACTIONS);
+}
+
 static void choose_action_list(Screen next, ActionGroup group) {
     open_menu(next);
     if (group == PRIMARY) {
-        PrimaryMenuCache *cached = cached_primary_menu();
+        PrimaryMenuCache *cached = cached_primary_menu(action_object, verb_is_bag);
         unsigned verified = cached ? 0 : story_verified_primary_menu(chapter, action_object,
                                                                        verb_is_bag, action_list);
         if (cached || verified) {
@@ -5105,20 +5131,10 @@ static void choose_action_list(Screen next, ActionGroup group) {
             action_count = story_menu_filter_display(action_list, MAX_ACTIONS);
             menu_filter_running = true;
             menu_filter_armed = false;
+            menu_prefill = false;
             return;
         }
-        // Show state-compatible candidates immediately; the main loop advances
-        // the remaining filter one candidate (or effect probe) per frame.
-        action_count = story_actions(chapter, action_object, verb_is_bag, group, action_list);
-        story_menu_filter_begin(chapter, action_object, verb_is_bag, action_list, action_count);
-        action_count = story_menu_filter_display(action_list, MAX_ACTIONS);
-        menu_filter_key.chapter = chapter;
-        menu_filter_key.id = action_object;
-        menu_filter_key.carried = verb_is_bag;
-        menu_filter_key.room = (uint16_t)z_global(0);
-        menu_filter_running = true;
-        menu_filter_armed = false;
-        menu_filter_ticks = 0;
+        action_count = begin_menu_filter(action_object, verb_is_bag, action_list);
 #ifdef PROFILE
         menu_profile.cache_hit = 0;
         menu_profile.ticks = 0;
@@ -5427,11 +5443,7 @@ static void back_out(void) {
         case SLOT: screen = LAUNCHER; break;
         case PAUSE: resume_from_pause(); break;
         case VERBS:
-            if (story_menu_filter_active()) {
-                story_menu_filter_cancel();
-                menu_filter_running = false;
-                menu_filter_armed = false;
-            }
+            if (story_menu_filter_active()) cancel_menu_filter();
             return_to(object_origin);
             break;
         case ORDERS_MENU:
@@ -5487,11 +5499,7 @@ static void back_out(void) {
             page = page_count ? page_count - 1 : 0;
             break;
         default:
-            if (story_menu_filter_active()) {
-                story_menu_filter_cancel();
-                menu_filter_running = false;
-                menu_filter_armed = false;
-            }
+            if (story_menu_filter_active()) cancel_menu_filter();
             screen = EXPLORE;
             break;
     }
@@ -5955,8 +5963,9 @@ static unsigned scene_animation_stage(void) {
 static void remember_primary_menu(void) {
     Action filtered[MAX_ACTIONS];
     unsigned count = story_menu_filter_display(filtered, MAX_ACTIONS);
-    unsigned slot = primary_menu_recent ^ 1u;
-    for (unsigned i = 0; i < 2; i++) {
+    // Slots fill in turn, so the one after the newest is the oldest.
+    unsigned slot = (primary_menu_recent + 1) % PRIMARY_MENU_CACHE;
+    for (unsigned i = 0; i < PRIMARY_MENU_CACHE; i++) {
         PrimaryMenuCache *entry = &primary_menu_cache[i];
         if (!entry->valid || entry->generation != primary_menu_generation) {
             slot = i;
@@ -5967,9 +5976,9 @@ static void remember_primary_menu(void) {
     entry->valid = true;
     entry->generation = primary_menu_generation;
     entry->chapter = (uint8_t)chapter;
-    entry->carried = verb_is_bag;
-    entry->room = (uint16_t)z_global(0);
-    entry->object = (uint16_t)action_object;
+    entry->carried = menu_filter_key.carried;
+    entry->room = menu_filter_key.room;
+    entry->object = (uint16_t)menu_filter_key.id;
     entry->count = (uint8_t)count;
     for (unsigned i = 0; i < count; i++) entry->actions[i] = filtered[i];
     primary_menu_recent = slot;
@@ -6010,7 +6019,7 @@ static uint16_t repeat_dpad(uint16_t held) {
 // Target 30 ms per batch. An individual step can overrun the timer.
 enum { MENU_FILTER_BUDGET_TICKS = 492, MENU_FILTER_MAX_STEPS = 128 };
 
-static bool step_primary_menu_filter(void) {
+static bool run_menu_filter(unsigned budget) {
     if (!menu_filter_running || !story_menu_filter_active()) return false;
     if (!menu_filter_armed) { menu_filter_armed = true; return false; }
 
@@ -6033,7 +6042,7 @@ static bool step_primary_menu_filter(void) {
 #endif
         steps++;
     } while (!done && steps < MENU_FILTER_MAX_STEPS &&
-             menu_budget_timer_read() < MENU_FILTER_BUDGET_TICKS);
+             menu_budget_timer_read() < budget);
     menu_budget_timer_stop();
     story_menu_filter_batch_end();
 
@@ -6041,7 +6050,8 @@ static bool step_primary_menu_filter(void) {
     if (done) {
         menu_filter_running = false;
         menu_filter_armed = false;
-        if (screen != VERBS) primary_menu_refresh_needed = true;
+        if (screen != VERBS && !menu_prefill) primary_menu_refresh_needed = true;
+        menu_prefill = false;
         remember_primary_menu();
         if (screen == VERBS)
             selected = selected < action_count ? selected :
@@ -6053,6 +6063,91 @@ static bool step_primary_menu_filter(void) {
 #endif
     }
     return changed || (done && screen == VERBS);
+}
+
+static bool step_primary_menu_filter(void) {
+    return run_menu_filter(MENU_FILTER_BUDGET_TICKS);
+}
+
+// While the player reads the room or a list of objects, work out the action
+// menus they might open next. Batches are short so animation and input keep up,
+// and wait for a pause so that moving quickly costs nothing.
+enum { MENU_PREFILL_BUDGET_TICKS = 131, MENU_PREFILL_DELAY = 8 };
+
+static bool menu_prefill_screen(void) {
+    return screen == EXPLORE || screen == NEARBY || screen == BAG;
+}
+
+// The object whose menu A would open now, or 0.
+static unsigned highlighted_object(void) {
+    if (screen == EXPLORE) return focus < nearby.count ? nearby.id[focus] : 0;
+    if (screen == NEARBY) return selected < nearby.count ? nearby.id[selected] : 0;
+    if (screen == BAG) return selected < carried.count ? carried.id[selected] : 0;
+    return 0;
+}
+
+static bool object_is_carried(unsigned object) {
+    return z_parent(object) == chapters[chapter].player;
+}
+
+// Ready, or better left until the player asks for it.
+static bool skip_menu_prefill(unsigned object) {
+    Action list[MAX_ACTIONS];
+    bool is_carried = object_is_carried(object);
+    return cached_primary_menu(object, is_carried) || story_actions_block(chapter, object, is_carried) ||
+           story_verified_primary_menu(chapter, object, is_carried, list);
+}
+
+static unsigned next_menu_to_prefill(void) {
+    unsigned object = highlighted_object();
+    if (object && !skip_menu_prefill(object)) return object;
+    // Only the highlighted object may push out an older menu; otherwise a
+    // crowded room would rebuild its menus forever.
+    unsigned current = 0;
+    for (unsigned i = 0; i < PRIMARY_MENU_CACHE; i++)
+        if (primary_menu_cache[i].valid && primary_menu_cache[i].generation == primary_menu_generation)
+            current++;
+    if (current == PRIMARY_MENU_CACHE) return 0;
+    for (unsigned i = 0; i < nearby.count; i++)
+        if (!skip_menu_prefill(nearby.id[i])) return nearby.id[i];
+    for (unsigned i = 0; i < carried.count; i++)
+        if (!skip_menu_prefill(carried.id[i])) return carried.id[i];
+    return 0;
+}
+
+// Returns whether it did any work. Call once per idle frame.
+static bool prefill_menus(void) {
+#ifdef PROFILE
+    menu_prefill_finished = true; // Time menus worked out on demand.
+#endif
+    if (busy || !menu_prefill_screen() || menu_prefill_finished) return false;
+    if (story_menu_filter_active()) {
+        if (!menu_prefill) return false;
+        run_menu_filter(MENU_PREFILL_BUDGET_TICKS);
+        return true;
+    }
+    if (menu_prefill_idle < MENU_PREFILL_DELAY) {
+        menu_prefill_idle++;
+        return false;
+    }
+    unsigned object = next_menu_to_prefill();
+    if (!object) {
+        menu_prefill_finished = true;
+        return true;
+    }
+    Action list[MAX_ACTIONS];
+    begin_menu_filter(object, object_is_carried(object), list);
+    menu_prefill = true;
+    return true;
+}
+
+// Input owns the story state. Keep early work only if this press opens that
+// very menu, which then carries on from where it got to.
+static void menu_prefill_before_input(uint16_t pressed) {
+    menu_prefill_idle = 0;
+    menu_prefill_finished = false;
+    if (menu_prefill && !(pressed == KEY_A && highlighted_object() == menu_filter_key.id))
+        cancel_menu_filter();
 }
 
 // Room defaults apply across visual variants. Story state can override them.
@@ -6221,7 +6316,7 @@ int main(void) {
     render();
     present();
     uint16_t previous = buttons();
-    bool continue_filter = false;
+    bool continue_filter = false, in_turn = true;
     for (;;) {
         bool notice_expired = false;
         if (!continue_filter) {
@@ -6230,16 +6325,25 @@ int main(void) {
         }
         continue_filter = false;
         entropy_state++;
+        // A quick tap can start and end while the last pass was drawing or
+        // working on menus. Taps made during a turn are dropped: the screen they
+        // were meant for has gone.
+        uint16_t tapped = audio_take_button_taps();
         uint16_t held_keys = buttons();
-        uint16_t pressed = held_keys & ~previous;
+        uint16_t pressed = (held_keys | (in_turn ? 0 : tapped)) & ~previous;
+        in_turn = busy;
         bool fresh_input = pressed != 0;
         previous = held_keys;
         uint16_t repeated = repeat_dpad(held_keys);
         if (!pressed) pressed = repeated;
         bool animated = !busy && (screen == EXPLORE || screen == FINISHED) &&
                         room_visuals_animate(chapter, room_object, scene_animation_stage());
-        bool filtering = story_menu_filter_active();
-        if (!busy && !pressed && !animated && !filtering && !notice_expired) continue;
+        bool filtering = story_menu_filter_active() && !menu_prefill;
+        if (!busy && !pressed && !animated && !filtering && !notice_expired) {
+            if (!held_keys) prefill_menus();
+            continue;
+        }
+        if (pressed) menu_prefill_before_input(pressed);
         bool redraw = busy || pressed || animated || notice_expired;
         Screen before = screen;
         unsigned previous_selection = selected;
@@ -6250,7 +6354,10 @@ int main(void) {
             if (!fresh_input && repeated) handle_input(repeated);
             else feedback = update(pressed);
         }
-        if (busy) complete_turn();
+        if (busy) {
+            in_turn = true;
+            complete_turn();
+        }
         if (!busy) {
             audio_set_track(current_audio_track());
             bool menu_moved = before == screen &&
@@ -6260,7 +6367,9 @@ int main(void) {
             else if (accepted_input && !feedback && (pressed & (KEY_UP | KEY_DOWN | KEY_LEFT | KEY_RIGHT)) &&
                      (before != screen || menu_moved)) audio_move();
         }
-        bool drawer_changed = step_primary_menu_filter();
+        // A press that did not open the prepared menu leaves nothing behind.
+        if (menu_prefill && !menu_prefill_screen()) cancel_menu_filter();
+        bool drawer_changed = !menu_prefill && step_primary_menu_filter();
         if (redraw) render();
         else if (drawer_changed) draw_drawer();
         else {

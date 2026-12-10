@@ -6038,8 +6038,115 @@ static void check_verified_primary_menu(void) {
     back_out();
 }
 
+extern void visual_qa_menu_timer_set_ticks_per_poll(uint16_t ticks);
+
+static unsigned prepare_every_menu(void) {
+    unsigned batches = 0;
+    menu_prefill_before_input(KEY_B);
+    for (; !menu_prefill_finished && batches < 20000; batches++) {
+        prefill_menus();
+        require(!z_probe_menu_is_live() && z_probe_menu_state_is_base(),
+                "preparing a menu left speculative story state");
+        require(screen == EXPLORE && !primary_menu_refresh_needed, "preparing a menu changed the screen state");
+    }
+    require(menu_prefill_finished && !menu_prefill && !story_menu_filter_active(),
+            "menus did not finish preparing");
+    return batches;
+}
+
+// Menus worked out while the player reads must match the ones worked out on
+// demand, leave the story untouched, and never outlive a command.
+static void check_prepared_menus(void) {
+    fixture = "prepared menus";
+    static const struct { unsigned game; const char *save; } rooms[] = {
+        {0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/route-75-lit.sav"},
+        {0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/route-82-lit.sav"},
+        {1, "qa/mgba-room-gallery/route-data/zork-ii-finish/re-audit/route-16-lit.sav"},
+        {2, "qa/mgba-room-gallery/route-data/zork-iii-audit/route-36-lit.sav"},
+        {2, "qa/mgba-room-gallery/route-data/zork-iii-audit/route-173-lit.sav"},
+    };
+    static uint8_t before[Z_DYNAMIC_MAX];
+    unsigned compared = 0;
+    for (unsigned r = 0; r < sizeof rooms / sizeof *rooms; r++) {
+        restore_checkpoint(rooms[r].game, rooms[r].save);
+        screen = EXPLORE;
+        focus = 0;
+        invalidate_primary_menu_cache();
+        for (unsigned i = 0; i < MENU_PREFILL_DELAY; i++)
+            require(!prefill_menus(), "menus did not wait for a pause");
+        memcpy(before, z_dynamic(), z_dynamic_size());
+        ZResume state = z_resume();
+        prepare_every_menu();
+        ZResume after = z_resume();
+        require(!memcmp(before, z_dynamic(), z_dynamic_size()) && state.pc == after.pc &&
+                state.sp == after.sp && state.random == after.random,
+                "preparing menus changed the story");
+        for (unsigned i = 0; i < nearby.count + carried.count; i++) {
+            unsigned object = i < nearby.count ? nearby.id[i] : carried.id[i - nearby.count];
+            PrimaryMenuCache *entry = cached_primary_menu(object, object_is_carried(object));
+            if (!entry) continue;
+            PrimaryMenuCache prepared = *entry;
+            invalidate_primary_menu_cache();
+            pick_object(object);
+            for (unsigned n = 0; menu_filter_running && n < 2048; n++) step_primary_menu_filter();
+            require(prepared.count == action_count, "a prepared menu has a different length");
+            for (unsigned row = 0; row < action_count; row++)
+                require(action_equal(prepared.actions[row], action_list[row]),
+                        "a prepared menu has different actions");
+            compared++;
+            screen = EXPLORE;
+            invalidate_primary_menu_cache();
+            prepare_every_menu();
+        }
+    }
+    require(compared >= 12, "too few prepared menus were compared");
+
+    // Opening the prepared object shows its finished menu at once.
+    restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/route-173-lit.sav");
+    screen = EXPLORE;
+    invalidate_primary_menu_cache();
+    for (focus = 0; focus < nearby.count && skip_menu_prefill(nearby.id[focus]); focus++) {}
+    require(focus < nearby.count, "room has no menu to prepare");
+    unsigned object = nearby.id[focus];
+    prepare_every_menu();
+    menu_prefill_before_input(KEY_A);
+    explore_pressed(KEY_A);
+    require(screen == VERBS && action_object == object && !menu_filter_running,
+            "a prepared menu was checked again");
+    back_out();
+
+    // A half-finished check carries on when its menu opens.
+    invalidate_primary_menu_cache();
+    visual_qa_menu_timer_set_ticks_per_poll(MENU_PREFILL_BUDGET_TICKS);
+    for (unsigned i = 0; i < MENU_PREFILL_DELAY + 6; i++) prefill_menus();
+    require(menu_prefill && menu_filter_key.id == object, "the highlighted object was not prepared first");
+    unsigned probes = story_menu_probes_used();
+    require(probes != 0, "preparing a menu had not started probing");
+    menu_prefill_before_input(KEY_A);
+    explore_pressed(KEY_A);
+    require(menu_filter_running && !menu_prefill && story_menu_probes_used() == probes,
+            "opening a half-prepared menu started again");
+    visual_qa_menu_timer_set_ticks_per_poll(0);
+    back_out();
+
+    // Any other press drops it, and a command retires every prepared menu.
+    menu_prefill_before_input(KEY_B);
+    visual_qa_menu_timer_set_ticks_per_poll(MENU_PREFILL_BUDGET_TICKS);
+    for (unsigned i = 0; i < MENU_PREFILL_DELAY + 6; i++) prefill_menus();
+    require(menu_prefill, "menu preparation did not restart");
+    menu_prefill_before_input(KEY_START);
+    require(!menu_prefill && !story_menu_filter_active() && z_probe_menu_state_is_base(),
+            "another button did not stop menu preparation");
+    visual_qa_menu_timer_set_ticks_per_poll(0);
+    prepare_every_menu();
+    require(cached_primary_menu(object, object_is_carried(object)), "menu was not prepared");
+    send_command("wait");
+    require(!cached_primary_menu(object, object_is_carried(object)), "a command kept an old menu");
+    require(!prefill_menus(), "menus were prepared during a turn");
+    finish_turn();
+}
+
 static void check_filter_finishes_while_picker_open(void) {
-    extern void visual_qa_menu_timer_set_ticks_per_poll(uint16_t ticks);
     fixture = "filter under picker";
     start_story(0, 7);
     send_command("open mailbox");
@@ -7260,6 +7367,7 @@ int main(int argc, char **argv) {
     check_layout_pixels();
     check_jewel_cage_pixels();
     check_verified_primary_menu();
+    check_prepared_menus();
     check_filter_finishes_while_picker_open();
     check_vertical_route_capacity();
     check_dpad_repeat_across_screen();

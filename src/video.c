@@ -126,15 +126,16 @@ uint16_t video_profile_trace_read(void) {
     return ticks;
 }
 
-// TM2, prescaler 256 (65.536 kHz, a one-second wrap). Times each story run.
+// TM3, prescaler 256 (65.536 kHz, a one-second wrap). Times each story run.
+// PROFILE builds have no audio, so TM3 is free; TM2 bounds menu-filter work.
 void video_profile_vm_start(void) {
-    REG16(0x04000108) = 0;
-    REG16(0x0400010a) = 0x0082;
+    REG16(0x0400010c) = 0;
+    REG16(0x0400010e) = 0x0082;
 }
 
 uint16_t video_profile_vm_read(void) {
-    uint16_t ticks = REG16(0x04000108);
-    REG16(0x0400010a) = 0;
+    uint16_t ticks = REG16(0x0400010c);
+    REG16(0x0400010e) = 0;
     return ticks;
 }
 #else

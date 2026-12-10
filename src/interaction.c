@@ -863,6 +863,17 @@ static unsigned story_actions_internal(unsigned chapter, unsigned id, bool carri
     return count;
 }
 
+// Listing a generic climbable object's actions first asks the story which way
+// it climbs, in one go that can take half a second. See climb_action.
+bool story_actions_block(unsigned chapter, unsigned id, bool carried) {
+    Action routes[MAX_ACTIONS];
+    uint8_t directions = 0;
+    return z_attr(id, ATTR_CLIMBABLE) &&
+           !append_vertical_route_actions(chapter, id, carried, routes, 0) &&
+           !(!carried && is_stair_or_ladder(id) &&
+             find_action_vertical_route_mask(chapter, id, carried, &directions));
+}
+
 unsigned story_actions(unsigned chapter, unsigned id, bool carried, ActionGroup group,
                        Action list[MAX_ACTIONS]) {
     return story_actions_internal(chapter, id, carried, group, list, true);

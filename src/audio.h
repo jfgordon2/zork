@@ -1,6 +1,8 @@
 #ifndef ZORK_AUDIO_H
 #define ZORK_AUDIO_H
 
+#include <stdint.h>
+
 typedef enum { AUDIO_OFF, AUDIO_LOW, AUDIO_HIGH } AudioLevel;
 typedef enum {
     AUDIO_SILENCE, AUDIO_TITLE, AUDIO_CAVE, AUDIO_FOREST, AUDIO_OMINOUS, AUDIO_MIRROR,
@@ -50,6 +52,8 @@ void audio_set_track(AudioTrack track);
 void audio_set_levels(AudioLevel music, AudioLevel effects);
 AudioLevel audio_music_level(void);
 AudioLevel audio_effect_level(void);
+// Buttons held long enough to count as a press since the last call.
+uint16_t audio_take_button_taps(void);
 void audio_confirm(void);
 void audio_move(void);
 void audio_play_story_cue(AudioCue cue);

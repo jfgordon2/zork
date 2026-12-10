@@ -127,23 +127,22 @@ The freed EWRAM made room to run the interpreter from IWRAM, the GBA's fast memo
 - **Memory left:** 66 KB of EWRAM, and 1.7 KB of IWRAM above the 4.5 KB stack reserve.
 
 All 12 profile records ran in mGBA on both builds, from the same saves. Story time is the
-time spent running story code. Wait is the number of frames, at 60 a second, from the
-button press until the menu's final list was ready.
+time spent running story code. The table under "Menus prepared ahead" has the waits.
 
-| Action menu | Instructions | Story time before | Story time after | Wait before | Wait after |
-|---|---|---|---|---|---|
-| Zork I, Living Room, wooden door | 0 | 0 ms | 0 ms | 2 | 2 |
-| Zork I, Living Room, sword | 5,027 | 323 ms | 116 ms | 33 | 20 |
-| Zork I, Cellar, chute | 16,849 | 1,075 ms | 384 ms | 89 | 47 |
-| Zork I, Treasure Room, stiletto | 7,765 | 511 ms | 183 ms | 61 | 35 |
-| Zork II, Gazebo, china teapot | 14,172 | 914 ms | 327 ms | 79 | 43 |
-| Zork II, Riddle Room, stone door | 7,517 | 484 ms | 173 ms | 46 | 27 |
-| Zork II, West Viewing Room, west wall | 4,260 | 271 ms | 97 ms | 29 | 18 |
-| Zork III, Parapet, dungeon master | 5,697 | 365 ms | 131 ms | 42 | 26 |
-| Zork III, Prison Cell, bronze door | 10,351 | 649 ms | 232 ms | 58 | 32 |
-| Zork III, Museum, button | 12,547 | 800 ms | 286 ms | 71 | 39 |
-| Zork III, Museum Entrance, stone door | 8,401 | 537 ms | 192 ms | 50 | 29 |
-| Zork III, Hallway, wooden wall | 15,382 | 966 ms | 346 ms | 83 | 44 |
+| Action menu | Instructions | Story time before | Story time after |
+|---|---|---|---|
+| Zork I, Living Room, wooden door | 0 | 0 ms | 0 ms |
+| Zork I, Living Room, sword | 5,027 | 323 ms | 116 ms |
+| Zork I, Cellar, chute | 16,849 | 1,075 ms | 384 ms |
+| Zork I, Treasure Room, stiletto | 7,765 | 511 ms | 183 ms |
+| Zork II, Gazebo, china teapot | 14,172 | 914 ms | 327 ms |
+| Zork II, Riddle Room, stone door | 7,517 | 484 ms | 173 ms |
+| Zork II, West Viewing Room, west wall | 4,260 | 271 ms | 97 ms |
+| Zork III, Parapet, dungeon master | 5,697 | 365 ms | 131 ms |
+| Zork III, Prison Cell, bronze door | 10,351 | 649 ms | 232 ms |
+| Zork III, Museum, button | 12,547 | 800 ms | 286 ms |
+| Zork III, Museum Entrance, stone door | 8,401 | 537 ms | 192 ms |
+| Zork III, Hallway, wooden wall | 15,382 | 966 ms | 346 ms |
 
 - **Story code runs 2.8 times as fast:** about 383 cycles per instruction, down from 1,071.
 - **Same behavior:** both builds ran the same number of instructions in every menu. The
@@ -151,7 +150,48 @@ button press until the menu's final list was ready.
 - **Not tested:** real GBA hardware. `make test` runs on the host, so it does not exercise
   the IWRAM code; only the mGBA run does.
 
+## Menus prepared ahead
+
+While the player reads a room, or a list of objects, the game now works out the action
+menus they might open next. It starts with the highlighted object and remembers 16 menus
+instead of 2, which costs 4.2 KB of EWRAM.
+
+- **When it runs:** after 8 idle frames, for about 8 ms a frame. Any press stops it, unless
+  that press opens the menu being prepared, which then carries on from there.
+- **When it starts over:** every command retires all prepared menus, as before.
+- **Left out:** climbable objects with no known route, such as the Cellar chute. Listing
+  their actions starts with a check that blocks for up to 25 frames.
+- **Short taps:** the audio interrupt now samples the buttons, so a tap that starts and
+  ends during drawing or menu work still counts. Taps made during a turn are dropped.
+
+Waits are in frames, at 60 a second, from the press until the final list is ready. These
+are release ROMs in mGBA, with sound, from the same saves.
+
+| Action menu | 9a35f5a | 3da5d1b | Opened at once | After reading for 2 s | Whole room ready |
+|---|---|---|---|---|---|
+| Zork I, Living Room, wooden door | 1 | 1 | 1 | 1 | 198 |
+| Zork I, Living Room, sword | 36 | 21 | 21 | 6 | 197 |
+| Zork I, Cellar, chute | 100 | 54 | 54 | 55 | 278 |
+| Zork I, Treasure Room, stiletto | 66 | 43 | 43 | 8 | 785 |
+| Zork II, Gazebo, china teapot | 99 | 56 | 57 | 1 | 368 |
+| Zork II, Riddle Room, stone door | 60 | 37 | 37 | 1 | 297 |
+| Zork II, West Viewing Room, west wall | 36 | 23 | 23 | 1 | 369 |
+| Zork III, Parapet, dungeon master | 54 | 36 | 36 | 1 | 626 |
+| Zork III, Prison Cell, bronze door | 82 | 50 | 51 | 1 | 647 |
+| Zork III, Museum, button | 90 | 52 | 52 | 1 | 454 |
+| Zork III, Museum Entrance, stone door | 70 | 45 | 45 | 1 | 231 |
+| Zork III, Hallway, wooden wall | 106 | 61 | 61 | 1 | 757 |
+
+- **Same menus:** tests compare prepared menus with ones worked out on demand, and check
+  that the story state is unchanged.
+- **Input:** 240 of 240 one-frame and two-frame taps registered while menus were being
+  prepared. The main loop pauses for up to 8 frames at worst, so a press can take about
+  0.13 seconds to show.
+- **Correction:** an earlier version of this document gave waits from PROFILE builds. Their
+  story timer shared timer 2 with the menu time limit, so the limit never applied and those
+  waits were wrong. Story times were not affected. The story timer now uses timer 3.
+
 ## Next steps
 
 1. Check the new build on a real GBA.
-2. Decide what the remaining 66 KB of EWRAM is for, for example undo.
+2. Decide what the remaining EWRAM is for, for example undo.

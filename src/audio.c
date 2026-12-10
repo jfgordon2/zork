@@ -342,9 +342,32 @@ static void refill_from_empty(void) {
     REG16(0x04000106) = 0x00c4;
 }
 
+// The refill runs every 1.3 ms or so, which makes it a convenient place to
+// notice taps too short for a busy main loop to see. A key counts once it has
+// been steady for several samples, so contact bounce does not.
+static volatile uint16_t button_taps;
+
+static void sample_buttons(void) {
+    static uint16_t last;
+    static uint8_t steady;
+    uint16_t keys = ~REG16(0x04000130) & 0x03FF;
+    if (keys != last) {
+        last = keys;
+        steady = 0;
+    } else if (steady < 8) steady++;
+    else button_taps |= keys;
+}
+
+uint16_t audio_take_button_taps(void) {
+    uint16_t taps = button_taps;
+    button_taps = 0;
+    return taps;
+}
+
 // The BIOS IRQ wrapper saves the exception state and calls this as ARM code.
 static void refill_irq(void) {
     REG16(0x04000202) = TIMER1_IRQ;
+    sample_buttons();
     uint16_t now = REG16(0x0400010c);
     bool late = (uint16_t)(now - last_tick) > LATE_TICKS;
     last_tick = now;
@@ -449,6 +472,7 @@ void audio_play_ui_cue(AudioCue cue) {
 }
 
 #else
+uint16_t audio_take_button_taps(void) { return 0; }
 
 void audio_init(void) { music_level = effect_level = AUDIO_LOW; }
 void audio_shutdown(void) {}
