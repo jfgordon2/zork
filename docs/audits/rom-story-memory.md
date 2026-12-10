@@ -83,8 +83,9 @@ later if the static tables ever need to leave RAM too.
 
 ## Layout B results
 
-Layout B is now the default. `make STORY_IN_RAM=1` builds the old layout, which copies
-the whole story to EWRAM, for comparison.
+Layout B is now the only layout. Commit 9a35f5a can still build the old one, which copies
+the whole story to EWRAM, with `make STORY_IN_RAM=1`. The switch was removed when the
+interpreter moved to IWRAM, because the old layout no longer fits.
 
 - **Memory:** `__bss_end` moved from `0x0203e134` to `0x0202c5d0`, freeing 72,548 bytes
   of EWRAM. About 80 KB of EWRAM is now free in total.
@@ -105,18 +106,52 @@ the whole story to EWRAM, for comparison.
   | Zork III, hallway wall | 5,950 | 365.0 ms | 376.3 ms | 3.1% |
 
   Both layouts ran the same instructions. Overall, the ROM layout is 3.1% slower.
+  The names are the script's old labels. Focus had moved by one row since they were
+  written, so some name a different object from the one measured.
 - **Per instruction:** the ROM layout adds about 32 cycles per instruction, on top of
   about 1,050. That is more than the audit's worst-case estimate of 3 cycles.
   - The audit counted only story byte reads.
   - The rest is probably mGBA's cartridge timing. A slow ROM read interrupts the
     cartridge prefetch, which also slows the interpreter's own code fetches from ROM.
   - Even so, the cost is about a thirtieth of a second on the slowest menu.
-- **The other six records** in `profile-primary-actions.lua` ended on a screen the
-  script does not know. That happened in both layouts. Those menus were not timed.
+- **The other six records** in `profile-primary-actions.lua` opened Room actions instead
+  of an object, in both layouts, and were not timed. The script is now corrected.
+
+## Interpreter in IWRAM
+
+The freed EWRAM made room to run the interpreter from IWRAM, the GBA's fast memory.
+
+- **Moved out of IWRAM:** the suspended action probe, 19.4 KB. It is only copied in bulk.
+- **Moved into IWRAM:** 14 KB of hot interpreter code and the 6.6 KB live interpreter
+  state. `src/gba.ld` picks the functions by name, and `src/start.S` copies them at boot.
+- **Memory left:** 66 KB of EWRAM, and 1.7 KB of IWRAM above the 4.5 KB stack reserve.
+
+All 12 profile records ran in mGBA on both builds, from the same saves. Story time is the
+time spent running story code. Wait is the number of frames, at 60 a second, from the
+button press until the menu's final list was ready.
+
+| Action menu | Instructions | Story time before | Story time after | Wait before | Wait after |
+|---|---|---|---|---|---|
+| Zork I, Living Room, wooden door | 0 | 0 ms | 0 ms | 2 | 2 |
+| Zork I, Living Room, sword | 5,027 | 323 ms | 116 ms | 33 | 20 |
+| Zork I, Cellar, chute | 16,849 | 1,075 ms | 384 ms | 89 | 47 |
+| Zork I, Treasure Room, stiletto | 7,765 | 511 ms | 183 ms | 61 | 35 |
+| Zork II, Gazebo, china teapot | 14,172 | 914 ms | 327 ms | 79 | 43 |
+| Zork II, Riddle Room, stone door | 7,517 | 484 ms | 173 ms | 46 | 27 |
+| Zork II, West Viewing Room, west wall | 4,260 | 271 ms | 97 ms | 29 | 18 |
+| Zork III, Parapet, dungeon master | 5,697 | 365 ms | 131 ms | 42 | 26 |
+| Zork III, Prison Cell, bronze door | 10,351 | 649 ms | 232 ms | 58 | 32 |
+| Zork III, Museum, button | 12,547 | 800 ms | 286 ms | 71 | 39 |
+| Zork III, Museum Entrance, stone door | 8,401 | 537 ms | 192 ms | 50 | 29 |
+| Zork III, Hallway, wooden wall | 15,382 | 966 ms | 346 ms | 83 | 44 |
+
+- **Story code runs 2.8 times as fast:** about 383 cycles per instruction, down from 1,071.
+- **Same behavior:** both builds ran the same number of instructions in every menu. The
+  final screens were identical apart from the timing overlay.
+- **Not tested:** real GBA hardware. `make test` runs on the host, so it does not exercise
+  the IWRAM code; only the mGBA run does.
 
 ## Next steps
 
-1. Merge the branch, or keep it until the freed memory has a use.
-2. Decide what the freed 72 KB is for, for example undo or a longer Story so far.
-3. Update `profile-primary-actions.lua` for the current menu screens, so all 12 records
-   are timed.
+1. Check the new build on a real GBA.
+2. Decide what the remaining 66 KB of EWRAM is for, for example undo.

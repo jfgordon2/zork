@@ -11,19 +11,20 @@ local root = profileRoot or '/Users/jeff/GitHub/zork'
 local vm = dofile(root .. '/build/mgba-profile/read-state.lua')
 local outDir = root .. '/build/mgba-profile-shots/'
 
+-- steps counts R presses from the room's first row, Room actions, to the target.
 local records = {
-  {label='z1-living-sword',    save='qa/mgba-room-gallery/route-data/zork-i-mine-audit/route-75-lit.sav',  chapter=0, room=75,  steps=0},
-  {label='z1-living-lantern',  save='qa/mgba-room-gallery/route-data/zork-i-mine-audit/route-75-lit.sav',  chapter=0, room=75,  steps=2},
-  {label='z1-cellar-trapdoor', save='qa/mgba-room-gallery/route-data/zork-i-mine-audit/route-33-lit.sav',  chapter=0, room=33,  steps=0},
-  {label='z1-treasure-bag',    save='qa/mgba-room-gallery/route-data/zork-i-mine-audit/route-82-lit.sav',  chapter=0, room=82,  steps=2},
-  {label='z2-gazebo-teapot',   save='qa/mgba-room-gallery/route-data/zork-ii-finish/re-audit/route-16-lit.sav',  chapter=1, room=16,  steps=1},
-  {label='z2-riddle-door',     save='qa/mgba-room-gallery/route-data/zork-ii-finish/re-audit/route-238-lit.sav', chapter=1, room=238, steps=0},
-  {label='z2-west-wall',       save='qa/mgba-room-gallery/route-data/zork-ii-finish/re-audit/route-204-lit.sav', chapter=1, room=204, steps=0},
-  {label='z3-parapet-dm',      save='qa/mgba-room-gallery/route-data/zork-iii-audit/route-36-lit.sav',   chapter=2, room=36,  steps=0},
-  {label='z3-prison-dm',       save='qa/mgba-room-gallery/route-data/zork-iii-audit/route-45-lit.sav',   chapter=2, room=45,  steps=0},
-  {label='z3-tech-gold',       save='qa/mgba-room-gallery/route-data/zork-iii-audit/route-5-lit.sav',    chapter=2, room=5,   steps=3},
-  {label='z3-museum-wooden',   save='qa/mgba-room-gallery/route-data/zork-iii-audit/route-173-lit.sav',  chapter=2, room=173, steps=2},
-  {label='z3-hallway-wall',    save='qa/mgba-room-gallery/route-data/zork-iii-audit/route-54-lit.sav',   chapter=2, room=54,  steps=3},
+  {label='z1-living-door',    save='qa/mgba-room-gallery/route-data/zork-i-mine-audit/route-75-lit.sav',  chapter=0, room=75,  steps=1},
+  {label='z1-living-sword',  save='qa/mgba-room-gallery/route-data/zork-i-mine-audit/route-75-lit.sav',  chapter=0, room=75,  steps=3},
+  {label='z1-cellar-chute', save='qa/mgba-room-gallery/route-data/zork-i-mine-audit/route-33-lit.sav',  chapter=0, room=33,  steps=1},
+  {label='z1-treasure-stiletto',    save='qa/mgba-room-gallery/route-data/zork-i-mine-audit/route-82-lit.sav',  chapter=0, room=82,  steps=3},
+  {label='z2-gazebo-teapot',   save='qa/mgba-room-gallery/route-data/zork-ii-finish/re-audit/route-16-lit.sav',  chapter=1, room=16,  steps=2},
+  {label='z2-riddle-door',     save='qa/mgba-room-gallery/route-data/zork-ii-finish/re-audit/route-238-lit.sav', chapter=1, room=238, steps=1},
+  {label='z2-west-wall',       save='qa/mgba-room-gallery/route-data/zork-ii-finish/re-audit/route-204-lit.sav', chapter=1, room=204, steps=1},
+  {label='z3-parapet-dm',      save='qa/mgba-room-gallery/route-data/zork-iii-audit/route-36-lit.sav',   chapter=2, room=36,  steps=1},
+  {label='z3-prison-door',       save='qa/mgba-room-gallery/route-data/zork-iii-audit/route-45-lit.sav',   chapter=2, room=45,  steps=1},
+  {label='z3-museum-button',       save='qa/mgba-room-gallery/route-data/zork-iii-audit/route-5-lit.sav',    chapter=2, room=5,   steps=4},
+  {label='z3-museum-door',   save='qa/mgba-room-gallery/route-data/zork-iii-audit/route-173-lit.sav',  chapter=2, room=173, steps=3},
+  {label='z3-hallway-wall',    save='qa/mgba-room-gallery/route-data/zork-iii-audit/route-54-lit.sav',   chapter=2, room=54,  steps=4},
 }
 
 local maxRecords = profileList and #profileList or profileMaxRecords or #records

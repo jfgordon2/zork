@@ -42,9 +42,7 @@ CFLAGS = -mcpu=arm7tdmi -marm -O2 -std=c11 -Wall -Wextra -Werror \
 # Profiling ROM: make PROFILE=1 zork-trilogy.gba. Adds the primary-menu
 # timing/probe overlay only; normal and VISUAL_QA builds are unchanged.
 # The generated stamp makes a configuration switch rebuild every object.
-# STORY_IN_RAM=1 copies the whole story to EWRAM instead of running routines and
-# text from the cartridge; kept for timing comparisons.
-PROFILE_FLAGS := $(if $(PROFILE), -DPROFILE)$(if $(PROFILE_TRACE), -DPROFILE_TRACE)$(if $(STORY_IN_RAM), -DZ_STORY_IN_RAM)
+PROFILE_FLAGS := $(if $(PROFILE), -DPROFILE)$(if $(PROFILE_TRACE), -DPROFILE_TRACE)
 CFLAGS += $(PROFILE_FLAGS)
 CONFIG_STAMP := build/.config
 STORY_DUMP_STAMP := build/story-dump/.stamp

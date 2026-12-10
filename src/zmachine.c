@@ -18,27 +18,16 @@ uint8_t z_profile_slow_opcode;
 
 // Only the story bytes below high memory (the dynamic area and the static
 // tables) are copied to RAM. Routines and strings are read from the original
-// image, which on the GBA is the cartridge. Build with Z_STORY_IN_RAM to copy
-// the whole story instead, for timing comparisons. z_start rejects a story that
-// does not fit, so a new story file fails loudly in the tests.
-#ifdef Z_STORY_IN_RAM
-enum { Z_RAM_MAX = 92528 };  // Zork II release 63, the largest story, is 92,524 bytes.
-#else
+// image, which on the GBA is the cartridge. z_start rejects a story that does
+// not fit, so a new story file fails loudly in the tests.
 enum { Z_RAM_MAX = 19968 };  // Zork III release 25 has the highest high memory, at 19,962.
-#endif
 enum { MAX_STREAMS = 8 };
 static uint8_t memory[Z_RAM_MAX] __attribute__((aligned(4)));
 static const uint8_t *original;
 static size_t original_size, ram_size;
 
-static size_t story_ram_size(const uint8_t *story, size_t size) {
-#ifdef Z_STORY_IN_RAM
-    (void)story;
-    return size;
-#else
-    (void)size;
+static size_t story_ram_size(const uint8_t *story) {
     return (size_t)story[4] << 8 | story[5]; // high memory base
-#endif
 }
 static unsigned story_generation;
 static const ZPlatform *platform;
@@ -185,21 +174,17 @@ static uint16_t audit_static_start, audit_high_start;
 static ZMachineState vm;
 
 // Incremental action probes need a private copy of the in-flight interpreter
-// state. Keep it in IWRAM so each probe chunk can restore the live story before
-// the frame is rendered, without consuming more of the nearly full EWRAM.
-#if defined(__arm__) && !defined(__aarch64__)
-#define Z_PROBE_WORK_SECTION __attribute__((section(".iwram")))
-#else
-#define Z_PROBE_WORK_SECTION
-#endif
+// state, so each probe chunk can restore the live story before the frame is
+// rendered. It is only copied in bulk, so it stays in EWRAM and leaves IWRAM to
+// the live state and the hot interpreter code (see src/gba.ld).
 typedef struct {
     ZMachineState machine;
     uint16_t streams[MAX_STREAMS];
     unsigned depth;
     bool screen_enabled;
 } ZProbeWorkingRuntime;
-static ZProbeWorkingRuntime probe_work_runtime Z_PROBE_WORK_SECTION;
-static uint8_t probe_work_dynamic[Z_DYNAMIC_MAX] Z_PROBE_WORK_SECTION __attribute__((aligned(4)));
+static ZProbeWorkingRuntime probe_work_runtime;
+static uint8_t probe_work_dynamic[Z_DYNAMIC_MAX] __attribute__((aligned(4)));
 
 static const char *probe_last_line;
 static char probe_line_copy[256];
@@ -353,8 +338,8 @@ static const StoryDifficulty story_difficulty[] = {
     {25, 0xf645, 0x989a, 0x98de, 0x4ef7, 0x4f77, {0x8a11, 0x5f3d}, 0x221a, 0x2208, 0xfc3f, 167, 35, 72,
      0, 0, 0x0dcc1, 0x0dca0},
 };
-static const StoryDifficulty *difficulty_story Z_PROBE_WORK_SECTION;
-static unsigned difficulty_options Z_PROBE_WORK_SECTION;
+static const StoryDifficulty *difficulty_story;
+static unsigned difficulty_options;
 
 // A clock entry holds an enabled word, signed tick count, then packed routine.
 static unsigned clock_turns_remaining(unsigned entry, unsigned routine, bool require_enabled) {
@@ -585,14 +570,10 @@ unsigned z_carrying_capacity_bonus(void) {
 }
 
 static void port_restart(void) {
-    ram_size = story_ram_size(original, original_size);
+    ram_size = story_ram_size(original);
     memcpy(memory, original, ram_size);
     random_seed = port_entropy();
-#ifdef Z_STORY_IN_RAM
-    initStory(memory, ram_size, memory, original_size);
-#else
     initStory(memory, ram_size, original, original_size);
-#endif
     install_difficulty_hooks();
     screen_enabled = true;
     depth = 0;
@@ -618,7 +599,7 @@ void z_start(const uint8_t *story, size_t size, const ZPlatform *io) {
     vm.die = fatal;
     if (size < 64 || story[0] != 3 || read_word(story + 14) > Z_DYNAMIC_MAX ||
         read_word(story + 26) * 2u > size || read_word(story + 4) > size ||
-        read_word(story + 14) > read_word(story + 4) || story_ram_size(story, size) > sizeof(memory))
+        read_word(story + 14) > read_word(story + 4) || story_ram_size(story) > sizeof(memory))
         fatal("Invalid Zork story file");
     for (unsigned i = 0; i < sizeof story_difficulty / sizeof *story_difficulty; i++) {
         const StoryDifficulty *candidate = &story_difficulty[i];
