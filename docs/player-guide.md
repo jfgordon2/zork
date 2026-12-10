@@ -12,7 +12,7 @@ In Zork III's Royal Puzzle, a surveyed map hides compass moves blocked by the ma
 
 You can also open Paths through **Room actions**. Choose **Room actions → Nearby objects** to see the room's objects in one list. **More actions** groups ways to inspect, handle, and combine objects. For actions that require a tool, the target picker starts with the items in your bag. See [the route state audit](audits/route-state-audit.md) for trace results and remaining QA checks.
 
-In **Paths**, look for **Way back** beside the known return route and **Conditional** beside exits that may have a requirement. Hold a D-pad direction to scroll through lists, move through pickers, or page through story text. Backing out of a menu returns you to your current story page.
+In **Paths**, look for **Way back** beside the known return route and **Conditional** beside exits that aren't open yet or depend on the story. The label goes away once the exit is known to be open. **No way** marks a few exits that never open but have a message worth reading. **Random** means the exit could lead to any of several rooms. Hold a D-pad direction to scroll through lists, move through pickers, or page through story text. Backing out of a menu returns you to your current story page.
 
 The divider in **Room actions** separates free options, including **Score**, from actions that can spend a turn. **Check health** runs the story's original Diagnose command and spends one turn.
 

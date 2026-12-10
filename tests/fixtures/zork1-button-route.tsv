@@ -18,7 +18,7 @@
 238	10	adda>>>>>>>>>>>>>addddddddat	north
 5	10	rrudddda	up
 5	15	adddadadda	take egg
-238	15	uda	down
+238	15	ua	down
 137	15	adda>>>>>>>>>>>>>>>>>>adddddddddddddddddddddddddddddddddddddddddddddddddddddddat	south
 85	15	adda>>>>adat	east
 27	15	adda>>>>>>>>>>>>>>>>>>>>>>addddddddddat	west
@@ -250,15 +250,15 @@
 85	215	adda>>>>adat	east
 128	215	adda>>>>adat	east
 22	215	adda>>>>adat	east
-21	215	rruddda	down
+21	215	rrudda	down
 74	215	ruda	down
 125	215	adda>>>>>>>>>>>>>addddddddat	north
 125	215	rrsaddddddddaddadda	wave sceptre
 125	225	rrrada	take pot of gold
-74	225	udda	sw
+74	225	ua	sw
 21	225	ruda	up
 22	225	rua	up
-128	225	rrudda	nw
+128	225	rruda	nw
 85	225	adda>>>>>>>>>>>>>>>>>>>>>>addddddddddat	west
 27	225	adda>>>>>>>>>>>>>>>>>>>>>>addddddddddat	west
 75	225	adda>>>>>>>>>>>>>>>>>>>>>>addddddddddat	west
@@ -432,10 +432,10 @@
 47	329	adda>>>>>>>>>>>>>>>>>>adddddddddddddddddddddddddddddddddddddddddddddddddddddddat	south
 202	329	adda>>>>>>>>>>>>>>>>>>>>>>addddddddddat	west
 125	329	adda>>>>>>>>>>>>>>>>>>>>>>addddddddddat	west
-74	329	rrudda	sw
+74	329	rrua	sw
 21	329	ruda	up
 22	329	rua	up
-128	329	rrudda	nw
+128	329	rruda	nw
 85	329	adda>>>>>>>>>>>>>>>>>>>>>>addddddddddat	west
 27	329	adda>>>>>>>>>>>>>>>>>>>>>>addddddddddat	west
 75	329	adda>>>>>>>>>>>>>>>>>>>>>>addddddddddat	west
@@ -448,5 +448,5 @@
 85	350	adda>>>>adat	east
 209	350	adda>>>>>>>>>>>>>>>>>>adddddddddddddddddddddddddddddddddddddddddddddddddddddddat	south
 64	350	adda>>>>>>>>>>>>>>>>>>>>>>addddddddddat	west
-244	350	rruddda	sw
+244	350	rrudda	sw
 244	350	adddaada	enter stone barrow

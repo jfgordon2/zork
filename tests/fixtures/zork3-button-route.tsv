@@ -8,7 +8,7 @@
 102	0	adda>>>>>>>>>>>>>>>>>>addddddddddddddddddddddddddddddddddddddddddddddddat	south
 102	0	rsadda	drop lamp
 184	1	rradda	enter lake
-12	1	rudddddda	down
+12	1	ruddda	down
 12	1	adddaadddadaddddddddddddddddda	get object
 184	1	ua	up
 140	1	adda>>>>>>>>>>>>>>>>>>>>>>addddddddddddddat	west
@@ -28,7 +28,7 @@
 124	2	baddddda	wait
 140	2	adda>>>>>>>>>>>>>addddat	north
 184	2	adddadadda	enter lake
-12	2	rudddddda	down
+12	2	ruddda	down
 12	2	adddaadddddadaddddddddddddddddda	get repellent
 184	2	badddaadddddadaddddddddddddddddda	get repellent
 184	2	adda>>>>>>>>>>>>>>>>>>>>addddddddddat	up
@@ -46,7 +46,7 @@
 93	2	adddaadda	take torch
 217	2	badda>>>>>>>>>>>>>>>>>>>>>>addddddddddddddat	west
 112	2	adda>>>>>>>>>>>>>>>>>>>>>>addddddddddddddat	west
-78	2	ruddddda	nw
+78	2	ruddda	nw
 73	2	ruda	sw
 181	2	adda>>>>>>>>>>>>>>>>>>addddddddddddddddddddddddddddddddddddddddddddddddat	south
 181	2	baddddda	wait
@@ -61,7 +61,7 @@
 112	2	rua	se
 109	2	adda>>>>>>>>>>>>>>>>>>>>>>addddddddddddddat	west
 109	2	adddaddadda	take piece of waybread
-218	3	uddda	down
+218	3	udda	down
 218	3	baddddda	wait
 218	3	baddddda	wait
 218	3	adddaddadddddadddaddddddaa	tie rope to chest
@@ -200,15 +200,15 @@
 55	7	adda>>>>adat	east
 217	7	adda>>>>>>>>>>>>>addddat	north
 93	7	adda>>>>adat	east
-172	7	rrruda	ne
+172	7	rrrua	ne
 93	7	rudda	sw
-172	7	rrruda	ne
+172	7	rrrua	ne
 93	7	rudda	sw
-172	7	rrruda	ne
+172	7	rrrua	ne
 93	7	rudda	sw
-172	7	rrruda	ne
+172	7	rrrua	ne
 93	7	rudda	sw
-172	7	rrruda	ne
+172	7	rrrua	ne
 172	7	adddaada	wake man
 172	7	rrraddaddddda	give piece of waybread to old man
 172	7	rada	open secret door

@@ -376,6 +376,45 @@ static unsigned shore_swim_direction(unsigned room) {
     return GRAPH_DIR_OTHER;
 }
 
+// An exit property's size gives its kind: one byte is a plain exit, and the rest are
+// these. A routine exit takes three bytes.
+enum { EXIT_REFUSED = 2, EXIT_FLAG = 4, EXIT_DOOR = 5 };
+
+// The story only ever answers these with a refusal message. The lake shores in
+// Zork III look the same, but Paths swims from them.
+static bool always_refused(unsigned room, unsigned direction) {
+    const uint8_t *exit;
+    return z_property(room, path_properties[direction], &exit) == EXIT_REFUSED &&
+           direction != shore_swim_direction(room);
+}
+
+// Refusals worth reading: a joke, a clue, or a piece of the story. Paths keeps these.
+static bool refusal_worth_reading(unsigned room, unsigned direction) {
+    static const struct { uint8_t chapter, room, direction; } kept[] = {
+        {0, 18, 8},   // Torch Room: the rope is out of reach.
+        {0, 25, 2},   // Damp Cave: too narrow for most insects.
+        {0, 33, 3},   // Cellar: the ramp.
+        {0, 87, 3},   // Forest: needs a machete.
+        {0, 106, 9},  // Chasm: are you out of your mind?
+        {0, 245, 9},  // Shaft Room: you wouldn't fit.
+        {0, 247, 9},  // East of Chasm: the infernal regions.
+        {1, 51, 11},  // Inside the Barrow: the door shut behind you.
+        {1, 168, 9},  // Narrow Tunnel: nearly a fatal fall.
+        {1, 190, 1},  // Tea Room: the mouse hole.
+        {1, 200, 0},  // Safety Depository: the curtain of light.
+        {1, 231, 3},  // Deep Ford: a drier route.
+        {2, 28, 3},   // Museum Entrance, 776: the guards locked the door.
+        {2, 36, 0},   // Parapet: the fire pit.
+        {2, 173, 3},  // Museum Entrance, 947: the door is rusted shut.
+        {2, 181, 3},  // Flathead Ocean: you wouldn't last a minute.
+        {2, 192, 1},  // Room 8: a fierce wind.
+        {2, 211, 8},  // Endless Stair: the stairs are endless.
+    };
+    for (unsigned i = 0; i < sizeof(kept) / sizeof(*kept); i++)
+        if (kept[i].chapter == chapter && kept[i].room == room && kept[i].direction == direction) return true;
+    return false;
+}
+
 static bool stream_boat_instruction(unsigned room, unsigned direction) {
     return chapter == 0 && room == 86 && direction == 9;
 }
@@ -1095,13 +1134,12 @@ static void draw_header(const char *name, const char *right, bool show_exits, bo
         unsigned route_direction = displayed_route_direction();
         for (unsigned i = 0; i < path_count; i++) {
             unsigned direction = path_options[i];
-            const uint8_t *exit;
-            size_t size = z_property(room_object, path_properties[direction], &exit);
             int width = direction_label_width(direction, directions);
             bool back = direction == back_direction;
             bool guide = direction == route_direction;
-            draw_direction_label(x, 4, direction, directions, back && size != 2 ? BACK : size == 2 ? DIM : GOLD);
-            if (guide || (back && size == 2)) fill(x, 12, width, 1, BACK);
+            draw_direction_label(x, 4, direction, directions,
+                                 back ? BACK : always_refused(room_object, direction) ? DIM : GOLD);
+            if (guide) fill(x, 12, width, 1, BACK);
             x += width + 4;
         }
     }
@@ -3493,6 +3531,7 @@ static void collect_paths(void) {
         if (chapter == 1 && room_object == ZORK2_LOW_ROOM && !carousel_stopped() &&
             direction != 1 && direction != 5 && direction != 11)
             continue;
+        if (always_refused(room_object, direction) && !refusal_worth_reading(room_object, direction)) continue;
         size_t size = z_property(room_object, path_properties[direction], &exit);
         // Zork I has passages that lead straight back to the room they start in.
         if (chapter == 0 && size == 1 && exit[0] == room_object) continue;
@@ -3583,6 +3622,24 @@ static void draw_path_destination(void) {
     }
     fill(42, TEXT_Y + 3, 1, 7, LINE);
     label(NAME_X, TEXT_Y + 3, name, PAPER);
+}
+
+// What to warn about an exit that might not go where it seems to right now.
+static const char *path_uncertainty(unsigned direction) {
+    // The spinning Carousel picks a passage, as its In and Out always do.
+    if (carousel_room(room_object))
+        return carousel_stopped() && direction < 8 ? NULL : "Random";
+    // These have no condition to meet, or explain themselves on screen.
+    if (angled_room_number(room_object) || (chapter == 1 && room_object == ZORK2_LOW_ROOM) ||
+        (chapter == 2 && room_object == ROYAL_PUZZLE_ROOM)) return NULL;
+    if (always_refused(room_object, direction)) return "No way";
+    const uint8_t *exit;
+    size_t size = z_property(room_object, path_properties[direction], &exit);
+    if (size <= 1 || known_travel_destination(room_object, direction)) return NULL;
+    // Flags are stored as variable numbers, which start at 16 for globals.
+    if (size == EXIT_FLAG && z_global(exit[1] - 16)) return NULL;
+    if (size == EXIT_DOOR && z_attr(exit[1], ATTR_OPEN)) return NULL;
+    return "Conditional";
 }
 
 static const char *path_movement_cue(unsigned direction) {
@@ -4207,7 +4264,6 @@ static void draw_drawer(void) {
         if (bag) draw_light_meter(id, TEXT_Y + 15 + (int)(i - first) * DRAWER_ROW_HEIGHT);
         if (screen == PATHS) {
             unsigned direction = path_options[i];
-            const uint8_t *exit;
             int y = TEXT_Y + 15 + (i - first) * DRAWER_ROW_HEIGHT;
             if (direction == route_direction)
                 label(110, y, direction == urgent_direction ? "Now" : "Route", BACK);
@@ -4219,10 +4275,10 @@ static void draw_drawer(void) {
             if (restriction) label(165, y, restriction, UI_WARNING);
             else if (warning) label(165, y, warning, UI_WARNING);
             else if (movement) label(165, y, movement, DIM);
-            else if ((carousel_room(room_object) && (!carousel_stopped() || direction >= 8)) ||
-                     (angled_room_number(room_object) && !known_travel_destination(room_object, direction)) ||
-                     z_property(room_object, path_properties[direction], &exit) == 2)
-                label(165, y, "Conditional", DIM);
+            else {
+                const char *uncertainty = path_uncertainty(direction);
+                if (uncertainty) label(165, y, uncertainty, DIM);
+            }
         }
     }
 #ifdef PROFILE
