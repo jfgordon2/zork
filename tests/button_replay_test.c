@@ -4323,6 +4323,26 @@ static void require_map_patterns(unsigned least) {
     require(pairs >= least, "the map was missing rooms from a pattern");
 }
 
+// A map with every fixed exit in the story already walked, and Zork I's window.
+static void check_fully_walked_map(unsigned game, unsigned least) {
+    start_story(game, 7);
+    unsigned rooms = z_parent(room_object);
+    for (unsigned room = 1; room < 256; room++) {
+        if (z_parent(room) != rooms) continue;
+        visited[room >> 3] |= 1u << (room & 7);
+        for (unsigned direction = 0; direction < GRAPH_DIR_OTHER; direction++) {
+            unsigned to = fixed_exit_destination(room, direction);
+            if (to && to != room && z_parent(to) == rooms) world_graph_record(&graph, room, direction, to);
+        }
+    }
+    if (game == 0) {
+        world_graph_record(&graph, 85, 10, 27);
+        world_graph_record(&graph, 27, 11, 85);
+    }
+    require_map_patterns(least);
+    require_steady_map();
+}
+
 static void check_map_areas_stay_apart(void) {
     fixture = "unconnected areas on the map";
     fixture_line = 0;
@@ -4352,7 +4372,7 @@ static void check_map_areas_stay_apart(void) {
     require(world_selected == BOTTOM && world_cx == x && world_cy == y,
             "Canyon Bottom moved after visiting the level above");
     require_steady_map();
-    require_map_patterns(6); // West, North, Behind, and South of House.
+    require_map_patterns(60); // The house and the forest.
     replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "enter stone barrow", 1);
     require_steady_map();
     require_map_patterns(15);
@@ -4362,6 +4382,10 @@ static void check_map_areas_stay_apart(void) {
     replay_route_commands(2, "tests/fixtures/zork3-button-route.tsv", 15, "open bronze door", 1);
     require_steady_map();
     require_map_patterns(15);
+    fixture = "fully walked maps";
+    check_fully_walked_map(0, 91); // All 14 rooms.
+    check_fully_walked_map(1, 21);
+    check_fully_walked_map(2, 120);
     puts("Unconnected map areas stayed apart.");
 }
 

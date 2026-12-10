@@ -2556,6 +2556,11 @@ static WorldPatterns map_patterns(void) {
         // directly left of it, so the Living Room goes up and left.
         {0, 27, 0, 0}, {0, 64, -1, 0}, {0, 137, 0, -1}, {0, 85, 1, 0}, {0, 209, 0, 1},
         {0, ZORK1_LIVING_ROOM, -1, -1},
+        // The forest: Forest Path (238) and the grating's clearing to the north, with
+        // Forests 2, 1, and 3 beside the path; Clearing 1 (128) to the east, then
+        // Canyon View (22) and Forest 4 (221).
+        {0, 238, 0, -2}, {0, ZORK1_GRATING_CLEARING, 0, -3}, {0, 87, -1, -2}, {0, 32, 1, -2},
+        {0, 167, 2, -2}, {0, 128, 2, 0}, {0, 22, 3, 1}, {0, 221, 2, 2},
     };
     static const WorldPatternRoom zork2[] = {
         // The bank: viewing rooms above the tellers, the Chairman's Office (49) and
@@ -2569,6 +2574,14 @@ static WorldPatterns map_patterns(void) {
         // The prison: Parapet (36) down to the Dungeon Entrance, corridors around the cell.
         {1, ZORK3_PRISON_CELL, 0, 0}, {1, ZORK3_NORTH_CORRIDOR, 0, -1}, {1, 36, 0, -2},
         {1, 43, 1, 0}, {1, 162, -1, 0}, {1, 190, 0, 1}, {1, 159, 0, 2}, {1, ZORK3_DUNGEON_ENTRANCE, 0, 3},
+        // The Land of Shadow, all eight rooms of it.
+        {2, 170, -1, -1}, {2, 69, 0, -1}, {2, 123, -1, 0}, {2, 134, 0, 0}, {2, 30, 1, 0},
+        {2, 63, -1, 1}, {2, 186, 0, 1}, {2, 23, 0, 2},
+        // Around it: Cliff Base (73) and Flathead Ocean (181) to the west, Hairpin Loop
+        // (78), the Cliff, and Barren Area (112) above, and Junction (217), Creepy
+        // Crawl (55), and the Foggy Room (64) to the east.
+        {2, 73, -2, -1}, {2, 181, -2, 0}, {2, 78, 0, -3}, {2, ZORK3_CLIFF_TOP, 0, -2},
+        {2, 112, 1, -2}, {2, 217, 2, -2}, {2, 55, 2, -1}, {2, 64, 2, 0},
     };
     static const WorldPatterns patterns[CHAPTERS] = {
         {zork1, sizeof zork1 / sizeof *zork1}, {zork2, sizeof zork2 / sizeof *zork2},
