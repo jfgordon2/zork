@@ -2533,29 +2533,6 @@ static unsigned world_node_index(unsigned room) {
     return world_count;
 }
 
-static bool world_node_at(int16_t x, int16_t y, unsigned *room) {
-    for (unsigned i = 0; i < world_count; i++) {
-        if (world_nodes[i].x == x && world_nodes[i].y == y) {
-            if (room) *room = world_nodes[i].room;
-            return true;
-        }
-    }
-    return false;
-}
-
-static void world_append_frontier(unsigned room, unsigned from, int16_t x, int16_t y) {
-    static const int8_t offsets[][2] = {
-        {1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {-1, -1}, {1, -1}, {-1, 1},
-        {2, 0}, {-2, 0}, {0, 2}, {0, -2}
-    };
-    if (world_count >= WORLD_NODE_CAP) return;
-    for (unsigned i = 0; i < sizeof(offsets) / sizeof(offsets[0]); i++) {
-        int16_t nx = (int16_t)(x + offsets[i][0]), ny = (int16_t)(y + offsets[i][1]);
-        if (!world_node_at(nx, ny, NULL)) { x = nx; y = ny; break; }
-    }
-    world_nodes[world_count++] = (WorldNode){x, y, (uint8_t)room, 0, (uint8_t)from, true};
-}
-
 static void build_angled_map(unsigned root) {
     // Stable schematic slots hide rooms the player has yet to discover.
     world_count = 0;
@@ -2564,7 +2541,7 @@ static void build_angled_map(unsigned root) {
         bool seen = room_seen(room);
         if (!seen && room != root) continue;
         world_nodes[world_count++] = (WorldNode){
-            (int16_t)(i % 3), (int16_t)(i / 3), (uint8_t)room, 0, 0, !seen
+            (int16_t)(i % 3), (int16_t)(i / 3), (uint8_t)room, 0, 0, !seen, 0
         };
     }
 }
@@ -2572,20 +2549,56 @@ static void build_angled_map(unsigned root) {
 // Unvisited rooms with a live exit from an explored room. Rebuilt with the map.
 static uint8_t map_frontier_exits[VISITED_BYTES];
 
-static void build_standard_map(unsigned root) {
-    unsigned anchor = carousel_room(ZORK2_CAROUSEL) && room_seen(ZORK2_CAROUSEL) ? ZORK2_CAROUSEL : 0;
-    world_count = world_map_layout(&graph, root, anchor, world_nodes, WORLD_NODE_CAP, cached_map_edge_direction);
+// Small areas with steady geography, drawn the same way however they are explored.
+static WorldPatterns map_patterns(void) {
+    static const WorldPatternRoom zork1[] = {
+        // The house, with the Kitchen in the middle. West of House takes the spot
+        // directly left of it, so the Living Room goes up and left.
+        {0, 27, 0, 0}, {0, 64, -1, 0}, {0, 137, 0, -1}, {0, 85, 1, 0}, {0, 209, 0, 1},
+        {0, ZORK1_LIVING_ROOM, -1, -1},
+    };
+    static const WorldPatternRoom zork2[] = {
+        // The bank: viewing rooms above the tellers, the Chairman's Office (49) and
+        // Bank Entrance (92) below the Safety Depository.
+        {0, ZORK2_DEPOSITORY, 0, 0}, {0, ZORK2_WEST_TELLER, -1, 0}, {0, ZORK2_EAST_TELLER, 1, 0},
+        {0, 204, -1, -1}, {0, 102, 1, -1}, {0, 49, 0, 1}, {0, 92, 0, 2},
+    };
+    static const WorldPatternRoom zork3[] = {
+        // The lake. Lake Shore stays with the rooms beyond it.
+        {0, ZORK3_LAKE, 0, 0}, {0, 140, -1, 0}, {0, 216, 0, 1}, {0, ZORK3_SCENIC_VISTA, -1, 1},
+        // The prison: Parapet (36) down to the Dungeon Entrance, corridors around the cell.
+        {1, ZORK3_PRISON_CELL, 0, 0}, {1, ZORK3_NORTH_CORRIDOR, 0, -1}, {1, 36, 0, -2},
+        {1, 43, 1, 0}, {1, 162, -1, 0}, {1, 190, 0, 1}, {1, 159, 0, 2}, {1, ZORK3_DUNGEON_ENTRANCE, 0, 3},
+    };
+    static const WorldPatterns patterns[CHAPTERS] = {
+        {zork1, sizeof zork1 / sizeof *zork1}, {zork2, sizeof zork2 / sizeof *zork2},
+        {zork3, sizeof zork3 / sizeof *zork3},
+    };
+    return patterns[chapter];
+}
+
+static void build_standard_map(void) {
+    WorldPatterns patterns = map_patterns();
+    // Always begin in the same room, whichever one is being viewed, so L and R move
+    // the view without rearranging the map. The Carousel goes first once seen, since
+    // its spokes have fixed bearings.
+    static const uint8_t first_rooms[CHAPTERS] = {64, 51, 211}; // Where each story begins.
+    unsigned start = carousel_room(ZORK2_CAROUSEL) && room_seen(ZORK2_CAROUSEL)
+        ? ZORK2_CAROUSEL : first_rooms[chapter];
+    world_count = world_map_layout(&graph, start, patterns, world_nodes, WORLD_NODE_CAP,
+                                   cached_map_edge_direction);
     if (map_room && world_node_index(map_room) == world_count) world_count = 0;
     if (!world_count) {
         unsigned fallback = map_room ? map_room : room_object;
         world_nodes[world_count++] = (WorldNode){0, 0, (uint8_t)fallback, 0, 0,
-                                                 (bool)!room_seen(fallback)};
+                                                 (bool)!room_seen(fallback), 0};
     }
     for (unsigned room = 1; room < 256; room++) {
         if (!room_seen(room)) continue;
         unsigned index = world_node_index(room);
         if (index == world_count) continue;
-        for (unsigned direction = 0; direction < 8; direction++) {
+        // Some Up/Down/In/Out exits, like the kitchen window, are drawn sideways.
+        for (unsigned direction = 0; direction < GRAPH_DIR_OTHER; direction++) {
             unsigned destination = known_travel_destination(room, direction);
             if (!destination || room_seen(destination)) continue;
             if (available_travel_destination(room, direction) != destination) continue;
@@ -2594,12 +2607,15 @@ static void build_standard_map(unsigned root) {
             GraphEdge exit = {(uint8_t)room, (uint8_t)direction, (uint8_t)destination};
             unsigned mapped = map_edge_direction(&exit);
             if (mapped >= 8) continue;
-            int16_t dx, dy;
-            world_map_offset(mapped, &dx, &dy);
-            world_append_frontier(destination, room, world_nodes[index].x + dx,
-                                  world_nodes[index].y + dy);
+            if (world_count == WORLD_NODE_CAP) continue;
+            int16_t x, y;
+            world_map_free_spot(world_nodes, world_count, patterns, &world_nodes[index], mapped,
+                                destination, &x, &y);
+            world_nodes[world_count++] = (WorldNode){x, y, (uint8_t)destination, 0, (uint8_t)room, true,
+                                                     world_nodes[index].area};
         }
     }
+    world_map_separate_areas(world_nodes, world_count);
 }
 
 // Live Up/Down/In/Out exits of explored rooms, gathered once per rebuild. A room
@@ -2654,7 +2670,7 @@ static void build_world_view(void) {
     for (unsigned i = 0; i < sizeof map_frontier_exits; i++) map_frontier_exits[i] = 0;
     unsigned root = map_room ? map_room : room_object;
     if (angled_room_number(root)) build_angled_map(root);
-    else build_standard_map(root);
+    else build_standard_map();
     uint8_t item_rooms[VISITED_BYTES] = {0};
     for (unsigned item = 1; item < ITEM_ROOM_COUNT; item++) {
         unsigned room = last_seen_item_room[item];
@@ -2852,6 +2868,9 @@ static void map_update_focus(void) {
 }
 
 static void map_move_cursor(int dx, int dy) {
+    unsigned focus = world_node_index(world_selected);
+    if (focus == world_count || !world_map_can_move(world_nodes, world_count, world_nodes[focus].area,
+                                                    world_cx, world_cy, dx, dy)) return;
     world_cx = (int16_t)(world_cx + dx);
     world_cy = (int16_t)(world_cy + dy);
     map_update_focus();

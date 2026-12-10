@@ -3146,8 +3146,10 @@ static void check_map_vertical_navigation(void) {
     unsigned living = world_node_index(75);
     require(living < world_count && (world_node_ports(living) & 0x03) == 0x03,
             "known up/down edges did not draw their shadows");
+    // The Kitchen is down and right: West of House holds the spot directly left of it.
     tap_button('>');
-    require(world_selected == 27, "D-pad did not move focus to the east room");
+    tap_button('d');
+    require(world_selected == 27, "D-pad did not move focus to the Kitchen");
     require(audio_take_ui_cue() == AUDIO_CUE_MOVE, "changing the map node did not play a tick");
     tap_button('s');
     require(map_room == 75, "Select did not return to the player's room");
@@ -4237,13 +4239,158 @@ static void check_carousel_map_spokes(void) {
             "restarting the Carousel left a predictable compass route active");
 }
 
+// Whichever explored room is viewed, the map keeps one arrangement, unconnected
+// areas stay off each other's screens, and the D-pad can still reach every room.
+static void require_steady_map(void) {
+    static int16_t x[256], y[256];
+    static bool placed[256], reached[256];
+    memset(placed, 0, sizeof placed);
+    screen = MAP;
+    unsigned largest = 0;
+    for (unsigned view = 1; view < 256; view++) {
+        if (!room_seen(view)) continue;
+        map_select_room(view);
+        render();
+        require(world_selected == view, "the map did not open on the requested room");
+        if (world_count < 2 || angled_room_number(view)) continue;
+        if (world_count > largest) largest = world_count;
+        for (unsigned i = 0; i < world_count; i++) {
+            const WorldNode *a = &world_nodes[i];
+            require(!placed[a->room] || (x[a->room] == a->x && y[a->room] == a->y),
+                    "viewing another room rearranged the map");
+            placed[a->room] = true; x[a->room] = a->x; y[a->room] = a->y;
+            for (unsigned j = 0; j < i; j++) {
+                int gap = a->x - world_nodes[j].x;
+                require(a->area == world_nodes[j].area || gap > WORLD_AREA_GAP || -gap > WORLD_AREA_GAP,
+                        "two unconnected areas share a screen");
+            }
+        }
+    }
+    require(largest > 1, "no connected rooms were mapped");
+
+    // Try every cursor position the D-pad can lead to from the current room.
+    enum { SPAN = 256, HALF = SPAN / 2 };
+    static bool been[SPAN][SPAN];
+    static struct { int16_t x, y; uint8_t selected; } queue[SPAN * SPAN];
+    memset(been, 0, sizeof been);
+    memset(reached, 0, sizeof reached);
+    unsigned head = 0, tail = 0;
+    for (unsigned i = 0; i < 256 && !tail; i++) {
+        if (!placed[i] || !room_seen(i)) continue;
+        map_select_room(i);
+        render();
+        queue[tail].x = world_cx; queue[tail].y = world_cy; queue[tail++].selected = world_selected;
+        been[world_cy + HALF][world_cx + HALF] = true;
+    }
+    while (head < tail) {
+        unsigned at = head++;
+        reached[queue[at].selected] = true;
+        for (unsigned d = 0; d < 4; d++) {
+            static const int8_t steps[4][2] = {{0, -1}, {1, 0}, {0, 1}, {-1, 0}};
+            world_cx = queue[at].x; world_cy = queue[at].y; world_selected = queue[at].selected;
+            map_move_cursor(steps[d][0], steps[d][1]);
+            require(world_cx >= -HALF && world_cx < HALF && world_cy >= -HALF && world_cy < HALF,
+                    "the map cursor ran off into empty space");
+            if (been[world_cy + HALF][world_cx + HALF]) continue;
+            been[world_cy + HALF][world_cx + HALF] = true;
+            queue[tail].x = world_cx; queue[tail].y = world_cy; queue[tail++].selected = world_selected;
+        }
+    }
+    for (unsigned i = 0; i < world_count; i++)
+        require(reached[world_nodes[i].room], "the D-pad could not reach a room on the map");
+}
+
+static void replay_route_commands(unsigned game, const char *route, unsigned seed, const char *stop,
+                                  unsigned occurrence);
+
+// Every room of a pattern on the map keeps its place beside the others.
+static void require_map_patterns(unsigned least) {
+    WorldPatterns patterns = map_patterns();
+    unsigned pairs = 0;
+    open_map();
+    render();
+    for (unsigned a = 0; a < patterns.count; a++)
+        for (unsigned b = 0; b < a; b++) {
+            const WorldPatternRoom *one = &patterns.rooms[a], *two = &patterns.rooms[b];
+            unsigned i = world_node_index(one->room), j = world_node_index(two->room);
+            if (one->group != two->group || i == world_count || j == world_count ||
+                world_nodes[i].area != world_nodes[j].area) continue;
+            pairs++;
+            require(world_nodes[i].x - world_nodes[j].x == one->x - two->x &&
+                    world_nodes[i].y - world_nodes[j].y == one->y - two->y,
+                    "a room left its place in a map pattern");
+        }
+    require(pairs >= least, "the map was missing rooms from a pattern");
+}
+
+static void check_map_areas_stay_apart(void) {
+    fixture = "unconnected areas on the map";
+    fixture_line = 0;
+    start_story(0, 7);
+    enum { HOUSE_SOUTH = 209, BEHIND = 85, CANYON_VIEW = 22, LEDGE = 21, BOTTOM = 74, RAINBOW_END = 125 };
+    static const char *const walk[] = {
+        "north", "north", "up", "down", "north", "east", "west", "west", "south", "north",
+        "west", "south", "south", "south", "north", "east", "down", "down", "north"
+    };
+    for (unsigned i = 0; i < sizeof walk / sizeof *walk; i++) { send_command(walk[i]); finish_turn(); }
+    require(room_object == RAINBOW_END, "the walk did not end at End of Rainbow");
+    open_map();
+    render();
+    tap_button('d');
+    render();
+    require(world_selected == BOTTOM, "Down did not reach Canyon Bottom");
+    int16_t x = world_cx, y = world_cy;
+    require(visual_qa_pixel(84, 70) == DIM, "Canyon Bottom had no mark for the room above");
+    tap_button('d');
+    render();
+    require(world_cx == x && world_cy == y && world_selected == BOTTOM &&
+            visual_qa_pixel(84, 70) == DIM,
+            "Down scrolled past Canyon Bottom and hid the room above it");
+    tap_button('l'); render(); tap_button('l'); render();
+    require(map_room == CANYON_VIEW, "L, L did not reach Canyon View");
+    tap_button('r'); render(); tap_button('r'); render();
+    require(world_selected == BOTTOM && world_cx == x && world_cy == y,
+            "Canyon Bottom moved after visiting the level above");
+    require_steady_map();
+    require_map_patterns(6); // West, North, Behind, and South of House.
+    replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "enter stone barrow", 1);
+    require_steady_map();
+    require_map_patterns(15);
+    replay_route_commands(1, "tests/fixtures/zork2-button-route.tsv", 4372, "open secret door", 1);
+    require_steady_map();
+    require_map_patterns(15);
+    replay_route_commands(2, "tests/fixtures/zork3-button-route.tsv", 15, "open bronze door", 1);
+    require_steady_map();
+    require_map_patterns(15);
+    puts("Unconnected map areas stayed apart.");
+}
+
 static void check_window_map_routes(void) {
     fixture = "map routes through the kitchen window";
     start_story(0, 7);
     walk_to(5, 209);
     walk_to(4, 85);
+    open_pause_row(4);
+    render();
+    require(!world_node_present(27), "the closed window showed a way into the Kitchen");
+    tap_button('b'); tap_button('t');
     send_command("open window"); finish_turn();
+    open_pause_row(4);
+    render();
+    unsigned behind = world_node_index(85), inside = world_node_index(27);
+    require(inside < world_count && world_nodes[inside].frontier,
+            "the open window did not show the unvisited Kitchen as ?");
+    require(world_nodes[inside].x == world_nodes[behind].x - 1 &&
+            world_nodes[inside].y == world_nodes[behind].y,
+            "the Kitchen's ? was not directly left of Behind House");
+    tap_button('<');
+    require(world_selected == 27, "the Kitchen's ? was not selectable to the left");
+    tap_button('a');
+    require(route_destination == 27 && world_route_len == 1 && world_route_direction == 10,
+            "the Kitchen's ? did not offer a guided In route");
+    tap_button('b'); tap_button('t');
     walk_to(10, 27);
+    require(!route_destination, "entering the Kitchen did not clear its mark");
     require(!world_graph_destination(&graph, 27, 11), "the test had already walked Out");
 
     open_pause_row(4);
@@ -5738,7 +5885,9 @@ static void check_default_route_guidance(void) {
             "the map footer did not show Select Curr and dim A Mark in the current room");
     tap_button('a');
     require(!route_destination && world_selected == 75, "A marked the current room");
+    // West of House holds the spot left of the Kitchen, so this room sits up and left.
     tap_button('>');
+    tap_button('d');
     require(world_selected == 27 && map_can_mark(), "a visited destination could not be marked");
     render();
     require(footer_has("Mark", PAPER) && footer_key_color(KEY_A, GOLD),
@@ -7144,7 +7293,7 @@ static void bench_map(unsigned game, const char *route, unsigned seed, const cha
     unsigned root = map_room ? map_room : room_object;
     start = bench_now_ms();
     for (unsigned i = 0; i < REBUILDS; i++)
-        world_count = world_map_layout(&graph, root, 0, world_nodes, WORLD_NODE_CAP, map_edge_direction);
+        world_count = world_map_layout(&graph, root, map_patterns(), world_nodes, WORLD_NODE_CAP, map_edge_direction);
     double layout = (bench_now_ms() - start) / REBUILDS;
     build_world_view();
     start = bench_now_ms();
@@ -7355,6 +7504,7 @@ int main(int argc, char **argv) {
     check_zork1_maze_descents();
     check_carousel_map_spokes();
     check_window_map_routes();
+    check_map_areas_stay_apart();
     check_shared_layer_routes();
     check_pinned_room_description();
     check_light_reveals_room_description();

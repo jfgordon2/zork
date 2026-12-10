@@ -26,12 +26,6 @@ static MapVector direction_vector(unsigned direction) {
     return direction <= GRAPH_DIR_OTHER ? vectors[direction] : (MapVector){0, 0};
 }
 
-void world_map_offset(unsigned direction, int16_t *dx, int16_t *dy) {
-    MapVector vector = direction_vector(direction);
-    *dx = vector.x;
-    *dy = vector.y;
-}
-
 static unsigned edge_direction(const GraphEdge *edge, WorldMapDirectionFn map_direction) {
     return map_direction ? map_direction(edge) : edge->dir_flags & GRAPH_DIRECTION_MASK;
 }
@@ -53,34 +47,115 @@ static uint8_t edge_other(const GraphEdge *edge, unsigned room, unsigned *direct
     return edge->from;
 }
 
-static bool occupied(const WorldNode *nodes, unsigned count, int x, int y) {
+static bool occupied(const WorldNode *nodes, unsigned count, unsigned area, int x, int y) {
     for (unsigned i = 0; i < count; i++)
-        if (nodes[i].x == x && nodes[i].y == y) return true;
+        if (nodes[i].area == area && nodes[i].x == x && nodes[i].y == y) return true;
     return false;
 }
 
-static void nudge(const WorldNode *nodes, unsigned count, int *x, int *y) {
+// Where each pattern's (0, 0) falls in one area, set by its first room placed there.
+typedef struct {
+    WorldPatterns patterns;
+    struct { int x, y; unsigned node; bool placed; } origin[WORLD_PATTERN_GROUPS];
+} PlacedPatterns;
+
+static void find_placed_patterns(PlacedPatterns *placed, WorldPatterns patterns,
+                                 const WorldNode *nodes, unsigned count, unsigned area) {
+    placed->patterns = patterns;
+    for (unsigned i = 0; i < WORLD_PATTERN_GROUPS; i++) placed->origin[i].placed = false;
+    for (unsigned p = 0; p < patterns.count; p++) {
+        const WorldPatternRoom *member = &patterns.rooms[p];
+        for (unsigned i = 0; i < count; i++) {
+            if (nodes[i].room != member->room) continue;
+            if (nodes[i].area == area && (!placed->origin[member->group].placed ||
+                                          i < placed->origin[member->group].node)) {
+                placed->origin[member->group].placed = true;
+                placed->origin[member->group].node = i;
+                placed->origin[member->group].x = nodes[i].x - member->x;
+                placed->origin[member->group].y = nodes[i].y - member->y;
+            }
+            break;
+        }
+    }
+}
+
+static bool held_by_pattern(const PlacedPatterns *placed, int x, int y) {
+    for (unsigned p = 0; p < placed->patterns.count; p++) {
+        const WorldPatternRoom *member = &placed->patterns.rooms[p];
+        if (placed->origin[member->group].placed &&
+            placed->origin[member->group].x + member->x == x &&
+            placed->origin[member->group].y + member->y == y) return true;
+    }
+    return false;
+}
+
+void world_map_free_spot(const WorldNode *nodes, unsigned count, WorldPatterns patterns,
+                         const WorldNode *from, unsigned direction, unsigned room,
+                         int16_t *out_x, int16_t *out_y) {
     static const int8_t offsets[][2] = {
         {1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {-1, -1}, {1, -1}, {-1, 1},
         {2, 0}, {-2, 0}, {0, 2}, {0, -2}, {2, 2}, {-2, -2}, {2, -2}, {-2, 2}
     };
-    int base_x = *x, base_y = *y;
-    if (!occupied(nodes, count, base_x, base_y)) return;
-    for (unsigned i = 0; i < sizeof(offsets) / sizeof(offsets[0]); i++) {
-        *x = base_x + offsets[i][0];
-        *y = base_y + offsets[i][1];
-        if (!occupied(nodes, count, *x, *y)) return;
+    PlacedPatterns placed;
+    find_placed_patterns(&placed, patterns, nodes, count, from->area);
+    for (unsigned p = 0; p < patterns.count; p++) {
+        const WorldPatternRoom *member = &patterns.rooms[p];
+        if (member->room != room || !placed.origin[member->group].placed) continue;
+        int x = placed.origin[member->group].x + member->x;
+        int y = placed.origin[member->group].y + member->y;
+        if (occupied(nodes, count, from->area, x, y)) break;
+        *out_x = (int16_t)x;
+        *out_y = (int16_t)y;
+        return;
     }
-    *x = base_x;
-    *y = base_y;
+#define TAKEN(x, y) (held_by_pattern(&placed, x, y) || occupied(nodes, count, from->area, x, y))
+    MapVector to = direction_vector(direction);
+    int base_x = from->x + to.x, base_y = from->y + to.y;
+    int x = base_x, y = base_y;
+    if (TAKEN(x, y) && direction < 8) {
+        // Stay beside the room this one connects to: try 45 degrees to each side.
+        x = from->x + (to.x && to.y ? 0 : to.x ? to.x : -1);
+        y = from->y + (to.x && to.y ? to.y : to.y ? to.y : -1);
+        if (TAKEN(x, y)) {
+            x = from->x + (to.x ? to.x : 1);
+            y = from->y + (to.x && to.y ? 0 : to.y ? to.y : 1);
+        }
+    }
+    for (unsigned i = 0; TAKEN(x, y); i++) {
+        if (i == sizeof(offsets) / sizeof(offsets[0])) { x = base_x; y = base_y; break; }
+        x = base_x + offsets[i][0];
+        y = base_y + offsets[i][1];
+    }
+    *out_x = (int16_t)x;
+    *out_y = (int16_t)y;
+#undef TAKEN
 }
 
-static unsigned find_node(const WorldNode *nodes, unsigned count, unsigned room) {
-    for (unsigned i = 0; i < count; i++) if (nodes[i].room == room) return i;
+// One room's unplaced neighbors, in a fixed order: straight compass links, then
+// diagonals, then others, and by room number within each direction. The graph
+// itself is ordered by recent use, which would rearrange the map as you walk.
+enum { NEIGHBOR_CAP = 64 };
+typedef struct { uint8_t direction, room; } Neighbor;
+
+static unsigned collect_neighbors(const WorldGraph *graph, unsigned room, const bool placed[256],
+                                  Neighbor out[NEIGHBOR_CAP], WorldMapDirectionFn map_direction) {
+    unsigned count = 0;
+    for (unsigned e = 0; e < graph->count; e++) {
+        unsigned direction = 0;
+        uint8_t other = edge_other(&graph->edges[e], room, &direction, map_direction);
+        if (!other || placed[other]) continue;
+        unsigned at = count;
+        while (at && (out[at - 1].direction > direction ||
+                      (out[at - 1].direction == direction && out[at - 1].room > other))) at--;
+        if (at == NEIGHBOR_CAP) continue;
+        if (count < NEIGHBOR_CAP) count++;
+        for (unsigned i = count - 1; i > at; i--) out[i] = out[i - 1];
+        out[at] = (Neighbor){(uint8_t)direction, other};
+    }
     return count;
 }
 
-unsigned world_map_layout(const WorldGraph *graph, unsigned root, unsigned anchor,
+unsigned world_map_layout(const WorldGraph *graph, unsigned start, WorldPatterns patterns,
                           WorldNode *nodes, unsigned capacity, WorldMapDirectionFn map_direction) {
     bool placed[256], present[256];
     for (unsigned i = 0; i < 256; i++) placed[i] = present[i] = false;
@@ -92,50 +167,68 @@ unsigned world_map_layout(const WorldGraph *graph, unsigned root, unsigned ancho
     }
 
     unsigned count = 0;
-    int16_t shelf_x = 0;
-    unsigned start_room = 0;
-    // Place a fixed hub and its spokes first, even while centered on a neighbor.
-    if (anchor && anchor < 256 && present[anchor]) start_room = anchor;
-    else if (root && root < 256 && present[root]) start_room = root;
-    if (!start_room)
-        for (unsigned room = 1; room < 256; room++)
-            if (present[room]) { start_room = room; break; }
-
-    while (start_room) {
-        unsigned queue[256], head = 0, tail = 0;
-        if (count >= capacity) break;
-        nodes[count] = (WorldNode){shelf_x, 0, (uint8_t)start_room, 0, 0, false};
-        placed[start_room] = true;
-        queue[tail++] = start_room;
-        int16_t max_x = shelf_x;
-        count++;
-
-        while (head < tail) {
-            unsigned room = queue[head++];
-            unsigned index = find_node(nodes, count, room);
-            if (index == count) continue;
-            for (unsigned e = 0; e < graph->count; e++) {
-                unsigned direction = 0;
-                uint8_t other = edge_other(&graph->edges[e], room, &direction, map_direction);
-                if (!other || placed[other] || count >= capacity) continue;
-                MapVector vector = direction_vector(direction);
-                int x = nodes[index].x + vector.x;
-                int y = nodes[index].y + vector.y;
-                nudge(nodes, count, &x, &y);
-                nodes[count] = (WorldNode){(int16_t)x, (int16_t)y, other, 0, 0, false};
-                placed[other] = true;
-                queue[tail++] = other;
-                if (x > max_x) max_x = (int16_t)x;
-                count++;
+    if (start > 255 || !present[start]) start = 0;
+    for (unsigned area = 0; count < capacity && area < WORLD_AREA_CAP; area++) {
+        for (unsigned room = 1; !start && room < 256; room++)
+            if (present[room] && !placed[room]) start = room;
+        if (!start) break;
+        // Each area is laid out on its own; world_map_separate_areas moves it clear
+        // of the others. Nodes are placed in visiting order, so they are the queue.
+        WorldNode *own = nodes + count;
+        unsigned own_count = 0;
+        own[own_count++] = (WorldNode){0, 0, (uint8_t)start, 0, 0, false, (uint8_t)area};
+        placed[start] = true;
+        start = 0;
+        for (unsigned head = 0; head < own_count; head++) {
+            Neighbor next[NEIGHBOR_CAP];
+            unsigned neighbors = collect_neighbors(graph, own[head].room, placed, next, map_direction);
+            for (unsigned i = 0; i < neighbors && count + own_count < capacity; i++) {
+                if (placed[next[i].room]) continue;
+                int16_t x, y;
+                world_map_free_spot(own, own_count, patterns, &own[head], next[i].direction,
+                                    next[i].room, &x, &y);
+                own[own_count++] = (WorldNode){x, y, next[i].room, 0, 0, false, (uint8_t)area};
+                placed[next[i].room] = true;
             }
         }
-
-        shelf_x = (int16_t)(max_x + 3);
-        start_room = 0;
-        for (unsigned room = 1; room < 256; room++)
-            if (present[room] && !placed[room]) { start_room = room; break; }
+        count += own_count;
     }
     return count;
+}
+
+void world_map_separate_areas(WorldNode *nodes, unsigned count) {
+    bool first = true;
+    int shelf = 0;
+    for (unsigned area = 0; area < WORLD_AREA_CAP; area++) {
+        int left = 0, right = 0;
+        bool found = false;
+        for (unsigned i = 0; i < count; i++) {
+            if (nodes[i].area != area) continue;
+            if (!found || nodes[i].x < left) left = nodes[i].x;
+            if (!found || nodes[i].x > right) right = nodes[i].x;
+            found = true;
+        }
+        if (!found) break; // Areas are numbered without gaps.
+        int shift = first ? 0 : shelf - left;
+        for (unsigned i = 0; i < count; i++)
+            if (nodes[i].area == area) nodes[i].x = (int16_t)(nodes[i].x + shift);
+        shelf = right + shift + WORLD_AREA_GAP + 1;
+        first = false;
+    }
+}
+
+bool world_map_can_move(const WorldNode *nodes, unsigned count, unsigned area,
+                        int x, int y, int dx, int dy) {
+    for (unsigned i = 0; i < count; i++) {
+        int ox = nodes[i].x - x, oy = nodes[i].y - y;
+        int along = ox * dx + oy * dy, across = ox * dy + oy * dx;
+        if (along <= 0) continue;
+        if (across < 0) across = -across;
+        // Within an area, only head toward rooms that are mostly that way. Cross to
+        // another area sideways, then go up or down once level with its rooms.
+        if (nodes[i].area == area ? across <= along : dx || across < WORLD_AREA_GAP) return true;
+    }
+    return false;
 }
 
 static void world_line(int x, int y, int tx, int ty, Color color, unsigned style) {
@@ -243,8 +336,10 @@ static void draw_shadow_copies(const WorldNode *nodes, unsigned count,
         bool upper = (nodes[i].flags & (1u << 0)) || (nodes[i].flags & (1u << 3));
         if (lower && x + 5 + WORLD_CELL_W <= SCREEN_W && y + WORLD_SHADOW_Y + WORLD_CELL_H_PIXELS <= 143)
             box(x + 5, y + WORLD_SHADOW_Y, WORLD_CELL_W, WORLD_CELL_H_PIXELS, PAPER, PAPER);
-        if (upper && x - 5 >= 0 && y - WORLD_SHADOW_Y >= WORLD_PANEL_Y)
-            box(x - 5, y - WORLD_SHADOW_Y, WORLD_CELL_W, WORLD_CELL_H_PIXELS, PANEL, DIM);
+        // The top row sits a pixel too close to the header for the full offset.
+        int upper_y = y - WORLD_SHADOW_Y < WORLD_PANEL_Y ? WORLD_PANEL_Y : y - WORLD_SHADOW_Y;
+        if (upper && x - 5 >= 0)
+            box(x - 5, upper_y, WORLD_CELL_W, WORLD_CELL_H_PIXELS, PANEL, DIM);
     }
 }
 
