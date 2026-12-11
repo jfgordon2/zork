@@ -133,6 +133,7 @@ enum {
     ZORK1_BLOODY_AXE = 36,           // bloody axe
     ZORK1_OWNERS_MANUAL = 41,        // ZORK owner's manual
     ZORK1_CHIMNEY = 43,              // chimney
+    ZORK1_PLAYER = 44,               // the player
     ZORK1_LOCAL_GLOBALS = 48,
     ZORK1_LEAK = 49,                 // leak
     ZORK1_CARPET = 55,               // carpet
@@ -243,7 +244,9 @@ enum {
     ZORK1_RESERVOIR_DRAINED = 14,
     ZORK1_TROLL_PASSAGE_CLEAR = 21,
     ZORK1_GRATE_UNLOCKED = 26,
+    ZORK1_LIT = 51,                     // LIT: 0 when the player's room is dark
     ZORK1_SLUICES_OPEN = 56,
+    ZORK1_LOAD_ALLOWED = 70,            // LOAD-ALLOWED: how much the player can carry
     ZORK1_MATCH_COUNT = 77,
     ZORK1_CYCLOPS_FLED = 87,            // MAGIC-FLAG opens both ends of the shortcut.
     ZORK1_DAM_BUTTON_ON = 88,           // the yellow button lights the green bubble
@@ -262,9 +265,11 @@ enum {
 
 // Properties.
 enum {
+    ZORK1_GLOBAL = 5,      // GLOBAL: the shared scenery objects a room can see
     ZORK1_STRENGTH = 7,    // STRENGTH, a signed word
     ZORK1_CASE_VALUE = 12, // TVALUE: points for putting it in the trophy case
     ZORK1_TAKE_VALUE = 13, // VALUE: points for first taking it
+    ZORK1_SIZE = 15,       // SIZE: an object's weight
 };
 
 // Attributes numbered differently in each story. The shared ones are in story/attributes.h.

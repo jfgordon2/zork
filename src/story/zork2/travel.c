@@ -40,16 +40,21 @@ bool volcano_escape(unsigned chapter, unsigned from, unsigned to) {
 }
 
 bool bank_portal(unsigned chapter, unsigned from, unsigned to) {
-    if (chapter != 1 || (from != 200 && to != 200)) return false;
-    unsigned other = from == 200 ? to : from;
-    return other == 2 || other == 64 || other == 102 || other == 204;
+    if (chapter != 1 || (from != ZORK2_DEPOSITORY && to != ZORK2_DEPOSITORY)) return false;
+    unsigned other = from == ZORK2_DEPOSITORY ? to : from;
+    return other == ZORK2_VAULT || other == ZORK2_BANK_SMALL_ROOM || other == ZORK2_EAST_VIEWING_ROOM ||
+           other == ZORK2_WEST_VIEWING_ROOM;
 }
 
 bool banker_escort(unsigned chapter, unsigned from, unsigned to) {
     return chapter == 1 && from == ZORK2_BANK_SMALL_ROOM && to == ZORK2_BANK_ENTRANCE;
 }
 
-const uint8_t zork2_angled_rooms[ZORK2_ANGLED_ROOM_COUNT] = {ZORK2_ANGLED_ENTRY, 75, 95, 121, 142, 185, 202, 226, 242};
+const uint8_t zork2_angled_rooms[ZORK2_ANGLED_ROOM_COUNT] = {
+    ZORK2_ANGLED_ENTRY,          ZORK2_ODDLY_ANGLED_ROOM_75,  ZORK2_ODDLY_ANGLED_ROOM_95,
+    ZORK2_ODDLY_ANGLED_ROOM_121, ZORK2_ODDLY_ANGLED_ROOM_142, ZORK2_ODDLY_ANGLED_ROOM_185,
+    ZORK2_ODDLY_ANGLED_ROOM_202, ZORK2_ODDLY_ANGLED_ROOM_226, ZORK2_ODDLY_ANGLED_ROOM_242,
+};
 
 unsigned angled_room_number(unsigned chapter, unsigned room) {
     return chapter == 1 ? room_list_number(zork2_angled_rooms, sizeof(zork2_angled_rooms), room) : 0;

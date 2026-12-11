@@ -6,7 +6,12 @@
 // found and goes away when the story state shows it solved.
 
 static const uint8_t zork1_treasures[] = {
-    105, 115, 80, 149, 133, 97, 229, 23, 242, 92, 201, 154, 179, 204, 140, 12, 10, 214, 192, 119, 126
+    ZORK1_EGG,              ZORK1_BROKEN_EGG,       ZORK1_CANARY,           ZORK1_BROKEN_CANARY,
+    ZORK1_BAUBLE,           ZORK1_BAG_OF_COINS,     ZORK1_TRUNK_OF_JEWELS,  ZORK1_CRYSTAL_TRIDENT,
+    ZORK1_CHALICE,          ZORK1_PAINTING,         ZORK1_PLATINUM_BAR,     ZORK1_POT_OF_GOLD,
+    ZORK1_COFFIN,           ZORK1_SCEPTRE,          ZORK1_CRYSTAL_SKULL,    ZORK1_TORCH,
+    ZORK1_JADE_FIGURINE,    ZORK1_BRACELET,         ZORK1_DIAMOND,          ZORK1_LARGE_EMERALD,
+    ZORK1_SCARAB,
 };
 
 void zork1_next_steps(NextStepList *list, unsigned player) {

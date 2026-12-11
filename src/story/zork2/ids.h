@@ -238,8 +238,10 @@ enum {
     ZORK2_CLOCK_TABLE = 27,           // C-TABLE: forty 6-byte clock records
     ZORK2_MENHIR_POSITION = 45,
     ZORK2_BALLOON_TIED = 51,
+    ZORK2_LIT = 52,                   // LIT: 0 when the player's room is dark
     ZORK2_DIAMOND_GLOW = 58,          // 0 to 4, dark to glowing brightly
     ZORK2_MENHIR_ENCHANTED = 63,      // -1 after waving the wand at it
+    ZORK2_LOAD_ALLOWED = 67,          // LOAD-ALLOWED: how much the player can carry
     ZORK2_VOLCANO_ESCAPE_OPEN = 72,
     ZORK2_MATCH_COUNT = 79,
     ZORK2_PRINCESS_AWAKE = 82,
@@ -250,6 +252,12 @@ enum {
     ZORK2_LIZARD_ASLEEP = 142,
     ZORK2_MACHINE_SPEED = 149,        // 1 after the square button
     ZORK2_MARBLE_SHORTCUT_OPEN = 163,
+};
+
+// Properties.
+enum {
+    ZORK2_GLOBAL = 12, // GLOBAL: the shared scenery objects a room can see
+    ZORK2_SIZE = 14,   // SIZE: an object's weight
 };
 
 // Attributes numbered differently in each story. The shared ones are in story/attributes.h.
