@@ -36,7 +36,7 @@ static void draw_z3_jewel_display(unsigned room, const Color *background,
     if ((room != ZORK3_JEWEL_947 && room != ZORK3_JEWEL_PRESENT && room != ZORK3_JEWEL_PAST) ||
         !in_scene(targets, ZORK3_PEDESTAL)) return;
 
-    static const unsigned jewels[] = {111, 174, 180};
+    static const unsigned jewels[] = {ZORK3_GOLDEN_RING, ZORK3_KNIFE, ZORK3_SCEPTRE};
     static const int8_t shifts[] = {-10, 0, 10};
     bool behind_cage = background == art_jewel_room;
     int center = behind_cage ? 106 : 120;
