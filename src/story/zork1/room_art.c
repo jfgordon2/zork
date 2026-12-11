@@ -359,6 +359,17 @@ static unsigned zork1_loose_item(unsigned room, unsigned object) {
     return 0;
 }
 
+static const Encounter zork1_encounters[] = {
+    GROUNDED(ZORK1_TROLL, ZORK1_TROLL_ROOM, 124, 82, FACE_LEFT, TROLL, RGB(130, 165, 91), &ArtTrollArmed),
+    GROUNDED(ZORK1_THIEF, ZORK1_TREASURE_ROOM, 153, 87, FACE_RIGHT, THIEF, RGB(102, 127, 121), &ArtThiefEncounter),
+    HANGING(ZORK1_BAT, ZORK1_BAT_ROOM, 50, 26, FACE_PLAYER, BAT, RGB(127, 102, 125),
+            &ArtBatEncounter), // clings to cave ceiling
+    // Keep the Cyclops clear of the stair flight at the room's right edge.
+    GROUNDED(ZORK1_CYCLOPS, ZORK1_CYCLOPS_ROOM, 145, 85, FACE_PLAYER, CYCLOPS, RGB(172, 126, 85), &ArtCyclopsAwake),
+    FLOATING(ZORK1_GHOSTS, ZORK1_HADES_GATE, 120, 83, FACE_PLAYER, 10, false, GHOSTS, RGB(155, 191, 190),
+             &ArtGhostsEncounter), // incorporeal
+};
+
 static const RoomAnchor zork1_anchors[] = {
     {ZORK1_DOME_ROOM, ZORK1_WOODEN_RAILING, 25, 48, 185, 15},
     {ZORK1_LADDER_TOP, ZORK1_MINE_LADDER, 163, 45, 47, 43},
@@ -505,6 +516,8 @@ static const RoomAnchor zork1_anchors[] = {
 const RoomArt zork1_room_art = {
     .anchors = zork1_anchors,
     .anchor_count = sizeof(zork1_anchors) / sizeof(zork1_anchors[0]),
+    .encounters = zork1_encounters,
+    .encounter_count = sizeof(zork1_encounters) / sizeof(zork1_encounters[0]),
     .scenery = zork1_scenery,
     .figure_view = zork1_figure_view,
     .figure_gear = zork1_figure_gear,

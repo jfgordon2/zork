@@ -572,6 +572,26 @@ static bool zork2_keeps_floor(unsigned object) {
     return object != ZORK2_WIZARD;
 }
 
+static const Encounter zork2_encounters[] = {
+    FLOATING(ZORK2_WIZARD, 0, 171, 83, FACE_RIGHT, 13, true, WIZARD, RGB(117, 126, 190),
+             &ArtWizardEncounter), // described floating
+    GROUNDED(ZORK2_UNICORN_26, 0, 155, 82, FACE_RIGHT, UNICORN, RGB(166, 182, 184), &ArtUnicornEncounter),
+    SWIMMING(ZORK2_SERPENT, ZORK2_AQUARIUM_ROOM, 98, 53, FACE_LEFT, SERPENT, RGB(110, 164, 147),
+             &ArtSerpentSwimming), // swims in aquarium
+    GROUNDED(ZORK2_DEAD_DRAGON, ZORK2_DEEP_FORD, 111, 85, FACE_LEFT, DRAGON_DOWN, RGB(146, 103, 80), &ArtDragonFallen),
+    GROUNDED(ZORK2_CERBERUS, ZORK2_CERBERUS_ROOM, 145, 86, FACE_PLAYER, CERBERUS, RGB(138, 107, 94),
+             &ArtCerberusEncounter),
+    GROUNDED(ZORK2_ROBOT, ZORK2_MACHINE_ROOM, 112, 82, FACE_PLAYER, ROBOT, RGB(129, 148, 160), &ArtRobotEncounter),
+    GROUNDED(ZORK2_GNOME_OF_ZURICH, ZORK2_BANK_SMALL_ROOM, 122, 84, FACE_RIGHT, GNOME, RGB(110, 152, 125),
+             &ArtBankerEncounter),
+    GROUNDED(ZORK2_PRINCESS, ZORK2_DRAGONS_LAIR, 156, 85, FACE_RIGHT, PRINCESS, RGB(173, 113, 147),
+             &ArtPrincessEncounter),
+    GROUNDED(ZORK2_DRAGON, ZORK2_DRAGON_ROOM, 184, 73, FACE_LEFT, DRAGON, RGB(185, 77, 60), &ArtDragonStanding),
+    FLOATING(ZORK2_DEMON, ZORK2_PENTAGRAM_ROOM, 119, 83, FACE_PLAYER, 10, true, DEMON, RGB(149, 83, 123),
+             &ArtDemonEncounter), // appears in the air
+    GROUNDED(ZORK2_VOLCANO_GNOME, 0, 59, 80, FACE_RIGHT, GNOME, RGB(162, 110, 70), &ArtVolcanoGnomeEncounter),
+};
+
 static const RoomAnchor zork2_anchors[] = {
     {ZORK2_RIDDLE_ROOM, ZORK2_RIDDLE_DOOR, 90, 29, 118, 59},
     {ZORK2_MACHINE_ROOM, ZORK2_ROUND_BUTTON, 202, 26, 8, 10},
@@ -681,6 +701,8 @@ static const RoomAnchor zork2_anchors[] = {
 const RoomArt zork2_room_art = {
     .anchors = zork2_anchors,
     .anchor_count = sizeof(zork2_anchors) / sizeof(zork2_anchors[0]),
+    .encounters = zork2_encounters,
+    .encounter_count = sizeof(zork2_encounters) / sizeof(zork2_encounters[0]),
     .scenery = zork2_scenery,
     .figure_view = zork2_figure_view,
     .props = zork2_props,
