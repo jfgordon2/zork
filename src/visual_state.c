@@ -67,14 +67,26 @@ static uint8_t direction_after(const char *text, const char *marker) {
     return mirror_arrow;
 }
 
+// The rooms whose descriptions carry state the pictures show, and which story each is in.
+typedef enum { WATCH_NONE, WATCH_QUARTERS, WATCH_MIST, WATCH_TROLL, WATCH_VISTA, WATCH_MIRROR, WATCH_PARAPET } Watch;
+static const struct { uint8_t chapter, room, watch; } watched_rooms[] = {
+    {0, ZORK1_TROLL_ROOM, WATCH_TROLL},
+    {1, ZORK2_WIZARDS_QUARTERS, WATCH_QUARTERS},
+    {1, ZORK2_ROOM_OF_RED_MIST, WATCH_MIST},
+    {2, ZORK3_SCENIC_VISTA, WATCH_VISTA},
+    {2, ZORK3_MIRROR_INTERIOR, WATCH_MIRROR},
+    {2, ZORK3_PARAPET, WATCH_PARAPET},
+};
+
+static Watch watched_room(unsigned chapter, unsigned room) {
+    for (unsigned i = 0; i < sizeof(watched_rooms) / sizeof(*watched_rooms); i++)
+        if (watched_rooms[i].chapter == chapter && watched_rooms[i].room == room) return watched_rooms[i].watch;
+    return WATCH_NONE;
+}
+
 void visual_state_observe(unsigned chapter, unsigned room, const char *text, size_t size) {
-    bool quarters_line = chapter == 1 && room == ZORK2_WIZARDS_QUARTERS;
-    bool mist_line = chapter == 1 && room == ZORK2_ROOM_OF_RED_MIST;
-    bool troll_line = chapter == 0 && room == ZORK1_TROLL_ROOM;
-    bool vista_line = chapter == 2 && room == ZORK3_SCENIC_VISTA;
-    bool mirror_line = chapter == 2 && room == ZORK3_MIRROR_INTERIOR;
-    bool parapet_line = chapter == 2 && room == ZORK3_PARAPET;
-    if (!quarters_line && !mist_line && !troll_line && !vista_line && !mirror_line && !parapet_line) {
+    Watch watch = watched_room(chapter, room);
+    if (watch == WATCH_NONE) {
         used = 0;
         line[0] = 0;
         return;
@@ -90,7 +102,7 @@ void visual_state_observe(unsigned chapter, unsigned room, const char *text, siz
         }
         line[used++] = text[i];
         line[used] = 0;
-        if (quarters_line) {
+        if (watch == WATCH_QUARTERS) {
             if (text_has(line, "furs and old bones")) quarters = QUARTERS_CAVE;
             else if (text_has(line, "Louis XIV")) quarters = QUARTERS_LOUIS;
             else if (text_has(line, "bunk beds")) quarters = QUARTERS_BUNKS;
@@ -100,16 +112,16 @@ void visual_state_observe(unsigned chapter, unsigned room, const char *text, siz
             else if (text_has(line, "control deck of a spaceship")) quarters = QUARTERS_SPACESHIP;
             else if (text_has(line, "delicate and wispy cloud-stuffs")) quarters = QUARTERS_CLOUDS;
             else if (text_has(line, "The room is ")) quarters = QUARTERS_CAVE;
-        } else if (mist_line) {
+        } else if (watch == WATCH_MIST) {
             if (text_has(line, "You see only darkness.")) mist_view_dark = true;
             else if (text_has(line, "You see a small room with a sign")) mist_view_dark = false;
-        } else if (troll_line) {
+        } else if (watch == WATCH_TROLL) {
             if (text_has(line, "carcass has disappeared.")) troll_disappeared = true;
-        } else if (vista_line) {
+        } else if (watch == WATCH_VISTA) {
             uint8_t state = roman_after(line, "reads \"");
             if (state == VISTA_UNKNOWN) state = roman_after(line, "changes to \"");
             if (state != VISTA_UNKNOWN) vista = state;
-        } else if (parapet_line) {
+        } else if (watch == WATCH_PARAPET) {
             const char *markers[] = {"dial now points to ", "indicator points to the number "};
             for (unsigned m = 0; m < sizeof(markers) / sizeof(markers[0]); m++) {
                 for (const char *p = line; *p; p++) {
