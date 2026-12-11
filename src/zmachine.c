@@ -495,7 +495,7 @@ static void difficulty_villain_loadw(void) {
 
 static void difficulty_clock_loadw(void) {
     opcode_loadw();
-    if (vm.logical_pc != difficulty_story->clock_tick || !(z_global(2) & 1)) return;
+    if (vm.logical_pc != difficulty_story->clock_tick || !(z_global(Z_GLOBAL_MOVES) & 1)) return;
     // A zero tick skips this event for the current turn without mutating its
     // saved countdown. The normal clock and all other events still advance.
     unsigned timer = read_word(memory + vm.operands[0] + 4);
@@ -993,7 +993,7 @@ static bool z_probe_run(const char *line, char *reply, size_t capacity, unsigned
     // Capture the route result before the canonical inventory command and
     // before restoring the snapshot. The stories keep their current room in
     // global 0.
-    if (answered && room) *room = z_global(0);
+    if (answered && room) *room = z_global(Z_GLOBAL_LOCATION);
     if (answered && parent) *parent = z_parent(parent_object);
     if (answered && normalize) {
         // Each candidate verb leaves parser work tables set to its own
