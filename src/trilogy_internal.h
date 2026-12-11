@@ -61,7 +61,6 @@ enum { NEXT_STEP_X = 14, NEXT_STEP_RIGHT = 231, NEXT_STEP_ROW_H = 28 };
 // Light sources that burn down show what is left beside their weight: a bar
 // for the lantern and candles (gold while lit) and a count for the matches.
 enum { LIGHT_METER_RIGHT = 212, LIGHT_METER_SEGMENTS = 5 };
-enum { ZORK1_CANDLE_TURNS = 75 };
 
 // Action menu filtering. A batch targets 30 ms; one step can overrun the timer.
 // Filtering ahead of a menu (prefill) uses shorter batches, after a pause.

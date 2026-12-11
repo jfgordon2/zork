@@ -17,6 +17,13 @@ unsigned award_maze_rooms_seen(const uint8_t visited[VISITED_BYTES]);
 bool award_zork1_treasure(unsigned object);
 unsigned award_case_treasures(void);
 
+// The score just before the current command, which tells the trophy case's
+// awards and sound that a treasure scored.
+uint16_t zork1_trophy_score_before(void);
+// The cyclops's name stays hidden until the altar's commandment is read.
+bool zork1_clue_found(const char *response);
+bool zork1_word_hidden(const char *word);
+
 extern const TravelRules zork1_travel;
 extern const struct RoomArt zork1_room_art;
 

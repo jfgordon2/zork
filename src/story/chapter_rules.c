@@ -15,6 +15,11 @@ const ChapterRules chapter_rules[CHAPTERS] = {
         .travel = &zork1_travel,
         .art = &zork1_room_art,
         .sounds = &zork1_sounds,
+        .clue_found = zork1_clue_found,
+        .word_hidden = zork1_word_hidden,
+        .candles = ZORK1_CANDLES,
+        .candle_turns = ZORK1_CANDLE_TURNS,
+        .glowing_sword = true,
     },
     {
         .next_steps = zork2_next_steps,
@@ -25,6 +30,11 @@ const ChapterRules chapter_rules[CHAPTERS] = {
         .travel = &zork2_travel,
         .art = &zork2_room_art,
         .sounds = &zork2_sounds,
+        .learn_spells = zork2_learn_spells,
+        .spell_names = zork2_spell_names,
+        .spell_count = ZORK2_SPELL_COUNT,
+        .distant_targets = zork2_distant_targets,
+        .glowing_sword = true,
     },
     {
         .next_steps = zork3_next_steps,
@@ -35,5 +45,7 @@ const ChapterRules chapter_rules[CHAPTERS] = {
         .travel = &zork3_travel,
         .art = &zork3_room_art,
         .sounds = &zork3_sounds,
+        .puzzle_room = ZORK3_ROYAL_PUZZLE_ROOM,
+        .trilogy_won = "Your potential is",
     },
 };

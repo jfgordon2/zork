@@ -76,7 +76,6 @@ typedef struct {
     unsigned before, after; // The player's room before and after; before is 0 for menu-only turns.
     const char *response;   // The story's reply to the command.
     uint16_t previous_spells; // Zork II spells known before the command.
-    uint16_t trophy_score_before; // Zork I score before a command in the Living Room.
     bool victory;           // The command won the game.
     bool restored;          // The command restored a saved game.
     bool latch_command;     // open, close, lock, unlock or shut.

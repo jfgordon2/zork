@@ -113,7 +113,8 @@ STORY_IDS = src/story/attributes.h src/story/zork1/ids.h src/story/zork2/ids.h s
 # Each story's own rules, reached through chapter_rules (src/story/chapter_rules.h).
 STORY_RULES = src/story/chapter_rules.c $(foreach n,1 2 3,src/story/zork$(n)/next_steps.c src/story/zork$(n)/awards.c \
               src/story/zork$(n)/music.c src/story/zork$(n)/travel.c \
-              src/story/zork$(n)/room_art.c src/story/zork$(n)/sounds.c) $(STORY_CORE)
+              src/story/zork$(n)/room_art.c src/story/zork$(n)/sounds.c) \
+              src/story/zork1/turns.c src/story/zork2/turns.c $(STORY_CORE)
 STORY_RULES_HEADERS = src/story/actions.h src/story/chapter_rules.h src/story/sounds.h src/story/next_steps.h src/story/zork1/rules.h src/story/zork2/rules.h \
                       src/story/zork3/rules.h
 TEST_HEADERS = $(STORY_IDS) src/achievements.h src/hints.h src/zmachine.h src/save.h src/chapter.h src/text.h src/interaction.h src/action_probe_verbs.def src/puzzle_map.h src/video.h src/world_graph.h src/world_map.h src/visual_state.h src/transcript_codec.h

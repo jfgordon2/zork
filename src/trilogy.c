@@ -137,10 +137,6 @@ TRILOGY_INTERNAL const SpeechOption speech_options[] = {
     {"Yes", WORDS_SAY, "yes"}, {"No", WORDS_SAY, "no"}
 };
 _Static_assert(sizeof speech_options / sizeof speech_options[0] == SPEECH_OPTION_COUNT, "speech_options count");
-static const char *const wizard_spell_names[] = {
-    "fall", "float", "freeze", "fence", "fierce", "ferment", "fear",
-    "feeble", "fumble", "filch", "fantasize", "fireproof"
-};
 static const char *const category_options[] = {"Inspect", "Handle", "Use", "Combine", "Use a tool", "Movement"};
 TRILOGY_INTERNAL const ActionGroup groups[] = {INSPECT, HANDLE, USE, COMBINE, TOOLS, MOVE};
 
@@ -365,7 +361,7 @@ static void refresh_scope(void) {
     // the VM state. Only discard the cache after ordinary travel between rooms.
     if (moved && !restored_snapshot) world.puzzle_map.valid = false;
     restored_snapshot = false;
-    if (here.chapter == 2 && room == ZORK3_ROYAL_PUZZLE_ROOM)
+    if (room && room == chapter_rules[here.chapter].puzzle_room)
         puzzle_map_update(&world.puzzle_map, response, &response_size);
     if (!here.dark && room && room < 256) world.visited[room >> 3] |= 1u << (room & 7);
     update_hint_nudge();
@@ -404,7 +400,6 @@ static void begin_story(bool restore) {
 static bool progress_before_command;
 static uint8_t sound_state_before[32];
 static bool latch_command;
-static uint16_t trophy_score_before;
 
 static const StorySounds *story_sounds(void) { return chapter_rules[here.chapter].sounds; }
 
@@ -421,7 +416,6 @@ static void capture_sound_state(const char *line) {
                     text_equal(verb, "unlock") || text_equal(verb, "lock") ||
                     text_equal(verb, "shut");
     story_sounds()->before_turn(here.room_object);
-    if (here.chapter == 0 && here.room_object == ZORK1_LIVING_ROOM) trophy_score_before = z_global(Z_GLOBAL_SCORE);
     for (unsigned i = 0; i < sizeof(sound_state_before); i++) sound_state_before[i] = 0;
     if (latch_command) {
         for (unsigned id = 1, count = z_object_count(); id <= count && id < 256; id++)
@@ -452,7 +446,6 @@ static AudioCue committed_story_cue(unsigned after, bool found_cyclops_clue, boo
     SoundTurn turn = {
         .before = turn_room, .after = after, .command = pending_command, .response = response,
         .marked_before = sound_state_before, .visited = world.visited, .nearby = &here.nearby,
-        .trophy_score_before = trophy_score_before,
     };
     AudioCue cue;
     if (sounds->cue(CUE_OPENING, &turn, &cue)) return cue;
@@ -540,32 +533,6 @@ TRILOGY_INTERNAL void send_command(const char *line) {
     status.busy = true;
 }
 
-static void learn_wizard_spells(void) {
-    static const char *const introductions[] = {
-        "The Wizard, in a deep and resonant voice, speaks the word \"",
-        "The Wizard incants \"",
-        "The Wizard snatches the wand away, muttering the word \""
-    };
-    uint16_t learned = visual_state_wizard_spells();
-    for (unsigned i = 0; i < sizeof(introductions) / sizeof(introductions[0]); i++) {
-        const char *word = text_find(response, introductions[i]);
-        if (!word) continue;
-        while (*word != '"') word++;
-        word++;
-        char name[12];
-        unsigned length = 0;
-        while (word[length] && word[length] != '!' && word[length] != '"' && length + 1 < sizeof(name)) {
-            name[length] = word[length];
-            length++;
-        }
-        if (word[length] != '!' && word[length] != '"') continue;
-        name[length] = 0;
-        for (unsigned spell = 0; spell < sizeof(wizard_spell_names) / sizeof(wizard_spell_names[0]); spell++)
-            if (text_equal(name, wizard_spell_names[spell])) learned |= 1u << spell;
-    }
-    visual_state_restore_wizard_spells(learned);
-}
-
 static unsigned infer_move_direction(unsigned from, unsigned to) {
     for (unsigned i = 0; i < GRAPH_DIR_OTHER; i++) {
         if (known_travel_destination(here.chapter, from, i) == to) return i;
@@ -576,17 +543,14 @@ static unsigned infer_move_direction(unsigned from, unsigned to) {
 static void record_room_arrival(unsigned after, AudioCue cue) {
     unsigned direction = travel_room ? travel_direction : infer_move_direction(turn_room, after);
     unsigned expected = direction < GRAPH_DIR_OTHER ? fixed_exit_destination(turn_room, direction) : 0;
-    bool forced_surface = here.chapter == 2 && turn_room == ZORK3_UNDERWATER &&
-                          after == ZORK3_LAKE && text_has(response, "run out of air");
-    if (here.chapter == 2 && after == ZORK3_SCENIC_VISTA &&
-        text_has(response, "suddenly find yourself back in the viewing room")) {
+    if (scenic_vista_return(here.chapter, after, response)) {
         world_graph_record_transfer(&graph, turn_room, after);
-    } else if (forced_surface || cue == AUDIO_CUE_BAT || cue == AUDIO_CUE_DEATH || cue == AUDIO_CUE_REVIVAL ||
-        cue == AUDIO_CUE_WRECK || text_has(response, "You can't go that way.")) {
+    } else if (forced_surface(here.chapter, turn_room, after, response) || cue == AUDIO_CUE_BAT ||
+               cue == AUDIO_CUE_DEATH || cue == AUDIO_CUE_REVIVAL || cue == AUDIO_CUE_WRECK ||
+               text_has(response, "You can't go that way.")) {
         world_graph_record(&graph, turn_room, GRAPH_DIR_OTHER, after);
     } else if (river_drift(here.chapter, turn_room, after) ||
-               (here.chapter == 0 && boat_occupied_at(after) &&
-                text_has(response, "flow of the river carries you downstream")) ||
+               river_current(here.chapter, after, response) ||
                movable_container(here.chapter, turn_container) || movable_container(here.chapter, z_parent(chapters[here.chapter].player)) ||
                mirror_interior(here.chapter, turn_room) || mirror_interior(here.chapter, after) ||
                zork1_mirror_crossing(here.chapter, turn_room, after) || cage_transfer(here.chapter, turn_room, after) ||
@@ -604,9 +568,8 @@ static void record_room_arrival(unsigned after, AudioCue cue) {
             direction = GRAPH_DIR_OTHER;
         world_graph_record(&graph, turn_room, canonical_traversal_direction(here.chapter, turn_room, direction, after), after);
     }
-    if (here.chapter == 0 && turn_room == ZORK1_LIVING_ROOM && after == ZORK1_CELLAR &&
-        !trapdoor_open())
-        world_graph_blocked(&graph, ZORK1_CELLAR, 8);
+    unsigned shut = trapdoor_shut_behind(here.chapter, turn_room, after);
+    if (shut != GRAPH_DIR_OTHER) world_graph_blocked(&graph, after, shut);
 }
 
 TRILOGY_INTERNAL unsigned room_attention_level(unsigned room) {
@@ -643,12 +606,10 @@ TRILOGY_INTERNAL void complete_turn(void) {
         transcript_record_current();
         return;
     }
-    bool found_cyclops_clue = here.chapter == 0 && !visual_state_cyclops_clue_read() &&
-                              text_has(response, "Commandment #12592");
-    if (found_cyclops_clue)
-        visual_state_mark_cyclops_clue_read();
+    const ChapterRules *rules = &chapter_rules[here.chapter];
+    bool found_cyclops_clue = rules->clue_found && rules->clue_found(response);
     uint16_t known_spells = visual_state_wizard_spells();
-    if (here.chapter == 1) learn_wizard_spells();
+    if (rules->learn_spells) rules->learn_spells(response);
     unsigned after = z_global(Z_GLOBAL_LOCATION);
     bool restore_completed = restored_snapshot;
     bool arrived = !restore_completed && after != here.room_object;
@@ -659,19 +620,19 @@ TRILOGY_INTERNAL void complete_turn(void) {
                                       known_spells != visual_state_wizard_spells());
     AwardTurn award_turn = {
         .chapter = here.chapter, .before = turn_room, .after = after, .response = response,
-        .previous_spells = known_spells, .trophy_score_before = trophy_score_before,
+        .previous_spells = known_spells,
         .victory = cue == AUDIO_CUE_VICTORY, .restored = restored_snapshot, .latch_command = latch_command,
         .carried_before = sound_state_before,
     };
     if (award_story_turn(&award_turn, world.visited)) save_write_achievements(SRAM, award_ledger);
-    if (cue == AUDIO_CUE_NONE && turn_room && here.chapter < 2 &&
+    if (cue == AUDIO_CUE_NONE && turn_room && rules->glowing_sword &&
         text_has(response, "Your sword has begun to glow very brightly."))
         cue = AUDIO_CUE_SWORD_GLOW;
     // The Royal Puzzle's steps and ladder attempts depend on the grid square.
     // Only an actual arrival can establish an edge into or out of that room.
     if (turn_room && after != turn_room) {
         record_room_arrival(after, cue);
-    } else if (travel_room && !(here.chapter == 2 && travel_room == ZORK3_ROYAL_PUZZLE_ROOM) &&
+    } else if (travel_room && travel_room != rules->puzzle_room &&
                !mirror_interior(here.chapter, travel_room) && !movable_container(here.chapter, turn_container)) {
         world_graph_blocked(&graph, travel_room, travel_direction);
     }
@@ -682,7 +643,7 @@ TRILOGY_INTERNAL void complete_turn(void) {
     text_pages();
     if (result == Z_ENDED) nav.screen = FINISHED;
     status.finished_prompt = text_has(response, "Would you like to restart the game from the beginning");
-    status.successful_ending = here.chapter == 2 && status.finished_prompt && text_has(response, "Your potential is");
+    status.successful_ending = rules->trilogy_won && status.finished_prompt && text_has(response, rules->trilogy_won);
     if (status.finished_prompt) {
         remove_finished_parser_prompt();
         nav.screen = FINISHED;
@@ -776,10 +737,11 @@ static void drawer_row(unsigned first, unsigned i, const char *name, unsigned ob
 }
 
 TRILOGY_INTERNAL const char *learned_spell_at(unsigned row) {
+    const ChapterRules *rules = &chapter_rules[here.chapter];
     uint16_t learned = visual_state_wizard_spells();
-    for (unsigned i = 0; i < sizeof(wizard_spell_names) / sizeof(wizard_spell_names[0]); i++) {
+    for (unsigned i = 0; i < rules->spell_count; i++) {
         if (!(learned & (1u << i))) continue;
-        if (!row) return wizard_spell_names[i];
+        if (!row) return rules->spell_names[i];
         row--;
     }
     return NULL;
@@ -797,7 +759,7 @@ TRILOGY_INTERNAL unsigned list_count(void) {
         case SECOND_OBJECT: return second.count;
         case HEADING: return 12;
         case SPEAK: return sizeof(speech_options) / sizeof(speech_options[0]) +
-                           (here.chapter == 1 && learned_spell_at(0) != NULL);
+                           (learned_spell_at(0) != NULL);
         case LEARNED_SPELLS: {
             unsigned count = 0;
             while (learned_spell_at(count)) count++;
@@ -1020,9 +982,9 @@ static void draw_light_meter(unsigned id, int y) {
     if (id == lantern_ids[here.chapter]) {
         remaining = z_lantern_turns_remaining();
         full = lantern_full_turns[here.chapter];
-    } else if (here.chapter == 0 && id == ZORK1_CANDLES) {
+    } else if (id == chapter_rules[here.chapter].candles) {
         remaining = z_candle_turns_remaining();
-        full = ZORK1_CANDLE_TURNS;
+        full = chapter_rules[here.chapter].candle_turns;
     } else return;
     unsigned filled = light_meter_segments(remaining, full);
     Color lit = z_attr(id, ATTR_LIT) ? UI_GOLD : UI_PAPER;
@@ -1657,11 +1619,11 @@ static void collect_second(Action action) {
     const Targets *first = tools_first ? &carried : &here.nearby;
     const Targets *last = tools_first ? &here.nearby : &carried;
     for (unsigned i = 0; i < first->count; i++) add_target(first->id[i]);
-    if (here.chapter == 1 && here.room_object == ZORK2_PENTAGRAM_ROOM && action_object == ZORK2_DEMON) {
-        // The saved exploration map records rooms the player has seen in light.
-        if (room_seen(ZORK2_MENHIR_ROOM)) add_target(ZORK2_MENHIR_166); // Menhir Room
-        if (room_seen(ZORK2_CERBERUS_ROOM)) add_target(ZORK2_CERBERUS_208); // Cerberus Room
-        if (room_seen(ZORK2_TROPHY_ROOM)) add_target(ZORK2_TROPHY_CABINET_222);  // Trophy Room
+    const ChapterRules *rules = &chapter_rules[here.chapter];
+    if (rules->distant_targets) {
+        uint16_t distant[4];
+        unsigned count = rules->distant_targets(here.room_object, action_object, world.visited, distant);
+        for (unsigned i = 0; i < count; i++) add_target(distant[i]);
     }
     for (unsigned i = 0; i < last->count; i++) add_target(last->id[i]);
 }
@@ -1698,10 +1660,10 @@ static void open_word_picker(WordMode mode) {
     nav.screen = LETTERS;
 }
 
-// The Cyclops answer stays hidden in Zork I until the player has read its clue.
+// A story can keep an answer hidden until its clue is read (Zork I's cyclops).
 static bool speech_word_allowed(const char *word) {
-    return !(here.chapter == 0 && !visual_state_cyclops_clue_read() &&
-             (text_equal(word, "odysseus") || text_equal(word, "ulysses")));
+    const ChapterRules *rules = &chapter_rules[here.chapter];
+    return !(rules->word_hidden && rules->word_hidden(word));
 }
 
 static void speech_pressed(uint16_t pressed) {
