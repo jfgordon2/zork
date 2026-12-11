@@ -34,6 +34,16 @@ typedef struct RoomArt {
     // Drawn before the figures. Returns true when the scene is finished early.
     bool (*scenery)(unsigned room, const Color *background, const Targets *targets, unsigned focused);
     FigureView (*figure_view)(unsigned object, unsigned room, unsigned parent);
+    // A figure's pose for the story's state, or NULL for its usual sprite.
+    const SceneSprite *(*figure_pose)(unsigned object, unsigned room);
+    // Sets where a figure stands when the story moves it. at_home is true in the
+    // room its usual spot belongs to. Returns false to use that spot or the floor.
+    bool (*figure_spot)(unsigned object, unsigned room, bool at_home, ScenePoint *at);
+    // Whether the figure's shadow is drawn twice, to show on a dark floor.
+    bool (*dark_shadow)(unsigned object, unsigned room);
+    // Frames a part of the figure (a hood, a cloak) when that part has the focus.
+    void (*figure_focus)(unsigned object, const SceneSprite *pose, ScenePoint top_left, bool mirrored,
+                         unsigned focused);
     // What a figure in the room carries, drawn at its floor point.
     void (*figure_gear)(unsigned object, ScenePoint at, const Targets *targets, unsigned focused);
     void (*figures)(unsigned room, const Targets *targets, unsigned focused);
@@ -51,6 +61,9 @@ typedef struct RoomArt {
     // Whether the scene should redraw this frame. previous_age is the finale's
     // age before this frame counted.
     bool (*animates)(unsigned room, unsigned story_stage, unsigned previous_age);
+    // Whether an item drawn in two states shows its alternate sprite (a full
+    // bottle, a sleeping lizard).
+    bool (*alternate_item)(unsigned object);
 } RoomArt;
 
 bool in_scene(const Targets *targets, unsigned object);

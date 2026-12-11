@@ -502,6 +502,48 @@ static bool zork3_target_anchor(unsigned room, const Targets *targets, unsigned 
     return false;
 }
 
+static bool is_dungeon_master(unsigned object) {
+    return object == ZORK3_DUNGEON_MASTER_1 || object == ZORK3_DUNGEON_MASTER_11;
+}
+
+static const SceneSprite *zork3_figure_pose(unsigned object, unsigned room) {
+    (void)room;
+    if (object == ZORK3_OLD_MAN && !z_global(ZORK3_OLD_MAN_AWAKE)) return &ArtOldManAsleep;
+    if (object == ZORK3_HOODED_FIGURE && story_figure_defenseless()) return &ArtHoodedKneeling;
+    return NULL;
+}
+
+static bool zork3_figure_spot(unsigned object, unsigned room, bool at_home, ScenePoint *at) {
+    (void)at_home;
+    if (!is_dungeon_master(object) || room != ZORK3_PARAPET) return false;
+    *at = (ScenePoint){54, 89};
+    return true;
+}
+
+static bool zork3_dark_shadow(unsigned object, unsigned room) {
+    return (object == ZORK3_OLD_MAN && room == ZORK3_ENGRAVINGS_ROOM) ||
+           (is_dungeon_master(object) && room == ZORK3_PARAPET);
+}
+
+// The hooded figure's hood and cloak are framed on its sprite, which kneels
+// once the figure is defenseless.
+static void zork3_figure_focus(unsigned object, const SceneSprite *pose, ScenePoint top_left, bool mirrored,
+                               unsigned focused) {
+    if (object != ZORK3_HOODED_FIGURE || (focused != ZORK3_HOOD && focused != ZORK3_CLOAK)) return;
+    bool kneeling = pose == &ArtHoodedKneeling;
+    bool hood = focused == ZORK3_HOOD;
+    int left = hood ? (kneeling ? 10 : 14) : 6;
+    int top = hood ? 0 : 8;
+    int width = hood ? 10 : (kneeling ? 23 : 21);
+    int height = hood ? 12 : (kneeling ? 20 : 28);
+    if (mirrored) left = pose->width - left - width;
+    focus_feature_box(focused, top_left.x + left - 1, top_left.y + top - 1, width + 2, height + 2, 3);
+}
+
+static bool zork3_alternate_item(unsigned object) {
+    return object == ZORK3_SWORD_ROCK && z_parent(ZORK3_SWORD) == object;
+}
+
 const RoomArt zork3_room_art = {
     .scenery = zork3_scenery,
     .figure_view = zork3_figure_view,
@@ -510,4 +552,9 @@ const RoomArt zork3_room_art = {
     .target_anchor = zork3_target_anchor,
     .item_contents = draw_zork3_item_contents,
     .focused_contents = draw_zork3_item_contents,
+    .figure_pose = zork3_figure_pose,
+    .figure_spot = zork3_figure_spot,
+    .dark_shadow = zork3_dark_shadow,
+    .figure_focus = zork3_figure_focus,
+    .alternate_item = zork3_alternate_item,
 };

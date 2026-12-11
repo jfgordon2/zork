@@ -267,6 +267,27 @@ static bool zork1_target_anchor(unsigned room, const Targets *targets, unsigned 
     return false;
 }
 
+static const SceneSprite *zork1_figure_pose(unsigned object, unsigned room) {
+    switch (object) {
+        case ZORK1_TROLL:
+            if (zork1_villain_unconscious(object)) return &ArtTrollDown;
+            if (z_parent(ZORK1_BLOODY_AXE) != object) return &ArtTrollUnarmed;
+            break;
+        case ZORK1_CYCLOPS:
+            if (z_global(ZORK1_CYCLOPS_PASSABLE)) return &ArtCyclopsAsleep;
+            break;
+        case ZORK1_BAT:
+            if (room == ZORK1_BAT_ROOM) return &ArtBatHanging;
+            break;
+        default: break;
+    }
+    return NULL;
+}
+
+static bool zork1_alternate_item(unsigned object) {
+    return object == ZORK1_BOTTLE && z_parent(ZORK1_BOTTLE_WATER) == object;
+}
+
 const RoomArt zork1_room_art = {
     .scenery = zork1_scenery,
     .figure_view = zork1_figure_view,
@@ -274,4 +295,6 @@ const RoomArt zork1_room_art = {
     .props = zork1_props,
     .target_anchor = zork1_target_anchor,
     .item_contents = draw_zork1_item_contents,
+    .figure_pose = zork1_figure_pose,
+    .alternate_item = zork1_alternate_item,
 };
