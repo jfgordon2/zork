@@ -1515,5 +1515,26 @@
         "height": 25
       }
     ]
+  },
+  "hood": {
+    "cells": [{"pose": "Floor", "x": 0, "y": 0, "width": 12, "height": 12, "trim": false}]
+  },
+  "broken_timber": {
+    "cells": [{"pose": "Floor", "x": 0, "y": 0, "width": 18, "height": 8, "trim": false}]
+  },
+  "coal": {
+    "cells": [{"pose": "Pile", "x": 0, "y": 0, "width": 16, "height": 8, "trim": false}]
+  },
+  "broken_staff": {
+    "cells": [{"pose": "Floor", "x": 0, "y": 0, "width": 14, "height": 6, "trim": false}]
+  },
+  "burned_torch": {
+    "cells": [{"pose": "Floor", "x": 0, "y": 0, "width": 20, "height": 10, "trim": false}]
+  },
+  "lunch": {
+    "cells": [{"pose": "Floor", "x": 0, "y": 0, "width": 12, "height": 5, "trim": false}]
+  },
+  "oil_lamp": {
+    "cells": [{"pose": "Floor", "x": 0, "y": 0, "width": 16, "height": 8, "trim": false}]
   }
 }
