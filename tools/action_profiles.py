@@ -111,7 +111,7 @@ def main(source, destination, verb_def):
             verified_menus.update(states)
 
     lines = [
-        "/* Generated from tests/fixtures/action-profiles.tsv by tools/action_profiles.py. */",
+        "/* Generated from data/action-profiles.tsv by tools/action_profiles.py. */",
         "typedef struct { uint16_t game, object; uint32_t verbs; } ActionCandidateMask;",
         "typedef struct {",
         "    uint16_t game, room, object;",
