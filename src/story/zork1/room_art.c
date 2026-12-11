@@ -1,0 +1,277 @@
+#include "rules.h"
+#include "../../chapter.h"
+#include "../../room_art.h"
+#include "../../scene_art.h"
+#include "../../scenes.h"
+#include "../../ui/theme.h"
+#include "../../visual_state.h"
+
+// Zork I's additions to a room scene: the trophy case, the grating, the dam
+// controls, the boat seen from inside, and what containers hold.
+
+static void draw_zork1_item_contents(unsigned object, ItemBounds bounds,
+                                     const Targets *targets, unsigned focused) {
+    int center = bounds.x + bounds.width / 2, baseline = bounds.y + bounds.height;
+    if (object == ZORK1_COFFIN && z_parent(ZORK1_SCEPTRE) == object && in_scene(targets, ZORK1_SCEPTRE)) {
+        ScenePoint at = {center - 2, baseline - 9};
+        draw_room_item(ZORK1_SCEPTRE, &ArtSceptreInside, item_bounds(&ArtSceptreInside, at), false,
+            focused == ZORK1_SCEPTRE);
+    }
+    if (object == ZORK1_BOTTLE && z_parent(ZORK1_BOTTLE_WATER) == object && focused == ZORK1_BOTTLE_WATER)
+        focus_feature_box(focused, bounds.x - 1, bounds.y - 1, bounds.width + 2, bounds.height + 2, 2);
+    if (object == ZORK1_SHAFT_BASKET && z_parent(ZORK1_COAL) == object && in_scene(targets, ZORK1_COAL))
+        draw_contents_sprite(ZORK1_COAL, item_pose(0, ZORK1_COAL), (ScenePoint){center, baseline - 4}, 11, 6,
+            focused == ZORK1_COAL);
+
+    if (object == ZORK1_BROWN_SACK || object == ZORK1_EGG || object == ZORK1_BROKEN_EGG || object == ZORK1_RED_BUOY ||
+        object == ZORK1_TUBE) {
+        for (unsigned i = 0; i < targets->count; i++) {
+            unsigned child = targets->id[i];
+            if (z_parent(child) != object) continue;
+            const SceneSprite *art = item_pose(0, child);
+            if (!art) continue;
+            if (object == ZORK1_BROWN_SACK && child == ZORK1_GARLIC && z_attr(object, ATTR_OPEN)) {
+                // Once opened, the clove is visible on the tabletop beside the sack.
+                // Keep its native sprite size so the pre-pickup scene reads clearly.
+                ScenePoint at = {center - 16, baseline};
+                draw_room_item(child, art, item_bounds(art, at), false, child == focused);
+                continue;
+            }
+            ScenePoint at = {center, baseline - 4};
+            unsigned max_width = 9, max_height = 7;
+            if (object == ZORK1_BROWN_SACK) {
+                at.x += child == ZORK1_GARLIC ? -5 : 5;
+                at.y -= 2;
+                max_width = 8;
+                max_height = 5;
+            } else if (object == ZORK1_EGG || object == ZORK1_BROKEN_EGG) {
+                at.y -= 3;
+                max_width = 9;
+                max_height = 7;
+            } else if (object == ZORK1_RED_BUOY) {
+                at.y -= 2;
+                max_width = 8;
+                max_height = 8;
+            } else {
+                at.y -= 1;
+                max_width = 9;
+                max_height = 5;
+            }
+            draw_contents_sprite(child, art, at, max_width, max_height, child == focused);
+        }
+    }
+    if (object != ZORK1_MAGIC_BOAT) return;
+
+    // These seats follow the hull, so cargo moves with the boat down the river.
+    static const int8_t cargo_x[] = {-10, 0, 9, 3};
+    static const int8_t cargo_y[] = {-13, -11, -9, -6};
+    unsigned drawn = 0;
+    for (unsigned i = 0; i < targets->count && drawn < sizeof(cargo_x); i++) {
+        unsigned child = targets->id[i];
+        if (z_parent(child) != object) continue;
+        const SceneSprite *art = item_pose(0, child);
+        if (!art) continue;
+        ScenePoint at = {center + cargo_x[drawn], baseline + cargo_y[drawn]};
+        draw_boat_cargo(child, art, at, child == focused);
+        drawn++;
+    }
+}
+
+static void draw_zork1_trophy_case(const Targets *targets, unsigned focused) {
+    if (!in_scene(targets, ZORK1_TROPHY_CASE) || z_parent(ZORK1_TROPHY_CASE) != ZORK1_LIVING_ROOM) return;
+    unsigned slot = 0;
+    for (unsigned i = 0; i < targets->count; i++) {
+        unsigned object = targets->id[i];
+        if (z_parent(object) != ZORK1_TROPHY_CASE) continue;
+        if (object == ZORK1_ANCIENT_MAP) continue; // The ancient map has its own full-size case placement.
+        const SceneSprite *art = item_pose(0, object);
+        if (!art) continue;
+        if (slot >= 40) break;
+        unsigned column = slot % 8, row = slot / 8;
+        draw_contents_sprite(object, art, (ScenePoint){158 + (int)column * 6, 43 - (int)row * 5},
+                             5, 4, object == focused);
+        slot++;
+    }
+}
+
+static void draw_grating(unsigned room, const Targets *targets, unsigned focused) {
+    if (room == ZORK1_GRATING_CLEARING) {
+        if (focused == ZORK1_GRATING && in_scene(targets, ZORK1_GRATING)) {
+            report_focused_feature(ZORK1_GRATING, 102, 56, 36, 19);
+            corners(29, 102, 56, 36, 19, 3);
+        }
+        if (focused == ZORK1_PILE_OF_LEAVES && in_scene(targets, ZORK1_PILE_OF_LEAVES) &&
+            z_parent(ZORK1_PILE_OF_LEAVES) == room && z_attr(ZORK1_GRATING, ZORK1_ATTR_INVISIBLE)) {
+            report_focused_feature(ZORK1_PILE_OF_LEAVES, 94, 56, 52, 21);
+            corners(157, 94, 56, 52, 21, 3);
+        }
+    } else if (room == ZORK1_GRATING_ROOM && focused == ZORK1_GRATING && in_scene(targets, ZORK1_GRATING)) {
+        report_focused_feature(ZORK1_GRATING, 56, 15, 128, 25);
+        corners(29, 56, 15, 128, 25, 3);
+    }
+}
+
+static void draw_shaft_chain(unsigned room) {
+    bool raised = z_parent(ZORK1_SHAFT_BASKET) == ZORK1_SHAFT_ROOM;
+    int x = room == ZORK1_SHAFT_ROOM ? 80 : 119;
+    int end = room == ZORK1_SHAFT_ROOM ? (raised ? 56 : 81) : (raised ? 28 : 65);
+    for (int y = room == ZORK1_SHAFT_ROOM ? 28 : 15; y < end; y += 4) {
+        pixel(x - 1, y, SCENE_EDGE);
+        pixel(x, y + 1, SCENE_STEEL);
+        pixel(x, y + 2, SCENE_STEEL);
+        pixel(x - 1, y + 3, SCENE_SHADOW);
+    }
+    if (room == ZORK1_SHAFT_ROOM) {
+        // The winch at the right rim drives a crossarm over the basket.
+        scene_segment((ScenePoint){80, 27}, (ScenePoint){164, 21}, RGB(40, 37, 32));
+        scene_segment((ScenePoint){80, 25}, (ScenePoint){164, 19}, RGB(104, 98, 83));
+        scene_segment((ScenePoint){80, 24}, (ScenePoint){164, 18}, RGB(155, 144, 114));
+        box(76, 23, 9, 8, RGB(88, 82, 69), RGB(47, 43, 36));
+        pixel(80, 26, RGB(174, 159, 125));
+    }
+}
+
+static void draw_dam_indicator(unsigned focused) {
+    bool enabled = z_global(ZORK1_DAM_BUTTON_ON) != 0;
+    Color glass = enabled ? RGB(106, 213, 114) : RGB(63, 92, 58);
+    fill(116, 56, 8, 5, SCENE_SHADOW);
+    fill(117, 56, 6, 1, SCENE_STEEL);
+    fill(117, 57, 6, 3, glass);
+    pixel(118, 57, enabled ? RGB(223, 255, 191) : SCENE_EDGE);
+    if (focused == ZORK1_GREEN_BUBBLE) focus_feature_box(ZORK1_GREEN_BUBBLE, 114, 54, 12, 9, 3);
+}
+
+static void draw_maintenance_buttons(unsigned focused) {
+    static const struct { uint8_t id, x; Color color; } buttons[] = {
+        {225, 99, RGB(92, 156, 203)}, {63, 119, RGB(211, 181, 78)},
+        {151, 139, RGB(149, 103, 68)}, {212, 160, RGB(188, 77, 60)},
+    };
+    for (unsigned i = 0; i < sizeof(buttons) / sizeof(buttons[0]); i++) {
+        int x = buttons[i].x;
+        fill(x - 3, 35, 7, 4, buttons[i].color);
+        fill(x - 2, 34, 5, 1, buttons[i].color);
+        fill(x - 2, 39, 5, 1, SCENE_SHADOW);
+        pixel(x - 2, 35, RGB(235, 220, 177));
+        if (focused == buttons[i].id) focus_feature_box(buttons[i].id, x - 6, 31, 13, 12, 3);
+    }
+}
+
+static void draw_maintenance_water(unsigned focused) {
+    unsigned level = z_global(ZORK1_MAINTENANCE_WATER_LEVEL);
+    if (level == 0 || level > 14) return;
+    int surface = 89 - 3 * level;
+    tint_rect(0, surface, SCREEN_W, 91 - surface, RGB(49, 104, 112), 8);
+    tint_rect(0, surface, SCREEN_W, 1, RGB(130, 172, 170), 9);
+    for (int y = surface + 3; y < 90; y += 5) {
+        tint_rect(17 + (y & 7) * 3, y, 80, 1, RGB(163, 193, 177), 5);
+        tint_rect(140 - (y & 7) * 2, y + 1, 65, 1, RGB(163, 193, 177), 5);
+    }
+    if (surface > 53) {
+        tint_rect(187, 51, 3, surface - 51, RGB(125, 186, 188), 7);
+        if (focused == ZORK1_LEAK) focus_feature_box(ZORK1_LEAK, 184, 49, 9, surface - 47, 2);
+    }
+}
+
+static void draw_zork1_boat_pov(unsigned room, const Targets *targets, unsigned focused) {
+    if (z_parent(chapters[0].player) != ZORK1_MAGIC_BOAT || z_parent(ZORK1_MAGIC_BOAT) != room) return;
+
+    // Use the same approved tube and dark single-slat floor in every river room.
+    // Cargo is drawn afterward so it remains visible on top of the interior.
+    draw_masked_pixels(0, 68, ArtBoatInteriorView.width, ArtBoatInteriorView.height,
+                       ArtBoatInteriorView.pixels, false);
+
+    // Keep visible cargo inside the raft instead of drawing it on the shore-side hull.
+    unsigned slot = 0;
+    for (unsigned i = 0; i < targets->count; i++) {
+        unsigned child = targets->id[i];
+        if (z_parent(child) != ZORK1_MAGIC_BOAT) continue;
+        const SceneSprite *art = item_pose(0, child);
+        if (!art) continue;
+        if (slot >= 18) break;
+        ScenePoint at = {95 + (int)(slot % 6) * 10, 88 - (int)(slot / 6) * 6};
+        draw_contents_sprite(child, art, at, 9, 6, child == focused);
+        slot++;
+    }
+    // boat seen from inside: rows 68-90, the bottom of the art band
+    if (focused == ZORK1_MAGIC_BOAT) focus_feature_box(ZORK1_MAGIC_BOAT, 0, 68, 240, 23, 3);
+}
+
+static void draw_cellar_chute(unsigned focused) {
+    // The west alcove contains the foot of the metal ramp from the Slide Room.
+    const SceneSprite *art = &ArtCellarChuteRamp;
+    draw_room_item(ZORK1_CHUTE, art, item_bounds(art, (ScenePoint){24, 87}), false, focused == ZORK1_CHUTE);
+}
+
+static void draw_thief_gear(ScenePoint at, const Targets *targets, unsigned focused) {
+    if (z_parent(ZORK1_STILETTO) == ZORK1_THIEF && in_scene(targets, ZORK1_STILETTO))
+        draw_contents_sprite(ZORK1_STILETTO, item_pose(0, ZORK1_STILETTO),
+                             (ScenePoint){at.x - 12, at.y - 12}, 13, 7, focused == ZORK1_STILETTO);
+    if (z_parent(ZORK1_LARGE_BAG) == ZORK1_THIEF && in_scene(targets, ZORK1_LARGE_BAG))
+        draw_contents_sprite(ZORK1_LARGE_BAG, item_pose(0, ZORK1_BAG_OF_COINS),
+                             (ScenePoint){at.x + 10, at.y - 6}, 13, 13, focused == ZORK1_LARGE_BAG);
+    if (z_parent(ZORK1_EGG) == ZORK1_THIEF && in_scene(targets, ZORK1_EGG))
+        draw_contents_sprite(ZORK1_EGG, item_pose(0, ZORK1_EGG),
+                             (ScenePoint){at.x + 13, at.y - 20}, 8, 9, focused == ZORK1_EGG);
+}
+
+static bool zork1_scenery(unsigned room, const Color *background, const Targets *targets, unsigned focused) {
+    (void)background;
+    if (room == ZORK1_CELLAR) draw_cellar_chute(focused);
+    if (room == ZORK1_TORCH_ROOM && z_global(ZORK1_DOME_ROPE_TIED)) draw_hanging_rope(113, 15, 44);
+    if (room == ZORK1_GRATING_CLEARING || room == ZORK1_GRATING_ROOM) draw_grating(room, targets, focused);
+    if (room == ZORK1_SHAFT_ROOM || room == ZORK1_DRAFTY_ROOM) draw_shaft_chain(room);
+    if (room == ZORK1_DAM) draw_dam_indicator(focused);
+    if (room == ZORK1_MAINTENANCE_ROOM) draw_maintenance_buttons(focused);
+    return false;
+}
+
+static FigureView zork1_figure_view(unsigned object, unsigned room, unsigned parent) {
+    (void)room;
+    (void)parent;
+    return object == ZORK1_TROLL && visual_state_troll_disappeared() ? FIGURE_HIDDEN : FIGURE_IF_PRESENT;
+}
+
+static void zork1_figure_gear(unsigned object, ScenePoint at, const Targets *targets, unsigned focused) {
+    if (object == ZORK1_THIEF) draw_thief_gear(at, targets, focused);
+}
+
+static void zork1_props(unsigned room, const Color *background, const Targets *targets, unsigned focused) {
+    (void)background;
+    if (room == ZORK1_LIVING_ROOM) draw_zork1_trophy_case(targets, focused);
+    if (room == ZORK1_MAINTENANCE_ROOM) draw_maintenance_water(focused);
+    draw_zork1_boat_pov(room, targets, focused);
+}
+
+static bool zork1_target_anchor(unsigned room, const Targets *targets, unsigned focused) {
+    if (room == ZORK1_TROLL_ROOM && focused == ZORK1_BLOODY_AXE && z_parent(ZORK1_BLOODY_AXE) == room)
+        return true; // The axe's floor sprite has its own focus box in this state.
+    if (room == ZORK1_LIVING_ROOM && in_scene(targets, focused)) {
+        bool hatch_covered = z_attr(ZORK1_TRAP_DOOR, ZORK1_ATTR_INVISIBLE);
+        if (focused == ZORK1_CARPET) {
+            // The carpet lies flat or is rolled beside the chair. The shortcut
+            // changes the wall behind it, leaving the floor art in place.
+            if (hatch_covered) focus_feature_box(ZORK1_CARPET, 53, 68, 148, 23, 4);
+            else focus_feature_box(ZORK1_CARPET, 38, 62, 32, 29, 4);
+            return true;
+        }
+        if (focused == ZORK1_TRAP_DOOR) {
+            if (!hatch_covered) {
+                if (z_attr(ZORK1_TRAP_DOOR, ATTR_OPEN))
+                    focus_feature_box(focused, 72, 36, 104, 55, 4);
+                else
+                    focus_feature_box(focused, 78, 75, 96, 16, 4);
+            }
+            return true;
+        }
+    }
+    return false;
+}
+
+const RoomArt zork1_room_art = {
+    .scenery = zork1_scenery,
+    .figure_view = zork1_figure_view,
+    .figure_gear = zork1_figure_gear,
+    .props = zork1_props,
+    .target_anchor = zork1_target_anchor,
+    .item_contents = draw_zork1_item_contents,
+};

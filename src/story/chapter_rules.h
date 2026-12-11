@@ -50,6 +50,7 @@ typedef struct {
     // The music for a room on the story screen.
     AudioTrack (*music)(unsigned room, bool dark);
     const TravelRules *travel;
+    const struct RoomArt *art; // room_art.h
 } ChapterRules;
 
 extern const ChapterRules chapter_rules[CHAPTERS];

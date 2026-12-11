@@ -108,11 +108,12 @@ TEST_SOURCES += tests/scene_stubs.c
 STORY_IDS = src/story/attributes.h src/story/zork1/ids.h src/story/zork2/ids.h src/story/zork3/ids.h
 # Each story's own rules, reached through chapter_rules (src/story/chapter_rules.h).
 STORY_RULES = src/story/chapter_rules.c $(foreach n,1 2 3,src/story/zork$(n)/next_steps.c src/story/zork$(n)/awards.c \
-              src/story/zork$(n)/music.c src/story/zork$(n)/travel.c)
+              src/story/zork$(n)/music.c src/story/zork$(n)/travel.c \
+              src/story/zork$(n)/room_art.c)
 STORY_RULES_HEADERS = src/story/chapter_rules.h src/story/next_steps.h src/story/zork1/rules.h src/story/zork2/rules.h \
                       src/story/zork3/rules.h
 TEST_HEADERS = $(STORY_IDS) src/achievements.h src/hints.h src/zmachine.h src/save.h src/chapter.h src/text.h src/interaction.h src/action_probe_verbs.def src/puzzle_map.h src/video.h src/world_graph.h src/world_map.h src/visual_state.h src/transcript_codec.h
-TEST_HEADERS += src/travel_rules.h src/iwram.h src/transcript.h src/story_pages.h src/ui/theme.h src/ui/widgets.h src/ui/pickers.h src/ui/map_view.h src/ui/settings.h src/ui/pause_menu.h src/ui/route_warnings.h src/ui/paths.h src/ui/room_view.h src/trilogy_internal.h src/ui/ui_state.h src/scenes.h $(SCENE_LIST) src/difficulty.h $(STORY_RULES_HEADERS)
+TEST_HEADERS += src/room_art.h src/scene_art.h src/travel_rules.h src/iwram.h src/transcript.h src/story_pages.h src/ui/theme.h src/ui/widgets.h src/ui/pickers.h src/ui/map_view.h src/ui/settings.h src/ui/pause_menu.h src/ui/route_warnings.h src/ui/paths.h src/ui/room_view.h src/trilogy_internal.h src/ui/ui_state.h src/scenes.h $(SCENE_LIST) src/difficulty.h $(STORY_RULES_HEADERS)
 
 build/world-graph-test: tests/world_graph_test.c src/world_graph.c src/world_graph.h | build
 	$(HOST_CC) -O2 -std=c11 -Wall -Wextra -Werror -Isrc tests/world_graph_test.c src/world_graph.c -o $@
@@ -130,7 +131,7 @@ build/transcript-replay-test: tests/transcript_replay_test.c tests/fixtures/zork
 	                             src/save.c src/difficulty.h src/puzzle_map.c src/world_graph.c src/world_map.c build/trilogy-qa.o \
 	                             src/achievements.c src/achievements.h src/achievement_catalog.def \
 	                             src/hints.c src/hints.h build/invisiclues.inc $(STORY_RULES) $(STORY_RULES_HEADERS) src/ui/widgets.c src/ui/widgets.h src/ui/pickers.c src/ui/pickers.h src/ui/map_view.c src/ui/map_view.h src/ui/settings.c src/ui/settings.h src/ui/pause_menu.c src/ui/pause_menu.h src/ui/route_warnings.c src/ui/route_warnings.h src/ui/paths.c src/ui/paths.h src/ui/room_view.c src/ui/room_view.h src/ui/ui_state.h src/transcript.c src/transcript.h src/iwram.h src/story_pages.c src/story_pages.h src/travel_rules.c src/travel_rules.h \
-	                             src/room_visuals.c src/room_visuals.h src/scenes.h $(SCENE_LIST) src/visual_state.c src/visual_state.h \
+	                             src/room_visuals.c src/room_visuals.h src/room_art.h src/scene_art.h src/scenes.h $(SCENE_LIST) src/visual_state.c src/visual_state.h \
 	                             src/video.c src/video.h src/transcript_codec.c src/transcript_codec.h \
 	                             tests/story_stubs.c src/audio.c src/audio.h build/trilogy-scenes-host.o build/encounter_art.h build/item_art.h \
 	                             vendor/mojozork/mojozork.c \
@@ -223,6 +224,8 @@ build/action_profiles.inc: data/action-profiles.tsv tools/action_profiles.py src
 
 build/room_visuals.o: CFLAGS += -Ibuild
 build/room_visuals.o: build/encounter_art.h build/item_art.h $(SCENE_LIST)
+build/story/zork%/room_art.o: CFLAGS += -Ibuild
+build/story/zork%/room_art.o: build/encounter_art.h build/item_art.h $(SCENE_LIST)
 build/chapter.o: CFLAGS += -Ibuild
 build/chapter.o: $(SCENE_LIST)
 

@@ -18,5 +18,6 @@ bool award_zork1_treasure(unsigned object);
 unsigned award_case_treasures(void);
 
 extern const TravelRules zork1_travel;
+extern const struct RoomArt zork1_room_art;
 
 #endif

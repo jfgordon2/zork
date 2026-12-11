@@ -1,0 +1,86 @@
+#ifndef ZORK_ROOM_ART_H
+#define ZORK_ROOM_ART_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "chapter.h"
+
+// The drawing kit that room_visuals.c shares with each story's room art
+// (story/zorkN/room_art.c), and the hooks a story fills in to add to a scene.
+
+typedef struct {
+    uint8_t width, height;
+    const Color *pixels; // The high bit marks an opaque pixel.
+} SceneSprite;
+
+typedef struct {
+    uint8_t x, y;
+} ScenePoint;
+
+typedef struct {
+    int x, y, width, height;
+} ItemBounds;
+
+// Whether a story's figure is drawn: only when it is in the room, never, or
+// also when the story shows it from elsewhere (through glass, on a cliff).
+typedef enum { FIGURE_IF_PRESENT, FIGURE_HIDDEN, FIGURE_SHOWN } FigureView;
+
+// One story's additions to a room scene. draw_room_details calls them in this
+// order: scenery, the room's figures (figure_view and figure_gear for each),
+// figures, the room's items (item_contents and placed_items for each), props,
+// then the focus box (target_anchor first). Any hook may be NULL.
+typedef struct RoomArt {
+    // Drawn before the figures. Returns true when the scene is finished early.
+    bool (*scenery)(unsigned room, const Color *background, const Targets *targets, unsigned focused);
+    FigureView (*figure_view)(unsigned object, unsigned room, unsigned parent);
+    // What a figure in the room carries, drawn at its floor point.
+    void (*figure_gear)(unsigned object, ScenePoint at, const Targets *targets, unsigned focused);
+    void (*figures)(unsigned room, const Targets *targets, unsigned focused);
+    void (*props)(unsigned room, const Color *background, const Targets *targets, unsigned focused);
+    // What a drawn item holds, drawn over it; focused_contents redraws that over
+    // the focused item when it is lifted in front of a pile.
+    void (*item_contents)(unsigned object, ItemBounds bounds, const Targets *targets, unsigned focused);
+    void (*focused_contents)(unsigned object, ItemBounds bounds, const Targets *targets, unsigned focused);
+    // Items that sit on a placed item (the Workroom's stands). Returns how many
+    // bounds it added to occupied.
+    unsigned (*placed_items)(unsigned room, unsigned object, ScenePoint at, const Targets *targets,
+                             unsigned focused, ItemBounds *occupied, bool *drawn);
+    // Returns true when the focused object's box is drawn here instead of from the anchor table.
+    bool (*target_anchor)(unsigned room, const Targets *targets, unsigned focused);
+    // Whether the scene should redraw this frame. previous_age is the finale's
+    // age before this frame counted.
+    bool (*animates)(unsigned room, unsigned story_stage, unsigned previous_age);
+} RoomArt;
+
+bool in_scene(const Targets *targets, unsigned object);
+const SceneSprite *item_pose(unsigned chapter, unsigned object);
+const SceneSprite *encounter_art(unsigned chapter, unsigned object);
+ItemBounds item_bounds(const SceneSprite *art, ScenePoint at);
+void draw_room_item(unsigned focused_object, const SceneSprite *art,
+                    ItemBounds bounds, bool shadow, bool selected);
+void draw_contents_sprite(unsigned object, const SceneSprite *art, ScenePoint at,
+                          unsigned max_width, unsigned max_height, bool selected);
+void draw_contents_marker(unsigned object, const SceneSprite *art, ScenePoint at,
+                          unsigned max_width, unsigned max_height);
+void draw_boat_cargo(unsigned focused_object, const SceneSprite *art, ScenePoint at, bool selected);
+void draw_scaled_scene_sprite(const SceneSprite *art, int x, int y, int width, int height);
+void draw_hanging_rope(int x, int top, int end);
+void draw_fuse_spark(int x, int y);
+void scene_segment(ScenePoint a, ScenePoint b, Color color);
+void content_pixel(int x, int y, Color color);
+
+// Focus boxes: report where the focused object is drawn, and frame it.
+void report_focused(unsigned object, int x, int y, int width, int height);
+void report_focused_feature(unsigned object, int x, int y, int width, int height);
+void corners(unsigned object, int x, int y, int width, int height, int length);
+void focus_feature_box(unsigned object, int x, int y, int width, int height, int length);
+
+// True while room_focus_order draws invisibly to measure focus boxes.
+bool room_art_measuring(void);
+// The animation clock: frames drawn, and the Zork II finale's stage and age.
+unsigned room_art_frame(void);
+unsigned room_art_finale_age(void);
+unsigned room_art_finale_stage(void);
+
+#endif
