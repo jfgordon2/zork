@@ -1,0 +1,29 @@
+#ifndef ZORK_STORY_PAGES_H
+#define ZORK_STORY_PAGES_H
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+// The story's reply to the current turn, split into pages of STORY_LINES
+// wrapped lines that the room screen shows one at a time.
+
+enum { STORY_LINES = 4, RESPONSE_CAPACITY = 7168, STORY_PAGES_MAX = 256 };
+
+extern char response[RESPONSE_CAPACITY];
+extern unsigned response_size;
+// Where each page starts in response[], and which page is showing.
+extern uint16_t page_offsets[STORY_PAGES_MAX];
+extern unsigned page_count, page;
+// Set when the reply did not fit; text_pages() then ends it with a note.
+extern bool text_truncated;
+
+void story_pages_clear(void);
+// Adds story output, folding control characters and runs of blank lines.
+void story_pages_append(const char *s, size_t size);
+// The start of the page after the one that begins at line.
+const char *next_story_page(const char *line);
+// Trims the reply and works out its pages, starting again at page 0.
+void text_pages(void);
+
+#endif
