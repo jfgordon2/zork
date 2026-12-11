@@ -33,15 +33,6 @@ extern int16_t world_cx, world_cy;
 extern uint8_t world_selected;
 extern bool world_ready;
 
-// What the status line can warn about. The room view works these out, since they
-// depend on the room and the player's light; the map only decides which to show.
-typedef struct {
-    const char *preparation; // A step to take before the route is safe, or NULL.
-    const char *hazard;      // A danger in the room, or NULL.
-    const char *ledge;       // The Wide Ledge warning when there is no hazard, or NULL.
-    unsigned escape;         // The direction out of the hazard, or GRAPH_DIR_OTHER.
-} MapWarnings;
-
 unsigned available_travel_destination(unsigned room, unsigned direction);
 void world_label(uint8_t room, char out[Z_NAME_MAX]);
 const char *current_room_label(char out[Z_NAME_MAX]);
@@ -49,7 +40,7 @@ void refresh_route_guidance(void);
 const char *path_entry_warning(unsigned room, unsigned direction);
 void open_map(void);
 void map_pressed(uint16_t pressed);
-void map_draw(const MapWarnings *warnings);
+void draw_map(void);
 
 // The map's own steps, exposed for the button replay test.
 unsigned map_edge_direction(const GraphEdge *edge);
