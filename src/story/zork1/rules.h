@@ -14,6 +14,11 @@ extern const StoryHints zork1_hints;
 // Story state the scenes, screens, sounds and awards read (scene.c).
 bool zork1_barrow_finished(void);
 bool zork1_villain_unconscious(unsigned object);
+// What Zork I's text has shown (sights.c): the troll's body vanishing, and the
+// altar's commandment, which reveals the cyclops's name.
+bool zork1_troll_disappeared(void);
+bool zork1_cyclops_clue_read(void);
+void zork1_mark_cyclops_clue_read(void);
 
 // Zork I's milestones in award_attempt (bit 0 is ATTEMPT_TYPED_COMMAND).
 enum { Z1_RETURNED_TO_HADES_GATE = 2, Z1_SAW_CANARY = 4 };

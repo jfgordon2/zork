@@ -41,6 +41,7 @@ const ChapterRules chapter_rules[CHAPTERS] = {
         .sounds = &zork2_sounds,
         .screens = &zork2_screens,
         .learn_spells = zork2_learn_spells,
+        .known_spells = zork2_wizard_spells,
         .spell_names = zork2_spell_names,
         .spell_count = ZORK2_SPELL_COUNT,
         .distant_targets = zork2_distant_targets,

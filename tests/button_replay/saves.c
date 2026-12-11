@@ -249,7 +249,7 @@ void check_story_restart_resets_port_state(void) {
     world_graph_record(&graph, 211, 0, 212);
     world.puzzle_map.valid = true;
     visual_state_observe(2, 160, "The pine wall swings open.", 26);
-    require(visual_state_mirror_pine_open(), "pine door did not open during setup");
+    require(zork3_mirror_pine_open(), "pine door did not open during setup");
 
     send_command("north");
     finish_turn();
@@ -269,7 +269,7 @@ void check_story_restart_resets_port_state(void) {
             "sliced restart confirmation probe did not reach the restart");
     z_probe_batch_end();
     require(z_global(0) == saved_room && here.room_object == saved_room && room_seen(64) &&
-            graph.count == saved_edges && world.puzzle_map.valid && visual_state_mirror_pine_open() &&
+            graph.count == saved_edges && world.puzzle_map.valid && zork3_mirror_pine_open() &&
             transcript_count == saved_turns, "restart probe changed live port state");
     send_command("y");
     finish_turn();
@@ -280,7 +280,7 @@ void check_story_restart_resets_port_state(void) {
     require(!room_seen(64), "restart kept an old visited room");
     require(graph.count == 0, "restart kept the trail");
     require(!world.puzzle_map.valid, "restart kept the puzzle map");
-    require(!visual_state_mirror_pine_open(), "restart kept the mirror door state");
+    require(!zork3_mirror_pine_open(), "restart kept the mirror door state");
     require(transcript_count == 1, "restart kept the old transcript");
 
     require(write_progress(), "save after restart failed");

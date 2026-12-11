@@ -4,7 +4,6 @@
 #include "../../scene_art.h"
 #include "../../scenes.h"
 #include "../../ui/theme.h"
-#include "../../visual_state.h"
 
 // Zork III's additions to a room scene: the beam, the parapet's sundial, the
 // mirror box, the guardians, the museum's exhibits and doors, and the jewel display.
@@ -151,7 +150,7 @@ static void draw_z3_parapet(void) {
     for (unsigned i = 0; i < 8; i++)
         draw_sundial_digit(i + 1, cx + dx[i] - 1, cy + dy[i] - 2);
 
-    unsigned selected = visual_state_parapet_dial();
+    unsigned selected = zork3_parapet_dial();
     if (selected < 1 || selected > 8) selected = 1;
     unsigned direction = selected - 1;
     ScenePoint start = {cx + dx[direction] / 8, cy + dy[direction] / 8};
@@ -175,7 +174,7 @@ static void draw_z3_parapet(void) {
 static void draw_z3_mirror_cues(void) {
     static const int8_t dx[] = {0, 1, 1, 1, 0, -1, -1, -1};
     static const int8_t dy[] = {-1, -1, 0, 1, 1, 1, 0, -1};
-    unsigned direction = visual_state_mirror_arrow();
+    unsigned direction = zork3_mirror_arrow();
     int cx = 120, cy = 77;
     ScenePoint tip = {cx + dx[direction] * 8, cy + dy[direction] * 8};
     scene_segment((ScenePoint){cx, cy}, tip, SCENE_GOLD);
@@ -185,11 +184,11 @@ static void draw_z3_mirror_cues(void) {
                   tip.y - dy[direction] - dx[direction]}, SCENE_GOLD);
 
     // The short pole's hand grip rises above the rail when it is lifted.
-    int pole_top = visual_state_mirror_pole_raised() ? 28 : 41;
+    int pole_top = zork3_mirror_pole_raised() ? 28 : 41;
     int pole_bottom = 55;
     fill(24, pole_top, 2, pole_bottom - pole_top, RGB(149, 98, 56));
     fill(23, pole_top, 4, 2, RGB(207, 161, 103));
-    if (visual_state_mirror_pine_open()) {
+    if (zork3_mirror_pine_open()) {
         fill(178, 35, 18, 39, RGB(20, 25, 24));
         fill(176, 34, 2, 41, RGB(164, 116, 70));
         scene_segment((ScenePoint){179, 73}, (ScenePoint){194, 68}, RGB(101, 71, 48));
@@ -411,7 +410,7 @@ static bool zork3_scenery(unsigned room, const Color *background, const Targets 
             [VISTA_III] = &ArtVistaIndicatorIII,
             [VISTA_IV] = &ArtVistaIndicatorIV,
         };
-        uint8_t value = visual_state_vista();
+        uint8_t value = zork3_vista();
         if (value <= VISTA_IV) {
             const SceneSprite *glyph = indicators[value];
             draw_masked_pixels(39 - glyph->width / 2, 35 - glyph->height / 2,

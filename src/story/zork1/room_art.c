@@ -4,7 +4,6 @@
 #include "../../scene_art.h"
 #include "../../scenes.h"
 #include "../../ui/theme.h"
-#include "../../visual_state.h"
 
 // Zork I's additions to a room scene: the trophy case, the grating, the dam
 // controls, the boat seen from inside, and what containers hold.
@@ -228,7 +227,7 @@ static bool zork1_scenery(unsigned room, const Color *background, const Targets 
 static FigureView zork1_figure_view(unsigned object, unsigned room, unsigned parent) {
     (void)room;
     (void)parent;
-    return object == ZORK1_TROLL && visual_state_troll_disappeared() ? FIGURE_HIDDEN : FIGURE_IF_PRESENT;
+    return object == ZORK1_TROLL && zork1_troll_disappeared() ? FIGURE_HIDDEN : FIGURE_IF_PRESENT;
 }
 
 static void zork1_figure_gear(unsigned object, ScenePoint at, const Targets *targets, unsigned focused) {

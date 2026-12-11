@@ -1,7 +1,6 @@
 #include "rules.h"
 #include "../../chapter.h"
 #include "../../travel_rules.h"
-#include "../../visual_state.h"
 #include "../../zmachine.h"
 
 // Zork III's travel rules: exits that depend on the story's state, moves that

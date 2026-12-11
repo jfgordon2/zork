@@ -32,6 +32,16 @@ typedef struct {
 enum { MUSEUM_ERA_COUNT = 3 };
 extern const MuseumEra museum_eras[MUSEUM_ERA_COUNT];
 
+// What Zork III's text has shown (sights.c): the view the Scenic Vista's
+// indicator names, the Parapet dial (1 to 8), and the mirror box's compass
+// arrow (0 for north, clockwise), pole and pine door.
+enum { VISTA_UNKNOWN, VISTA_I, VISTA_II, VISTA_III, VISTA_IV };
+uint8_t zork3_vista(void);
+uint8_t zork3_parapet_dial(void);
+uint8_t zork3_mirror_arrow(void);
+bool zork3_mirror_pole_raised(void);
+bool zork3_mirror_pine_open(void);
+
 // Zork III's clocks (clocks.c).
 unsigned zork3_lake_air_turns_remaining(void);
 unsigned zork3_guardian_protection_turns_remaining(void);

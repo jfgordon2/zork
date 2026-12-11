@@ -1,7 +1,6 @@
 #include "rules.h"
 #include "../../chapter.h"
 #include "../../scenes.h"
-#include "../../visual_state.h"
 
 // Zork II's room backgrounds, and the story state they and other screens read.
 
@@ -46,7 +45,7 @@ static const Color *zork2_location_art(void) {
         case ZORK2_ROOM_OF_RED_MIST:
             // The Red Mist has a separate illustration for the story's
             // "You see only darkness" state; the normal view shows the room.
-            return visual_state_mist_view_dark() ? art_z2_mist_red_dark : art_z2_mist_red;
+            return zork2_mist_view_dark() ? art_z2_mist_red_dark : art_z2_mist_red;
         case ZORK2_RIDDLE_ROOM:
             return z_attr(ZORK2_RIDDLE_DOOR, ATTR_OPEN) ? art_z2_riddle_room_238_open : art_z2_riddle_room_238;
         case ZORK2_TOP_OF_WELL: return art_z2_well_top;
@@ -66,7 +65,7 @@ static const Color *zork2_location_art(void) {
                 art_z2_quarters_louis, art_z2_quarters_bunks, art_z2_quarters_hammock,
                 art_z2_quarters_austere, art_z2_quarters_arabian, art_z2_quarters_spaceship,
                 art_z2_quarters_clouds};
-            return looks[visual_state_quarters()];
+            return looks[zork2_quarters()];
         }
         case ZORK2_POOL_ROOM: return z_parent(ZORK2_POOL_OF_TEARS) == ZORK2_POOL_ROOM ? art_z2_pool : art_z2_pool_dry;
         case ZORK2_GAS_CAGE: return art_z2_closet;

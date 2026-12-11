@@ -108,7 +108,7 @@ TEST_SOURCES += tests/scene_stubs.c $(STORY_CORE)
 # Each story's room backgrounds, the story state they read, and its action menu
 # additions. chapter.c and interaction.c call them, so the story test links them
 # without the rest of the rules.
-STORY_CORE = $(foreach n,1 2 3,src/story/zork$(n)/scene.c src/story/zork$(n)/actions.c)
+STORY_CORE = $(foreach n,1 2 3,src/story/zork$(n)/scene.c src/story/zork$(n)/actions.c src/story/zork$(n)/sights.c)
 STORY_IDS = src/story/attributes.h src/story/zork1/ids.h src/story/zork2/ids.h src/story/zork3/ids.h
 # Each story's own rules, reached through chapter_rules (src/story/chapter_rules.h).
 STORY_RULES = src/story/chapter_rules.c $(foreach n,1 2 3,src/story/zork$(n)/next_steps.c src/story/zork$(n)/awards.c \
@@ -117,7 +117,7 @@ STORY_RULES = src/story/chapter_rules.c $(foreach n,1 2 3,src/story/zork$(n)/nex
               src/story/zork$(n)/clocks.c) \
               src/story/zork1/turns.c src/story/zork2/turns.c src/story/zork3/puzzle_art.c $(STORY_CORE)
 STORY_RULES_HEADERS = src/story/actions.h src/story/chapter_rules.h src/story/screens.h src/story/sounds.h src/story/next_steps.h src/story/zork1/rules.h src/story/zork2/rules.h \
-                      src/story/zork3/rules.h
+                      src/story/zork3/rules.h src/story/sights.h
 TEST_HEADERS = $(STORY_IDS) src/achievements.h src/hints.h src/zmachine.h src/save.h src/chapter.h src/text.h src/interaction.h src/action_probe_verbs.def src/puzzle_map.h src/video.h src/framebuffer.h src/timers.h src/qa_hooks.h src/world_graph.h src/world_map.h src/visual_state.h src/transcript_codec.h
 TEST_HEADERS += src/room_art.h src/scene_art.h src/travel_rules.h src/iwram.h src/transcript.h src/story_pages.h src/ui/theme.h src/ui/widgets.h src/ui/pickers.h src/ui/map_view.h src/ui/settings.h src/ui/pause_menu.h src/ui/route_warnings.h src/ui/paths.h src/ui/room_view.h src/trilogy_internal.h src/ui/ui_state.h src/scenes.h $(SCENE_LIST) src/difficulty.h $(STORY_RULES_HEADERS)
 

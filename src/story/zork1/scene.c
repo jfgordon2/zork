@@ -1,7 +1,6 @@
 #include "rules.h"
 #include "../../chapter.h"
 #include "../../scenes.h"
-#include "../../visual_state.h"
 
 // Zork I's room backgrounds, and the story state they and other screens read.
 
@@ -151,7 +150,7 @@ static bool zork1_target_hidden(unsigned id, unsigned here) {
     // North's view faces south across the basin while its stairs leave north,
     // behind the camera. Keep both routes in Paths without a false scene target.
     if (id == ZORK1_STAIRS && (here == ZORK1_CHASM || here == ZORK1_RESERVOIR_NORTH)) return true;
-    return id == ZORK1_TROLL && visual_state_troll_disappeared();
+    return id == ZORK1_TROLL && zork1_troll_disappeared();
 }
 
 const StoryTargetRules zork1_targets = {.hidden = zork1_target_hidden};

@@ -24,6 +24,17 @@ extern const char *const zork2_spell_names[ZORK2_SPELL_COUNT];
 void zork2_learn_spells(const char *response);
 unsigned zork2_distant_targets(unsigned room, unsigned object, const uint8_t visited[VISITED_BYTES], uint16_t ids[4]);
 
+// What Zork II's text has shown (sights.c): the look of the Wizard's
+// quarters, whether the Room of Red Mist's view is dark, and the spells the
+// player overheard, one bit each in spell_names order.
+enum { QUARTERS_UNKNOWN, QUARTERS_CAVE, QUARTERS_LOUIS, QUARTERS_BUNKS,
+       QUARTERS_HAMMOCK, QUARTERS_AUSTERE, QUARTERS_ARABIAN, QUARTERS_SPACESHIP,
+       QUARTERS_CLOUDS };
+uint8_t zork2_quarters(void);
+bool zork2_mist_view_dark(void);
+uint16_t zork2_wizard_spells(void);
+void zork2_set_wizard_spells(uint16_t spells);
+
 // Zork II's clocks and flags (clocks.c).
 bool zork2_player_always_lit(void);
 unsigned zork2_dusty_room_collapse_turns_remaining(void);

@@ -1,6 +1,5 @@
 #include "rules.h"
 #include "../../chapter.h"
-#include "../../visual_state.h"
 
 // Zork I's music. Room defaults apply across visual variants, and story
 // state can override them. Unlisted rooms use the exploration bed.
@@ -48,7 +47,7 @@ static bool zork1_encounter_active(unsigned room) {
         !z_attr(ZORK1_CYCLOPS, ZORK1_ATTR_INVISIBLE) && !z_global(ZORK1_CYCLOPS_PASSABLE))
         return true;
     if (room == ZORK1_TROLL_ROOM && z_parent(ZORK1_TROLL) == room && !z_attr(ZORK1_TROLL, ZORK1_ATTR_INVISIBLE) &&
-        !visual_state_troll_disappeared() && !zork1_villain_unconscious(ZORK1_TROLL)) return true;
+        !zork1_troll_disappeared() && !zork1_villain_unconscious(ZORK1_TROLL)) return true;
     // The Thief moves between rooms and can be concealed even when present.
     return z_parent(ZORK1_THIEF) == room && !z_attr(ZORK1_THIEF, ZORK1_ATTR_INVISIBLE) &&
            !zork1_villain_unconscious(ZORK1_THIEF);

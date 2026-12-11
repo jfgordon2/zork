@@ -102,7 +102,9 @@ typedef struct {
     // so; learn_spells notes the spells the player overheard. Either may be NULL.
     bool (*clue_found)(const char *response);
     void (*learn_spells)(const char *response);
-    // The spells a player can learn, in the order the saved spell bits use.
+    // The spells a player can learn, in the order the saved spell bits use,
+    // and the bits of those the player knows now (NULL where there are none).
+    uint16_t (*known_spells)(void);
     const char *const *spell_names;
     unsigned spell_count;
     // A word the speech keyboard keeps hidden until a clue reveals it, or NULL.
