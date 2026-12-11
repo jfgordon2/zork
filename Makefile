@@ -162,12 +162,13 @@ INVISICLUES_GUIDES = stories/hints/zork1.json stories/hints/zork2.json stories/h
 build/invisiclues.inc: tools/invisiclues.py stories/hints/context.tsv $(INVISICLUES_GUIDES) | build
 	$(PYTHON) tools/invisiclues.py $@ stories/hints/context.tsv $(INVISICLUES_GUIDES)
 
-BUTTON_TEST_SOURCES = tests/button_replay_test.c tests/story_stubs.c src/audio.c src/zmachine.c src/chapter.c src/text.c \
+BUTTON_SUITES = $(wildcard tests/button_replay/*.c)
+BUTTON_TEST_SOURCES = $(BUTTON_SUITES) tests/story_stubs.c src/audio.c src/zmachine.c src/chapter.c src/text.c \
                       src/achievements.c src/hints.c $(STORY_RULES) src/ui/widgets.c src/ui/pickers.c src/ui/map_view.c src/ui/settings.c src/ui/pause_menu.c src/ui/route_warnings.c src/ui/paths.c src/ui/room_view.c src/transcript.c src/story_pages.c src/travel_rules.c \
                       src/interaction.c src/room_visuals.c src/visual_state.c src/save.c src/puzzle_map.c \
                       src/world_graph.c src/world_map.c src/video.c src/font.c src/timers.c src/transcript_codec.c
 
-build/button-replay-test: $(BUTTON_TEST_SOURCES) $(TEST_HEADERS) build/trilogy-qa.o src/room_visuals.h src/audio.h \
+build/button-replay-test: $(BUTTON_TEST_SOURCES) tests/button_replay/button_replay.h $(TEST_HEADERS) build/trilogy-qa.o src/room_visuals.h src/audio.h \
                           build/action_profiles.inc build/trilogy-scenes-host.o build/encounter_art.h \
                           build/item_art.h vendor/mojozork/mojozork.c | build
 	$(HOST_CC) -O2 -std=c11 -Wall -Wextra -Werror -fno-builtin -DVISUAL_QA -Isrc -Ibuild \
@@ -177,7 +178,7 @@ build/button-replay-test: $(BUTTON_TEST_SOURCES) $(TEST_HEADERS) build/trilogy-q
 memory-audit: build/memory-audit
 	build/memory-audit --memory-audit
 
-build/memory-audit: $(BUTTON_TEST_SOURCES) $(TEST_HEADERS) build/trilogy-qa.o src/room_visuals.h src/audio.h \
+build/memory-audit: $(BUTTON_TEST_SOURCES) tests/button_replay/button_replay.h $(TEST_HEADERS) build/trilogy-qa.o src/room_visuals.h src/audio.h \
                     build/action_profiles.inc build/trilogy-scenes-host.o build/encounter_art.h \
                     build/item_art.h build/invisiclues.inc src/achievements.h src/achievement_catalog.def \
                     vendor/mojozork/mojozork.c | build

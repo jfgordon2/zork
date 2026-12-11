@@ -1,0 +1,459 @@
+// Hints and Next steps.
+
+#include "button_replay.h"
+
+// Next steps rows wrap the way draw_next_steps lays them out.
+static bool next_step_fits(const NextStep *step) {
+    char amount[16];
+    next_step_amount(step, amount);
+    const char *end;
+    const char *rest = wrap_line(step->text, next_step_first_width(amount), &end);
+    return !*wrap_line(rest, NEXT_STEP_RIGHT - NEXT_STEP_X, &end);
+}
+
+// Every suggestion Next steps could offer now must fit its two-line row and
+// link to a real guide question, and the candidate list must never fill up
+// (that would silently drop suggestions).
+bool check_next_step_candidates(void) {
+    NextStepList list;
+    next_steps_collect(&list, here.chapter, here.room_object, world.visited);
+    require(list.count < NEXT_STEP_CANDIDATES, "Next steps ran out of room for suggestions");
+    for (unsigned i = 0; i < list.count; i++) {
+        require(next_step_fits(&list.items[i]), "a Next steps suggestion is longer than two lines");
+        if (list.items[i].topic && !next_step_topic(&list.items[i])) {
+            fprintf(stderr, "Next steps topic not in the guide: %s\n", list.items[i].topic);
+            exit(EXIT_FAILURE);
+        }
+        for (unsigned j = 0; j < i; j++)
+            require(list.items[i].text != list.items[j].text, "a Next steps suggestion was offered twice");
+    }
+    return list.count != 0;
+}
+
+static void check_hint_section(unsigned *topics, unsigned *clues, unsigned *long_clues) {
+    expect_screen(HINT_BROWSER);
+    unsigned rows = hint_browser_count();
+    for (unsigned row = 0; row < rows; row++) {
+        select_row(row);
+        const HintEntry *entry = hint_browser_entry(nav.selected);
+        tap_button('a');
+        if (!entry->clues) {
+            check_hint_section(topics, clues, long_clues);
+        } else {
+            expect_screen(HINTS);
+            require(!hint_step && !hint_offset, "opening a guide topic revealed a clue");
+            (*topics)++;
+            for (unsigned step = 1; step <= entry->count; step++) {
+                tap_button('a');
+                require(hint_step == step && !hint_offset && hint_text() == entry->clues[step - 1],
+                        "guide did not reveal the correct clue");
+                require(!text_has(hint_text(), "&gt;") && !text_has(hint_text(), "&lt;") &&
+                        !text_has(hint_text(), "&amp;") && !text_has(hint_text(), "<pre>") &&
+                        !text_has(hint_text(), "<li>"), "guide exposed source markup");
+                (*clues)++;
+                if (next_hint_page(hint_text(), 0)) {
+                    (*long_clues)++;
+                    render();
+                    require(!footer_key_color(KEY_LEFT, UI_GOLD), "hint back arrow stayed gold on the first page");
+                    require(footer_key_color(KEY_LEFT, UI_DIM), "hint back arrow was not dimmed on the first page");
+                    require(footer_key_color(KEY_RIGHT, UI_GOLD), "hint forward arrow was dim with more pages");
+                    while (next_hint_page(hint_text(), hint_offset) != hint_offset) {
+                        unsigned previous = hint_offset;
+                        tap_button('>');
+                        require(hint_offset > previous, "Right did not page the long clue forward");
+                    }
+                    render();
+                    require(!footer_key_color(KEY_RIGHT, UI_GOLD), "hint forward arrow stayed gold on the last page");
+                    require(footer_key_color(KEY_RIGHT, UI_DIM), "hint forward arrow was not dimmed on the last page");
+                    require(footer_key_color(KEY_LEFT, UI_GOLD), "hint back arrow was dim on the last page");
+                    while (hint_offset) {
+                        unsigned previous = hint_offset;
+                        tap_button('<');
+                        require(hint_offset < previous, "Left did not return to the clue's previous page");
+                    }
+                }
+                render();
+            }
+            tap_button('a');
+            require(hint_step == entry->count, "guide advanced past its last clue");
+            if (entry->count > 1) {
+                tap_button('l');
+                require(hint_step == entry->count - 1u, "guide could not return to its previous clue");
+            }
+        }
+        tap_button('b');
+        expect_screen(HINT_BROWSER);
+        require(nav.selected == row, "Back did not return to the guide's selected row");
+    }
+}
+
+void check_full_hint_guides(void) {
+    static const unsigned expected_topics[] = {90, 94, 88};
+    static const unsigned expected_clues[] = {224, 240, 226};
+    fixture = "Trilogy InvisiClues guide";
+    fixture_line = 0;
+    for (unsigned game = 0; game < CHAPTERS; game++) {
+        start_story(game, 7);
+        unsigned room = here.room_object, turn = z_global(2), score = z_global(1);
+        uint32_t random = z_resume().random;
+        tap_button('t');
+        expect_screen(PAUSE);
+        select_row(PAUSE_HINTS_ROW);
+        tap_button('a');
+        expect_screen(HINT_HOME);
+        select_row(ALL_HINTS);
+        tap_button('a');
+        unsigned topics = 0, clues = 0, long_clues = 0;
+        check_hint_section(&topics, &clues, &long_clues);
+        require(topics == expected_topics[game] && clues == expected_clues[game] && long_clues,
+                "guide topics, clues, or pagination coverage is incomplete");
+        tap_button('b');
+        expect_screen(HINT_HOME);
+        require(nav.selected == ALL_HINTS, "Back did not return to Browse all hints");
+        tap_button('b');
+        expect_screen(PAUSE);
+        tap_button('t');
+        expect_screen(EXPLORE);
+        require(here.room_object == room && z_global(2) == turn && z_global(1) == score &&
+                z_resume().random == random, "browsing guide changed the story");
+        printf("Zork %u InvisiClues passed (%u entries, %u clues and appendix pages).\n", game + 1, topics, clues);
+    }
+}
+
+void check_context_ship_visibility(void) {
+    static const char *const saves[] = {
+        "qa/mgba-room-gallery/route-data/zork-iii-audit/route-181-lit.sav",
+        "qa/mgba-room-gallery/route-data/zork-iii-audit/sailor-visible.sav"
+    };
+    fixture = "Zork III contextual ship hint";
+    fixture_line = 0;
+    for (unsigned i = 0; i < sizeof(saves) / sizeof(saves[0]); i++) {
+        restore_checkpoint(2, saves[i]);
+        require(here.room_object == 181, "ship checkpoint did not reach Flathead Ocean");
+        tap_button('t');
+        expect_screen(PAUSE);
+        select_row(PAUSE_HINTS_ROW);
+        tap_button('a');
+        expect_screen(HINT_HOME);
+        tap_button('a');
+        expect_screen(HINT_BROWSER);
+        const ContextHint *hint = context_hint_at(0);
+        if (i == 0) require(!hint, "hints revealed the ship before it appeared");
+        else require(hint && hint->target == ZORK3_VIKING_SHIP, "visible ship did not get a contextual hint");
+    }
+    puts("Zork III contextual ship hint passed visible and absent states.");
+}
+
+static void open_hint_home(void) {
+    tap_button('t');
+    expect_screen(PAUSE);
+    select_row(PAUSE_HINTS_ROW);
+    tap_button('a');
+    expect_screen(HINT_HOME);
+}
+
+static void close_hint_home(void) {
+    expect_screen(HINT_HOME);
+    tap_button('b');
+    expect_screen(PAUSE);
+    tap_button('t');
+    expect_screen(EXPLORE);
+}
+
+// Opens Next steps when it has suggestions; otherwise checks its card is dimmed and skipped.
+static bool open_next_steps(void) {
+    expect_screen(HINT_HOME);
+    if (!hint_home_enabled(NEXT_STEP_HINTS)) {
+        require_row_skipped(NEXT_STEP_HINTS, HINT_HOME_COUNT);
+        return false;
+    }
+    select_row(NEXT_STEP_HINTS);
+    tap_button('a');
+    expect_screen(NEXT_STEPS);
+    return true;
+}
+
+static bool shows_next_step(const char *expected) {
+    expect_screen(NEXT_STEPS);
+    NextStep steps[NEXT_STEP_LIMIT];
+    unsigned count = story_next_steps(steps);
+    for (unsigned i = 0; i < count; i++)
+        if (!strcmp(steps[i].text, expected)) return true;
+    return false;
+}
+
+void check_replay_hint(const ReplayHintCheckpoint *checkpoint, bool before) {
+    unsigned room = here.room_object, turn = z_global(2), score = z_global(1);
+    unsigned story_page = page, previous_focus = focus, log_size = transcript_used;
+    uint32_t random = z_resume().random;
+    open_hint_home();
+    if (before) {
+        tap_button('a');
+        expect_screen(HINT_BROWSER);
+        unsigned row = 0;
+        if (checkpoint->context) {
+            for (row = room_hint_rows(); row < local_hint_rows(); row++) {
+                const ContextHint *context = hint_browser_context(row);
+                if (context && !strcmp(context->label, checkpoint->context)) break;
+            }
+            require(row < local_hint_rows(), "the active puzzle did not get its contextual hint");
+        } else require(room_hint_rows(), "the current room did not get its local hint");
+        select_row(row);
+        const HintEntry *topic = hint_browser_entry(row);
+        const char *first_clue = topic ? topic->clues[0] : current_room_hint()->steps[0];
+        tap_button('a');
+        expect_screen(HINTS);
+        require(hint_topic == topic && !hint_step && !hint_offset, "opening the topic did not preserve the selected clue");
+        audio_take_ui_cue();
+        tap_button('a');
+        require(hint_step == 1 && hint_text() == first_clue, "the puzzle did not reveal its first clue");
+        require(audio_take_ui_cue() == AUDIO_CUE_HINT, "revealing a hint did not play its cue");
+        render();
+        tap_button('b');
+        expect_screen(HINT_BROWSER);
+        tap_button('b');
+        expect_screen(HINT_HOME);
+    }
+    bool opened = open_next_steps();
+    require((opened && shows_next_step(checkpoint->current_step)) == before,
+            "the next step did not reflect the puzzle milestone");
+    if (checkpoint->next_step)
+        require((opened && shows_next_step(checkpoint->next_step)) != before,
+                "the follow-up suggestion appeared at the wrong point");
+    render();
+    if (opened) tap_button('b');
+    close_hint_home();
+    require(!status.busy && here.room_object == room && z_global(2) == turn && z_global(1) == score &&
+            page == story_page && focus == previous_focus && transcript_used == log_size &&
+            z_resume().random == random, "examining a hint changed the replay state");
+}
+
+static void check_next_steps(const char *expected, bool visible) {
+    unsigned room = here.room_object, turn = z_global(2), score = z_global(1);
+    open_hint_home();
+    bool opened = open_next_steps();
+    require((opened && shows_next_step(expected)) == visible,
+            "next step did not match exploration and puzzle progress");
+    render();
+    if (opened) tap_button('b');
+    close_hint_home();
+    require(here.room_object == room && z_global(2) == turn && z_global(1) == score,
+            "reading next steps changed the story");
+}
+
+void check_cross_room_next_steps(void) {
+    fixture = "Zork III next steps across rooms";
+    fixture_line = 0;
+    const char *beam_step = "Bring the sword to the Beam Room.";
+    const char *button_step = "Check the controls in the Button Room.";
+    start_story(2, 15);
+    check_next_steps(beam_step, false);
+
+    restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/beam-before.sav");
+    walk_to(2, ZORK3_BUTTON_ROOM);
+    check_next_steps(beam_step, true);
+    check_next_steps(button_step, false);
+    walk_to(0, ZORK3_BEAM_ROOM);
+    open_target(27);
+    choose_group(TOOLS);
+    choose_verb("break");
+    choose_argument("sword");
+    finish_command("break red beam of light with sword");
+    check_next_steps(beam_step, false);
+    check_next_steps(button_step, true);
+    puts("Zork III next steps passed discovery, cross-room suggestions, and puzzle progress.");
+}
+
+void check_hint_word_fingerprints(void) {
+    static const struct {
+        const char *checkpoint;
+        const char *command;
+        const char *expected;
+        const char *equivalent;
+    } probes[] = {
+        {"route-64-lit", "zork", "At your service!", NULL},
+        {"route-64-lit", "xyzzy", "Fool.", "plugh"},
+        {"route-64-lit", "walk around house", "North of House", NULL},
+        {"route-64-lit", "find house", "It's right here!", NULL},
+        {"route-64-lit", "find hands", "Within six feet of your head", NULL},
+        {"route-64-lit", "find teeth", "You find it.", NULL},
+        {"route-64-lit", "find me", "You're around here somewhere", NULL},
+        {"route-64-lit", "chomp", "Preposterous!", NULL},
+        {"route-64-lit", "win", "Naturally!", NULL},
+        {"route-64-lit", "mumble", "You'll have to speak up", "sigh"},
+        {"route-64-lit", "repent", "too late", NULL},
+        {"route-64-lit", "what is grue", "sinister, lurking presence", NULL},
+        {"route-64-lit", "what is zorkmid", "unit of currency", NULL},
+        {"route-64-lit", "yell", "Aaaarrrrgggghhhh!", "scream"},
+        {"route-64-lit", "smell house", "smells like a white house", NULL},
+        {"route-27-lit", "walk around house", "can't see any house here", NULL},
+        {"route-178-lit", "oil bolt", "oil the bolt with?", NULL},
+        {"route-178-lit", "lubricate bolt", "lubricate the bolt with?", NULL},
+        {"grating-buried", "count leaves", "69,105 leaves", NULL},
+        {"route-129-lit", "count candles", "objects in a pair", NULL},
+        {"route-129-lit", "count matches", "You have 5 matches", NULL},
+        {"troll-armed", "hello troll", "troll bows his head", NULL},
+        {"troll-armed", "listen to troll", "in his guttural tongue", NULL},
+        {"route-82-lit", "hello thief", "thief bows his head", NULL},
+        {"route-82-lit", "listen to thief", "not been formally introduced", NULL},
+        {"route-78-lit", "hello cyclops", "cyclops bows his head", NULL},
+        {"route-78-lit", "listen to cyclops", "stomach rumbling", NULL},
+        {"qa/mgba-room-gallery/checkpoints/zork-1-room-32.sav",
+         "walk around forest", "dimly lit forest", NULL},
+    };
+    const char *checkpoint = "";
+    for (unsigned i = 0; i < sizeof(probes) / sizeof(*probes); i++) {
+        fixture = probes[i].command;
+        fixture_line = 0;
+        if (strcmp(checkpoint, probes[i].checkpoint)) {
+            checkpoint = probes[i].checkpoint;
+            char path[160];
+            snprintf(path, sizeof(path), "qa/mgba-room-gallery/route-data/zork-i-mine-audit/%s.sav",
+                     checkpoint);
+            restore_checkpoint(0, strchr(checkpoint, '/') ? checkpoint : path);
+        }
+        unsigned saved_room = z_global(0);
+        char reply[1024];
+        ZProbeEffect effect;
+        require(z_probe_with_effect(probes[i].command, reply, sizeof(reply), 200000, &effect) &&
+                effect.valid && text_has(reply, probes[i].expected),
+                "hint command did not produce its expected reply and fingerprint");
+        if (probes[i].equivalent) {
+            char alias_reply[1024];
+            ZProbeEffect alias;
+            require(z_probe_with_effect(probes[i].equivalent, alias_reply, sizeof(alias_reply),
+                                        200000, &alias) &&
+                    alias.valid && alias.first == effect.first && alias.second == effect.second &&
+                    !strcmp(alias_reply, reply), "hint alias produced a different reply or fingerprint");
+        }
+        require(z_global(0) == saved_room, "hint probe changed the live room");
+    }
+}
+
+// Suggestions for the room the player is standing in come first, ahead of
+// earlier puzzles elsewhere that are still open.
+void check_next_steps_room_first(void) {
+    fixture = "Zork I next steps ordering and hint links";
+    fixture_line = 0;
+    const char *dam = "Find a way to open the gates of the dam.";
+    replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "turn bolt with wrench", 1);
+    require(here.room_object == 178, "the route did not reach the Dam");
+    unsigned turn = z_global(2);
+    NextStep steps[NEXT_STEP_LIMIT];
+    unsigned count = story_next_steps(steps);
+    require(count >= 2, "the Dam checkpoint did not offer several suggestions");
+    require(!strcmp(steps[0].text, dam), "the current room's suggestion was not listed first");
+
+    // A opens the linked question; B comes back to the same row.
+    open_hint_home();
+    require(open_next_steps(), "Next steps was not available with open suggestions");
+    require(nav.selected == 0, "Next steps did not start on its first suggestion");
+    render();
+    require(footer_key_color(KEY_A, UI_GOLD), "Select was dimmed for a suggestion with a guide question");
+    tap_button('a');
+    expect_screen(HINTS);
+    require(hint_topic && !strcmp(hint_topic->title, "How is the control panel operated?") && !hint_step,
+            "Select did not open the suggestion's guide question");
+    render();
+    require(frame_has_label(12, 4, "Next steps", UI_PAPER), "the linked hint did not keep the Next steps header");
+    tap_button('a');
+    require(hint_step == 1, "the linked question did not reveal its first clue");
+    tap_button('b');
+    expect_screen(NEXT_STEPS);
+    require(nav.selected == 0, "Back from the hint did not return to the same suggestion");
+
+    tap_button('b');
+    expect_screen(HINT_HOME);
+    require(nav.selected == NEXT_STEP_HINTS, "Back from Next steps lost its row");
+    close_hint_home();
+    require(z_global(2) == turn, "browsing Next steps used a turn");
+
+    award_command("turn bolt with wrench");
+    count = story_next_steps(steps);
+    for (unsigned i = 0; i < count; i++)
+        require(strcmp(steps[i].text, dam), "opening the gates left its suggestion");
+
+    // Back in the Living Room with treasures, the trophy case suggestion leads
+    // and has no guide question, so A stays dimmed and does nothing.
+    replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "put trunk of jewels in trophy case", 1);
+    count = story_next_steps(steps);
+    require(count >= 2 && !next_step_topic(&steps[0]) && next_step_topic(&steps[1]),
+            "the Living Room did not lead with its unlinked trophy case suggestion");
+    open_hint_home();
+    require(open_next_steps(), "Next steps was not available in the Living Room");
+    render();
+    require(footer_key_color(KEY_A, UI_DIM), "Select was not dimmed for a suggestion without a guide question");
+    tap_button('a');
+    expect_screen(NEXT_STEPS);
+    tap_button('d');
+    render();
+    require(nav.selected == 1 && footer_key_color(KEY_A, UI_GOLD), "Select did not light up for a linked suggestion");
+    tap_button('b');
+    close_hint_home();
+    puts("Next steps listed the current room first, opened linked hints, and cleared the dam suggestion once solved.");
+}
+
+static bool shows_hint_nudge(void) {
+    render();
+    for (int x = 60; x + label_width("Hint available") <= SCREEN_W; x++)
+        if (frame_has_label(x, TEXT_Y + 3, "Hint available", UI_BACK)) return true;
+    return false;
+}
+
+// Hint nudges flag a room once it has had three steps of attention: one per
+// arrival and one per five turns spent there, while a hinted goal is open.
+void check_hint_nudges(void) {
+    enum { DAM = 178 };
+    save_write_difficulty(SRAM, DIFFICULTY_HINTS);
+    replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "turn bolt with wrench", 1);
+    fixture = "hint nudges";
+    require(here.room_object == DAM, "the route did not reach the Dam");
+    for (unsigned i = 0; i < ROOM_ATTENTION_BYTES; i++) room_attention[i] = 0;
+    award_command("down");
+    award_command("up");
+    require(here.room_object == DAM && room_attention_level(DAM) == 1, "arriving did not count as attention");
+    for (unsigned i = 0; i < HINT_NUDGE_TURNS; i++) award_command("look");
+    require(room_attention_level(DAM) == 2 && !status.hint_nudge && !shows_hint_nudge(),
+            "the Dam was flagged before it had full attention");
+    for (unsigned i = 0; i < HINT_NUDGE_TURNS; i++) award_command("look");
+    require(status.hint_nudge && shows_hint_nudge(), "the Dam was not flagged after three steps of attention");
+    z_set_difficulty(0);
+    require(!shows_hint_nudge(), "the hint nudge showed with the option off");
+    z_set_difficulty(DIFFICULTY_HINTS);
+    require(write_progress(), "could not save the room attention");
+    for (unsigned i = 0; i < ROOM_ATTENTION_BYTES; i++) room_attention[i] = 0;
+    restore_saved_game(); finish_turn();
+    require(room_attention_level(DAM) == ROOM_ATTENTION_FULL && status.hint_nudge,
+            "restoring the save lost the room attention");
+    award_command("turn bolt with wrench");
+    require(!status.hint_nudge && !shows_hint_nudge(), "the hint nudge stayed after the dam puzzle was solved");
+    save_write_difficulty(SRAM, 0);
+    z_set_difficulty(0);
+    puts("Hint nudges passed arrivals, turns spent, the option, save and restore, and clearing once solved.");
+}
+
+// After dying in Zork I with the Altar already visited, the player wanders as a
+// spirit. Next steps then offers only the way back to life, and clears it once
+// the player prays at the Altar.
+void check_next_steps_spirit(void) {
+    fixture = "Zork I next steps as a spirit";
+    fixture_line = 0;
+    const char *revive = "Find a way to resurrect yourself.";
+    replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "read black book", 1);
+    static const char *const die[] = {"down", "turn off brass lantern", "north", "north", "north"};
+    for (unsigned i = 0; i < sizeof die / sizeof *die; i++) award_command(die[i]);
+    require(z_zork1_player_is_ghost(), "the grue did not leave the player a spirit");
+    NextStep steps[NEXT_STEP_LIMIT];
+    require(story_next_steps(steps) == 1 && !strcmp(steps[0].text, revive) && next_step_topic(&steps[0]),
+            "a spirit was not told only to come back to life");
+    static const char *const walk[] = {"up", "north", "north", "north", "southeast", "east", "down", "south", "south"};
+    for (unsigned i = 0; i < sizeof walk / sizeof *walk; i++) award_command(walk[i]);
+    require(here.room_object == 129, "the spirit did not reach the Altar");
+    require(story_next_steps(steps) == 1, "the spirit's suggestion changed before praying");
+    award_command("pray");
+    require(!z_zork1_player_is_ghost(), "praying at the Altar did not restore the player");
+    unsigned count = story_next_steps(steps);
+    for (unsigned i = 0; i < count; i++)
+        require(strcmp(steps[i].text, revive), "the spirit suggestion outlasted coming back to life");
+    puts("Zork I next steps guided a spirit back to life and cleared once revived.");
+}
