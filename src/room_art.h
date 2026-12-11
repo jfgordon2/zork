@@ -200,6 +200,10 @@ void report_focused(unsigned object, int x, int y, int width, int height);
 void report_focused_feature(unsigned object, int x, int y, int width, int height);
 void corners(unsigned object, int x, int y, int width, int height, int length);
 void focus_feature_box(unsigned object, int x, int y, int width, int height, int length);
+// Starts a scene whose focus box is drawn by draw_scene_focus_box once the
+// scene is done.
+void begin_scene_focus(unsigned focused);
+void draw_scene_focus_box(void);
 
 // True while room_focus_order draws invisibly to measure focus boxes.
 bool room_art_measuring(void);
