@@ -1,5 +1,6 @@
 #include "chapter_rules.h"
 #include "../room_art.h"
+#include "sounds.h"
 #include "zork1/rules.h"
 #include "zork2/rules.h"
 #include "zork3/rules.h"
@@ -13,6 +14,7 @@ const ChapterRules chapter_rules[CHAPTERS] = {
         .music = zork1_music,
         .travel = &zork1_travel,
         .art = &zork1_room_art,
+        .sounds = &zork1_sounds,
     },
     {
         .next_steps = zork2_next_steps,
@@ -22,6 +24,7 @@ const ChapterRules chapter_rules[CHAPTERS] = {
         .music = zork2_music,
         .travel = &zork2_travel,
         .art = &zork2_room_art,
+        .sounds = &zork2_sounds,
     },
     {
         .next_steps = zork3_next_steps,
@@ -31,5 +34,6 @@ const ChapterRules chapter_rules[CHAPTERS] = {
         .music = zork3_music,
         .travel = &zork3_travel,
         .art = &zork3_room_art,
+        .sounds = &zork3_sounds,
     },
 };
