@@ -21,6 +21,8 @@
 #include "transcript_codec.h"
 #include "travel_rules.h"
 #include "trilogy_internal.h"
+#include "ui/achievements_view.h"
+#include "ui/hints_view.h"
 #include "ui/map_view.h"
 #include "ui/pause_menu.h"
 #include "ui/paths.h"

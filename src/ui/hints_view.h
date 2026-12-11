@@ -1,0 +1,58 @@
+#ifndef ZORK_UI_HINTS_VIEW_H
+#define ZORK_UI_HINTS_VIEW_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "../hints.h"
+#include "ui_state.h"
+
+// The Hints screens opened from the pause menu: the home page, the room's
+// hints and the whole guide in the browser, Next steps, and one question's
+// hints revealed a step at a time.
+
+// The Hints home rows, and the hint topics shown per page of the browser.
+enum { ROOM_HINTS, NEXT_STEP_HINTS, ALL_HINTS, HINT_HOME_COUNT };
+enum { HINT_BROWSER_ROWS = 4 };
+// Next steps rows match Browse all hints: the clue count sits at the right of
+// the first line, and the second line runs the full width beneath it.
+enum { NEXT_STEP_X = 14, NEXT_STEP_RIGHT = 231, NEXT_STEP_ROW_H = 28 };
+
+// The open question: its guide topic (NULL for the room's own hints), the
+// label of a room hint that leads to a guide topic, how many hints are
+// revealed, and how far into the current one the page has scrolled.
+extern unsigned hint_step, hint_offset;
+extern const HintEntry *hint_topic;
+extern const char *hint_context_label;
+
+void open_hints(void);
+void draw_hint_home(void);
+void draw_hint_browser(void);
+void draw_next_steps(void);
+void draw_hints(void);
+// Buttons other than B on each screen, and B on any of them.
+void hint_home_press(uint16_t pressed);
+void hint_browser_press(uint16_t pressed);
+void next_steps_press(uint16_t pressed);
+void hints_press(uint16_t pressed);
+void hints_back(void);
+
+// What the screens list, for the screens and the tests.
+const RoomHint *current_room_hint(void);
+unsigned room_hint_rows(void);
+const ContextHint *context_hint_at(unsigned row);
+unsigned local_hint_rows(void);
+unsigned hint_browser_count(void);
+const HintEntry *hint_browser_entry(unsigned row);
+const ContextHint *hint_browser_context(unsigned row);
+bool hint_home_enabled(unsigned row);
+const char *hint_text(void);
+// Where the hint's next page of text starts (offset when it fits).
+unsigned next_hint_page(const char *text, unsigned offset);
+unsigned story_next_steps(NextStep steps[NEXT_STEP_LIMIT]);
+// The guide question a suggestion links to, or NULL when it has none.
+const HintEntry *next_step_topic(const NextStep *step);
+int next_step_first_width(const char *amount);
+void next_step_amount(const NextStep *step, char amount[16]);
+
+#endif

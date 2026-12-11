@@ -52,6 +52,17 @@ void rotate_enabled(unsigned *index, unsigned count, bool forward, bool (*enable
     }
 }
 
+unsigned first_enabled(unsigned count, bool (*enabled)(unsigned)) {
+    for (unsigned row = 0; row < count; row++)
+        if (enabled(row)) return row;
+    return 0;
+}
+
+void page_selection(unsigned *selected, unsigned count, unsigned page_rows, bool forward) {
+    if (forward) *selected = *selected + page_rows < count ? *selected + page_rows : count - 1;
+    else *selected = *selected >= page_rows ? *selected - page_rows : 0;
+}
+
 void header_bar(void) {
     fill(0, 0, SCREEN_W, ART_Y, UI_INK);
     fill(0, ART_Y - 1, SCREEN_W, 1, UI_LINE);

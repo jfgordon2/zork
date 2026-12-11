@@ -5,6 +5,8 @@
 #include "interaction.h"
 #include "room_visuals.h"
 #include "ui/theme.h"
+#include "ui/achievements_view.h"
+#include "ui/hints_view.h"
 #include "ui/pause_menu.h"
 #include "ui/paths.h"
 #include "ui/pickers.h"
@@ -52,9 +54,6 @@ static bool verb_is_bag;
 TRILOGY_INTERNAL bool has_progress;
 static bool restored_snapshot;
 // Which chapter's achievement list is open, and whether the launcher opened it.
-TRILOGY_INTERNAL unsigned award_chapter;
-TRILOGY_INTERNAL bool award_from_launcher;
-TRILOGY_INTERNAL AwardResetStatus award_reset_status;
 static unsigned entropy_state;
 // Hint nudges: two bits per room count the attention it has had (see
 // ROOM_ATTENTION_FULL and HINT_NUDGE_TURNS in trilogy_internal.h).
@@ -142,12 +141,6 @@ _Static_assert(sizeof speech_options / sizeof speech_options[0] == SPEECH_OPTION
 static const char *const category_options[] = {"Inspect", "Handle", "Use", "Combine", "Use a tool", "Movement"};
 TRILOGY_INTERNAL const ActionGroup groups[] = {INSPECT, HANDLE, USE, COMBINE, TOOLS, MOVE};
 
-static bool hint_local, hint_from_next_steps;
-
-TRILOGY_INTERNAL unsigned hint_step, hint_offset;
-static unsigned hint_menu;
-TRILOGY_INTERNAL const HintEntry *hint_topic;
-TRILOGY_INTERNAL const char *hint_context_label;
 static const char *const slot_options[] = {"Continue saved game", "New game"};
 static const char *const return_options[] = {"Keep playing", "Return to trilogy"};
 static const char *const restore_options[] = {"Keep playing", "Restore saved game"};
@@ -822,158 +815,6 @@ static void draw_menu_profile(void) {
 }
 #endif
 
-static bool title_achievement_screen(Screen s) {
-    return s == TRILOGY_ACHIEVEMENTS || s == ACHIEVEMENT_RESET_CONFIRM ||
-           (award_from_launcher && (s == ACHIEVEMENTS || s == ACHIEVEMENT_DETAIL));
-}
-
-TRILOGY_INTERNAL bool award_revealed(unsigned id) {
-    if (award_earned(id) || awards[id].visible) return true;
-    if (award_from_launcher || award_chapter != here.chapter) return false;
-    return award_hinted(id, world.visited, here.room_object);
-}
-
-static unsigned award_rows(unsigned *rows) {
-    unsigned count = 0, base = award_chapter * AWARDS_PER_CHAPTER;
-    for (unsigned i = base; i < base + AWARDS_PER_CHAPTER; i++) {
-        if (!award_revealed(i)) continue;
-        if (rows) rows[count] = i;
-        count++;
-    }
-    if (count < AWARDS_PER_CHAPTER) {
-        if (rows) rows[count] = AWARD_COUNT;
-        count++;
-    }
-    return count;
-}
-
-static void award_mark_read(void) {
-    if (award_clear_unread(award_chapter)) save_write_achievements(SRAM, award_ledger);
-}
-
-static void draw_award_check(int x, int y, bool earned, bool fresh) {
-    box(x, y, 7, 7, UI_PANEL, fresh ? UI_GOLD : UI_LINE);
-    if (!earned) return;
-    pixel(x + 1, y + 3, UI_GOLD);
-    pixel(x + 2, y + 4, UI_GOLD);
-    pixel(x + 3, y + 3, UI_GOLD);
-    pixel(x + 4, y + 2, UI_GOLD);
-    pixel(x + 5, y + 1, UI_GOLD);
-}
-
-static void draw_achievements(void) {
-    unsigned rows[AWARDS_PER_CHAPTER];
-    unsigned count = award_rows(rows);
-    bool detail = nav.screen == ACHIEVEMENT_DETAIL;
-    fill(0, 0, SCREEN_W, FOOT_Y, UI_INK);
-    header(detail ? "Achievement" : "Achievements", chapters[award_chapter].title);
-    if (detail) {
-        unsigned id = rows[nav.selected];
-        bool earned = award_earned(id);
-        // One card: name with its status on the right, then the description. A
-        // story can give an award it lists early a status of its own.
-        const ChapterRules *rules = &chapter_rules[award_chapter];
-        const char *clue = !earned && rules->award_status ? rules->award_status(id) : NULL;
-        const char *status = earned ? "Unlocked" : clue ? clue : "Not yet earned";
-        box(8, 22, 224, 80, UI_PANEL, earned ? UI_GOLD : UI_LINE);
-        draw_award_check(15, 29, earned, false);
-        label(28, 29, awards[id].name, UI_FOCUS_TEXT);
-        label(225 - label_width(status), 29, status,
-              earned || clue ? UI_GOLD : UI_DIM);
-        fill(15, 42, 210, 1, UI_LINE);
-        paragraph(15, 49, 208, 4, awards[id].description, UI_PAPER);
-        FOOTER({KEY_B, "Back", 0});
-        return;
-    }
-
-    unsigned unlocked = award_unlocked_count(award_chapter);
-    fill(0, ART_Y, SCREEN_W, 33, UI_BLACK);
-    label(8, 21, chapters[award_chapter].subtitle, UI_GOLD);
-    char progress[32], total[8];
-    number(progress, unlocked);
-    append_text(progress, sizeof(progress), "/");
-    number(total, AWARDS_PER_CHAPTER);
-    append_text(progress, sizeof(progress), total);
-    append_text(progress, sizeof(progress), " Unlocked");
-    label(8, 34, progress, UI_PAPER);
-    box(115, 34, 116, 8, UI_PANEL, UI_LINE);
-    if (unlocked) fill(117, 36, (112 * unlocked + 9) / AWARDS_PER_CHAPTER, 4, UI_GOLD);
-    fill(0, 47, SCREEN_W, 1, UI_LINE);
-
-    enum { ROWS_ON_SCREEN = 7 };
-    unsigned first = nav.selected < ROWS_ON_SCREEN ? 0 : nav.selected - ROWS_ON_SCREEN + 1;
-    unsigned fresh = award_new();
-    if (count > ROWS_ON_SCREEN) scroll_arrows(212, 22, first != 0, first + ROWS_ON_SCREEN < count);
-    for (unsigned i = first; i < count && i < first + ROWS_ON_SCREEN; i++) {
-        unsigned id = rows[i];
-        int y = 50 + (int)(i - first) * 13;
-        if (i == nav.selected) draw_selected_row(7, y, 226, 11);
-        if (id == AWARD_COUNT) {
-            label(13, y + 2, "?", UI_DIM);
-            label(24, y + 2, "Undiscovered", UI_DIM);
-            continue;
-        }
-        draw_award_check(12, y + 2, award_earned(id), id == fresh);
-        label(24, y + 2, awards[id].name, i == nav.selected ? UI_FOCUS_TEXT : award_earned(id) ? UI_PAPER : UI_DIM);
-        if (id == fresh) label(202, y + 2, "New", UI_GOLD);
-    }
-    FootHint move = {KEY_UP | KEY_DOWN, "Choose",
-                     DIM_IF(!nav.selected, KEY_UP) | DIM_IF(nav.selected + 1 == count, KEY_DOWN)};
-    FootHint details = {KEY_A, "Select", DIM_IF(rows[nav.selected] == AWARD_COUNT, KEY_A)};
-    if (award_from_launcher)
-        FOOTER(move, details, {KEY_B, "Back", 0});
-    else
-        FOOTER(move, {KEY_L | KEY_R, "Chapter",
-                      (uint16_t)(DIM_IF(!award_chapter, KEY_L) | DIM_IF(award_chapter + 1 == CHAPTERS, KEY_R))},
-               details, {KEY_B, "Back", 0});
-}
-
-static void draw_trilogy_achievements(void) {
-    bool confirming = nav.screen == ACHIEVEMENT_RESET_CONFIRM;
-    unsigned total = award_total_unlocked();
-    unsigned row = confirming ? CHAPTERS : nav.selected;
-    char progress[32];
-    fill(0, 0, SCREEN_W, FOOT_Y, UI_INK);
-    header("Achievements", "Trilogy");
-    box(8, 23, 224, 20, UI_PANEL, UI_LINE);
-    draw_award_star(16, 29);
-    counter_text(progress, total, AWARD_COUNT);
-    append_text(progress, sizeof progress, " Unlocked");
-    label(28, 29, progress, UI_PAPER);
-    for (unsigned game = 0; game < CHAPTERS; game++) {
-        int y = 49 + (int)game * 15;
-        if (game == row) draw_selected_row(8, y, 224, 13);
-        label(15, y + 3, chapters[game].title, game == row ? UI_FOCUS_TEXT : UI_PAPER);
-        counter_text(progress, award_unlocked_count(game), AWARDS_PER_CHAPTER);
-        label(223 - label_width(progress), y + 3, progress, UI_BACK);
-        fill(8, y + 13, 224, 1, UI_LINE);
-    }
-    if (row == CHAPTERS) draw_selected_row(8, 100, 224, 13);
-    label(15, 103, "Reset all achievements", !total ? UI_DIM : row == CHAPTERS ? UI_FOCUS_TEXT : UI_PAPER);
-    if (award_reset_status == AWARD_RESET_DONE) label(15, 122, "Achievements reset.", UI_BACK);
-    if (award_reset_status == AWARD_RESET_FAILED) label(15, 122, "Could not reset achievements.", UI_WARNING);
-
-    if (confirming) {
-        tint_rect(0, ART_Y, SCREEN_W, FOOT_Y - ART_Y, UI_BLACK, 10);
-        box(8, 36, 224, 87, UI_INK, UI_LINE);
-        fill(9, 37, 222, 14, UI_PANEL);
-        label(15, 40, "Reset all achievements?", UI_GOLD);
-        char prompt[64] = "Clear ";
-        number(progress, total);
-        append_text(prompt, sizeof prompt, progress);
-        append_text(prompt, sizeof prompt, total == 1 ? " unlock across all three games?" :
-                                                       " unlocks across all three games?");
-        paragraph(15, 57, 210, 2, prompt, UI_PAPER);
-        label(15, 76, "Saved games and settings are kept.", UI_DIM);
-        draw_selected_row(12, nav.selected ? 103 : 88, 216, 13);
-        label(20, 91, "Cancel", nav.selected ? UI_PAPER : UI_FOCUS_TEXT);
-        label(20, 106, "Reset achievements", UI_WARNING);
-    }
-    unsigned last_row = confirming ? 1 : total ? CHAPTERS : CHAPTERS - 1;
-    FOOTER({KEY_UP | KEY_DOWN, "Choose", DIM_IF(!nav.selected, KEY_UP) | DIM_IF(nav.selected == last_row, KEY_DOWN)},
-           {KEY_A, "Select", 0}, {KEY_B, "Back", 0});
-}
-
 // Light sources that burn down show what is left beside their weight: a bar
 // for the lantern and candles (gold while lit) and a count for the matches.
 
@@ -1129,301 +970,10 @@ static void draw_launcher(void) {
            {KEY_SELECT, "Achievements", 0});
 }
 
-TRILOGY_INTERNAL const RoomHint *current_room_hint(void) {
-    return here.dark ? NULL : room_hint(here.chapter, here.room_object);
-}
-
-TRILOGY_INTERNAL unsigned room_hint_rows(void) {
-    return hint_local && current_room_hint() != NULL;
-}
-
-static const ContextHint *room_context_hint_at(unsigned row);
-
-TRILOGY_INTERNAL const ContextHint *context_hint_at(unsigned row) {
-    return hint_local ? room_context_hint_at(row) : NULL;
-}
-
-static bool room_has_hints(void) {
-    return current_room_hint() != NULL || room_context_hint_at(0) != NULL;
-}
-
-static const ContextHint *room_context_hint_at(unsigned row) {
-    return here.dark ? NULL : context_hint(here.chapter, here.room_object, &here.nearby, row);
-}
-
-TRILOGY_INTERNAL unsigned local_hint_rows(void) {
-    unsigned contextual = 0;
-    while (context_hint_at(contextual)) contextual++;
-    return room_hint_rows() + contextual;
-}
-
-TRILOGY_INTERNAL unsigned hint_browser_count(void) {
-    return hint_local ? local_hint_rows() : hint_guide(here.chapter)[hint_menu].count;
-}
-
-TRILOGY_INTERNAL const HintEntry *hint_browser_entry(unsigned row) {
-    const HintEntry *guide = hint_guide(here.chapter);
-    if (!hint_local) return &guide[guide[hint_menu].first + row];
-    unsigned room_rows = room_hint_rows();
-    if (row < room_rows) return NULL;
-    const ContextHint *context = context_hint_at(row - room_rows);
-    return context ? &guide[context->entry] : NULL;
-}
-
-TRILOGY_INTERNAL const ContextHint *hint_browser_context(unsigned row) {
-    unsigned room_rows = room_hint_rows();
-    return row < room_rows ? NULL : context_hint_at(row - room_rows);
-}
-
-static void hints_header(void) {
-    settings_header("Hints", "Story");
-    char location[Z_NAME_MAX];
-    paragraph(9, 22, 222, 1, current_room_label(location), UI_BACK);
-}
-
-TRILOGY_INTERNAL bool hint_home_enabled(unsigned row);
-
-static void draw_hint_home(void) {
-    static const char *const names[] = {"Hints for this room", "Next steps", "Browse all hints"};
-    static const char *const details[] = {
-        "Clues about the room and its objects",
-        "Suggestions based on your progress",
-        "Find a question by topic"
-    };
-    static const char *const empty_details[] = {
-        "No hints for this room", "No suggestions yet", ""
-    };
-    hints_header();
-    unsigned enabled_rows = 0;
-    for (unsigned row = 0; row < HINT_HOME_COUNT; row++) {
-        int y = 35 + row * 28;
-        bool active = row == nav.selected;
-        bool enabled = hint_home_enabled(row);
-        enabled_rows += enabled;
-        if (active) draw_selected_row(8, y, 224, 24);
-        label(25, y + 4, names[row], !enabled ? UI_DIM : active ? UI_FOCUS_TEXT : UI_PAPER);
-        label(25, y + 13, enabled ? details[row] : empty_details[row], UI_DIM);
-    }
-    FOOTER({KEY_UP | KEY_DOWN, "Choose", DIM_IF(enabled_rows < 2, KEY_UP | KEY_DOWN)},
-           {KEY_A, "Select", 0}, {KEY_B, "Back", 0});
-}
-
-// Hint lists and hint pages drop the art banner so questions have room to read.
-static void hint_section_line(const char *section, const char *position, bool above, bool below) {
-    fill(0, 0, SCREEN_W, FOOT_Y, UI_INK);
-    paragraph(9, 19, 170, 1, section, UI_BACK);
-    int right = 232;
-    if (above || below) {
-        scroll_arrows(217, 21, above, below);
-        right = 213;
-    }
-    if (position) label(right - label_width(position), 19, position, UI_DIM);
-    fill(8, 29, 224, 1, UI_LINE);
-}
-
-static void draw_hint_browser(void) {
-    unsigned count = hint_browser_count();
-    unsigned first = nav.selected / HINT_BROWSER_ROWS * HINT_BROWSER_ROWS;
-    char position[16];
-    counter_text(position, nav.selected + 1, count);
-    bool paged = count > HINT_BROWSER_ROWS;
-    char location[Z_NAME_MAX];
-    hint_section_line(hint_local ? current_room_label(location) : hint_guide(here.chapter)[hint_menu].title,
-                      count ? position : NULL, paged && first != 0,
-                      paged && first + HINT_BROWSER_ROWS < count);
-    header(hint_local ? "Hints for this room" : "Browse all hints", "Hints");
-    if (!count) label(9, 36, "No hints for this room yet.", UI_DIM);
-    for (unsigned i = first; i < count && i < first + HINT_BROWSER_ROWS; i++) {
-        const HintEntry *entry = hint_browser_entry(i);
-        const ContextHint *context = hint_browser_context(i);
-        int y = 33 + (int)(i - first) * 28;
-        if (i == nav.selected) draw_selected_row(7, y, 226, 26);
-        const char *title = context ? context->label : entry ? entry->title :
-                            "Hints for this room";
-        paragraph(14, y + 3, 170, 2, title, i == nav.selected ? UI_FOCUS_TEXT : UI_PAPER);
-        // Each row says how much is inside: clues for a question, topics for a section.
-        char amount[16];
-        if (!entry) quantity_text(amount, HINT_STEPS, "hint");
-        else quantity_text(amount, entry->count, entry->clues ? "hint" : "topic");
-        label(231 - label_width(amount), y + 3, amount, UI_DIM);
-    }
-    FootHint hints[4] = {
-        {KEY_UP | KEY_DOWN, "Choose", DIM_IF(count < 2, KEY_UP | KEY_DOWN)},
-        {KEY_A, "Select", DIM_IF(count == 0, KEY_A)},
-        {KEY_B, "Back", 0},
-        {KEY_L | KEY_R, "Page", 0},
-    };
-    footer_hints(hints, paged ? 4 : 3);
-}
-
-static unsigned hint_count(void) {
-    return hint_topic ? hint_topic->count : HINT_STEPS;
-}
-
-TRILOGY_INTERNAL unsigned story_next_steps(NextStep steps[NEXT_STEP_LIMIT]) {
-    return next_steps_ranked(here.chapter, here.room_object, world.visited, steps);
-}
-
 static void update_hint_nudge(void) {
     status.hint_nudge = false;
     if (room_attention_level(here.room_object) < ROOM_ATTENTION_FULL) return;
     status.hint_nudge = next_steps_nudge(here.chapter, here.room_object, world.visited);
-}
-
-// The guide question a suggestion links to, or NULL when it has none.
-TRILOGY_INTERNAL const HintEntry *next_step_topic(const NextStep *step) {
-    return next_step_hint(here.chapter, step);
-}
-
-TRILOGY_INTERNAL int next_step_first_width(const char *amount) {
-    return NEXT_STEP_RIGHT - NEXT_STEP_X - (amount[0] ? label_width(amount) + 6 : 0);
-}
-
-TRILOGY_INTERNAL void next_step_amount(const NextStep *step, char amount[16]) {
-    const HintEntry *topic = next_step_topic(step);
-    amount[0] = 0;
-    if (topic) quantity_text(amount, topic->count, "hint");
-}
-
-static void draw_next_steps(void) {
-    settings_header("Next steps", "Hints");
-    NextStep steps[NEXT_STEP_LIMIT];
-    unsigned count = story_next_steps(steps);
-    if (!count) paragraph(8, 27, 224, 3, "No suggestions yet. Explore and check back later.", UI_DIM);
-    bool linked = false;
-    for (unsigned i = 0; i < count; i++) {
-        int y = 19 + (int)i * NEXT_STEP_ROW_H;
-        bool active = i == nav.selected;
-        if (active) draw_selected_row(7, y, 226, 26);
-        char amount[16];
-        next_step_amount(&steps[i], amount);
-        if (active) linked = amount[0] != 0;
-        Color color = active ? UI_FOCUS_TEXT : UI_PAPER;
-        const char *end;
-        const char *rest = wrap_line(steps[i].text, next_step_first_width(amount), &end);
-        paragraph(NEXT_STEP_X, y + 3, next_step_first_width(amount), 1, steps[i].text, color);
-        paragraph(NEXT_STEP_X, y + 13, NEXT_STEP_RIGHT - NEXT_STEP_X, 1, rest, color);
-        if (amount[0]) label(NEXT_STEP_RIGHT - label_width(amount), y + 3, amount, UI_DIM);
-    }
-    FootHint hints[3] = {
-        {KEY_UP | KEY_DOWN, "Choose", DIM_IF(count < 2, KEY_UP | KEY_DOWN)},
-        {KEY_A, "Select", DIM_IF(!linked, KEY_A)},
-        {KEY_B, "Back", 0},
-    };
-    footer_hints(hints, count ? 3 : 1);
-}
-
-TRILOGY_INTERNAL bool hint_home_enabled(unsigned row) {
-    if (row == ROOM_HINTS) return room_has_hints();
-    if (row == NEXT_STEP_HINTS) {
-        NextStep steps[NEXT_STEP_LIMIT];
-        return story_next_steps(steps) != 0;
-    }
-    return true;
-}
-
-TRILOGY_INTERNAL const char *hint_text(void) {
-    if (!hint_step) return "Each hint gives away a little more.";
-    return hint_topic ? hint_topic->clues[hint_step - 1] : current_room_hint()->steps[hint_step - 1];
-}
-
-static const char *hint_question(void) {
-    return hint_context_label ? hint_context_label : hint_topic ? hint_topic->title : "Hints for this room";
-}
-
-static unsigned wrapped_lines(const char *text, int width, unsigned limit) {
-    unsigned lines = 0;
-    while (*text && lines < limit) {
-        const char *end;
-        text = wrap_line(text, width, &end);
-        lines++;
-    }
-    return lines ? lines : 1;
-}
-
-// The hint card sits below the question. From the second hint on, the previous
-// clue stays at the top of the card so each new clue reads in context.
-typedef struct { int top, text_y; unsigned lines; } HintLayout;
-enum { HINT_CARD_BOTTOM = 142, HINT_TEXT_W = 212 };
-
-static HintLayout hint_layout(void) {
-    HintLayout layout;
-    layout.top = 24 + (int)wrapped_lines(hint_question(), 222, 3) * 10;
-    layout.text_y = layout.top + (hint_step >= 2 ? 45 : 17);
-    layout.lines = 0;
-    while (layout.text_y + (int)layout.lines * 10 + 7 <= HINT_CARD_BOTTOM - 3) layout.lines++;
-    return layout;
-}
-
-TRILOGY_INTERNAL unsigned next_hint_page(const char *text, unsigned offset) {
-    const char *line = text + offset;
-    unsigned lines = hint_layout().lines;
-    for (unsigned i = 0; i < lines && *line; i++) {
-        const char *end;
-        line = wrap_line(line, HINT_TEXT_W, &end);
-    }
-    return *line ? (unsigned)(line - text) : offset;
-}
-
-static void draw_previous_hint(int y, const char *text) {
-    const char *end;
-    const char *second = wrap_line(text, HINT_TEXT_W, &end);
-    const char *rest = wrap_line(second, HINT_TEXT_W, &end);
-    while (*rest == ' ' || *rest == '\n') rest++;
-    if (!*rest) {
-        paragraph(14, y, HINT_TEXT_W, 2, text, UI_DIM);
-        return;
-    }
-
-    paragraph(14, y, HINT_TEXT_W, 1, text, UI_DIM);
-    static const char ellipsis[] = "...";
-    wrap_line(second, HINT_TEXT_W - label_width(ellipsis), &end);
-    while (end > second && end[-1] == ' ') end--;
-    char preview[HINT_TEXT_W + sizeof(ellipsis)];
-    unsigned length = (unsigned)(end - second);
-    for (unsigned i = 0; i < length; i++) preview[i] = second[i];
-    preview[length] = 0;
-    append_text(preview, sizeof(preview), ellipsis);
-    label(14, y + 10, preview, UI_DIM);
-}
-
-static void draw_hints(void) {
-    fill(0, 0, SCREEN_W, FOOT_Y, UI_INK);
-    // Guide topics name their section; room hints name the room.
-    char location[Z_NAME_MAX];
-    const char *section = hint_from_next_steps ? "Next steps" :
-                          hint_local || !hint_topic ? current_room_label(location) :
-                          hint_guide(here.chapter)[hint_topic->parent].title;
-    header(section, "Hints");
-    paragraph(9, 19, 222, 3, hint_question(), UI_GOLD);
-    HintLayout layout = hint_layout();
-    box(8, layout.top, 224, HINT_CARD_BOTTOM - layout.top, UI_PANEL, UI_LINE);
-    char progress[16];
-    if (hint_step) {
-        char position[16];
-        counter_text(position, hint_step, hint_count());
-        progress[0] = 0;
-        append_text(progress, sizeof(progress), "Hint ");
-        append_text(progress, sizeof(progress), position);
-    } else quantity_text(progress, hint_count(), "hint");
-    label(16, layout.top + 5, progress, UI_BACK);
-    if (hint_count() <= 8)
-        for (unsigned i = 0; i < hint_count(); i++)
-            box(222 - (hint_count() - i) * 9, layout.top + 6, 6, 5, i < hint_step ? UI_GOLD : UI_INK, UI_LINE);
-    if (hint_step >= 2) {
-        const char *previous = hint_topic ? hint_topic->clues[hint_step - 2] :
-                               current_room_hint()->steps[hint_step - 2];
-        draw_previous_hint(layout.top + 17, previous);
-        fill(14, layout.top + 40, HINT_TEXT_W, 1, UI_LINE);
-    }
-    const char *message = hint_text();
-    paragraph(14, layout.text_y, HINT_TEXT_W, layout.lines, message + hint_offset, UI_PAPER);
-    bool more_text = next_hint_page(message, hint_offset) != hint_offset;
-    FOOTER({KEY_LEFT | KEY_RIGHT, "Text",
-            (uint16_t)(DIM_IF(!hint_offset, KEY_LEFT) | DIM_IF(!more_text, KEY_RIGHT))},
-           {KEY_L, "Prev", DIM_IF(hint_step <= 1, KEY_L)},
-           {KEY_A, hint_step ? "Next hint" : "Reveal hint", DIM_IF(hint_step >= hint_count(), KEY_A)},
-           {KEY_B, "Back", 0});
 }
 
 TRILOGY_INTERNAL void render(void) {
@@ -1485,20 +1035,8 @@ bool visual_qa_render_focus_frame(unsigned chapter_id, unsigned room, unsigned o
 }
 #endif
 
-TRILOGY_INTERNAL unsigned first_enabled(unsigned count, bool (*enabled)(unsigned)) {
-    for (unsigned row = 0; row < count; row++)
-        if (enabled(row)) return row;
-    return 0;
-}
-
 TRILOGY_INTERNAL bool slot_row_enabled(unsigned row) {
     return row != 0 || save_exists(SRAM, here.chapter);
-}
-
-// L/R move a long list by one page, stopping at either end.
-static void page_selection(unsigned count, unsigned page_rows, bool forward) {
-    if (forward) nav.selected = nav.selected + page_rows < count ? nav.selected + page_rows : count - 1;
-    else nav.selected = nav.selected >= page_rows ? nav.selected - page_rows : 0;
 }
 
 static void resume_from_pause(void) {
@@ -1740,17 +1278,8 @@ static void handle_pause(void) {
             nav.selected = current_description_mode();
             break;
         case PAUSE_DIFFICULTY_ROW: open_menu(DIFFICULTY_SETTINGS); break;
-        case PAUSE_AWARDS_ROW:
-            award_chapter = here.chapter;
-            award_from_launcher = false;
-            open_menu(ACHIEVEMENTS);
-            break;
-        case PAUSE_HINTS_ROW:
-            hint_local = hint_from_next_steps = false;
-            hint_menu = 0;
-            open_menu(HINT_HOME);
-            nav.selected = first_enabled(HINT_HOME_COUNT, hint_home_enabled);
-            break;
+        case PAUSE_AWARDS_ROW: open_achievements(here.chapter, false); break;
+        case PAUSE_HINTS_ROW: open_hints(); break;
     }
 }
 
@@ -1807,36 +1336,17 @@ TRILOGY_INTERNAL void back_out(void) {
             nav.screen = SPEAK;
             nav.selected = sizeof(speech_options) / sizeof(speech_options[0]);
             break;
-        case ACHIEVEMENT_DETAIL: nav.screen = ACHIEVEMENTS; break;
-        case ACHIEVEMENTS:
-            award_mark_read();
-            if (award_from_launcher) {
-                nav.screen = TRILOGY_ACHIEVEMENTS;
-                nav.selected = award_chapter;
-            } else {
-                nav.screen = PAUSE;
-                nav.selected = PAUSE_AWARDS_ROW;
-            }
-            break;
+        case ACHIEVEMENT_DETAIL:
+        case ACHIEVEMENTS: achievements_back(SRAM); break;
         case STORY_LOG: nav.screen = PAUSE; nav.selected = 1; break;
         case CONTROLS: nav.screen = PAUSE; nav.selected = 7; break;
         case AUDIO_SETTINGS: nav.screen = PAUSE; nav.selected = PAUSE_AUDIO_ROW; break;
         case DESCRIPTION_SETTINGS: nav.screen = PAUSE; nav.selected = PAUSE_DESCRIPTION_ROW; break;
         case DIFFICULTY_SETTINGS: nav.screen = PAUSE; nav.selected = PAUSE_DIFFICULTY_ROW; break;
-        case HINTS: nav.screen = hint_from_next_steps ? NEXT_STEPS : HINT_BROWSER; break;
-        case NEXT_STEPS: nav.screen = HINT_HOME; nav.selected = NEXT_STEP_HINTS; hint_from_next_steps = false; break;
-        case HINT_HOME: nav.screen = PAUSE; nav.selected = PAUSE_HINTS_ROW; break;
-        case HINT_BROWSER:
-            if (hint_menu) {
-                const HintEntry *guide = hint_guide(here.chapter);
-                unsigned child = hint_menu;
-                hint_menu = guide[child].parent;
-                nav.selected = child - guide[hint_menu].first;
-            } else {
-                nav.screen = HINT_HOME;
-                nav.selected = hint_local ? ROOM_HINTS : ALL_HINTS;
-            }
-            break;
+        case HINTS:
+        case NEXT_STEPS:
+        case HINT_HOME:
+        case HINT_BROWSER: hints_back(); break;
         case TEXT_REVIEW: page = page_before_review; nav.screen = PAUSE; nav.selected = 5; break;
         case RETURN_CONFIRM: nav.screen = PAUSE; nav.selected = 8; break;
         case RESTORE_CONFIRM: nav.screen = PAUSE; nav.selected = 3; break;
@@ -1867,49 +1377,15 @@ static void handle_input(uint16_t pressed) {
         }
         return;
     }
-    if (nav.screen == TRILOGY_ACHIEVEMENTS) {
-        unsigned last_row = award_total_unlocked() ? CHAPTERS : CHAPTERS - 1;
-        if (pressed & KEY_B) nav.screen = LAUNCHER;
-        else if ((pressed & KEY_UP) && nav.selected) nav.selected--;
-        else if ((pressed & KEY_DOWN) && nav.selected < last_row) nav.selected++;
-        else if (pressed & KEY_A) {
-            if (nav.selected < CHAPTERS) {
-                award_chapter = nav.selected;
-                award_from_launcher = true;
-                open_menu(ACHIEVEMENTS);
-            } else if (last_row == CHAPTERS) open_menu(ACHIEVEMENT_RESET_CONFIRM);
-        }
-        return;
-    }
-    if (nav.screen == ACHIEVEMENT_RESET_CONFIRM) {
-        if (pressed & KEY_B) {
-            nav.screen = TRILOGY_ACHIEVEMENTS;
-            nav.selected = CHAPTERS;
-        } else if (pressed & KEY_UP) nav.selected = 0;
-        else if (pressed & KEY_DOWN) nav.selected = 1;
-        else if (pressed & KEY_A) {
-            nav.screen = TRILOGY_ACHIEVEMENTS;
-            if (nav.selected) {
-                const uint8_t empty[ACHIEVEMENT_LEDGER_BYTES] = {0};
-                if (save_write_achievements(SRAM, empty)) {
-                    award_forget_all();
-                    award_reset_status = AWARD_RESET_DONE;
-                    nav.selected = here.chapter;
-                    return;
-                }
-                award_reset_status = AWARD_RESET_FAILED;
-            }
-            nav.selected = CHAPTERS;
-        }
-        return;
-    }
+    if (nav.screen == TRILOGY_ACHIEVEMENTS) { trilogy_achievements_press(pressed); return; }
+    if (nav.screen == ACHIEVEMENT_RESET_CONFIRM) { achievement_reset_press(pressed, SRAM); return; }
     if (nav.screen == AUDIO_SETTINGS && (pressed & (KEY_LEFT | KEY_RIGHT))) {
         audio_settings_press(pressed, SRAM);
         return;
     }
     if ((pressed & KEY_START) && pause_subscreen(nav.screen) && !title_achievement_screen(nav.screen)) {
         if (nav.screen == TEXT_REVIEW) page = page_before_review;
-        if (nav.screen == ACHIEVEMENTS || nav.screen == ACHIEVEMENT_DETAIL) award_mark_read();
+        if (nav.screen == ACHIEVEMENTS || nav.screen == ACHIEVEMENT_DETAIL) award_mark_read(SRAM);
         resume_from_pause();
         return;
     }
@@ -1922,24 +1398,7 @@ static void handle_input(uint16_t pressed) {
     }
     if (nav.screen == ACHIEVEMENTS || nav.screen == ACHIEVEMENT_DETAIL) {
         if (pressed & KEY_B) back_out();
-        else if (nav.screen == ACHIEVEMENTS) {
-            unsigned count = award_rows(0);
-            if (!award_from_launcher && (pressed & KEY_L) && award_chapter) {
-                award_mark_read();
-                award_chapter--;
-                nav.selected = 0;
-            } else if (!award_from_launcher && (pressed & KEY_R) && award_chapter + 1 < CHAPTERS) {
-                award_mark_read();
-                award_chapter++;
-                nav.selected = 0;
-            } else if ((pressed & KEY_UP) && nav.selected) nav.selected--;
-            else if ((pressed & KEY_DOWN) && nav.selected + 1 < count) nav.selected++;
-            else if (pressed & KEY_A) {
-                unsigned rows[AWARDS_PER_CHAPTER];
-                award_rows(rows);
-                if (rows[nav.selected] != AWARD_COUNT) nav.screen = ACHIEVEMENT_DETAIL;
-            }
-        }
+        else achievements_press(pressed, SRAM);
         return;
     }
     if (nav.screen == EXPLORE) {
@@ -1955,38 +1414,10 @@ static void handle_input(uint16_t pressed) {
         return;
     }
     if (nav.screen == COMMAND) { keyboard_pressed(pressed); return; }
-    if (nav.screen == NEXT_STEPS) {
-        NextStep steps[NEXT_STEP_LIMIT];
-        unsigned count = story_next_steps(steps);
+    if (nav.screen == NEXT_STEPS || nav.screen == HINTS) {
         if (pressed & KEY_B) back_out();
-        else if ((pressed & KEY_UP) && count > 1) rotate(&nav.selected, count, false);
-        else if ((pressed & KEY_DOWN) && count > 1) rotate(&nav.selected, count, true);
-        else if ((pressed & KEY_A) && nav.selected < count && next_step_topic(&steps[nav.selected])) {
-            hint_topic = next_step_topic(&steps[nav.selected]);
-            hint_context_label = NULL;
-            hint_step = hint_offset = 0;
-            hint_from_next_steps = true;
-            nav.screen = HINTS;
-        }
-        return;
-    }
-    if (nav.screen == HINTS) {
-        if (pressed & KEY_B) back_out();
-        else if ((pressed & KEY_A) && hint_step < hint_count()) {
-            hint_step++;
-            hint_offset = 0;
-        } else if ((pressed & KEY_L) && hint_step > 1) {
-            hint_step--;
-            hint_offset = 0;
-        } else if (pressed & KEY_RIGHT) {
-            hint_offset = next_hint_page(hint_text(), hint_offset);
-        } else if ((pressed & KEY_LEFT) && hint_offset) {
-            const char *text = hint_text();
-            unsigned previous = 0;
-            for (unsigned next = next_hint_page(text, previous); next > previous && next < hint_offset;
-                 next = next_hint_page(text, previous)) previous = next;
-            hint_offset = previous;
-        }
+        else if (nav.screen == NEXT_STEPS) next_steps_press(pressed);
+        else hints_press(pressed);
         return;
     }
     if (nav.screen == CONTROLS) {
@@ -1994,42 +1425,10 @@ static void handle_input(uint16_t pressed) {
         else controls_press(pressed);
         return;
     }
-    if (nav.screen == HINT_HOME) {
+    if (nav.screen == HINT_HOME || nav.screen == HINT_BROWSER) {
         if (pressed & KEY_B) back_out();
-        else if (pressed & KEY_UP) rotate_enabled(&nav.selected, HINT_HOME_COUNT, false, hint_home_enabled);
-        else if (pressed & KEY_DOWN) rotate_enabled(&nav.selected, HINT_HOME_COUNT, true, hint_home_enabled);
-        else if ((pressed & KEY_A) && hint_home_enabled(nav.selected)) {
-            if (nav.selected == NEXT_STEP_HINTS) {
-                nav.screen = NEXT_STEPS;
-                nav.selected = 0;
-            } else {
-                hint_local = nav.selected == ROOM_HINTS;
-                hint_from_next_steps = false;
-                hint_menu = 0;
-                open_menu(HINT_BROWSER);
-            }
-        }
-        return;
-    }
-    if (nav.screen == HINT_BROWSER) {
-        if (pressed & KEY_B) back_out();
-        else if (pressed & KEY_UP) rotate(&nav.selected, hint_browser_count(), false);
-        else if (pressed & KEY_DOWN) rotate(&nav.selected, hint_browser_count(), true);
-        else if ((pressed & (KEY_L | KEY_R)) && hint_browser_count() > HINT_BROWSER_ROWS)
-            page_selection(hint_browser_count(), HINT_BROWSER_ROWS, (pressed & KEY_R) != 0);
-        else if ((pressed & KEY_A) && hint_browser_count()) {
-            const HintEntry *entry = hint_browser_entry(nav.selected);
-            if (entry && !entry->clues) {
-                hint_menu = (unsigned)(entry - hint_guide(here.chapter));
-                nav.selected = 0;
-            } else {
-                hint_topic = entry;
-                const ContextHint *context = hint_browser_context(nav.selected);
-                hint_context_label = context ? context->label : NULL;
-                hint_step = hint_offset = 0;
-                nav.screen = HINTS;
-            }
-        }
+        else if (nav.screen == HINT_HOME) hint_home_press(pressed);
+        else hint_browser_press(pressed);
         return;
     }
     if (nav.screen == LETTERS || nav.screen == WORDS) { speech_pressed(pressed); return; }
@@ -2087,7 +1486,7 @@ static void handle_input(uint16_t pressed) {
     if (pressed & KEY_UP) { rotate(&nav.selected, count, false); return; }
     if (pressed & KEY_DOWN) { rotate(&nav.selected, count, true); return; }
     if (nav.screen != DIFFICULTY_SETTINGS && count > MENU_LINES && (pressed & (KEY_L | KEY_R))) {
-        page_selection(count, MENU_LINES, (pressed & KEY_R) != 0);
+        page_selection(&nav.selected, count, MENU_LINES, (pressed & KEY_R) != 0);
         return;
     }
     if (!(pressed & KEY_A) || !count) return;
