@@ -5,8 +5,9 @@
 #include <stdint.h>
 #include "save.h"
 
-// Achievement rules and the ledger they write. The screens that list them
-// live in trilogy.c; this module only decides what has been earned.
+// Achievement rules and the ledger they write. Each story's own checks are in
+// story/zorkN/awards.c. The screens that list them live in trilogy.c; this
+// module only decides what has been earned.
 
 typedef enum {
 #define ACH(id, name, description, public) id,
@@ -60,11 +61,11 @@ unsigned award_total_unlocked(void);
 // the list can show it before it is earned. room is the player's room.
 bool award_hinted(unsigned id, const uint8_t visited[VISITED_BYTES], unsigned room);
 
-bool award_maze(unsigned room);
-unsigned award_maze_rooms_seen(const uint8_t visited[VISITED_BYTES]);
-// Zork I treasures, and how many are in the trophy case now.
-bool award_zork1_treasure(unsigned object);
-unsigned award_case_treasures(void);
+// Whether room's short name is exactly name.
+bool award_room_named(unsigned room, const char *name);
+// Set by each story's award_before_turn and read by its award checks: a
+// condition some award needs to see change during the command.
+extern bool award_state_before;
 
 // Records the story state some awards compare against. Call just before a
 // command runs. player_parent is what holds the player (a room or vehicle).
