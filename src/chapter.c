@@ -1,6 +1,5 @@
 #include "chapter.h"
 #include "scenes.h"
-#include "visual_state.h"
 
 extern const uint8_t story_zork1[], story_zork1_end[], story_zork2[], story_zork2_end[], story_zork3[], story_zork3_end[];
 
@@ -275,65 +274,24 @@ static bool target_noun_resolves(const char *noun) {
     return false;
 }
 
+static const StoryTargetRules *target_rules(unsigned chapter) {
+    static const StoryTargetRules *const rules[] = {&zork1_targets, &zork2_targets, &zork3_targets};
+    return rules[chapter];
+}
+
 static bool add_object(Targets *list, unsigned id, unsigned chapter) {
     unsigned player = chapters[chapter].player;
     if (list->count == TARGET_LIMIT || !id || id > z_object_count() || id == player) return false;
-    // Object 154 is the static, unicorn-shaped hedge. The live unicorn is
-    // object 26 and appears in the North End only after leaving the gazebo.
-    // Don't offer the hedge proxy in the Gazebo, central garden, or North End
-    // where no such topiary is drawn; the live actor is selectable in the
-    // North End when the story state places it there.
-    if (chapter == 1 && id == ZORK2_UNICORN_154 &&
-        (z_global(Z_GLOBAL_LOCATION) == ZORK2_GAZEBO_16 || z_global(Z_GLOBAL_LOCATION) == ZORK2_FORMAL_GARDEN ||
-            z_global(Z_GLOBAL_LOCATION) == ZORK2_NORTH_END_OF_GARDEN)) return false;
-    // The Kennel's local list cites the Menhir Room's stone; the Kennel text
-    // and art show only bones and the dog collar.
-    if (chapter == 1 && id == ZORK2_MENHIR_84 && z_global(Z_GLOBAL_LOCATION) == ZORK2_KENNEL) return false;
-    // These remote demon-order targets are elsewhere in the dungeon.
-    if (chapter == 1 && z_global(Z_GLOBAL_LOCATION) == ZORK2_PENTAGRAM_ROOM && (id == ZORK2_MENHIR_166 ||
-        id == ZORK2_CERBERUS_208 || id == ZORK2_TROPHY_CABINET_222))
-        return false;
-    // The Zork I staircase is only exposed after the living-room trap door is
-    // opened. Before that, the rug or closed hatch covers the stairs entirely.
-    if (chapter == 0 && id == ZORK1_STAIRS && z_global(Z_GLOBAL_LOCATION) == ZORK1_LIVING_ROOM &&
-        !z_attr(ZORK1_TRAP_DOOR, ATTR_OPEN)) return false;
-    // The Chasm description has a crack and paths, but no stairs. Reservoir
-    // North's view faces south across the basin while its stairs leave north,
-    // behind the camera. Keep both routes in Paths without a false scene target.
-    if (chapter == 0 && id == ZORK1_STAIRS &&
-        (z_global(Z_GLOBAL_LOCATION) == ZORK1_CHASM ||
-            z_global(Z_GLOBAL_LOCATION) == ZORK1_RESERVOIR_NORTH)) return false;
-    // In the Engravings Room, the staircase exists only after the secret door
-    // opens; before that, the target belongs to the carved wall and is misleading.
-    if (chapter == 2 && id == ZORK3_STAIRS && z_global(Z_GLOBAL_LOCATION) == ZORK3_ENGRAVINGS_ROOM &&
-        !z_attr(ZORK3_ENGRAVINGS_SECRET_DOOR, ATTR_OPEN)) return false;
-    // From the Button Room, the secret door is out of view at the top of the stairs.
-    if (chapter == 2 && id == ZORK3_ENGRAVINGS_SECRET_DOOR && z_global(Z_GLOBAL_LOCATION) == ZORK3_BUTTON_ROOM)
-        return false;
-    // In the Jewel Room, the time machine's seat is visually part of the
-    // machine but the story parser explicitly says no seat is visible there.
-    if (chapter == 2 && id == ZORK3_MACHINE_SEAT && z_global(Z_GLOBAL_LOCATION) == ZORK3_JEWEL_PRESENT) return false;
-    if (chapter == 0 && id == ZORK1_TROLL && visual_state_troll_disappeared()) return false;
+    const StoryTargetRules *rules = target_rules(chapter);
+    if (rules->hidden(id, z_global(Z_GLOBAL_LOCATION))) return false;
     if (story_invisible(chapter, id)) return false;
-    if (chapter == 2 && id == ZORK3_CLIFF_MAN && !story_cliff_man_visible()) return false;
-    if (chapter == 2 && id == ZORK3_DUNGEON_MASTER_11 && z_global(Z_GLOBAL_LOCATION) == ZORK3_DUNGEON_ENTRANCE)
-        return false;
-    // The Inside Mirror view lists the guardians locally but does not show them.
-    if (chapter == 2 && id == ZORK3_GUARDIANS && z_global(Z_GLOBAL_LOCATION) == ZORK3_MIRROR_INTERIOR) return false;
-    // The North Corridor and Parapet local lists mention the prison-cell Master,
-    // but the actor (object 1) is the only real presence there. When the actor is
-    // absent the proxy is a stale mention, so don't offer "Dungeon Master" at all.
-    // The cell views keep the proxy because he is outside the shut door there.
-    if (chapter == 2 && id == ZORK3_DUNGEON_MASTER_11 &&
-        (z_global(Z_GLOBAL_LOCATION) == ZORK3_NORTH_CORRIDOR || z_global(Z_GLOBAL_LOCATION) == ZORK3_PARAPET) &&
-        z_parent(ZORK3_DUNGEON_MASTER_1) != z_global(Z_GLOBAL_LOCATION)) return false;
     char name[Z_NAME_MAX];
     z_name(id, name, sizeof(name));
     if (!*name) return false;
     for (unsigned i = 0; i < list->count; i++) {
         if (list->id[i] == id) return false;
-        // Zork III has both an actor and a room-local proxy for the Dungeon Master.
-        if (chapter == 2 && ((id == 1 && list->id[i] == 11) || (id == ZORK3_DUNGEON_MASTER_11 && list->id[i] == 1)))
+        const uint8_t *twin = rules->twin;
+        if (twin[0] && ((id == twin[0] && list->id[i] == twin[1]) || (id == twin[1] && list->id[i] == twin[0])))
             return false;
     }
     char noun[Z_NAME_MAX];
@@ -369,27 +327,26 @@ static bool story_rejects(unsigned id) {
 
 void story_targets(unsigned chapter, Targets *room, Targets *bag) {
     unsigned here = z_global(Z_GLOBAL_LOCATION), player = chapters[chapter].player;
+    const StoryTargetRules *rules = target_rules(chapter);
     room->count = bag->count = 0;
     add_contents(bag, player, chapter, 4);
     if (story_dark(chapter)) {
-        // The outline of the crypt door is visible by its glow.
-        if (chapter == 1 && here == ZORK2_CRYPT) add_object(room, 151, chapter);
+        if (rules->dark_glow && here == rules->dark_room) add_object(room, rules->dark_glow, chapter);
         return;
     }
     add_contents(room, here, chapter, 4);
     const uint8_t *locals;
     unsigned n = z_property(here, chapters[chapter].local_prop, &locals);
-    bool puzzle = chapter == 2 && here == ZORK3_ROYAL_PUZZLE_ROOM;
+    bool walls = rules->wall_room && here == rules->wall_room;
     for (unsigned i = 0; i < n; i++) {
         unsigned id = locals[i];
-        if (puzzle && (id == ZORK3_EASTERN_WALL_42 || id == ZORK3_WESTERN_WALL_104 || id == ZORK3_SOUTHERN_WALL_115 ||
-            id == ZORK3_NORTHERN_WALL_187))
+        if (walls && (id == rules->walls[0] || id == rules->walls[1] || id == rules->walls[2] || id == rules->walls[3]))
             continue;
         unsigned before = room->count;
         add_object(room, id, chapter);
         if (room->count != before && story_rejects(id)) room->count--;
     }
-    if (puzzle) {
+    if (walls) {
         for (unsigned id = TARGET_NORTH_WALL; id <= TARGET_WEST_WALL && room->count < TARGET_LIMIT; id++)
             room->id[room->count++] = id;
     }

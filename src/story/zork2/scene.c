@@ -111,3 +111,24 @@ const Color *zork2_scene(const char *room) {
     if (text_equal(room, "Machine Room")) return art_robot_machine;
     return NULL;
 }
+
+static bool zork2_target_hidden(unsigned id, unsigned here) {
+    // Object 154 is the static, unicorn-shaped hedge. The live unicorn is
+    // object 26 and appears in the North End only after leaving the gazebo.
+    // Don't offer the hedge proxy in the Gazebo, central garden, or North End
+    // where no such topiary is drawn; the live actor is selectable in the
+    // North End when the story state places it there.
+    if (id == ZORK2_UNICORN_154 &&
+        (here == ZORK2_GAZEBO_16 || here == ZORK2_FORMAL_GARDEN || here == ZORK2_NORTH_END_OF_GARDEN)) return true;
+    // The Kennel's local list cites the Menhir Room's stone; the Kennel text
+    // and art show only bones and the dog collar.
+    if (id == ZORK2_MENHIR_84 && here == ZORK2_KENNEL) return true;
+    // These remote demon-order targets are elsewhere in the dungeon.
+    return here == ZORK2_PENTAGRAM_ROOM &&
+           (id == ZORK2_MENHIR_166 || id == ZORK2_CERBERUS_208 || id == ZORK2_TROPHY_CABINET_222);
+}
+
+// The outline of the crypt door is visible by its glow.
+const StoryTargetRules zork2_targets = {
+    .hidden = zork2_target_hidden, .dark_room = ZORK2_CRYPT, .dark_glow = ZORK2_CRYPT_SECRET_DOOR,
+};
