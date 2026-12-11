@@ -288,6 +288,77 @@ static bool zork1_alternate_item(unsigned object) {
     return object == ZORK1_BOTTLE && z_parent(ZORK1_BOTTLE_WATER) == object;
 }
 
+static bool aboard_boat(void) {
+    return z_parent(chapters[0].player) == ZORK1_MAGIC_BOAT;
+}
+
+static ItemPlace zork1_place_item(unsigned room, unsigned object, const Targets *targets, ItemBounds *reserved) {
+    (void)targets;
+    // When the player is aboard, the view from inside the boat (drawn after
+    // the room items) replaces the shore-side boat sprite.
+    if (object == ZORK1_MAGIC_BOAT && aboard_boat()) return PLACE_IN_SCENE;
+    // These story props initially sit on scenery but share the room as a parent with dropped items.
+    if (room == ZORK1_LIVING_ROOM && story_touched(0, object)) return PLACE_ELSEWHERE;
+    if (room == ZORK1_STUDIO && object == ZORK1_OWNERS_MANUAL && story_touched(0, object)) return PLACE_ELSEWHERE;
+    if (room == ZORK1_DOME_ROOM && object == ZORK1_ROPE && !z_global(ZORK1_DOME_ROPE_TIED)) return PLACE_ELSEWHERE;
+    // In the Clearing's covered state, the leaf pile is part of the
+    // background illustration. Keep it selectable without drawing the
+    // small inventory sprite over the larger scene art.
+    if (room == ZORK1_GRATING_CLEARING && object == ZORK1_PILE_OF_LEAVES &&
+        z_parent(object) == room && z_attr(ZORK1_GRATING, ZORK1_ATTR_INVISIBLE)) {
+        *reserved = (ItemBounds){94, 56, 52, 21};
+        return PLACE_IN_SCENE;
+    }
+    if (object == ZORK1_COFFIN) {
+        // Opening the coffin sets TOUCHBIT too. The story clears its pickup score only when taken.
+        const uint8_t *value;
+        if (z_property(object, ZORK1_TAKE_VALUE, &value) == 2 && !(value[0] || value[1])) return PLACE_ELSEWHERE;
+    }
+    return PLACE_DRAW;
+}
+
+static void zork1_place_pose(unsigned room, unsigned object, const Targets *targets, const SceneSprite **art,
+                             ScenePoint *at) {
+    (void)art;
+    if (room == ZORK1_GRATING_CLEARING && object == ZORK1_PILE_OF_LEAVES && in_scene(targets, ZORK1_GRATING))
+        at->x += 48;
+}
+
+static bool zork1_draw_placed(unsigned room, unsigned object, const SceneSprite *art, ScenePoint at, bool shadow,
+                              unsigned focused, ItemBounds *bounds) {
+    bool selected = object == focused;
+    if (room == ZORK1_GALLERY && object == ZORK1_PAINTING) {
+        // The old large frame is centered above an arch. The story painting
+        // belongs on the smaller, lighter wall patch to the right.
+        *bounds = (ItemBounds){at.x - 12, at.y - 22, 24, 22};
+        draw_scaled_scene_sprite(art, bounds->x, bounds->y, bounds->width, bounds->height);
+        if (selected) {
+            report_focused(focused, bounds->x, bounds->y, bounds->width, bounds->height);
+            corners(focused, bounds->x - 1, bounds->y - 1, bounds->width + 2, bounds->height + 2, 3);
+        }
+        return true;
+    }
+    if (room == ZORK1_STUDIO && object == ZORK1_OWNERS_MANUAL) {
+        draw_room_item(selected ? focused : object, art, *bounds, shadow, selected);
+        pixel(at.x, bounds->y, RGB(92, 74, 57)); // Pin the manual to the wall.
+        return true;
+    }
+    return false;
+}
+
+// The diamond is drawn where the machine, the shaft and the drafty room show
+// it, though the story keeps it elsewhere.
+static unsigned zork1_loose_item(unsigned room, unsigned object) {
+    if (object == ZORK1_DIAMOND &&
+        (room == ZORK1_MACHINE_ROOM || room == ZORK1_SHAFT_ROOM || room == ZORK1_DRAFTY_ROOM))
+        return LOOSE_EXTRA;
+    // The boat has no shore-side placement in several river rooms, so it
+    // reaches the dropped-item pass while the player is aboard. The interior
+    // view already shows the boat around the player.
+    if (object == ZORK1_MAGIC_BOAT && aboard_boat()) return LOOSE_HIDDEN;
+    return 0;
+}
+
 const RoomArt zork1_room_art = {
     .scenery = zork1_scenery,
     .figure_view = zork1_figure_view,
@@ -297,4 +368,8 @@ const RoomArt zork1_room_art = {
     .item_contents = draw_zork1_item_contents,
     .figure_pose = zork1_figure_pose,
     .alternate_item = zork1_alternate_item,
+    .place_item = zork1_place_item,
+    .place_pose = zork1_place_pose,
+    .draw_placed = zork1_draw_placed,
+    .loose_item = zork1_loose_item,
 };

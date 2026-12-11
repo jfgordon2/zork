@@ -30,6 +30,20 @@ typedef enum { FIGURE_IF_PRESENT, FIGURE_HIDDEN, FIGURE_SHOWN } FigureView;
 // order: scenery, the room's figures (figure_view and figure_gear for each),
 // figures, the room's items (item_contents and placed_items for each), props,
 // then the focus box (target_anchor first). Any hook may be NULL.
+// What a story does with an item its placement table puts in the room.
+typedef enum {
+    PLACE_DRAW,      // draw it at its placement
+    PLACE_ELSEWHERE, // not here now; the loose-item pass may still draw it
+    PLACE_IN_SCENE,  // the scene or a figure already shows it
+} ItemPlace;
+
+// Flags for an item the loose-item pass meets on the floor.
+enum {
+    LOOSE_EXTRA = 1,   // drawn here though another object holds it
+    LOOSE_FIXTURE = 2, // drawn though it can't be carried
+    LOOSE_HIDDEN = 4,  // not drawn: the scene already shows it
+};
+
 typedef struct RoomArt {
     // Drawn before the figures. Returns true when the scene is finished early.
     bool (*scenery)(unsigned room, const Color *background, const Targets *targets, unsigned focused);
@@ -56,6 +70,19 @@ typedef struct RoomArt {
     // bounds it added to occupied.
     unsigned (*placed_items)(unsigned room, unsigned object, ScenePoint at, const Targets *targets,
                              unsigned focused, ItemBounds *occupied, bool *drawn);
+    // Story exceptions to the item placement table. PLACE_IN_SCENE may set
+    // reserved to floor the scene's own drawing of the item covers.
+    ItemPlace (*place_item)(unsigned room, unsigned object, const Targets *targets, ItemBounds *reserved);
+    // Moves a placed item or swaps its sprite for the story's state.
+    void (*place_pose)(unsigned room, unsigned object, const Targets *targets, const SceneSprite **art,
+                       ScenePoint *at);
+    // Draws a placed item in the story's own way. Returns true when it drew it,
+    // having set bounds to where.
+    bool (*draw_placed)(unsigned room, unsigned object, const SceneSprite *art, ScenePoint at, bool shadow,
+                        unsigned focused, ItemBounds *bounds);
+    unsigned (*loose_item)(unsigned room, unsigned object); // LOOSE_ flags
+    // Whether a figure standing in the room keeps items off its floor spot.
+    bool (*keeps_floor)(unsigned object);
     // Returns true when the focused object's box is drawn here instead of from the anchor table.
     bool (*target_anchor)(unsigned room, const Targets *targets, unsigned focused);
     // Whether the scene should redraw this frame. previous_age is the finale's
