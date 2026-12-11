@@ -51,6 +51,7 @@ typedef struct {
     AudioTrack (*music)(unsigned room, bool dark);
     const TravelRules *travel;
     const struct RoomArt *art; // room_art.h
+    const struct StorySounds *sounds; // sounds.h
 } ChapterRules;
 
 extern const ChapterRules chapter_rules[CHAPTERS];

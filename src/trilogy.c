@@ -14,6 +14,7 @@
 #include "ui/widgets.h"
 #include "save.h"
 #include "story/chapter_rules.h"
+#include "story/sounds.h"
 #include "story_pages.h"
 #include "iwram.h"
 #include "transcript.h"
@@ -402,15 +403,10 @@ static void begin_story(bool restore) {
 
 static bool progress_before_command;
 static uint8_t sound_state_before[32];
-static const uint8_t sphere_ids[] = {29, 31, 33};
-static uint8_t sphere_parent_before[sizeof(sphere_ids)];
 static bool latch_command;
-static bool grate_unlocked_before;
-static bool cell_door_open_before;
-static uint8_t parapet_dial_before;
-static bool dome_rope_tied_before;
-static bool teapot_full_before;
 static uint16_t trophy_score_before;
+
+static const StorySounds *story_sounds(void) { return chapter_rules[here.chapter].sounds; }
 
 static void capture_sound_state(const char *line) {
     char verb[8];
@@ -424,19 +420,8 @@ static void capture_sound_state(const char *line) {
     latch_command = text_equal(verb, "open") || text_equal(verb, "close") ||
                     text_equal(verb, "unlock") || text_equal(verb, "lock") ||
                     text_equal(verb, "shut");
-    if (here.chapter == 0 && here.room_object == ZORK1_GRATING_ROOM)
-        grate_unlocked_before = z_global(ZORK1_GRATE_UNLOCKED) != 0;
-    if (here.chapter == 2 && here.room_object == ZORK3_PRISON_CELL)
-        cell_door_open_before = z_attr(ZORK3_CELL_DOOR, ATTR_OPEN);
-    if (here.chapter == 2 && here.room_object == ZORK3_PARAPET)
-        parapet_dial_before = visual_state_parapet_dial();
-    if (here.chapter == 0 && here.room_object == ZORK1_DOME_ROOM)
-        dome_rope_tied_before = z_global(ZORK1_DOME_ROPE_TIED) != 0;
-    if (here.chapter == 1) teapot_full_before = z_parent(ZORK2_WATER_186) == ZORK2_TEAPOT;
+    story_sounds()->before_turn(here.room_object);
     if (here.chapter == 0 && here.room_object == ZORK1_LIVING_ROOM) trophy_score_before = z_global(Z_GLOBAL_SCORE);
-    if (here.chapter == 1 && here.room_object == ZORK2_WORKROOM)
-        for (unsigned i = 0; i < sizeof(sphere_ids); i++)
-            sphere_parent_before[i] = z_parent(sphere_ids[i]);
     for (unsigned i = 0; i < sizeof(sound_state_before); i++) sound_state_before[i] = 0;
     if (latch_command) {
         for (unsigned id = 1, count = z_object_count(); id <= count && id < 256; id++)
@@ -447,367 +432,61 @@ static void capture_sound_state(const char *line) {
     }
 }
 
-static AudioCue first_book_cue(void) {
-    unsigned id;
-    AudioCue cue;
-    if (here.chapter == 0 && text_has(response, "You are the privileged owner of ZORK I")) {
-        id = 41;
-        cue = AUDIO_CUE_MANUAL;
-    } else if (here.chapter == 1 && text_has(response, "details the use of various magical objects")) {
-        id = 232;
-        cue = AUDIO_CUE_COLORED_BOOK;
-    } else if (here.chapter == 1 && text_has(response, "This book is written in a tongue with which I am unfamiliar")) {
-        if (text_has(response, "filled with purple prose")) id = 198;
-        else if (text_has(pending_command, "blue")) id = 61;
-        else if (text_has(pending_command, "green")) id = 41;
-        else {
-            bool green = false, blue = false;
-            for (unsigned i = 0; i < here.nearby.count; i++) {
-                green |= here.nearby.id[i] == 41;
-                blue |= here.nearby.id[i] == 61;
-            }
-            green |= z_parent(ZORK2_GREEN_BOOK) == chapters[1].player;
-            blue |= z_parent(ZORK2_BLUE_BOOK) == chapters[1].player;
-            if (green == blue) return AUDIO_CUE_NONE;
-            id = blue ? 61 : 41;
-        }
-        cue = AUDIO_CUE_COLORED_BOOK;
-    } else if (here.chapter == 2 && text_has(response, "The words seem to change colour as you read them")) {
-        id = 77;
-        cue = AUDIO_CUE_ANCIENT_BOOK;
-    } else return AUDIO_CUE_NONE;
-
-    // These IDs belong to books and can never be room visits in their chapter.
-    // Use their unused bits in the saved room bitmap for first-read markers.
+// The first reading of a story's book. Book ids are never rooms in their
+// story, so their unused bits in the saved room bitmap mark the first read.
+static AudioCue first_book_cue(const SoundTurn *turn) {
+    unsigned id = 0;
+    AudioCue cue = story_sounds()->book(turn, &id);
+    if (cue == AUDIO_CUE_NONE) return cue;
     uint8_t mask = 1u << (id & 7);
     if (world.visited[id >> 3] & mask) return AUDIO_CUE_NONE;
     world.visited[id >> 3] |= mask;
     return cue;
 }
 
+// The sound effect for a finished command. The story's own cues come first at
+// each phase (story/sounds.h); the rest are the same in every story.
 static AudioCue committed_story_cue(unsigned after, bool found_cyclops_clue, bool heard_spell) {
     if (!turn_room) return AUDIO_CUE_NONE; // Startup and restore have no submitted turn.
-    if ((here.chapter == 0 && zork1_barrow_finished() && text_has(response, "mastered the first part")) ||
-        (here.chapter == 1 && after == ZORK2_LANDING && text_has(response, "conquered the Wizard of Frobozz")) ||
-        (here.chapter == 2 && after == ZORK3_TREASURY && text_has(response, "Your potential is")))
-        return AUDIO_CUE_VICTORY;
-    if (here.chapter == 1 &&
-        (text_has(response, "the balloon did not survive") ||
-         text_has(response, "crash into the jagged cliffs of the Flathead Mountains") ||
-         text_has(response, "Sadly, you were still attached to the ledge")))
-        return AUDIO_CUE_WRECK;
-    if (text_has(response, "You have died")) {
-        if (here.chapter == 2 && after == ZORK3_ENDLESS_STAIR && text_has(response, "awakening"))
-            return AUDIO_CUE_REVIVAL;
-        return AUDIO_CUE_DEATH;
-    }
-    if (here.chapter == 1 && turn_room != after) {
-        if (z_parent(chapters[here.chapter].player) == ZORK2_BALLOON) {
-            if (text_has(response, "The balloon rises slowly from the ground.") ||
-                text_has(response, "The balloon leaves the ledge."))
-                return AUDIO_CUE_BALLOON_LIFT;
-            if (text_has(response, "The balloon lands."))
-                return AUDIO_CUE_BALLOON_LAND;
-        }
-        if ((after == ZORK2_CAROUSEL && text_has(response, "A loud whirring sound comes from all around")) ||
-            (turn_room == ZORK2_CAROUSEL && text_has(response, "This room is very disorienting.")))
-            return AUDIO_CUE_CAROUSEL;
-    }
-    if (here.chapter == 0 && turn_room == ZORK1_TROLL_ROOM && after == ZORK1_TROLL_ROOM) {
-        if (!z_parent(ZORK1_TROLL) && text_has(response, "the troll breathes his last breath"))
-            return AUDIO_CUE_TROLL_DEFEAT;
-        if (text_has(response, "troll is staggered") || text_has(response, "knocks out the troll"))
-            return AUDIO_CUE_TROLL_HIT;
-    }
-    if (here.chapter == 0 && turn_room != ZORK1_TROLL_ROOM && after == ZORK1_TROLL_ROOM &&
-        !room_seen(ZORK1_TROLL_ROOM) &&
-        text_has(response, "brandishing a bloody axe, blocks all passages"))
-        return AUDIO_CUE_TROLL_ARRIVAL;
-    if (here.chapter == 0 && turn_room != ZORK1_CYCLOPS_ROOM && after == ZORK1_CYCLOPS_ROOM &&
-        !room_seen(ZORK1_CYCLOPS_ROOM) &&
-        z_parent(ZORK1_CYCLOPS) == after && text_has(response, "blocks the staircase"))
-        return AUDIO_CUE_CYCLOPS_ARRIVAL;
-    if (here.chapter == 1 && turn_room != ZORK2_CERBERUS_ROOM && after == ZORK2_CERBERUS_ROOM &&
-        !room_seen(ZORK2_CERBERUS_ROOM) &&
-        z_parent(ZORK2_CERBERUS) == after && z_parent(ZORK2_DOG_COLLAR) != ZORK2_CERBERUS &&
-        text_has(response, "vicious-looking dog guarding the entrance"))
-        return AUDIO_CUE_CERBERUS_ARRIVAL;
-    if (here.chapter == 0 && !z_parent(ZORK1_THIEF) && text_has(response, "the thief breathes his last breath"))
-        return AUDIO_CUE_THIEF_DEFEAT;
-    if (here.chapter == 0 && turn_room == after && z_parent(ZORK1_THIEF) == after &&
-        (text_has(response, "The thief is staggered") ||
-         text_has(response, "The thief is struck on the arm") ||
-         text_has(response, "knocks out the thief")))
-        return AUDIO_CUE_THIEF_HIT;
-    if (here.chapter == 0 && z_parent(ZORK1_THIEF) == after &&
-        (text_has(response, "The thief stabs a deep cut in your upper arm") ||
-         text_has(response, "The stiletto touches your forehead, and the blood obscures your vision")))
-        return AUDIO_CUE_THIEF_INJURY;
-    if (here.chapter == 0 &&
-        (text_has(response, "Someone carrying a large bag is casually leaning") ||
-         text_has(response, "quietly abstracted some valuables") ||
-         text_has(response, "robbed you blind first") ||
-         text_has(response, "appropriated the valuables in the room")))
-        return AUDIO_CUE_THIEF_ARRIVAL;
-    if (here.chapter == 1 && turn_room == ZORK2_DRAGON_ROOM && after == ZORK2_STONE_BRIDGE &&
-        z_parent(ZORK2_DRAGON) == after && text_has(response, "The dragon follows you"))
-        return AUDIO_CUE_DRAGON_PURSUIT;
-    if (here.chapter == 1 && after == ZORK2_ICE_ROOM && text_has(response, "He roars a challenge!") &&
-        text_has(response, "melting of the ice has revealed a passage"))
-        return AUDIO_CUE_DRAGON;
-    if (here.chapter == 1 && turn_room == ZORK2_RIDDLE_ROOM && after == ZORK2_RIDDLE_ROOM &&
-        z_attr(ZORK2_RIDDLE_DOOR, ATTR_OPEN) &&
-        text_has(response, "a deafening clap of thunder and the stone door quietly swings open"))
-        return AUDIO_CUE_RIDDLE;
-    if (here.chapter == 1 && turn_room == ZORK2_POOL_ROOM && after == ZORK2_POOL_ROOM &&
-        z_parent(ZORK2_POOL_OF_TEARS) != ZORK2_POOL_ROOM &&
-        text_has(response, "Most of the pool evaporates"))
-        return AUDIO_CUE_POOL_HISS;
-    if (here.chapter == 1 && turn_room == ZORK2_MACHINE_ROOM && after == ZORK2_MACHINE_ROOM &&
-        (text_has(response, "A dull thump is heard in the distance.") ||
-         text_has(response, "The whirring increases in intensity.")))
-        return AUDIO_CUE_ROBOT_MACHINE;
-    if (here.chapter == 0 && text_has(response, "the rainbow appears to become solid"))
-        return AUDIO_CUE_RAINBOW;
-    if (here.chapter == 0 && turn_room == ZORK1_DOME_ROOM && after == ZORK1_DOME_ROOM &&
-        !dome_rope_tied_before && z_global(ZORK1_DOME_ROPE_TIED) &&
-        text_has(response, "The rope drops over the side and comes within ten feet of the floor."))
-        return AUDIO_CUE_ROPE;
-    if (here.chapter == 2 && turn_room == ZORK3_ENGRAVINGS_ROOM && after == ZORK3_ENGRAVINGS_ROOM &&
-        text_has(response, "you now notice the bare outline of a secret door"))
-        return AUDIO_CUE_SECRET;
-    if (here.chapter == 2 && turn_room == ZORK3_PARAPET && after == ZORK3_PARAPET) {
-        if (parapet_dial_before != visual_state_parapet_dial() && text_has(response, "The dial now points to "))
-            return AUDIO_CUE_PARAPET_DIAL;
-        if (text_has(response, "The button depresses with a slight click, and pops back."))
-            return AUDIO_CUE_PARAPET_BUTTON;
-    }
-    if (here.chapter == 2 && turn_room == ZORK3_PRISON_CELL && after == ZORK3_PRISON_CELL &&
-        z_attr(ZORK3_CELL_DOOR, ATTR_OPEN) != cell_door_open_before &&
-        (text_has(response, "The cell door is now closed.") ||
-         text_has(response, "The cell door is now open.")))
-        return AUDIO_CUE_CELL_DOOR;
-    if (here.chapter == 0 && turn_room == ZORK1_MACHINE_ROOM && after == ZORK1_MACHINE_ROOM &&
-        text_has(response, "The machine comes to life (figuratively)"))
-        return AUDIO_CUE_DIAMOND_MACHINE;
-    if (here.chapter == 2 && turn_room == ZORK3_LAKE && after == ZORK3_UNDERWATER)
-        return AUDIO_CUE_DIVE;
-    if (here.chapter == 2 && turn_room == ZORK3_UNDERWATER && after == ZORK3_LAKE)
-        return AUDIO_CUE_SURFACE;
-    if (here.chapter == 0 && turn_room == ZORK1_SHAFT_ROOM && after == ZORK1_SHAFT_ROOM &&
-        (text_has(response, "The basket is lowered to the bottom of the shaft.") ||
-         text_has(response, "The basket is raised to the top of the shaft.")))
-        return AUDIO_CUE_MINE_BASKET;
-    if ((here.chapter == 1 || here.chapter == 2) &&
-        text_has(response, "The spray smells like a mixture of old socks and burning rubber."))
-        return AUDIO_CUE_REPELLENT;
-    if (here.chapter == 2 && turn_room == ZORK3_ROYAL_PUZZLE_ROOM && after == ZORK3_PUZZLE_ENTRANCE_ALT &&
-        text_has(response, "With the help of the ladder, you exit the puzzle."))
-        return AUDIO_CUE_PUZZLE_LADDER;
-    if (here.chapter == 0 && turn_room == ZORK1_DAM && after == ZORK1_DAM &&
-        ((z_global(ZORK1_SLUICES_OPEN) && text_has(response, "sluice gates open and water pours")) ||
-         (!z_global(ZORK1_SLUICES_OPEN) && text_has(response, "sluice gates close and water starts to collect"))))
-        return AUDIO_CUE_DAM;
-    if (here.chapter == 0 && turn_room == ZORK1_MAINTENANCE_ROOM &&
-        text_has(response, "a stream of water appears to burst from the east wall"))
-        return AUDIO_CUE_LEAK;
-    if (here.chapter == 1 && turn_room == ZORK2_MENHIR_ROOM && after == ZORK2_MENHIR_ROOM &&
-        text_has(response, "The menhir floats majestically into the air"))
-        return AUDIO_CUE_SPELL;
-    if (here.chapter == 1 && turn_room == ZORK2_DUSTY_ROOM && after != ZORK2_DUSTY_ROOM &&
-        text_has(response, "explosion nearby"))
-        return AUDIO_CUE_BLAST;
-    if (here.chapter == 1 && z_parent(chapters[here.chapter].player) == ZORK2_BUCKET &&
-        ((turn_room == ZORK2_CIRCULAR_ROOM && after == ZORK2_TOP_OF_WELL && text_has(response, "bucket rises")) ||
-         (turn_room == ZORK2_TOP_OF_WELL && after == ZORK2_CIRCULAR_ROOM && text_has(response, "bucket descends"))))
-        return AUDIO_CUE_WELL;
-    if (here.chapter == 1 && !teapot_full_before && z_parent(ZORK2_WATER_186) == ZORK2_TEAPOT &&
-        text_has(response, "The teapot is now full of water."))
-        return AUDIO_CUE_FILL;
-    if (here.chapter == 2 && !z_parent(ZORK3_INVISIBLE_LIQUID) && text_has(response, "the contents in one gulp"))
-        return AUDIO_CUE_DRINK;
-    if (here.chapter == 2 && turn_room == ZORK3_BEAM_ROOM && after == ZORK3_BEAM_ROOM &&
-        text_has(response, "The beam is now interrupted"))
-        return AUDIO_CUE_BEAM;
-    if (here.chapter == 2 && turn_room == ZORK3_BUTTON_ROOM && after == ZORK3_BUTTON_ROOM &&
-        zork3_mirror_panel_open() && text_has(response, "Click. Snap!"))
-        return AUDIO_CUE_LATCH;
-    if (here.chapter == 2 && turn_room == ZORK3_MIRROR_INTERIOR && after == ZORK3_MIRROR_INTERIOR &&
-        (text_has(response, "The structure rotates clockwise") ||
-         text_has(response, "The structure rotates counterclockwise")))
-        return AUDIO_CUE_MIRROR;
-    if (here.chapter == 1 && turn_room == ZORK2_PENTAGRAM_ROOM && after == ZORK2_PENTAGRAM_ROOM &&
-        text_has(response, "resolves into a large and somewhat formidable looking demon"))
-        return AUDIO_CUE_DEMON;
-    if (here.chapter == 1 && turn_room == ZORK2_PENTAGRAM_ROOM && after == ZORK2_PENTAGRAM_ROOM &&
-        text_has(pending_command, "menhir") &&
-        text_has(response, "My little finger alone was enough") &&
-        text_has(response, "his agreement fulfilled"))
-        return AUDIO_CUE_MENHIR;
-    if (here.chapter == 1 && (turn_room == ZORK2_NARROW_LEDGE || turn_room == ZORK2_WIDE_LEDGE) &&
-        (text_has(response, "balloon is fastened to the hook") ||
-         text_has(response, "wire falls off of the hook")))
-        return AUDIO_CUE_TETHER;
-    if (here.chapter == 1 && turn_room == ZORK2_CERBERUS_ROOM && z_parent(ZORK2_DOG_COLLAR) == ZORK2_CERBERUS &&
-        text_has(response, "The creature whines happily"))
-        return AUDIO_CUE_COLLAR;
-    if (here.chapter == 1 && turn_room == ZORK2_WORKROOM &&
-        text_has(response, "The three spheres begin to vibrate") &&
-        text_has(response, "rests a strange black sphere"))
-        return AUDIO_CUE_FUSION;
-    if (here.chapter == 1 && turn_room == ZORK2_WORKROOM && after == ZORK2_WORKROOM) {
-        for (unsigned i = 0; i < sizeof(sphere_ids); i++) {
-            unsigned parent = z_parent(sphere_ids[i]);
-            if (parent != sphere_parent_before[i] && (parent == ZORK2_RUBY_STAND || parent == ZORK2_DIAMOND_STAND ||
-                parent == ZORK2_SAPPHIRE_STAND))
-                return AUDIO_CUE_STAND;
-        }
-    }
-    if (here.chapter == 0 && turn_room == ZORK1_DAM_BASE && after == ZORK1_FRIGID_RIVER_37 &&
-        z_parent(chapters[0].player) == ZORK1_MAGIC_BOAT)
-        return AUDIO_CUE_LAKE;
-    if (here.chapter == 0 && turn_room == ZORK1_HADES_GATE &&
-        text_has(response, "the spirits, sensing a greater power, flee through the walls"))
-        return AUDIO_CUE_BANISH;
-    if (here.chapter == 0 && turn_room == ZORK1_HADES_GATE && after == ZORK1_HADES_GATE &&
-        z_parent(ZORK1_HOT_BELL) == ZORK1_HADES_GATE &&
-        text_has(response, "The bell suddenly becomes red hot and falls to the ground"))
-        return AUDIO_CUE_HADES_BELL;
-    if (here.chapter == 0 && turn_room == ZORK1_HADES_GATE && text_has(response, "The candles are lit.") &&
-        text_has(response, "The spirits cower"))
-        return AUDIO_CUE_CANDLES;
-    if (cage_transfer(here.chapter, turn_room, after) &&
-        (text_has(response, "a solid steel cage falls") || text_has(response, "cage shakes and is hurled")))
-        return AUDIO_CUE_CAGE;
-    if (here.chapter == 1 &&
-        ((turn_room == ZORK2_NARROW_LEDGE && after == ZORK2_NARROW_LEDGE &&
-          text_has(response, "Thank you very much for the priceless zorkmid") &&
-          text_has(response, "a door appears on the west end of the ledge")) ||
-         (banker_escort(here.chapter, turn_room, after) &&
-          text_has(response, "The gnome carefully places") && text_has(response, "in the deposit box"))))
-        return AUDIO_CUE_GNOME;
-    if (here.chapter == 0 && turn_room == ZORK1_GRATING_ROOM && after == ZORK1_GRATING_ROOM) {
-        // GRUNLOCK is separate from the grating's OPEN attribute.
-        bool unlocked = z_global(ZORK1_GRATE_UNLOCKED) != 0;
-        if (unlocked != grate_unlocked_before) {
-            if (unlocked && text_has(response, "The grate is unlocked.")) return AUDIO_CUE_LATCH;
-            if (!unlocked && text_has(response, "The grate is locked.")) return AUDIO_CUE_LOCK;
-        }
-    }
-    if (here.chapter == 2 && turn_room == ZORK3_PRISON_CELL_ALT &&
-        text_has(response, "the massive bolt gives way"))
-        return AUDIO_CUE_LATCH;
-    if (here.chapter == 1 && turn_room == ZORK2_DUSTY_ROOM && text_has(response, "The string starts to burn.") &&
-        zork2_fuse_burning())
-        return AUDIO_CUE_FUSE;
+    const StorySounds *sounds = story_sounds();
+    SoundTurn turn = {
+        .before = turn_room, .after = after, .command = pending_command, .response = response,
+        .marked_before = sound_state_before, .visited = world.visited, .nearby = &here.nearby,
+        .trophy_score_before = trophy_score_before,
+    };
+    AudioCue cue;
+    if (sounds->cue(CUE_OPENING, &turn, &cue)) return cue;
+    if (text_has(response, "You have died")) return AUDIO_CUE_DEATH;
+    if (sounds->cue(CUE_EVENTS, &turn, &cue)) return cue;
     if (text_has(response, "One of the matches starts to burn.")) return AUDIO_CUE_MATCH;
     if (text_has(response, "The lamp is now on.") || text_has(response, "The lamp is now off.") ||
         text_has(response, "The brass lantern is now on.") ||
         text_has(response, "The brass lantern is now off."))
         return AUDIO_CUE_LAMP;
-    if (here.chapter == 2 && after == ZORK3_LAKE &&
-        (turn_room == ZORK3_LAKE_SHORE || turn_room == ZORK3_WEST_SHORE ||
-         turn_room == ZORK3_SOUTH_SHORE))
-        return AUDIO_CUE_LAKE;
-    if (here.chapter == 2 && turn_room == ZORK3_WATER_SLIDE && after == ZORK3_DAMP_PASSAGE)
-        return AUDIO_CUE_SLIDE;
-    if (here.chapter == 2 && zork3_great_door_cleft_open() &&
-        text_has(response, "The entire dungeon shakes violently"))
-        return AUDIO_CUE_QUAKE;
-    if (here.chapter == 2 && turn_room == ZORK3_CLIFF_LEDGE && after == ZORK3_CLIFF_LEDGE &&
-        text_has(response, "the chest is lifted to the top of the cliff"))
-        return AUDIO_CUE_CHEST;
-    if (here.chapter == 2 && turn_room == ZORK3_CLIFF_LEDGE && after == ZORK3_CLIFF_LEDGE &&
-        text_has(response, "A few small stones fall near your feet"))
-        return AUDIO_CUE_ROCKFALL;
-    if (here.chapter == 2 && after != turn_room &&
-        text_has(response, "You experience a brief period of disorientation") &&
-        text_has(response, "When your vision returns"))
-        return AUDIO_CUE_TIME_TRAVEL;
-    if (dungeon_admission(here.chapter, turn_room, after) &&
-        text_has(response, "The knock reverberates along the hall") &&
-        text_has(response, "I am the Master of the Dungeon"))
-        return AUDIO_CUE_KNOCK;
-    if (here.chapter == 2 && turn_room == ZORK3_LAND_OF_SHADOW_30 && after == ZORK3_LAND_OF_SHADOW_30) {
-        if (text_has(response, "recoil in horror at the sight of your own face"))
-            return AUDIO_CUE_HOOD_REVEAL;
-        if (text_has(response, "hooded figure is hit with a quick slash") ||
-            text_has(response, "hooded figure is badly wounded") ||
-            text_has(response, "Blood trickles down the figure's arm") ||
-            text_has(response, "hooded figure, fatally wounded, slumps"))
-            return AUDIO_CUE_HOOD_HIT;
-    }
-    if (here.chapter == 0 && turn_room == ZORK1_LOUD_ROOM && after == ZORK1_LOUD_ROOM &&
-        z_global(ZORK1_LOUD_ROOM_QUIET) && text_has(response, "The acoustics of the room change subtly."))
-        return AUDIO_CUE_ECHO;
-    if (here.chapter == 1 && text_has(response, "rusty iron key falls from it")) return AUDIO_CUE_MAT;
-    if (here.chapter == 2 && turn_room == ZORK3_ROYAL_PUZZLE_ROOM && text_has(response, "wall slides forward"))
-        return AUDIO_CUE_WALL;
-    if (here.chapter == 1 && text_has(response, "cloth bag inflates as it fills with hot air"))
-        return AUDIO_CUE_IGNITION;
-    if (here.chapter == 0 && turn_room == ZORK1_CYCLOPS_ROOM) {
-        if (z_global(ZORK1_CYCLOPS_FLED) && text_has(response, "flees the room by knocking down the wall"))
-            return AUDIO_CUE_CYCLOPS_FLEE;
-        if (text_has(response, "falls fast asleep")) return AUDIO_CUE_CYCLOPS_SLEEP;
-    }
-    if (here.chapter == 0 && after != turn_room && text_has(response, "bat grabs you by the scruff"))
-        return AUDIO_CUE_BAT;
-    if (here.chapter == 1 && turn_room == ZORK2_AQUARIUM_ROOM &&
-        z_parent(ZORK2_DEAD_SERPENT) == ZORK2_AQUARIUM_ROOM && text_has(response, "shatters the glass"))
-        return AUDIO_CUE_GLASS;
+    if (sounds->cue(CUE_LATE, &turn, &cue)) return cue;
     if (found_cyclops_clue) return AUDIO_CUE_BOOK;
     if (heard_spell) return AUDIO_CUE_SPELL;
-    AudioCue book = first_book_cue();
+    AudioCue book = first_book_cue(&turn);
     if (book != AUDIO_CUE_NONE) return book;
     if (latch_command) {
         if (after != turn_room) return AUDIO_CUE_NONE;
-        if (here.chapter == 2 && after == ZORK3_ENGRAVINGS_ROOM &&
-            text_has(response, "The massive stone door opens noiselessly"))
-            return AUDIO_CUE_NONE;
-        if (here.chapter == 0 && (after == ZORK1_LIVING_ROOM || after == ZORK1_CELLAR) &&
-            z_attr(ZORK1_TRAP_DOOR, ATTR_OPEN) !=
-                !!(sound_state_before[ZORK1_TRAP_DOOR >> 3] & (1u << (ZORK1_TRAP_DOOR & 7))))
-            return AUDIO_CUE_TRAP_DOOR;
-        if (here.chapter == 0 && after == ZORK1_WEST_OF_HOUSE &&
-            z_attr(ZORK1_MAILBOX, ATTR_OPEN) !=
-                !!(sound_state_before[ZORK1_MAILBOX >> 3] & (1u << (ZORK1_MAILBOX & 7))))
-            return AUDIO_CUE_MAILBOX;
+        if (sounds->cue(CUE_LATCH, &turn, &cue)) return cue;
         for (unsigned id = 1, count = z_object_count(); id <= count && id < 256; id++)
-            if (z_attr(id, ATTR_OPEN) != !!(sound_state_before[id >> 3] & (1u << (id & 7))))
-                return AUDIO_CUE_LATCH;
+            if (z_attr(id, ATTR_OPEN) != sound_marked(&turn, id)) return AUDIO_CUE_LATCH;
         return AUDIO_CUE_NONE;
     }
+    if (sounds->cue(CUE_CARRIED, &turn, &cue)) return cue;
     unsigned player = chapters[here.chapter].player;
-    if (here.chapter == 0 && turn_room == ZORK1_LIVING_ROOM && after == ZORK1_LIVING_ROOM &&
-        z_global(Z_GLOBAL_SCORE) > trophy_score_before) {
-        for (unsigned id = z_child(ZORK1_TROPHY_CASE); id; id = z_sibling(id)) {
-            if (sound_state_before[id >> 3] & (1u << (id & 7))) return AUDIO_CUE_TROPHY;
-        }
-    }
     AudioCue pickup = AUDIO_CUE_NONE;
     for (unsigned id = z_child(player); id; id = z_sibling(id)) {
-        if (sound_state_before[id >> 3] & (1u << (id & 7))) continue;
-        if (here.chapter == 1 && (id == ZORK2_RUBY_SPHERE || id == ZORK2_DIAMOND_SPHERE || id == ZORK2_SAPPHIRE_SPHERE))
-            return AUDIO_CUE_GEM;
-        if ((here.chapter == 0 && id == ZORK1_BAG_OF_COINS) || (here.chapter == 1 && id == ZORK2_ZORKMID_COIN))
-            return AUDIO_CUE_COINS;
-        if (here.chapter == 0 && id == ZORK1_EGG) return AUDIO_CUE_EGG;
-        if (here.chapter == 0 && (id == ZORK1_SCREWDRIVER || id == ZORK1_WRENCH)) return AUDIO_CUE_TOOL;
-        if (here.chapter == 1 && id == ZORK2_VIOLIN) return AUDIO_CUE_VIOLIN;
-        if ((here.chapter == 0 && id == ZORK1_BOTTLE) || (here.chapter == 1 && id == ZORK2_TEAPOT))
-            return AUDIO_CUE_CONTAINER;
-        if (here.chapter == 2 && id == ZORK3_VIAL) return AUDIO_CUE_VIAL;
-        if (here.chapter == 2 && id == ZORK3_CLOAK) return AUDIO_CUE_CLOTH;
-        if (here.chapter == 2 && (turn_room == ZORK3_JEWEL_947 || turn_room == ZORK3_JEWEL_PAST ||
-                             turn_room == ZORK3_JEWEL_PRESENT) && (id == ZORK3_GOLDEN_RING || id == ZORK3_KNIFE ||
-                                 id == ZORK3_SCEPTRE))
-            return AUDIO_CUE_JEWEL;
+        if (sound_marked(&turn, id)) continue;
+        AudioCue special = sounds->pickup(id, &turn);
+        if (special != AUDIO_CUE_NONE) return special;
         pickup = AUDIO_CUE_PICKUP;
     }
     if (pickup == AUDIO_CUE_NONE && text_has(response, "Dropped.")) {
         for (unsigned id = 1, count = z_object_count(); id <= count && id < 256; id++)
-            if ((sound_state_before[id >> 3] & (1u << (id & 7))) && z_parent(id) != player)
-                return AUDIO_CUE_DROP;
+            if (sound_marked(&turn, id) && z_parent(id) != player) return AUDIO_CUE_DROP;
     }
     return pickup;
 }
