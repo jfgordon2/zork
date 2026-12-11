@@ -3,6 +3,7 @@
 #include "scenes.h"
 #include "story/chapter_rules.h"
 #include "visual_state.h"
+#include "qa_hooks.h"
 
 #include "scene_art.h"
 #include "ui/theme.h"
@@ -1190,7 +1191,6 @@ static bool focus_measured(void) {
 void report_focused(unsigned object, int x, int y, int width, int height) {
 #ifdef VISUAL_QA
     if (measuring_focus) return;
-    extern void visual_qa_focused_visual(unsigned object, int kind, int x, int y, int width, int height);
     visual_qa_focused_visual(object, 0, x, y, width, height);
 #else
     (void)object; (void)x; (void)y; (void)width; (void)height;
@@ -1200,7 +1200,6 @@ void report_focused(unsigned object, int x, int y, int width, int height) {
 void report_focused_feature(unsigned object, int x, int y, int width, int height) {
 #ifdef VISUAL_QA
     if (measuring_focus) return;
-    extern void visual_qa_focused_visual(unsigned object, int kind, int x, int y, int width, int height);
     visual_qa_focused_visual(object, 1, x, y, width, height);
 #else
     (void)object; (void)x; (void)y; (void)width; (void)height;
@@ -1217,8 +1216,6 @@ void corners(unsigned object, int x, int y, int width, int height, int length) {
     if (x + width > SCREEN_W) width = SCREEN_W - x;
     if (width <= 0 || height <= 0) return;
 #ifdef VISUAL_QA
-    extern void visual_qa_marker(int x, int y, int width, int height);
-    extern void visual_qa_focused_box(unsigned object, int x, int y, int width, int height);
     if (!measuring_focus) {
         visual_qa_marker(x, y, width, height);
         if (!focus_box_pending) visual_qa_focused_box(object, x, y, width, height);
