@@ -81,3 +81,18 @@ void zork2_next_steps(NextStepList *list, unsigned player) {
         z_parent(ZORK2_BANK_BILLS) == ZORK2_VAULT, 0,
             "Find a way into the bank's vault.", "How do I get into the vault?");
 }
+
+// Graded hints for the room puzzles that Hints offers on the spot.
+static const RoomHint zork2_room_hints[] = {
+    {ZORK2_RIDDLE_ROOM, {"The door expects a spoken answer.",
+        "Think of a place where people draw up water.",
+        "Use Speak, then Answer, and select WELL."}},
+    {ZORK2_CIRCULAR_ROOM, {"Look at the bucket, and consider what you can put in it.",
+        "The bucket follows the weight of the water.",
+        "Enter the bucket and pour water into it. Recover the water with the teapot to come back down."}},
+    {ZORK2_MENHIR_ROOM, {"The stone can be moved with help from magic.",
+        "The white book explains how to direct the Wizard's wand.",
+        "Aim or wave the wand at the menhir. Then use Say to cast FLOAT."}},
+};
+
+const StoryHints zork2_hints = {zork2_room_hints, sizeof(zork2_room_hints) / sizeof(zork2_room_hints[0])};

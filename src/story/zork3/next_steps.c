@@ -52,3 +52,19 @@ void zork3_next_steps(NextStepList *list, unsigned player) {
             ZORK3_PRISON_CELL_ALT,
             "Revisit the bronze door in the Prison Cell with the strange key.", "How do I unlock the bronze door?");
 }
+
+// Graded hints for the room puzzles that Hints offers on the spot.
+static const RoomHint zork3_room_hints[] = {
+    {ZORK3_FLATHEAD_OCEAN_181, {"Watch the water for someone who might hear you.",
+        "When the ship comes in sight, try getting the sailor's attention.",
+        "Use Hail sailor while the ship is visible. Take what the sailor throws you."}},
+    {ZORK3_BEAM_ROOM, {"The light beam is part of a mechanism.",
+        "Leave something solid in the beam, then try the controls nearby.",
+        "Use the sword to interrupt the beam. Press the red button in the Button Room, "
+        "then go north into the mirror."}},
+    {ZORK3_ROYAL_PUZZLE_ROOM, {"Look to survey the square around you.",
+        "Sandstone walls can slide. Marble walls stay put.",
+        "At the starting square, push the east wall, then use Paths to move south."}},
+};
+
+const StoryHints zork3_hints = {zork3_room_hints, sizeof(zork3_room_hints) / sizeof(zork3_room_hints[0])};

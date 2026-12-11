@@ -9,6 +9,7 @@ void zork1_award_before_turn(unsigned player_parent);
 void zork1_award_turn(const AwardTurn *turn, uint8_t visited[VISITED_BYTES]);
 bool zork1_award_hinted(unsigned id, const uint8_t visited[VISITED_BYTES], unsigned room);
 AudioTrack zork1_music(unsigned room, bool dark);
+extern const StoryHints zork1_hints;
 
 // Zork I rooms and treasures some awards look for.
 bool award_maze(unsigned room);

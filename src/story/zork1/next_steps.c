@@ -86,3 +86,18 @@ void zork1_next_steps(NextStepList *list, unsigned player) {
         !seen(list, ZORK1_STONE_BARROW_244), 0,
             "Follow the ancient map.", "How do I get into the Stone Barrow?");
 }
+
+// Graded hints for the room puzzles that Hints offers on the spot.
+static const RoomHint zork1_room_hints[] = {
+    {ZORK1_CYCLOPS_ROOM, {"The Cyclops pays attention to what you carry.",
+        "Offer him lunch, then think about what he asks for.",
+        "Give him lunch and then the open bottle of water. He will fall asleep and leave the stairs unguarded."}},
+    {ZORK1_ALTAR, {"The book on the altar is worth reading closely.",
+        "Pay attention to where the original lines of the commandment begin.",
+        "Read the first letters of the commandment's lines. They spell a name that frightens the Cyclops."}},
+    {ZORK1_LOUD_ROOM, {"Try a harmless command and notice what comes back to you.",
+        "The sound in this room is part of the puzzle.",
+        "Send ECHO from Choose command words, then take the platinum bar."}},
+};
+
+const StoryHints zork1_hints = {zork1_room_hints, sizeof(zork1_room_hints) / sizeof(zork1_room_hints[0])};
