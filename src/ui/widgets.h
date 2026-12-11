@@ -64,6 +64,8 @@ void footer_hints(const FootHint *hints, unsigned count);
 void scroll_arrows(int x, int y, bool above, bool below);
 // The fill and gold edge behind a list's chosen row.
 void draw_selected_row(int x, int y, int width, int height);
+// The small gold star that marks an achievement.
+void draw_award_star(int x, int y);
 
 // A menu screen's frame: the header, then an art band down to art_end (the
 // given rows of a scene, or black when art is NULL) closed by a rule.

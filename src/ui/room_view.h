@@ -1,0 +1,44 @@
+#ifndef ZORK_UI_ROOM_VIEW_H
+#define ZORK_UI_ROOM_VIEW_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "../video.h"
+
+// The room view: the room's scene with its exits, score and moves above it,
+// the target in focus, and the story's text below. Also the screen shown when
+// a chapter ends.
+
+// The target in focus, as an index into nearby. nearby.count means Room
+// actions has the focus.
+extern unsigned focus;
+// The room's own text, shown after B, and the page of it showing.
+extern bool show_room_text;
+extern unsigned room_text_page, room_text_pages;
+
+// The choices offered when a chapter ends.
+enum { FINISHED_OPTION_COUNT = 3 };
+extern const char *const finished_options[FINISHED_OPTION_COUNT];
+
+// The text the story gave when the player entered this room.
+const char *room_entry_text(void);
+// Which frame of an ending's animation the page showing has reached.
+unsigned scene_animation_stage(void);
+
+// Moves the focus to the next target to the right (or left), then Room actions.
+void cycle_room_focus(bool forward);
+// The order targets take changes when the room or what is in it changes.
+void forget_focus_order(void);
+// Shows the room's own text from its first page, with Room actions in focus.
+void open_room_entry_text(void);
+
+// reviewing shows the last response in place of the room text.
+void draw_explore(bool reviewing);
+void draw_finished_menu(void);
+
+// Draws one exit's letters in the header; diagonals are a small corner mark.
+// Exposed for the button replay test.
+void draw_direction_label(int x, int y, unsigned direction, const char *const directions[12], Color color);
+
+#endif
