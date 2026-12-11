@@ -266,7 +266,7 @@ static bool next_step_fits(const NextStep *step) {
 // (that would silently drop suggestions).
 static bool check_next_step_candidates(void) {
     NextStepList list;
-    collect_next_steps(&list);
+    next_steps_collect(&list, chapter, room_object, visited);
     require(list.count < NEXT_STEP_CANDIDATES, "Next steps ran out of room for suggestions");
     for (unsigned i = 0; i < list.count; i++) {
         require(next_step_fits(&list.items[i]), "a Next steps suggestion is longer than two lines");
@@ -792,7 +792,7 @@ static void browse_room(unsigned *paths, unsigned *targets) {
                 "the hint browser suggested a different room");
         tap_button('a');
         expect_screen(HINTS);
-        require(hint_topic == &invisiclues[chapter][context->entry] && hint_context_label == context->label &&
+        require(hint_topic == &hint_guide(chapter)[context->entry] && hint_context_label == context->label &&
                 !hint_step && !hint_offset, "opening a contextual topic revealed or selected the wrong clue");
         tap_button('a');
         require(hint_step == 1 && hint_text() == hint_topic->clues[0],
