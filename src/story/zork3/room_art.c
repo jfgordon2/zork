@@ -579,6 +579,55 @@ static unsigned zork3_loose_item(unsigned room, unsigned object) {
     return object == ZORK3_GOLD_MACHINE ? LOOSE_FIXTURE : 0;
 }
 
+static const RoomItem zork3_items[] = {
+    ART(ZORK3_TORCH, TorchFlame),
+    ART(ZORK3_VIAL, VialClear),
+    ART(ZORK3_STRANGE_KEY, StrangeKeyOld),
+    ART(ZORK3_CLOAK, CloakDiscarded),
+    ART(ZORK3_VALUABLES, NewPropsValuables),
+    VARIANT(ZORK3_CHEST, ChestClosed, ChestOpen, ITEM_WHEN_OPEN),
+    ART(ZORK3_ANCIENT_BOOK, BookWhiteClosed),
+    ART(ZORK3_BROKEN_STAFF, BrokenStaffFloor),
+    ART(ZORK3_GOLDEN_AMULET, Z3AmuletPendant),
+    ART(ZORK3_WAYBREAD, WaybreadPiece),
+    ART(ZORK3_GOLDEN_RING, Z3GoldenRingGold),
+    ART(ZORK3_SHINY_OBJECT, Z3AmuletPendant),
+    ART(ZORK3_GOLD_MACHINE, MachineGold),
+    VARIANT(ZORK3_LAMP_126, LanternOff, LanternOn, ITEM_WHEN_LIT),
+    ART(ZORK3_HOOD, HoodFloor),
+    ART(ZORK3_BROKEN_TIMBER, BrokenTimberFloor),
+    ART(ZORK3_BROKEN_LANTERN, BrokenLanternFloor),
+    ART(ZORK3_WATER_164, NewPropsWater),
+    ART(ZORK3_BURNED_OUT_TORCH, BurnedTorchFloor),
+    ART(ZORK3_WARNING_NOTE, GreenNotePaper),
+    ART(ZORK3_KNIFE, KnifeJewelledFloor),
+    ART(ZORK3_SCEPTRE, SceptreFloor),
+    ART(ZORK3_LAMP_185, OilLampFloor),
+    VARIANT(ZORK3_SWORD_ROCK, SwordRockEmpty, SwordRockEmbedded, ITEM_WHEN_STORY),
+    ART(ZORK3_SWORD, SwordFloor),
+    ART(ZORK3_WOODEN_STAFF, StaffFloor),
+    ART(ZORK3_GRUE_REPELLENT, RepellentCan),
+};
+
+static const ItemPlacement zork3_placements[] = {
+    {ZORK3_ENDLESS_STAIR, ZORK3_LAMP_126, ZORK3_ENDLESS_STAIR, {138, 83}, true, NULL},
+    {ZORK3_CLIFF_LEDGE, ZORK3_CHEST, ZORK3_CLIFF_LEDGE, {138, 82}, true, NULL},
+    {ZORK3_CLIFF_TOP, ZORK3_CHEST, ZORK3_CLIFF_TOP, {101, 83}, true, NULL},
+    {ZORK3_CLIFF_TOP, ZORK3_VALUABLES, ZORK3_CLIFF_TOP_MAN, {164, 83}, true, NULL},
+    {ZORK3_TECHNOLOGY_PRESENT, ZORK3_GOLD_MACHINE, ZORK3_TECHNOLOGY_PRESENT, {120, 86}, true, NULL},
+    {ZORK3_MUSEUM_ENTRANCE_PRESENT, ZORK3_GOLD_MACHINE, ZORK3_MUSEUM_ENTRANCE_PRESENT, {142, 84}, true, NULL},
+    {ZORK3_JEWEL_PRESENT, ZORK3_GOLD_MACHINE, ZORK3_JEWEL_PRESENT, {200, 86}, true, NULL},
+    {ZORK3_JUNCTION, ZORK3_SWORD_ROCK, ZORK3_JUNCTION, {145, 86}, true, NULL},
+    {ZORK3_FLATHEAD_OCEAN_181, ZORK3_VIAL, ZORK3_FLATHEAD_OCEAN_181, {174, 85}, true, NULL},
+    {ZORK3_CLIFF_TOP, ZORK3_WAYBREAD, ZORK3_CLIFF_TOP, {92, 78}, true, NULL},
+    {ZORK3_KEY_ROOM, ZORK3_STRANGE_KEY, ZORK3_KEY_ROOM, {120, 73}, true, NULL}, // key lies in the lit dust
+    {ZORK3_LAND_OF_SHADOW_30, ZORK3_CLOAK, ZORK3_LAND_OF_SHADOW_30, {111, 83}, true, NULL},
+    {ZORK3_UNDERWATER, ZORK3_SHINY_OBJECT, ZORK3_UNDERWATER, {122, 82}, true, NULL},
+    {ZORK3_PUZZLE_ENTRANCE_ALT, ZORK3_WARNING_NOTE, ZORK3_PUZZLE_ENTRANCE_ALT, {214, 59}, false, NULL},
+    {ZORK3_SCENIC_VISTA, ZORK3_TORCH, ZORK3_SCENIC_VISTA, {204, 46}, false, &ArtVistaTorchMounted},
+    {ZORK3_BEAM_ROOM, ZORK3_SWORD, ZORK3_BEAM_ROOM, {120, 67}, false, NULL},
+};
+
 static const Encounter zork3_encounters[] = {
     GROUNDED(ZORK3_DUNGEON_MASTER_1, 0, 91, 84, FACE_LEFT, DUNGEON_MASTER, RGB(157, 128, 90), &ArtMasterEncounter),
     GROUNDED(ZORK3_DUNGEON_MASTER_11, 0, 91, 84, FACE_LEFT, DUNGEON_MASTER, RGB(157, 128, 90), &ArtMasterEncounter),
@@ -790,6 +839,10 @@ const RoomArt zork3_room_art = {
     .anchor_count = sizeof(zork3_anchors) / sizeof(zork3_anchors[0]),
     .encounters = zork3_encounters,
     .encounter_count = sizeof(zork3_encounters) / sizeof(zork3_encounters[0]),
+    .items = zork3_items,
+    .item_count = sizeof(zork3_items) / sizeof(zork3_items[0]),
+    .placements = zork3_placements,
+    .placement_count = sizeof(zork3_placements) / sizeof(zork3_placements[0]),
     .scenery = zork3_scenery,
     .figure_view = zork3_figure_view,
     .figures = zork3_figures,
