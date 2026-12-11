@@ -2057,7 +2057,7 @@ static void draw_scaled_scene_sprite(const SceneSprite *art, int x, int y, int w
 // whose description and art place them in this room (thief's loot, the shared
 // coal pile and diamond, the attic knife, the nest egg).
 static const struct { uint8_t chapter; uint16_t room, object; } loose_extras[] = {
-    {0, 89, 192}, {0, 245, 192}, {0, 249, 192}
+    {0, ZORK1_MACHINE_ROOM, ZORK1_DIAMOND}, {0, ZORK1_SHAFT_ROOM, ZORK1_DIAMOND}, {0, ZORK1_DRAFTY_ROOM, ZORK1_DIAMOND}
 };
 
 static bool loose_extra(unsigned chapter, unsigned room, unsigned object) {
