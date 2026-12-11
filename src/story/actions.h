@@ -36,6 +36,9 @@ typedef struct {
     unsigned (*orders)(const char *name, Action list[MAX_ACTIONS]);
     // Whether probing this verb on the object would mislead, so the menu skips it.
     bool (*probe_skipped)(unsigned id, unsigned parent, uint32_t attributes, const char *verb);
+    // The way a ladder or stair the story maps by hand climbs from room, or an
+    // action with no verb to ask the parser instead.
+    Action (*climb)(unsigned id, unsigned room);
 } StoryActions;
 
 extern const StoryActions zork1_actions, zork2_actions, zork3_actions;
