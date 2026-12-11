@@ -20,9 +20,6 @@ typedef struct {
 
 typedef struct { uint16_t id[TARGET_LIMIT]; unsigned count; } Targets;
 
-bool zork2_fuse_burning(void);
-bool zork2_volcano_escape_open(void);
-
 enum {
     TARGET_SELF = 256, TARGET_NORTH_WALL, TARGET_EAST_WALL, TARGET_SOUTH_WALL,
     TARGET_WEST_WALL
@@ -43,14 +40,23 @@ unsigned story_item_weight(unsigned chapter, unsigned object);
 unsigned story_carried_weight(unsigned chapter);
 bool story_drafty_squeeze_fits(void);
 unsigned story_carrying_capacity(unsigned chapter);
+const Color *story_scene(unsigned chapter, const char *room);
+
+// Each story's background for the current room, or NULL for the generic art
+// story_scene picks by name, and the story state the scenes and screens read.
+// These live in story/zorkN/scene.c.
+const Color *zork1_scene(const char *room);
 bool zork1_barrow_finished(void);
 bool zork1_villain_unconscious(unsigned object);
+const Color *zork2_scene(const char *room);
+bool zork2_fuse_burning(void);
+bool zork2_volcano_escape_open(void);
+const Color *zork3_scene(const char *room);
 bool zork3_mirror_panel_open(void);
 bool zork3_great_door_cleft_open(void);
 bool story_figure_defenseless(void);
 bool story_cliff_man_visible(void);
 bool story_cliff_rope_lowered(void);
-const Color *story_scene(unsigned chapter, const char *room);
 void story_targets(unsigned chapter, Targets *room, Targets *bag);
 unsigned story_focus_dropped_item(const Targets *previous_bag, unsigned room, const Targets *current_room);
 void story_name(unsigned chapter, unsigned object, char buffer[Z_NAME_MAX]);

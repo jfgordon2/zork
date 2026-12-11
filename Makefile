@@ -104,12 +104,15 @@ test-button-screens: build/button-replay-test build/trilogy.elf $(STORY_DUMP_STA
 		build/button-object-action-results.tsv > build/button-screen-results.tsv
 
 TEST_SOURCES = tests/story_test.c src/zmachine.c src/save.c src/chapter.c src/text.c src/interaction.c src/puzzle_map.c src/world_graph.c src/world_map.c src/video.c src/visual_state.c src/transcript_codec.c
-TEST_SOURCES += tests/scene_stubs.c
+TEST_SOURCES += tests/scene_stubs.c $(STORY_SCENES)
+# Each story's room backgrounds and the story state they read. chapter.c calls
+# them, so the story test links them without the rest of the rules.
+STORY_SCENES = $(foreach n,1 2 3,src/story/zork$(n)/scene.c)
 STORY_IDS = src/story/attributes.h src/story/zork1/ids.h src/story/zork2/ids.h src/story/zork3/ids.h
 # Each story's own rules, reached through chapter_rules (src/story/chapter_rules.h).
 STORY_RULES = src/story/chapter_rules.c $(foreach n,1 2 3,src/story/zork$(n)/next_steps.c src/story/zork$(n)/awards.c \
               src/story/zork$(n)/music.c src/story/zork$(n)/travel.c \
-              src/story/zork$(n)/room_art.c)
+              src/story/zork$(n)/room_art.c) $(STORY_SCENES)
 STORY_RULES_HEADERS = src/story/chapter_rules.h src/story/next_steps.h src/story/zork1/rules.h src/story/zork2/rules.h \
                       src/story/zork3/rules.h
 TEST_HEADERS = $(STORY_IDS) src/achievements.h src/hints.h src/zmachine.h src/save.h src/chapter.h src/text.h src/interaction.h src/action_probe_verbs.def src/puzzle_map.h src/video.h src/world_graph.h src/world_map.h src/visual_state.h src/transcript_codec.h
@@ -224,7 +227,8 @@ build/action_profiles.inc: data/action-profiles.tsv tools/action_profiles.py src
 
 build/room_visuals.o: CFLAGS += -Ibuild
 build/room_visuals.o: build/encounter_art.h build/item_art.h $(SCENE_LIST)
-build/story/zork%/room_art.o: CFLAGS += -Ibuild
+build/story/zork%/room_art.o build/story/zork%/scene.o: CFLAGS += -Ibuild
+build/story/zork%/scene.o: $(SCENE_LIST)
 build/story/zork%/room_art.o: build/encounter_art.h build/item_art.h $(SCENE_LIST)
 build/chapter.o: CFLAGS += -Ibuild
 build/chapter.o: $(SCENE_LIST)
