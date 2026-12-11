@@ -11,5 +11,6 @@ bool zork3_award_hinted(unsigned id, const uint8_t visited[VISITED_BYTES], unsig
 AudioTrack zork3_music(unsigned room, bool dark);
 
 extern const TravelRules zork3_travel;
+extern const struct RoomArt zork3_room_art;
 
 #endif
