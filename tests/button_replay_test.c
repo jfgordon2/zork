@@ -9,6 +9,7 @@
 #include "iwram.h"
 #include "room_visuals.h"
 #include "save.h"
+#include "story/zork1/rules.h"
 #include "story_pages.h"
 #include "transcript.h"
 #include "transcript_codec.h"

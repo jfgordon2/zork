@@ -13,6 +13,7 @@
 #include "ui/settings.h"
 #include "ui/widgets.h"
 #include "save.h"
+#include "story/chapter_rules.h"
 #include "story_pages.h"
 #include "iwram.h"
 #include "transcript.h"
@@ -171,8 +172,6 @@ TRILOGY_INTERNAL void set_response(const char *message) {
     story_text(message, n);
 }
 
-
-
 TRILOGY_INTERNAL void transcript_clear(void) {
     transcript_log_clear();
     show_room_text = false;
@@ -211,11 +210,6 @@ TRILOGY_INTERNAL void story_restarted(void) {
     audio_clear_effects();
     reset_run_state(false);
 }
-
-
-
-
-
 
 static void transcript_load_saved(unsigned size, bool trimmed) {
     transcript_log_load(size, trimmed);
@@ -818,7 +812,6 @@ static AudioCue committed_story_cue(unsigned after, bool found_cyclops_clue, boo
     return pickup;
 }
 
-
 TRILOGY_INTERNAL void send_command(const char *line) {
     award_notice_frames = 0;
     invalidate_primary_menu_cache();
@@ -1032,8 +1025,6 @@ TRILOGY_INTERNAL void complete_turn(void) {
     }
 }
 
-
-
 TRILOGY_INTERNAL unsigned view_start(unsigned total) {
     if (total <= MENU_LINES || nav.selected < MENU_LINES / 2) return 0;
     unsigned first = nav.selected - MENU_LINES / 2;
@@ -1057,11 +1048,6 @@ static void return_to(MenuCursor saved) {
         nav.selected = row < action_count ? row : (action_count ? action_count - 1 : 0);
     }
 }
-
-
-
-
-
 
 static void open_room_menu(Screen next) {
     room_menu_origin = (MenuCursor){nav.screen, nav.selected};
@@ -1565,7 +1551,6 @@ static void draw_hint_home(void) {
            {KEY_A, "Select", 0}, {KEY_B, "Back", 0});
 }
 
-
 // Hint lists and hint pages drop the art banner so questions have room to read.
 static void hint_section_line(const char *section, const char *position, bool above, bool below) {
     fill(0, 0, SCREEN_W, FOOT_Y, UI_INK);
@@ -1618,7 +1603,6 @@ static unsigned hint_count(void) {
     return hint_topic ? hint_topic->count : HINT_STEPS;
 }
 
-
 TRILOGY_INTERNAL unsigned story_next_steps(NextStep steps[NEXT_STEP_LIMIT]) {
     return next_steps_ranked(here.chapter, here.room_object, world.visited, steps);
 }
@@ -1633,7 +1617,6 @@ static void update_hint_nudge(void) {
 TRILOGY_INTERNAL const HintEntry *next_step_topic(const NextStep *step) {
     return next_step_hint(here.chapter, step);
 }
-
 
 TRILOGY_INTERNAL int next_step_first_width(const char *amount) {
     return NEXT_STEP_RIGHT - NEXT_STEP_X - (amount[0] ? label_width(amount) + 6 : 0);
@@ -1844,7 +1827,6 @@ bool visual_qa_render_focus_frame(unsigned chapter_id, unsigned room, unsigned o
     return true;
 }
 #endif
-
 
 TRILOGY_INTERNAL unsigned first_enabled(unsigned count, bool (*enabled)(unsigned)) {
     for (unsigned row = 0; row < count; row++)
@@ -2665,7 +2647,6 @@ TRILOGY_INTERNAL uint16_t repeat_dpad(uint16_t held) {
     return direction;
 }
 
-
 static bool run_menu_filter(unsigned budget) {
     if (!menu_filter_running || !story_menu_filter_active()) return false;
     if (!menu_filter_armed) { menu_filter_armed = true; return false; }
@@ -2796,159 +2777,11 @@ TRILOGY_INTERNAL void menu_prefill_before_input(uint16_t pressed) {
         cancel_menu_filter();
 }
 
-// Room defaults apply across visual variants. Story state can override them.
-// Unlisted rooms use the exploration bed.
-static const uint8_t room_music[CHAPTERS][256] = {
-    [0] = {
-        [5] = AUDIO_FOREST, [27] = AUDIO_HOUSE,
-        [32] = AUDIO_FOREST, [64] = AUDIO_FOREST, [74] = AUDIO_WATER,
-        [75] = AUDIO_HOUSE, [85] = AUDIO_FOREST, [87] = AUDIO_FOREST,
-        [122] = AUDIO_HOUSE, [220] = AUDIO_HOUSE,
-        [30] = AUDIO_WATER, [37] = AUDIO_WATER, [40] = AUDIO_WATER,
-        [45] = AUDIO_WATER, [47] = AUDIO_FALLS, [53] = AUDIO_WATER,
-        [67] = AUDIO_WATER, [86] = AUDIO_WATER, [95] = AUDIO_STILL_WATER,
-        [111] = AUDIO_WATER, [123] = AUDIO_STILL_WATER, [125] = AUDIO_WATER,
-        [166] = AUDIO_WATER, [174] = AUDIO_WATER, [178] = AUDIO_WATER,
-        [182] = AUDIO_WATER, [184] = AUDIO_WATER, [191] = AUDIO_STILL_WATER, [202] = AUDIO_WATER,
-        [128] = AUDIO_FOREST, [137] = AUDIO_FOREST, [160] = AUDIO_FOREST,
-        [167] = AUDIO_FOREST, [187] = AUDIO_HOUSE, [209] = AUDIO_FOREST,
-        [221] = AUDIO_FOREST, [238] = AUDIO_FOREST, [244] = AUDIO_FOREST,
-        [13] = AUDIO_OMINOUS, [38] = AUDIO_OMINOUS,
-        [2] = AUDIO_MIRROR, [52] = AUDIO_MIRROR, [110] = AUDIO_MIRROR,
-        [129] = AUDIO_MIRROR, [4] = AUDIO_MIRROR, [11] = AUDIO_MIRROR,
-        [18] = AUDIO_MIRROR, [241] = AUDIO_MIRROR,
-        [3] = AUDIO_MINE, [46] = AUDIO_MINE, [90] = AUDIO_MINE, [112] = AUDIO_MINE,
-        [156] = AUDIO_MINE, [173] = AUDIO_MINE, [188] = AUDIO_MINE,
-        [245] = AUDIO_MINE, [249] = AUDIO_MINE, [8] = AUDIO_MINE, [16] = AUDIO_MINE,
-        [31] = AUDIO_MINE, [72] = AUDIO_MINE, [171] = AUDIO_MINE, [235] = AUDIO_MINE,
-        [120] = AUDIO_MACHINERY, [224] = AUDIO_MACHINERY,
-        [21] = AUDIO_CANYON_WIND, [22] = AUDIO_CANYON_WIND,
-        [106] = AUDIO_CANYON_WIND, [162] = AUDIO_CANYON_WIND, [247] = AUDIO_CANYON_WIND,
-        [19] = AUDIO_MAZE, [34] = AUDIO_MAZE, [42] = AUDIO_MAZE, [50] = AUDIO_MAZE,
-        [51] = AUDIO_MAZE, [54] = AUDIO_MAZE, [81] = AUDIO_MAZE, [104] = AUDIO_MAZE,
-        [134] = AUDIO_MAZE, [141] = AUDIO_MAZE, [143] = AUDIO_MAZE, [147] = AUDIO_MAZE,
-        [152] = AUDIO_MAZE, [153] = AUDIO_MAZE, [158] = AUDIO_MAZE, [161] = AUDIO_MAZE,
-        [170] = AUDIO_MAZE, [193] = AUDIO_MAZE, [218] = AUDIO_MAZE,
-        // Ordinary caves and passages retain the exploration loop.
-        [15] = AUDIO_CAVE, [25] = AUDIO_CAVE, [33] = AUDIO_CAVE, [62] = AUDIO_CAVE,
-        [102] = AUDIO_CAVE, [130] = AUDIO_CAVE, [139] = AUDIO_CAVE, [145] = AUDIO_CAVE,
-        [155] = AUDIO_CAVE, [175] = AUDIO_CAVE, [176] = AUDIO_CAVE, [228] = AUDIO_CAVE,
-        [78] = AUDIO_CAVE, [82] = AUDIO_CAVE, [127] = AUDIO_CAVE,
-        [69] = AUDIO_CAVE, [89] = AUDIO_CAVE, [93] = AUDIO_CAVE, [117] = AUDIO_CAVE,
-        [216] = AUDIO_CAVE,
-    },
-    [1] = {
-        [16] = AUDIO_FOREST, [157] = AUDIO_FOREST, [218] = AUDIO_FOREST, [234] = AUDIO_FOREST,
-        [8] = AUDIO_WATER, [21] = AUDIO_WATER, [53] = AUDIO_WATER, [80] = AUDIO_WATER,
-        [119] = AUDIO_WATER, [82] = AUDIO_STILL_WATER,
-        [ZORK2_AQUARIUM_ROOM] = AUDIO_STILL_WATER,
-        [15] = AUDIO_ICE_CAVERNS, [161] = AUDIO_ICE_CAVERNS,
-        [172] = AUDIO_ICE_CAVERNS, [184] = AUDIO_ICE_CAVERNS,
-        [212] = AUDIO_WATER, [231] = AUDIO_WATER,
-        [91] = AUDIO_OMINOUS, [125] = AUDIO_OMINOUS, [162] = AUDIO_OMINOUS,
-        [194] = AUDIO_OMINOUS, [201] = AUDIO_OMINOUS, [248] = AUDIO_OMINOUS,
-        [210] = AUDIO_OMINOUS, [237] = AUDIO_UNDERWATER,
-        [2] = AUDIO_BANK, [49] = AUDIO_BANK, [64] = AUDIO_BANK, [92] = AUDIO_BANK,
-        [152] = AUDIO_BANK, [200] = AUDIO_BANK, [243] = AUDIO_BANK,
-        [45] = AUDIO_WIZARD, [69] = AUDIO_WIZARD, [94] = AUDIO_WIZARD,
-        [51] = AUDIO_ROYAL, [136] = AUDIO_HOUSE, [190] = AUDIO_HOUSE,
-        [30] = AUDIO_WATER, [124] = AUDIO_CANYON_WIND, [171] = AUDIO_ICE_CAVERNS,
-        [46] = AUDIO_OMINOUS, [59] = AUDIO_OMINOUS, [128] = AUDIO_OMINOUS,
-        [63] = AUDIO_WIZARD, [230] = AUDIO_WIZARD,
-        [141] = AUDIO_MIRROR, [159] = AUDIO_PUZZLE, [238] = AUDIO_PUZZLE,
-        [224] = AUDIO_MIRROR, [227] = AUDIO_MIRROR, [228] = AUDIO_MIRROR,
-        [13] = AUDIO_VOLCANO, [34] = AUDIO_VOLCANO, [86] = AUDIO_VOLCANO,
-        [102] = AUDIO_VOLCANO, [113] = AUDIO_VOLCANO, [117] = AUDIO_VOLCANO,
-        [143] = AUDIO_VOLCANO, [176] = AUDIO_VOLCANO, [177] = AUDIO_VOLCANO,
-        [204] = AUDIO_VOLCANO,
-        [54] = AUDIO_MACHINERY, [87] = AUDIO_MACHINERY, [106] = AUDIO_MACHINERY,
-        [19] = AUDIO_ANGLED, [75] = AUDIO_ANGLED, [95] = AUDIO_ANGLED,
-        [121] = AUDIO_ANGLED, [142] = AUDIO_ANGLED, [185] = AUDIO_ANGLED,
-        [202] = AUDIO_ANGLED, [226] = AUDIO_ANGLED, [242] = AUDIO_ANGLED,
-        [158] = AUDIO_CAVE, [168] = AUDIO_CAVE, [183] = AUDIO_CAVE, [240] = AUDIO_CAVE,
-        [28] = AUDIO_CAVE, [38] = AUDIO_CAVE, [122] = AUDIO_CAVE, [144] = AUDIO_CAVE,
-        [182] = AUDIO_CAVE, [187] = AUDIO_CAVE, [206] = AUDIO_CAVE, [207] = AUDIO_CAVE,
-    },
-    [2] = {
-        [ZORK3_LAKE_SHORE] = AUDIO_STILL_WATER, [ZORK3_WEST_SHORE] = AUDIO_STILL_WATER,
-        [ZORK3_SOUTH_SHORE] = AUDIO_STILL_WATER, [ZORK3_LAKE] = AUDIO_STILL_WATER,
-        [ZORK3_UNDERWATER] = AUDIO_UNDERWATER, [181] = AUDIO_OCEAN,
-        [ZORK3_AQUEDUCT_VIEW] = AUDIO_WATER, [ZORK3_AQUEDUCT] = AUDIO_WATER,
-        [ZORK3_WATER_SLIDE] = AUDIO_WATER, [ZORK3_DAMP_PASSAGE] = AUDIO_WATER,
-        [ZORK3_HIGH_ARCH] = AUDIO_WATER,
-        [ZORK3_BEAM_ROOM] = AUDIO_MIRROR, [ZORK3_BUTTON_ROOM] = AUDIO_MIRROR,
-        [ZORK3_GREAT_DOOR] = AUDIO_MIRROR, [ZORK3_ENGRAVINGS_ROOM] = AUDIO_MIRROR,
-        [ZORK3_PUZZLE_ENTRANCE] = AUDIO_PUZZLE, [143] = AUDIO_PUZZLE,
-        [ZORK3_ROYAL_PUZZLE_ROOM] = AUDIO_PUZZLE,
-        [ZORK3_CRYSTAL_GROTTO] = AUDIO_ROYAL, [ZORK3_ROYAL_HALL] = AUDIO_ROYAL,
-        [ZORK3_JEWEL_947] = AUDIO_ROYAL, [ZORK3_JEWEL_PAST] = AUDIO_ROYAL,
-        [ZORK3_JEWEL_PRESENT] = AUDIO_ROYAL, [ZORK3_ENDLESS_STAIR] = AUDIO_STAIR,
-        [ZORK3_TREASURY] = AUDIO_ROYAL, [ZORK3_TIMBER_ROOM] = AUDIO_MINE,
-        [ZORK3_FOGGY_ROOM] = AUDIO_OMINOUS, [ZORK3_ROOM_8] = AUDIO_MACHINERY,
-        [ZORK3_SIDE_ROOM] = AUDIO_MUSEUM, [ZORK3_SIDE_ROOM_ALT] = AUDIO_MUSEUM,
-        [ZORK3_LADDER_TOP] = AUDIO_MINE, [ZORK3_LADDER_BOTTOM] = AUDIO_MINE,
-        [ZORK3_MINE_DEAD_END] = AUDIO_MINE, [70] = AUDIO_MACHINERY, [228] = AUDIO_MINE,
-        [5] = AUDIO_MUSEUM, [8] = AUDIO_MIRROR, [19] = AUDIO_MIRROR,
-        [28] = AUDIO_MUSEUM, [43] = AUDIO_MIRROR, [44] = AUDIO_MIRROR,
-        [51] = AUDIO_MIRROR, [54] = AUDIO_MIRROR, [58] = AUDIO_MIRROR,
-        [66] = AUDIO_MUSEUM, [100] = AUDIO_MIRROR, [113] = AUDIO_MIRROR,
-        [119] = AUDIO_MIRROR, [124] = AUDIO_MIRROR, [159] = AUDIO_MIRROR,
-        [160] = AUDIO_MIRROR, [161] = AUDIO_MIRROR, [162] = AUDIO_MIRROR,
-        [169] = AUDIO_MIRROR, [173] = AUDIO_MUSEUM, [176] = AUDIO_MUSEUM,
-        [178] = AUDIO_MIRROR, [190] = AUDIO_MIRROR, [221] = AUDIO_MIRROR,
-        [224] = AUDIO_MIRROR, [227] = AUDIO_MUSEUM,
-        [ZORK3_NARROW_GUARDIANS_EAST] = AUDIO_MIRROR,
-        [ZORK3_NARROW_GUARDIANS_WEST] = AUDIO_MIRROR,
-        [ZORK3_PARAPET] = AUDIO_PIT_FIRE, [45] = AUDIO_PIT_FIRE,
-        [ZORK3_PRISON_CELL_ALT] = AUDIO_PIT_FIRE,
-        [23] = AUDIO_OMINOUS, [30] = AUDIO_OMINOUS,
-        [63] = AUDIO_OMINOUS, [69] = AUDIO_OMINOUS, [73] = AUDIO_OMINOUS,
-        [105] = AUDIO_OMINOUS, [109] = AUDIO_OMINOUS, [123] = AUDIO_OMINOUS,
-        [134] = AUDIO_OMINOUS, [170] = AUDIO_OMINOUS, [186] = AUDIO_OMINOUS,
-        [210] = AUDIO_OMINOUS, [218] = AUDIO_OMINOUS, [225] = AUDIO_OMINOUS,
-        [40] = AUDIO_CAVE, [55] = AUDIO_CAVE, [78] = AUDIO_CAVE, [86] = AUDIO_CAVE,
-        [39] = AUDIO_CAVE, [112] = AUDIO_CAVE, [155] = AUDIO_CAVE, [177] = AUDIO_CAVE,
-        [217] = AUDIO_CAVE,
-    },
-};
-
-static bool zork1_encounter_active(unsigned room) {
-    if (room == ZORK1_CYCLOPS_ROOM && z_parent(ZORK1_CYCLOPS) == room &&
-        !z_attr(ZORK1_CYCLOPS, ZORK1_ATTR_INVISIBLE) && !z_global(ZORK1_CYCLOPS_PASSABLE))
-        return true;
-    if (room == ZORK1_TROLL_ROOM && z_parent(ZORK1_TROLL) == room && !z_attr(ZORK1_TROLL, ZORK1_ATTR_INVISIBLE) &&
-        !visual_state_troll_disappeared() && !zork1_villain_unconscious(ZORK1_TROLL)) return true;
-    // The Thief moves between rooms and can be concealed even when present.
-    return z_parent(ZORK1_THIEF) == room && !z_attr(ZORK1_THIEF, ZORK1_ATTR_INVISIBLE) &&
-           !zork1_villain_unconscious(ZORK1_THIEF);
-}
-
 TRILOGY_INTERNAL AudioTrack current_audio_track(void) {
     if (nav.screen == LAUNCHER || nav.screen == SLOT || title_achievement_screen(nav.screen)) return AUDIO_TITLE;
     if (nav.screen == FINISHED || nav.screen == FINISHED_MENU) return AUDIO_SILENCE;
-    if (here.chapter == 0 && zork1_barrow_finished()) return AUDIO_SILENCE;
-    if (here.chapter == 0 && here.room_object == ZORK1_LOUD_ROOM) {
-        // Zork I LOUD-FLAG, GATES-OPEN, and LOW-TIDE match LOUD-ROOM-FCN.
-        bool quiet = z_global(ZORK1_LOUD_ROOM_QUIET) || (!z_global(ZORK1_SLUICES_OPEN) &&
-            z_global(ZORK1_RESERVOIR_DRAINED));
-        return quiet ? AUDIO_SILENCE : AUDIO_LOUD_ROOM_ROAR;
-    }
-    if (here.dark) return AUDIO_OMINOUS;
-    if (here.chapter == 0 && (here.room_object == ZORK1_RESERVOIR || here.room_object == ZORK1_RESERVOIR_SOUTH ||
-        here.room_object == ZORK1_RESERVOIR_NORTH) &&
-        z_global(ZORK1_RESERVOIR_DRAINED)) return AUDIO_CAVE; // The reservoir is drained.
-    if (here.chapter >= CHAPTERS || !here.room_object || here.room_object >= 256) return AUDIO_SILENCE;
-    if (here.chapter == 0 && zork1_encounter_active(here.room_object)) return AUDIO_ENCOUNTER;
-    if (here.chapter == 1 &&
-        ((here.room_object == ZORK2_POOL_ROOM && z_parent(ZORK2_POOL_OF_TEARS) != ZORK2_POOL_ROOM) ||
-         (here.room_object == ZORK2_AQUARIUM_ROOM && z_parent(ZORK2_SERPENT) != ZORK2_AQUARIUM)))
-        return AUDIO_CAVE; // Both rooms can lose their visible water.
-    // The balloon can share a room with the player while grounded or moored.
-    if (here.chapter == 1 && z_parent(chapters[here.chapter].player) == ZORK2_BALLOON &&
-        balloon_flight_room(here.room_object))
-        return AUDIO_BALLOON;
-    uint8_t track = room_music[here.chapter][here.room_object];
-    return track ? (AudioTrack)track : AUDIO_CAVE;
+    if (here.chapter >= CHAPTERS) return here.dark ? AUDIO_OMINOUS : AUDIO_SILENCE;
+    return chapter_rules[here.chapter].music(here.room_object, here.dark);
 }
 
 TRILOGY_INTERNAL void init_audio(void) {
