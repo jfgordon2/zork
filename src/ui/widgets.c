@@ -1,6 +1,7 @@
 #include "widgets.h"
 
 #include "../text.h"
+#include "../video.h"
 #include "theme.h"
 
 bool footer_overflowed;
@@ -196,4 +197,19 @@ void scroll_arrows(int x, int y, bool above, bool below) {
 void draw_selected_row(int x, int y, int width, int height) {
     fill(x, y, width, height, UI_CURSOR_FILL);
     fill(x, y + 2, 2, height - 4, UI_GOLD);
+}
+
+void menu_banner(const char *name, const char *section, int art_end, const Color *art) {
+    fill(0, 0, SCREEN_W, FOOT_Y, UI_INK);
+    header(name, section);
+    if (art) scene_rows(ART_Y, art, art_end - ART_Y);
+    else fill(0, ART_Y, SCREEN_W, art_end - ART_Y, UI_BLACK);
+    fill(0, art_end, SCREEN_W, 1, UI_LINE);
+}
+
+// Pause sub-screens use the plain header with no art band; the room art stays
+// on the Pause screen itself.
+void settings_header(const char *name, const char *section) {
+    fill(0, 0, SCREEN_W, FOOT_Y, UI_INK);
+    header(name, section);
 }

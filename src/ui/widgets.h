@@ -12,6 +12,8 @@
 // Screen bands: the header above ART_Y, the art or menu area, the story text,
 // and the footer from FOOT_Y down.
 enum { ART_Y = 15, ART_HEIGHT = 76, TEXT_Y = 91, FOOT_Y = 145 };
+// The height of one row in the pause menu and the room drawer.
+enum { DRAWER_ROW_HEIGHT = 10 };
 
 void number(char *out, int value);
 // Every page or position counter reads "n/total".
@@ -62,5 +64,11 @@ void footer_hints(const FootHint *hints, unsigned count);
 void scroll_arrows(int x, int y, bool above, bool below);
 // The fill and gold edge behind a list's chosen row.
 void draw_selected_row(int x, int y, int width, int height);
+
+// A menu screen's frame: the header, then an art band down to art_end (the
+// given rows of a scene, or black when art is NULL) closed by a rule.
+void menu_banner(const char *name, const char *section, int art_end, const Color *art);
+// A settings screen's frame: the header with no art band.
+void settings_header(const char *name, const char *section);
 
 #endif
