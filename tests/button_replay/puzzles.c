@@ -1,0 +1,890 @@
+// Story puzzles and objects driven through the menus, and the difficulty options that change them.
+
+#include "button_replay.h"
+
+static void submit_spoken_word(unsigned speech_row, const char *word, const char *expected) {
+    open_room_actions();
+    room_option("Speak...");
+    expect_screen(SPEAK);
+    select_row(speech_row);
+    tap_button('a');
+    append_picker_word(word);
+    tap_button('t');
+    finish_command(expected);
+}
+
+static void check_clue_word(const char *word, bool visible) {
+    open_room_actions();
+    room_option("Choose command words...");
+    expect_screen(LETTERS);
+    for (unsigned i = 0; i < (unsigned)(word[0] - 'a'); i++) tap_button('>');
+    tap_button('a');
+    expect_screen(WORDS);
+    bool found = false;
+    for (unsigned row = 0; row < speech.word_count; row++) {
+        char candidate[Z_WORD_MAX];
+        speech_word(speech.words[row], candidate);
+        if (!strcmp(candidate, word)) found = true;
+    }
+    require(found == visible, "Cyclops name visibility did not match the clue state");
+    tap_button('b');
+    expect_screen(LETTERS);
+    tap_button('b');
+    expect_screen(ROOM_ACTIONS);
+    tap_button('b');
+    expect_screen(EXPLORE);
+}
+
+void check_zscii_decoding(void) {
+    fixture = "ZSCII decoding";
+    extern char z_debug_decode_zscii_char(unsigned val);
+    require(z_debug_decode_zscii_char(9) == ' ', "tab did not map to a space");
+    require(z_debug_decode_zscii_char(11) == ' ', "sentence space did not map to a space");
+    require(z_debug_decode_zscii_char(13) == '\n', "newline did not map to a newline");
+    require(z_debug_decode_zscii_char(155) == 'a', "a-umlaut did not transliterate");
+    require(z_debug_decode_zscii_char(157) == 'u', "u-umlaut did not transliterate");
+    require(z_debug_decode_zscii_char(161) == 's', "sharp s did not transliterate");
+    require(z_debug_decode_zscii_char(162) == '>', "right guillemet did not transliterate");
+    require(z_debug_decode_zscii_char(163) == '<', "left guillemet did not transliterate");
+    require(z_debug_decode_zscii_char(170) == 'e', "e-acute did not transliterate");
+    require(z_debug_decode_zscii_char(181) == 'a', "a-grave did not transliterate");
+    require(z_debug_decode_zscii_char(203) == 'o', "o-slash did not transliterate");
+    require(z_debug_decode_zscii_char(213) == 'c', "c-cedilla did not transliterate");
+    require(z_debug_decode_zscii_char(215) == 't', "thorn did not transliterate");
+    require(z_debug_decode_zscii_char(219) == 'L', "pound sign did not transliterate");
+    require(z_debug_decode_zscii_char(223) == '?', "inverted question mark did not transliterate");
+    require(z_debug_decode_zscii_char(224) == '?', "reserved ZSCII did not fall back");
+}
+
+void check_tour_guidebook_text(void) {
+    fixture = "Zork I Dam Lobby tour guidebook";
+    restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/route-120-lit.sav");
+    open_target(215);
+    choose_verb("read");
+    finish_turn();
+    const char heading[] = "Flood Control Dam #3";
+    const char *title = strstr(response, heading);
+    require(title != NULL, "the tour guidebook title did not render correctly");
+    require(title == response || title[-1] != '?',
+            "the tour guidebook title contained an unrendered control character");
+}
+
+void check_cyclops_clue_visibility(void) {
+    fixture = "Zork I Cyclops clue visibility";
+    fixture_line = 0;
+    restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/route-129-lit.sav");
+    check_clue_word("odysseus", false);
+    check_clue_word("ulysses", false);
+    audio_take_story_cue();
+    read_cyclops_clue();
+    require(audio_take_story_cue() == AUDIO_CUE_BOOK, "reading the clue did not play the book cue");
+    send_command("read black book"); finish_turn();
+    require(audio_take_story_cue() == AUDIO_CUE_NONE, "rereading the clue replayed the book cue");
+    check_clue_word("odysseus", true);
+    check_clue_word("ulysses", true);
+
+    restore_saved_game();
+    require(status.busy, "could not restore the save from before reading");
+    finish_turn();
+    check_clue_word("odysseus", false);
+    check_clue_word("ulysses", false);
+    read_cyclops_clue();
+    tap_button('t');
+    expect_screen(PAUSE);
+    select_row(2);
+    tap_button('a');
+    require(text_has(response, "Game saved."), "could not save after reading the clue");
+    visual_state_reset();
+    restore_saved_game();
+    require(status.busy, "could not restore the save from after reading");
+    finish_turn();
+    check_clue_word("odysseus", true);
+    check_clue_word("ulysses", true);
+    puts("Zork I button replay passed Cyclops clue discovery and save/restore.");
+}
+
+void check_learned_spells(void) {
+    fixture = "Zork II learned spells";
+    fixture_line = 0;
+    restore_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-finish/re-audit/route-16-lit.sav");
+    require(!visual_state_wizard_spells(), "old checkpoint unexpectedly knows a spell");
+    open_room_actions();
+    room_option("Speak...");
+    expect_screen(SPEAK);
+    unsigned ordinary_options = sizeof(speech_options) / sizeof(speech_options[0]);
+    require(list_count() == ordinary_options, "spell shortcuts appeared before hearing a spell");
+    tap_button('b');
+    tap_button('b');
+
+    audio_take_story_cue();
+    for (unsigned i = 0; i < 60 && !visual_state_wizard_spells(); i++) {
+        open_room_actions();
+        room_option("Wait");
+        finish_command("wait");
+    }
+    uint16_t heard = visual_state_wizard_spells();
+    const char *spell = learned_spell_at(0);
+    require(spell && !learned_spell_at(1) && text_has(response, spell),
+            "the Wizard's dialogue did not reveal exactly the audible spell");
+    require(audio_take_story_cue() == AUDIO_CUE_SPELL, "learning the spell did not cue magic");
+
+    tap_button('t');
+    expect_screen(PAUSE);
+    select_row(2);
+    tap_button('a');
+    require(text_has(response, "Game saved."), "could not save the learned spell");
+    visual_state_reset();
+    restore_saved_game();
+    require(status.busy, "could not restore the learned spell");
+    finish_turn();
+    require(visual_state_wizard_spells() == heard, "Restore did not recover the exact spell list");
+
+    open_room_actions();
+    room_option("Speak...");
+    expect_screen(SPEAK);
+    require(list_count() == ordinary_options + 1, "Speak did not add the learned spell menu");
+    select_row(ordinary_options);
+    tap_button('a');
+    expect_screen(LEARNED_SPELLS);
+    require(list_count() == 1 && learned_spell_at(0) == spell, "learned spell list is incorrect");
+    tap_button('b');
+    expect_screen(SPEAK);
+    require(nav.selected == ordinary_options, "Back did not return to Learned spells");
+    tap_button('a');
+    expect_screen(LEARNED_SPELLS);
+    tap_button('a');
+    char expected[COMMAND_SIZE];
+    require(speech_command(WORDS_SAY, spell, expected), "could not build the spell command");
+    finish_command(expected);
+    puts("Zork II button replay passed learning, saving, restoring, and selecting a Wizard spell.");
+}
+
+void check_place_mat_actions(void) {
+    fixture = "place mat key discovery";
+    fixture_line = 0;
+    restore_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-art/re-audit/keyhole-knocked.sav");
+    open_target(100);
+    require(action_count == 7 && text_equal(action_list[2].name, "Pull") &&
+            text_equal(action_list[3].name, "Move"),
+            "the hidden key did not enable both actions that move the mat");
+    choose_verb("pull");
+    audio_take_story_cue();
+    finish_command("pull place mat");
+    require(text_has(response, "rusty iron key falls from it"), "pulling the mat failed to reveal the key");
+    require(audio_take_story_cue() == AUDIO_CUE_MAT, "revealing the key did not cue the mat sound");
+    open_target(100);
+    require(action_count == 5 && text_equal(action_list[2].name, "Smell") &&
+            text_equal(action_list[3].name, "Look inside"),
+            "the menu kept the key-discovery actions after revealing the key");
+}
+
+void check_bulk_story_commands(void) {
+    fixture = "bulk story commands";
+    fixture_line = 0;
+    restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/living-dropped.sav");
+    send_command("take all");
+    finish_turn();
+    unsigned player = chapters[here.chapter].player;
+    require(z_parent(227) == player && z_parent(146) == player &&
+            text_has(response, "the rug is extremely heavy") &&
+            text_has(response, "the trophy case is securely fastened"),
+            "ordinary refusals discarded successful bulk pickups");
+
+    restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/route-27-lit.sav");
+    send_command("take all");
+    finish_turn();
+    require(z_parent(138) == player && z_parent(186) == 138 &&
+            text_has(response, "brown sack: Taken."),
+            "bulk pickup did not preserve the contents of the bottle");
+    audio_take_story_cue();
+    send_command("drop all except bottle");
+    finish_turn();
+    require(z_parent(138) == player && z_parent(186) == 138 &&
+            text_has(response, "brown sack: Dropped."),
+            "bulk drop did not honor the exception and its contents");
+    require(audio_take_story_cue() == AUDIO_CUE_DROP, "bulk drop did not play its cue");
+    puts("Zork I bulk commands preserved successful actions, exceptions, and nested contents.");
+}
+
+void check_boat_launch(void) {
+    fixture = "Zork I boat launch";
+    fixture_line = 0;
+    restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/boat-on-land.sav");
+    unsigned player = chapters[here.chapter].player;
+    require(here.room_object == 111 && z_parent(player) != 208, "expected to be ashore at Dam Base");
+    require(current_audio_track() == AUDIO_WATER, "Dam Base did not select the water bed");
+    open_target(208);
+    choose_verb("enter");
+    finish_command("enter magic boat");
+    require(here.room_object == 111 && z_parent(player) == 208, "boarding did not put the player in the boat");
+    require(!known_travel_destination(here.chapter, ZORK1_DAM_BASE, 0) &&
+            !known_travel_destination(here.chapter, ZORK1_DAM_BASE, 8),
+            "guidance told the player to climb aboard the boat");
+    walk_to(0, ZORK1_DAM_BASE);
+    require(text_has(response, "boat's instructions"), "the story allowed climbing aboard the boat");
+    open_room_actions();
+    room_option("Launch");
+    audio_take_story_cue();
+    finish_command("launch");
+    require(here.room_object == 37 && z_parent(player) == 208 && text_has(response, "Frigid River"),
+            "launch did not carry the occupied boat onto the river");
+    require(current_audio_track() == AUDIO_WATER, "the river changed the water bed after launch");
+    require(audio_take_story_cue() == AUDIO_CUE_LAKE, "launching did not play a splash");
+    require(known_travel_destination(here.chapter, 37, 3) == 111 && !known_travel_destination(here.chapter, 37, 9),
+            "the boat route did not distinguish a landing from drift");
+    send_command("west"); finish_turn();
+    require(here.room_object == 111, "the boat did not return to Dam Base");
+    send_command("exit magic boat"); finish_turn();
+    require(!boat_occupied_at(111) && !known_travel_destination(here.chapter, 37, 3),
+            "the water route remained available after disembarking");
+    require(available_travel_destination(ZORK1_DAM_BASE, 0) == ZORK1_DAM,
+            "disembarking did not restore the uphill route");
+
+    restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/river-launched.sav");
+    send_command("wait"); finish_turn();
+    require(here.room_object == 174 && has_recorded_transfer(37, 174) &&
+            world_graph_destination(&graph, 37, 9) != 174,
+            "waiting for the current was recorded as a Down exit");
+    GraphEdge old_drift = {37, 9, 174};
+    require(map_edge_direction(&old_drift) == WORLD_MAP_TRANSFER_LINK,
+            "an old river record still appeared as a descent");
+    puts("Zork I button replay passed boarding and launching the boat.");
+}
+
+void check_well_bucket(void) {
+    fixture = "Zork II well bucket";
+    fixture_line = 0;
+    restore_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-art/re-audit/bucket-before-rise.sav");
+    unsigned player = chapters[here.chapter].player;
+    require(here.room_object == 119 && z_parent(player) == 52, "expected to be in the bucket at the well bottom");
+    audio_take_story_cue();
+    open_bag_item("water");
+    choose_group(COMBINE);
+    choose_action("pour", "in");
+    choose_argument("bucket");
+    finish_command("pour water in bucket");
+    require(here.room_object == 8 && z_parent(player) == 52 && text_has(response, "bucket rises"),
+            "water did not raise the occupied bucket");
+    require(audio_take_story_cue() == AUDIO_CUE_WELL, "raising the well bucket did not cue the chain");
+    require(has_recorded_transfer(119, 8) && !vertical_exit(8, 9),
+            "the bucket ride appeared as a downward passage");
+    open_bag_item("teapot");
+    choose_verb("fill");
+    finish_command("fill teapot");
+    require(here.room_object == 119 && z_parent(player) == 52 && text_has(response, "bucket descends"),
+            "recovering the water did not lower the bucket");
+    require(audio_take_story_cue() == AUDIO_CUE_WELL, "lowering the well bucket did not cue the chain");
+    require(has_recorded_transfer(8, 119) && !vertical_exit(119, 8),
+            "the downward bucket ride appeared as an upward passage");
+    open_target(52);
+    choose_verb("stand");
+    finish_command("stand");
+    require(z_parent(player) != 52, "standing did not let the player out of the bucket");
+    puts("Zork II button replay passed the well bucket round trip.");
+}
+
+void check_aquarium_sphere(void) {
+    fixture = "Zork II aquarium sphere";
+    fixture_line = 0;
+    restore_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-art/re-audit/aquarium-intact.sav");
+    require(here.room_object == ZORK2_AQUARIUM_ROOM, "expected the Aquarium Room");
+    unsigned score = z_global(1);
+    open_bag_item("elvish sword");
+    choose_group(COMBINE);
+    choose_verb("throw");
+    choose_argument("aquarium");
+    audio_take_story_cue();
+    finish_command("throw elvish sword at aquarium");
+    require(text_has(response, "shatters the glass") && z_parent(17) == here.room_object,
+            "throwing the sword did not break the aquarium and expose the dead serpent");
+    require(audio_take_story_cue() == AUDIO_CUE_GLASS, "breaking the aquarium did not play glass");
+    open_target(31);
+    choose_verb("take");
+    finish_command("take clear sphere");
+    require(z_parent(31) == chapters[here.chapter].player && z_global(1) == score + 20,
+            "the clear sphere did not enter the bag or award its points");
+    puts("Zork II button replay passed breaking the aquarium and taking the sphere.");
+}
+
+void check_beam_entry(void) {
+    fixture = "Zork III beam and mirror entry";
+    fixture_line = 0;
+    restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/beam-before.sav");
+    require(here.room_object == ZORK3_BEAM_ROOM, "expected the Beam Room");
+    audio_take_story_cue();
+    walk_to(2, ZORK3_BUTTON_ROOM);
+    send_command("push red button"); finish_turn();
+    require(!zork3_mirror_panel_open() && audio_take_story_cue() == AUDIO_CUE_NONE,
+            "the unblocked beam played the successful latch cue");
+    walk_to(0, ZORK3_BEAM_ROOM);
+    open_target(27);
+    choose_group(TOOLS);
+    choose_verb("break");
+    choose_argument("sword");
+    finish_command("break red beam of light with sword");
+    require(z_parent(202) == here.room_object && text_has(response, "beam is now interrupted"),
+            "the sword did not stay on the floor and interrupt the beam");
+    require(audio_take_story_cue() == AUDIO_CUE_BEAM, "interrupting the beam did not play its cue");
+    walk_to(2, ZORK3_BUTTON_ROOM);
+    open_target(191);
+    choose_verb("push");
+    finish_command("push red button");
+    require(text_has(response, "Click"), "button did not respond to the interrupted beam");
+    require(audio_take_story_cue() == AUDIO_CUE_LATCH, "opening the mirror did not play its latch");
+    walk_to(0, ZORK3_BEAM_ROOM);
+    walk_to(0, 169);
+    walk_to(0, 160);
+    require(text_has(response, "Inside Mirror"), "the button did not open the route into the mirror");
+    puts("Zork III button replay passed beam interruption and mirror entry.");
+}
+
+void check_mirror_rotation(void) {
+    fixture = "Zork III mirror rotation";
+    fixture_line = 0;
+    restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/mirror-initial.sav");
+    require(here.room_object == 160, "expected to be inside the mirror");
+    audio_take_story_cue();
+    open_target(197);
+    choose_verb("push");
+    finish_command("push red panel");
+    require(text_has(response, "doesn't move"), "lowered pole did not block rotation");
+    require(audio_take_story_cue() == AUDIO_CUE_NONE, "blocked rotation played the mirror cue");
+    open_target(2);
+    choose_verb("lift");
+    finish_command("lift short pole");
+    require(text_has(response, "above the floor"), "short pole did not lift");
+    open_target(212);
+    choose_verb("push");
+    finish_command("push yellow panel");
+    require(here.room_object == 160 && text_has(response, "rotates clockwise") &&
+            text_has(response, "indicates northwest"), "mirror did not rotate to northwest");
+    require(audio_take_story_cue() == AUDIO_CUE_MIRROR, "rotating the mirror did not play its cue");
+    puts("Zork III button replay passed blocked rotation and rotation after lifting the pole.");
+}
+
+void check_guardian_revival(void) {
+    fixture = "Zork III unprotected Guardians";
+    fixture_line = 0;
+    restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/guardians-before-potion.sav");
+    require(here.room_object == 54, "expected the approach to the Guardians");
+    audio_take_story_cue();
+    walk_to(0, 211);
+    require(text_has(response, "You have died") && text_has(response, "awakening"),
+            "Guardians did not trigger the expected death and revival");
+    require(audio_take_story_cue() == AUDIO_CUE_REVIVAL, "the Guardians did not play the revival cue");
+    require(current_audio_track() == AUDIO_STAIR, "revival did not restore the Endless Stair music");
+    require(!award_earned(Z3_THE_GUARDIANS_SECRET), "fatal crossing unlocked the Guardians award");
+    expect_screen(EXPLORE);
+    look_around();
+    require(here.room_object == 211 && text_has(response, "Endless Stair"),
+            "player could not resume exploration at the Endless Stair");
+    puts("Zork III button replay passed the Guardian death and revival.");
+}
+
+void check_cyclops_offerings(void) {
+    fixture = "Zork I Cyclops offerings";
+    fixture_line = 0;
+    restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/cyclops-food-start.sav");
+    require(here.room_object == 78, "expected the Cyclops Room");
+    walk_to(8, 78);
+    require(text_has(response, "let you past"), "awake Cyclops did not block the stairs");
+
+    open_target(199);
+    choose_verb("give");
+    choose_argument("lunch");
+    require(status.busy && !strcmp(pending_command, "give lunch to cyclops"), "food offering sent the wrong command");
+    finish_turn();
+    require(here.room_object == 78 && text_has(response, "hot peppers"), "Cyclops did not accept the food");
+
+    open_target(199);
+    choose_verb("give");
+    choose_argument("glass bottle");
+    require(status.busy && text_has(pending_command, "bottle to cyclops"), "drink offering sent the wrong command");
+    audio_take_story_cue();
+    finish_turn();
+    require(here.room_object == 78 && text_has(response, "falls fast asleep"), "Cyclops did not fall asleep");
+    require(audio_take_story_cue() == AUDIO_CUE_CYCLOPS_SLEEP, "the sleeping Cyclops did not play its cue");
+    restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/cyclops-awake.sav");
+    send_command("ulysses"); finish_turn();
+    require(audio_take_story_cue() == AUDIO_CUE_CYCLOPS_FLEE, "the fleeing Cyclops did not play its cue");
+    puts("Zork I button replay passed the blocked stair and Cyclops food-and-drink solution.");
+}
+
+static void answer_riddle(const char *word) {
+    char expected[COMMAND_SIZE];
+    snprintf(expected, sizeof(expected), "answer \"%s\"", word);
+    submit_spoken_word(1, word, expected);
+}
+
+void check_riddle_retry(void) {
+    fixture = "Zork II riddle retry";
+    fixture_line = 0;
+    restore_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-art/re-audit/riddle-closed.sav");
+    require(here.room_object == 238, "expected the closed Riddle Room");
+    unsigned score = z_global(1);
+    walk_to(1, 238);
+    require(text_has(response, "stone door is closed"), "closed riddle door did not block east");
+    audio_take_story_cue();
+    answer_riddle("water");
+    require(z_global(1) == score && text_has(response, "hollow laugh"), "wrong answer was not rejected");
+    require(audio_take_story_cue() == AUDIO_CUE_NONE, "wrong riddle answer played the door cue");
+    require(!award_earned(Z2_THE_RIGHT_ANSWER), "wrong riddle answer unlocked the award");
+    check_replay_hint(&replay_hint_checkpoints[1], true);
+    walk_to(1, 238);
+    require(text_has(response, "stone door is closed"), "wrong answer opened the door");
+    answer_riddle("well");
+    require(z_global(1) == score + 5, "correct riddle answer did not award five points");
+    require(audio_take_story_cue() == AUDIO_CUE_RIDDLE, "solving the riddle did not play its cue");
+    check_replay_hint(&replay_hint_checkpoints[1], false);
+    walk_to(1, 38);
+    walk_to(3, 238);
+    require(z_global(1) == score + 5 && z_attr(7, ATTR_OPEN), "door did not remain open on return");
+    route_destination = ZORK2_PEARL_ROOM;
+    refresh_route_guidance();
+    require(world_route_len == 1 && displayed_route_direction() == 1,
+            "guidance omitted the solved Riddle Room door");
+    puts("Zork II button replay passed the wrong riddle answer, retry, and round trip.");
+}
+
+void check_puzzle_wall(void) {
+    fixture = "Zork III Royal Puzzle wall";
+    fixture_line = 0;
+    restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/puzzle-initial.sav");
+    require(here.room_object == ZORK3_ROYAL_PUZZLE_ROOM, "expected the Royal Puzzle");
+    look_around();
+    require(world.puzzle_map.valid, "Look did not survey the puzzle");
+    PuzzleMap original_map = world.puzzle_map;
+    unsigned graph_count = graph.count;
+    walk_to(8, ZORK3_ROYAL_PUZZLE_ROOM);
+    require(graph.count == graph_count, "a ladder attempt inside the puzzle edited the world graph");
+    unsigned score = z_global(1);
+    tap_button('t');
+    expect_screen(PAUSE);
+    select_row(2);
+    tap_button('a');
+    expect_screen(EXPLORE);
+    require(text_has(response, "Game saved."), "could not save the surveyed puzzle");
+
+    open_target(TARGET_EAST_WALL);
+    choose_verb("push");
+    require(status.busy && !strcmp(pending_command, "push east wall"), "wall picker sent the wrong command");
+    audio_take_story_cue();
+    finish_turn();
+    require(text_has(response, "wall slides forward") && z_global(1) == score + 1,
+            "pushing the wall did not advance the puzzle");
+    require(audio_take_story_cue() == AUDIO_CUE_WALL, "moving the wall did not cue the stone sound");
+    require(room_entry == transcript_count && !strncmp(room_entry_text(), here.room_name, strlen(here.room_name)),
+            "the puzzle push did not pin the new square description");
+    walk_to(2, ZORK3_ROYAL_PUZZLE_ROOM);
+    require(world.puzzle_map.valid &&
+            memcmp(original_map.tiles, world.puzzle_map.tiles, sizeof(world.puzzle_map.tiles)),
+            "wall push and movement did not change the surveyed map");
+    require(graph.count == graph_count, "a successful grid step edited the world graph");
+
+    tap_button('t');
+    expect_screen(PAUSE);
+    select_row(3);
+    tap_button('a');
+    expect_screen(RESTORE_CONFIRM);
+    select_row(1);
+    tap_button('a');
+    require(status.busy, "Restore did not load the surveyed puzzle");
+    finish_turn();
+    require(here.room_object == ZORK3_ROYAL_PUZZLE_ROOM && z_global(1) == score && world.puzzle_map.valid &&
+            !memcmp(original_map.tiles, world.puzzle_map.tiles, sizeof(world.puzzle_map.tiles)),
+            "Restore did not recover the original Royal Puzzle map and score");
+    puts("Zork III button replay passed the Royal Puzzle wall push, movement, and map Restore.");
+}
+
+void check_puzzle_restore(void) {
+    unsigned room = here.room_object, turns = z_global(2), score = z_global(1);
+    look_around();
+    expect_screen(EXPLORE);
+    tap_button('t');
+    expect_screen(PAUSE);
+    select_row(3);
+    tap_button('a');
+    expect_screen(RESTORE_CONFIRM);
+    browse_rows();
+    tap_button('b');
+    expect_screen(PAUSE);
+    require(nav.selected == 3, "Back did not return to Restore");
+    tap_button('a');
+    expect_screen(RESTORE_CONFIRM);
+    select_row(1);
+    tap_button('a');
+    require(status.busy, "confirming Restore did not load the save");
+    audio_take_ui_cue();
+    finish_turn();
+    require(audio_take_ui_cue() == AUDIO_CUE_SAVED, "successful restore did not cue completion");
+    expect_screen(EXPLORE);
+    require(here.room_object == room && z_global(2) == turns && z_global(1) == score &&
+            text_has(response, "Saved game restored."), "Restore did not recover the Royal Puzzle state");
+}
+
+void check_carrying_capacity_setting(void) {
+    fixture = "carrying capacity";
+    static const unsigned load_globals[] = {70, 67, 83};
+    save_write_difficulty(SRAM, 0);
+    for (unsigned game = 0; game < CHAPTERS; game++) {
+        start_story(game, 7);
+        require(story_carrying_capacity(game) == 95, "standard carrying limit was not applied");
+        if (game == 0) {
+            send_command("open mailbox");
+            finish_turn();
+        }
+        // Set a small story allowance so the same pickup crosses the
+        // standard threshold in each chapter's opening room.
+        unsigned address = (z_original()[12] << 8 | z_original()[13]) + 2 * load_globals[game];
+        uint8_t *dynamic, *stack;
+        z_scratch(&dynamic, &stack);
+        ZResume state = z_resume();
+        memcpy(dynamic, z_dynamic(), z_dynamic_size());
+        memcpy(stack, z_stack_bytes(), state.sp * 2);
+        dynamic[address] = 0;
+        dynamic[address + 1] = 5;
+        z_load(&state, dynamic, stack);
+        const char *pickup = game == 0 ? "take leaflet" : "take lamp";
+        send_command(pickup);
+        finish_turn();
+        require(text_has(response, "Your load is too heavy") && !story_carried_weight(game),
+                "standard capacity did not refuse the pickup");
+        require(write_progress(), "could not save before applying the capacity preference");
+
+        unsigned moves = z_global(2);
+        open_pause_row(PAUSE_DIFFICULTY_ROW);
+        expect_screen(DIFFICULTY_SETTINGS);
+        tap_button('a');
+        require(save_read_difficulty(SRAM) == DIFFICULTY_CAPACITY && z_global(2) == moves &&
+                z_global(load_globals[game]) == 5 && story_carrying_capacity(game) == 25,
+                "increased capacity changed the story allowance or used a turn");
+        tap_button('t');
+        send_command(pickup);
+        finish_turn();
+        require(text_has(response, "Taken.") && story_carried_weight(game) > 0,
+                "increased capacity did not allow the pickup");
+        open_pause_row(PAUSE_DIFFICULTY_ROW);
+        tap_button('a');
+        tap_button('t');
+        tap_button('s');
+        expect_screen(BAG);
+        render();
+        char load[24];
+        snprintf(load, sizeof(load), "Load %u/0", story_carried_weight(game));
+        require(frame_has_label(209 - label_width(load), TEXT_Y + 3, load, UI_WARNING),
+                "the Bag did not warn about the over-capacity load");
+        tap_button('b');
+        open_pause_row(PAUSE_DIFFICULTY_ROW);
+        tap_button('a');
+        tap_button('t');
+        restore_saved_game();
+        finish_turn();
+        require(story_carrying_capacity(game) == 25 && !story_carried_weight(game),
+                "restoring a standard save discarded the capacity preference");
+        start_story(game, 7);
+        require(story_carrying_capacity(game) == 120,
+                "starting another game discarded the capacity preference");
+        send_command("restart");
+        finish_turn();
+        send_command("yes");
+        finish_turn();
+        require(story_carrying_capacity(game) == 120,
+                "the story restart discarded the capacity preference");
+        open_pause_row(PAUSE_DIFFICULTY_ROW);
+        expect_screen(DIFFICULTY_SETTINGS);
+        tap_button('a');
+        require(!save_read_difficulty(SRAM) && story_carrying_capacity(game) == 95,
+                "switching back did not restore standard capacity");
+    }
+    puts("Carrying capacity settings and pickups passed for all three chapters.");
+}
+
+static unsigned lantern_first_warning(unsigned game, unsigned options) {
+    save_write_difficulty(SRAM, options);
+    start_story(game, 7);
+    if (game == 0) {
+        walk_to(2, 209);
+        walk_to(1, 85);
+        send_command("open window"); finish_turn();
+        send_command("enter window"); finish_turn();
+        walk_to(3, 75);
+    }
+    send_command("take lamp"); finish_turn();
+    send_command("turn on lamp"); finish_turn();
+    for (unsigned i = 0; i < 160; i++) {
+        send_command("wait"); finish_turn();
+        if (text_has(response, "lamp appears a bit dimmer")) return z_global(2);
+    }
+    fail("the lamp's first warning never appeared");
+}
+
+void check_longer_lantern_life(void) {
+    fixture = "longer lantern life";
+    for (unsigned game = 0; game < CHAPTERS; game++) {
+        unsigned standard = lantern_first_warning(game, 0);
+        unsigned longer = lantern_first_warning(game, DIFFICULTY_LIGHT);
+        require(longer >= standard + 190, "the brass lantern did not last longer");
+    }
+    save_write_difficulty(SRAM, 0);
+    z_set_difficulty(0);
+}
+
+void check_interaction_consistency(void) {
+    fixture = "shared interaction rules";
+    fixture_line = 0;
+    start_story(0, 7);
+    unsigned room = here.room_object, turn = z_global(2), score = z_global(1);
+
+    // Start resumes the game from every screen opened from the pause menu.
+    static const struct { unsigned row; Screen screen; } subscreens[] = {
+        {1, STORY_LOG}, {4, MAP}, {5, TEXT_REVIEW}, {7, CONTROLS},
+        {PAUSE_AUDIO_ROW, AUDIO_SETTINGS}, {PAUSE_HINTS_ROW, HINT_HOME},
+    };
+    for (unsigned i = 0; i < sizeof(subscreens) / sizeof(subscreens[0]); i++) {
+        open_pause_row(subscreens[i].row);
+        expect_screen(subscreens[i].screen);
+        render();
+        tap_button('t');
+        require(nav.screen == EXPLORE, "Start did not resume the game from a pause screen");
+    }
+    open_pause_row(PAUSE_HINTS_ROW);
+    select_row(ALL_HINTS);
+    tap_button('a');
+    expect_screen(HINT_BROWSER);
+    require(hint_browser_count() > HINT_BROWSER_ROWS, "the guide fits on one hint page");
+    render();
+    require(footer_has("Page", UI_PAPER), "a long hint list did not show L/R Page");
+    tap_button('r');
+    require(nav.selected == HINT_BROWSER_ROWS, "R did not page the hint list");
+    tap_button('l');
+    require(nav.selected == 0, "L did not page back through the hint list");
+    tap_button('t');
+    require(nav.screen == EXPLORE, "Start did not resume from the hint browser");
+
+    // Disabled pause rows stay visible, but the cursor skips them.
+    tap_button('t');
+    expect_screen(PAUSE);
+    pause_has_save = false;
+    require(!pause_option_enabled(3), "Restore game was enabled without a save");
+    tap_button('d');
+    require(nav.selected != 3, "the cursor landed on Restore game without a save");
+    tap_button('t');
+    require(nav.screen == EXPLORE && here.room_object == room && z_global(2) == turn && z_global(1) == score,
+            "resuming from pause screens changed the story");
+
+    // Room actions divides its free options from the commands that take a turn.
+    open_room_actions();
+    select_row(ROOM_ACTION_FIRST_TURN);
+    render();
+    unsigned first = view_start(list_count());
+    require(first < ROOM_ACTION_FIRST_TURN, "the divider row scrolled out of view");
+    for (int x = 14; x < 226; x++)
+        require(visual_qa_pixel(x, TEXT_Y + 13 + (int)(ROOM_ACTION_FIRST_TURN - first) * 10) == UI_LINE ||
+                visual_qa_pixel(x, TEXT_Y + 13 + (int)(ROOM_ACTION_FIRST_TURN - first) * 10) == UI_GOLD,
+                "Room actions did not divide menus from commands");
+    require(footer_has("Page", UI_PAPER), "a long drawer list did not show L/R Page");
+
+    // The word picker: Select clears the last word, B goes back, and long lists show L/R Page.
+    select_row(2);
+    tap_button('a');
+    expect_screen(LETTERS);
+    tap_button('a');
+    expect_screen(WORDS);
+    require(speech.word_count > WORD_PAGE, "the A words fit on one page");
+    render();
+    require(footer_has("Page", UI_PAPER) && footer_has("Delete", UI_DIM),
+            "the word list footer did not show Page and a dimmed Delete");
+    tap_button('a');
+    expect_screen(LETTERS);
+    require(speech.spoken_count == 1, "A did not add a word");
+    tap_button('s');
+    require(speech.spoken_count == 0 && nav.screen == LETTERS, "Select did not clear the last word");
+    tap_button('b');
+    expect_screen(ROOM_ACTIONS);
+    tap_button('b');
+    expect_screen(EXPLORE);
+
+    // A chapter without a save never puts the cursor on Continue.
+    unsigned saved_chapter = here.chapter;
+    for (here.chapter = 0; here.chapter < CHAPTERS && save_exists(qa_sram, here.chapter); here.chapter++) {}
+    if (here.chapter < CHAPTERS) {
+        nav.screen = LAUNCHER;
+        update(KEY_A);
+        expect_screen(SLOT);
+        require(nav.selected == 1, "a chapter without a save did not start on New game");
+        update(KEY_UP);
+        require(nav.selected == 1, "the cursor landed on Continue without a save");
+        update(KEY_DOWN);
+        require(nav.selected == 1, "the cursor landed on Continue without a save");
+    }
+    here.chapter = saved_chapter;
+    puts("Shared interaction rules passed: Start resumes, disabled rows skip, Select clears, lists page.");
+}
+
+// The Bag shows how much light the lantern and candles have left and how many
+// matches remain. Fresh stories must match the meter's full amounts, and the
+// drawn bars must track the story's clocks.
+static Color light_segment(unsigned row, unsigned segment) {
+    int y = TEXT_Y + 15 + (int)(row - view_start(list_count())) * DRAWER_ROW_HEIGHT;
+    return visual_qa_pixel(LIGHT_METER_RIGHT - LIGHT_METER_SEGMENTS * 4 + 2 + (int)segment * 4, y + 3);
+}
+
+static unsigned bag_row(unsigned id) {
+    for (unsigned i = 0; i < carried.count; i++)
+        if (carried.id[i] == id) return i;
+    fail("the light source is not in the Bag");
+    return 0;
+}
+
+void check_light_meters(void) {
+    fixture = "Bag light meters";
+    fixture_line = 0;
+    for (unsigned game = 0; game < 3; game++) {
+        start_story(game, 7);
+        require(z_lantern_turns_remaining() == chapter_rules[game].lantern_turns, "a fresh lantern did not start full");
+        require(z_matches_remaining() == (game < 2 ? 5u : 0u), "a fresh matchbook did not hold five matches");
+        require(z_candle_turns_remaining() == (game ? 0u : (unsigned)ZORK1_CANDLE_TURNS),
+                "fresh candles did not start full");
+    }
+    require(light_meter_segments(0, 385) == 0 && light_meter_segments(1, 385) == 1 &&
+            light_meter_segments(385, 385) == 5 && light_meter_segments(154, 385) == 2 &&
+            light_meter_segments(155, 385) == 3, "light meter segments did not round up");
+
+    // At the Entrance to Hades the candles burn, the lantern is off, and one match is used.
+    replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "read black book", 2);
+    unsigned lantern = z_lantern_turns_remaining(), candles = z_candle_turns_remaining();
+    require(lantern && lantern < 385 && candles && candles < 75 && z_matches_remaining() == 4,
+            "the route did not burn the lantern, candles, and a match");
+    tap_button('s');
+    expect_screen(BAG);
+    unsigned row = bag_row(ZORK1_CANDLES);
+    while (nav.selected != row) tap_button('d');
+    render();
+    for (unsigned i = 0; i < LIGHT_METER_SEGMENTS; i++)
+        require(light_segment(row, i) == (i < light_meter_segments(candles, 75) ? UI_GOLD : UI_LINE),
+                "the burning candles did not show a gold meter");
+    row = bag_row(chapter_rules[0].lantern);
+    while (nav.selected != row) tap_button('d');
+    render();
+    unsigned filled = light_meter_segments(lantern, 385);
+    require(filled > 0 && filled < LIGHT_METER_SEGMENTS, "the lantern meter was not partly full");
+    for (unsigned i = 0; i < LIGHT_METER_SEGMENTS; i++)
+        require(light_segment(row, i) == (i < filled ? UI_PAPER : UI_LINE), "the unlit lantern meter was wrong");
+    row = bag_row(chapter_rules[0].matchbook);
+    while (nav.selected != row) tap_button('d');
+    render();
+    int y = TEXT_Y + 15 + (int)(row - view_start(list_count())) * DRAWER_ROW_HEIGHT;
+    require(frame_has_label(LIGHT_METER_RIGHT - label_width("4 left"), y, "4 left", UI_DIM),
+            "the matchbook did not show its remaining matches");
+    tap_button('b');
+    puts("Bag light meters passed full amounts, burning and unlit bars, and the match count.");
+}
+
+// Longer-lasting light slows the candle and match clocks the same way it slows
+// the lantern's.
+static unsigned zork1_match_turns(unsigned options) {
+    save_write_difficulty(SRAM, options);
+    replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "read black book", 2);
+    award_command("light match");
+    require(z_attr(chapter_rules[0].matchbook, ATTR_LIT), "the match did not light");
+    for (unsigned turns = 1; turns < 20; turns++) {
+        award_command("look");
+        if (!z_attr(chapter_rules[0].matchbook, ATTR_LIT)) return turns;
+    }
+    fail("the match never went out");
+}
+
+static unsigned zork1_candle_burn(unsigned options) {
+    save_write_difficulty(SRAM, options);
+    replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "read black book", 2);
+    unsigned before = z_candle_turns_remaining();
+    for (unsigned i = 0; i < 20; i++) award_command("wait"); // Each wait passes three turns.
+    return before - z_candle_turns_remaining();
+}
+
+void check_longer_light_sources(void) {
+    fixture = "longer-lasting candles and matches";
+    unsigned standard = zork1_candle_burn(0), longer = zork1_candle_burn(DIFFICULTY_LIGHT);
+    require(standard >= 50 && longer * 2 + 2 >= standard && longer * 2 <= standard + 2,
+            "the candles did not burn at half speed");
+    standard = zork1_match_turns(0);
+    longer = zork1_match_turns(DIFFICULTY_LIGHT);
+    require(longer > standard, "the match did not burn longer");
+    save_write_difficulty(SRAM, 0);
+    printf("Longer-lasting light passed candles at half speed and a match lasting %u turns instead of %u.\n",
+           longer, standard);
+}
+
+// The thief wanders the caves and pockets junk left in rooms you have seen.
+// Leave the lantern in the Strange Passage and wait in the Living Room, which
+// he never enters.
+static unsigned thief_turns_to_take_lantern(unsigned options, unsigned limit, bool *visited) {
+    enum { THIEF = 164, STRANGE_PASSAGE = 117 };
+    save_write_difficulty(SRAM, options);
+    replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7,
+                          "put leather bag of coins in trophy case", 1);
+    award_command("west");
+    require(here.room_object == STRANGE_PASSAGE, "the route did not reach the Strange Passage");
+    award_command("drop brass lantern");
+    award_command("east");
+    for (unsigned turn = 1; turn <= limit; turn++) {
+        award_command("wait");
+        if (z_parent(THIEF) == STRANGE_PASSAGE) *visited = true;
+        if (z_parent(chapter_rules[0].lantern) != STRANGE_PASSAGE) return turn;
+    }
+    return 0;
+}
+
+void check_gentler_thief(void) {
+    fixture = "gentler thief";
+    bool visited = false;
+    unsigned taken = thief_turns_to_take_lantern(0, 3000, &visited);
+    require(taken && z_parent(chapter_rules[0].lantern) == 164, "the thief never took the lantern");
+    visited = false;
+    require(!thief_turns_to_take_lantern(DIFFICULTY_THIEF, 3000, &visited) && visited,
+            "the gentler thief took the lantern or never passed by it");
+    save_write_difficulty(SRAM, 0);
+    printf("Gentler thief passed: the lantern stayed put (taken after %u turns without it).\n", taken);
+}
+
+// Dying normally strews your belongings around the map. With the option on,
+// you keep them, including through a Zork I spirit's resurrection.
+static bool carried_after_death(unsigned game, unsigned options) {
+    static const uint8_t players[] = {44, 40, 35};
+    save_write_difficulty(SRAM, options);
+    if (game == 0) {
+        replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "read black book", 1);
+        static const char *const die[] = {"down", "turn off brass lantern", "north", "north", "north"};
+        for (unsigned i = 0; i < sizeof die / sizeof *die; i++) award_command(die[i]);
+        require(z_zork1_player_is_ghost(), "the grue did not leave the player a spirit");
+    } else {
+        start_story(game, 7);
+        award_command("take lamp");
+        static const char *const walk[] = {"north", "south", "east", "west", "up", "down"};
+        bool died = false;
+        for (unsigned i = 0; i < 400 && !died; i++) {
+            if (i == 2) award_command("turn off lamp");
+            send_command(walk[i % 6]);
+            finish_turn();
+            died = text_has(response, "You have died");
+        }
+        require(died, "wandering in the dark never ended in death");
+    }
+    return z_parent(chapter_rules[game].lantern) == players[game];
+}
+
+void check_keep_belongings(void) {
+    fixture = "keep belongings on death";
+    for (unsigned game = 0; game < CHAPTERS; game++) {
+        require(!carried_after_death(game, 0), "dying did not scatter the lantern");
+        require(carried_after_death(game, DIFFICULTY_BELONGINGS), "dying took the lantern despite the option");
+        if (game) continue;
+        static const char *const walk[] = {"up", "north", "north", "north", "southeast", "east", "down",
+                                           "south", "south", "pray"};
+        for (unsigned i = 0; i < sizeof walk / sizeof *walk; i++) award_command(walk[i]);
+        require(!z_zork1_player_is_ghost() && z_parent(chapter_rules[0].lantern) == 44,
+                "the resurrected player lost the lantern");
+    }
+    save_write_difficulty(SRAM, 0);
+    puts("Keep belongings on death passed for all three chapters and a Zork I resurrection.");
+}
