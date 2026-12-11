@@ -1,0 +1,125 @@
+#include "../../chapter.h"
+#include "../../scenes.h"
+
+// Zork III's room backgrounds, and the story state they and other screens read.
+
+bool zork3_mirror_panel_open(void) {
+    // In the bundled Zork III story, global 107 tracks the Hallway 169
+    // mirror panel. The panel is not a Z-machine OPEN object, so ATTR_OPEN
+    // remains clear even while the story says it has swung outward.
+    return z_global(ZORK3_MIRROR_PANEL_OPEN) != 0;
+}
+
+bool zork3_great_door_cleft_open(void) {
+    return z_global(ZORK3_EARTHQUAKE_DONE) != 0; // The earthquake opens the passage to the museum.
+}
+
+bool story_figure_defenseless(void) {
+    return z_global(ZORK3_FIGURE_STRENGTH) == 1; // S-STRENGTH in the bundled Zork III release.
+}
+
+bool story_cliff_man_visible(void) {
+    return z_global(Z_GLOBAL_LOCATION) == ZORK3_CLIFF_LEDGE && z_global(ZORK3_CLIFF_MAN_HERE) != 0; // MAN-FLAG
+}
+
+bool story_cliff_rope_lowered(void) {
+    return z_global(ZORK3_CLIFF_ROPE_LOWERED) != 0;
+}
+
+const Color *zork3_scene(const char *room) {
+    unsigned here = z_global(Z_GLOBAL_LOCATION);
+    if (here == ZORK3_LAND_OF_SHADOW_30) return art_z3_land_of_shadow_30;
+    if (here == ZORK3_LAND_OF_SHADOW_63) return art_z3_land_of_shadow_63;
+    if (here == ZORK3_LAND_OF_SHADOW_123) return art_z3_land_of_shadow_123;
+    // The museum's other present-day room (173) still has an intact wall.
+    if (here == ZORK3_MUSEUM_ENTRANCE_PRESENT) return art_z3_museum_cleft;
+    if (here == ZORK3_CREEPY_CRAWL) return art_z3_creepy_crawl;
+    if (here == ZORK3_LAND_OF_SHADOW_69) return art_z3_land_of_shadow_69;
+    // clifftop over the ocean, ruined wall to the north
+    if (here == ZORK3_LAND_OF_SHADOW_170) return art_z3_shadow_cliff;
+    if (here == ZORK3_KEY_ROOM) return art_z3_key_room;
+    if (here == ZORK3_TIGHT_SQUEEZE) return art_z3_tight_squeeze;
+    if (here == ZORK3_EAST_CORRIDOR) return art_z3_east_corridor;
+    if (here == ZORK3_HAIRPIN_LOOP) return art_z3_hairpin_loop;
+    if (here == ZORK3_DEAD_END_86) return art_z3_dead_end;
+    if (here == ZORK3_BARREN_AREA) return art_z3_barren_area;
+    if (here == ZORK3_HALLWAY_113 || here == ZORK3_GUARDIANS_HALL || here == ZORK3_GUARDIANS_NORTH)
+        return art_z3_guardian_hallway_v3;
+    if (here == ZORK3_GUARDIANS_SOUTH) return art_z3_mirror_hall_closed;
+    if (here == ZORK3_NARROW_CORRIDOR) return art_z3_narrow_corridor;
+    if (here == ZORK3_WEST_CORRIDOR) return art_z3_west_corridor;
+    if (here == ZORK3_SOUTH_CORRIDOR) return art_z3_south_corridor;
+    if (here == ZORK3_ROYAL_PUZZLE_ROOM) return art_z3_puzzle_room;
+    if (here == ZORK3_LADDER_TOP) return art_z3_ladder_top;
+    if (here == ZORK3_LADDER_BOTTOM) return art_z3_ladder_bottom;
+    if (here == ZORK3_MINE_DEAD_END) return art_z3_mine_dead_end;
+    if (here == ZORK3_SIDE_ROOM || here == ZORK3_SIDE_ROOM_ALT) return art_z3_side_room;
+    if (here == ZORK3_UNDERWATER) return art_z3_underwater;
+    if (here == ZORK3_LAKE) return art_z3_lake_surface;
+    if (here == ZORK3_WEST_SHORE) return art_z3_west_shore;
+    if (here == ZORK3_SOUTH_SHORE) return art_z3_south_shore;
+    if (here == ZORK3_AQUEDUCT) return art_z3_aqueduct;
+    if (here == ZORK3_HIGH_ARCH) return art_z3_high_arch;
+    if (here == ZORK3_WATER_SLIDE) return art_z3_water_slide;
+    if (here == ZORK3_DAMP_PASSAGE) return art_z3_damp_passage;
+    if (here == ZORK3_AQUEDUCT_VIEW) return art_z3_aqueduct_view;
+    if (here == ZORK3_SCENIC_VISTA) return art_z3_scenic_vista;
+    if (here == ZORK3_ROOM_8) return art_z2_room8;
+    if (here == ZORK3_TECHNOLOGY_PAST) return art_z3_technology_unfinished;
+    if (here == ZORK3_JEWEL_PAST) return art_z3_jewel_unfinished;
+    if (here == ZORK3_TREASURY) return art_z3_treasury;
+    if (here == ZORK3_CRYSTAL_GROTTO) return art_z3_crystal_grotto;
+    if (here == ZORK3_FOGGY_ROOM) return art_z3_foggy_room;
+    if (here == ZORK3_GREAT_DOOR) return art_z3_great_door;
+    if (here == ZORK3_ENDLESS_STAIR) return art_z3_endless_stair;
+    if (here == ZORK3_NORTH_CORRIDOR)
+        return z_attr(ZORK3_CELL_DOOR, ATTR_OPEN) ? art_z3_marble_hall_prison_open : art_z3_marble_hall;
+    if (here == ZORK3_BEAM_ROOM) return art_z3_beam_room;
+    if (here == ZORK3_BUTTON_ROOM) return art_z3_button_room;
+    if (here == ZORK3_TIMBER_ROOM) return art_z3_timber_room;
+    if (here == ZORK3_PARAPET) return art_z3_parapet;
+    if (here == ZORK3_HALLWAY_169)
+        return zork3_mirror_panel_open() ? art_z3_mirror_hall_open : art_z3_mirror_hall_closed;
+    if (here == ZORK3_PRISON_CELL)
+        return z_attr(ZORK3_CELL_DOOR, ATTR_OPEN) ? art_z3_prison_cell_open : art_z3_prison_cell_closed;
+    if (here == ZORK3_PRISON_CELL_ALT) return art_z3_prison_cell_bronze;   // "On the south wall is a bronze door"
+    if (here == ZORK3_PRISON_CELL_ISOLATED) return art_z3_prison_cell_closed;
+    if (here == ZORK3_PUZZLE_ENTRANCE || here == ZORK3_PUZZLE_ENTRANCE_ALT) return art_z3_royal_puzzle_entrance;
+    if (here == ZORK3_ROYAL_HALL) return art_z3_royal_hall;
+    if (text_equal(room, "Royal Hall")) return art_z3_royal_hall;
+    if (text_equal(room, "Prison Cell")) return art_z3_prison_cell_closed;
+    if (text_equal(room, "Narrow Room")) {
+        const Color *narrow = art_z3_narrow_mirror;
+        if (here == ZORK3_NARROW_GUARDIANS_EAST || here == ZORK3_NARROW_GUARDIANS_WEST)
+            narrow = art_z3_narrow_mirror_guardians;
+        else if (here == ZORK3_NARROW_STATUES_EAST || here == ZORK3_NARROW_STATUES_WEST)
+            narrow = art_z3_narrow_mirror_guardians_north;
+        if (here == ZORK3_NARROW_ROOM_51 || here == ZORK3_NARROW_GUARDIANS_WEST ||
+            here == ZORK3_NARROW_STATUES_WEST || here == ZORK3_NARROW_ROOM_221) {
+            if (narrow == art_z3_narrow_mirror_guardians)
+                return art_z3_narrow_mirror_guardians_west;
+            if (narrow == art_z3_narrow_mirror_guardians_north)
+                return art_z3_narrow_mirror_guardians_north_west;
+            return art_z3_narrow_mirror_west;
+        }
+        return narrow;
+    }
+    if (text_equal(room, "Endless Stair")) return art_stairway;
+    if (text_equal(room, "Junction")) return art_junction;
+    if (text_equal(room, "Technology Museum")) return art_technology_museum;
+    if (text_equal(room, "Museum Entrance"))
+        return z_attr(ZORK3_STONE_DOOR, ATTR_OPEN) ? art_museum_entrance_open : art_museum_entrance;
+    if (text_equal(room, "Inside Mirror")) return art_mirror_room_v2;
+    if (text_equal(room, "Parapet")) return art_z3_parapet;
+    if (text_equal(room, "Lake Shore")) return art_lake_shore;
+    if (text_equal(room, "Jewel Room")) return art_jewel_room;
+    if (text_equal(room, "Cliff Ledge")) return art_cliff_ledge_upper_shelf;
+    if (text_equal(room, "Cliff")) return art_cliff_top;
+    if (text_equal(room, "Cliff Base")) return art_cliff_base;
+    if (text_equal(room, "Engravings Room")) return art_engravings;
+    if (text_equal(room, "Land of Shadow")) return art_land_of_shadow;
+    if (text_equal(room, "Dungeon Entrance")) return art_dungeon_entrance;
+    if (text_equal(room, "Flathead Ocean"))
+        return z_attr(ZORK3_VIKING_SHIP, ZORK3_ATTR_INVISIBLE) ? art_flathead_ocean : art_flathead_ship;
+    return NULL;
+}
