@@ -1,7 +1,7 @@
 #ifndef ZORK_UI_THEME_H
 #define ZORK_UI_THEME_H
 
-#include "video.h"
+#include "../video.h"
 
 // The game's colors in one place. The menus, the map and the room sprites
 // grew their own palettes, and a few shared names ended up as slightly
