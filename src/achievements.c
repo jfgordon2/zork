@@ -1,48 +1,61 @@
-// Included by trilogy.c with access to the committed story state.
-typedef enum {
-#define ACH(id, name, description, public) id,
-#include "achievement_catalog.def"
-#undef ACH
-    AWARD_COUNT
-} Award;
+#include "achievements.h"
+#include "chapter.h"
+#include "visual_state.h"
 
-enum { AWARDS_PER_CHAPTER = 19, AWARD_NOTICE_FRAMES = 180 };
 _Static_assert(AWARD_COUNT == CHAPTERS * AWARDS_PER_CHAPTER && AWARD_COUNT == 57,
                "achievement catalog does not match the SRAM layout");
 
-// The same saved bits are reused by each chapter for its own milestones.
-enum {
-    Z1_RETURNED_TO_HADES_GATE = 2, Z1_SAW_CANARY = 4,
-    Z2_CAGE_FREED = 2, Z2_SHRUNK = 4, Z2_BUCKET_UP = 8, Z2_BALLOON_LANDED = 16, Z2_MET_DEMON = 32,
-    Z3_ERA_776 = 2, Z3_ERA_947 = 4, Z3_ERA_948 = 8, Z3_ROTATED_WITH_POLE = 16, Z3_EXITED_MIRROR = 32,
-    Z3_ALL_ERAS = Z3_ERA_776 | Z3_ERA_947 | Z3_ERA_948
-};
+uint8_t award_ledger[ACHIEVEMENT_LEDGER_BYTES], award_attempt;
+unsigned award_notice, award_notice_frames;
+// Story state from just before the current command, for awards that need a change.
+static bool award_state_before, award_dam_before, award_troll_down_before;
 
-static const struct {
-    const char *name, *description;
-    bool visible;
-} awards[] = {
+const AwardInfo awards[AWARD_COUNT] = {
 #define ACH(id, name, description, public) [id] = {name, description, public},
 #include "achievement_catalog.def"
 #undef ACH
 };
 
-static bool award_earned(unsigned id) {
+bool award_earned(unsigned id) {
     return (award_ledger[id / 8] & (1u << (id % 8))) != 0;
 }
 
-static unsigned award_new(void) {
+unsigned award_new(void) {
     unsigned marker = award_ledger[7];
     unsigned id = (marker >> 1) & 63;
     return (marker & 128) && id && id <= AWARD_COUNT ? id - 1 : AWARD_COUNT;
 }
 
-static void award_unlock(Award id) {
+void award_unlock(Award id) {
     if (award_earned(id)) return;
     award_ledger[id / 8] |= 1u << (id % 8);
     award_ledger[7] = (award_ledger[7] & 1) | ((id + 1) << 1) | 128;
     award_notice = id;
     award_notice_frames = AWARD_NOTICE_FRAMES;
+}
+
+bool award_clear_unread(unsigned chapter) {
+    unsigned id = award_new();
+    if (id == AWARD_COUNT || id / AWARDS_PER_CHAPTER != chapter) return false;
+    award_ledger[7] &= 127;
+    return true;
+}
+
+void award_forget_all(void) {
+    for (unsigned i = 0; i < sizeof award_ledger; i++) award_ledger[i] = 0;
+    award_notice_frames = 0;
+}
+
+unsigned award_unlocked_count(unsigned chapter) {
+    unsigned first = chapter * AWARDS_PER_CHAPTER, count = 0;
+    for (unsigned i = first; i < first + AWARDS_PER_CHAPTER; i++) count += award_earned(i);
+    return count;
+}
+
+unsigned award_total_unlocked(void) {
+    unsigned total = 0;
+    for (unsigned chapter = 0; chapter < CHAPTERS; chapter++) total += award_unlocked_count(chapter);
+    return total;
 }
 
 static bool award_room_named(unsigned room, const char *name) {
@@ -51,7 +64,7 @@ static bool award_room_named(unsigned room, const char *name) {
     return text_equal(actual, name);
 }
 
-static bool award_maze(unsigned room) {
+bool award_maze(unsigned room) {
     return award_room_named(room, "Maze") || room == ZORK1_DEAD_END_141 || room == ZORK1_DEAD_END_143 ||
         room == ZORK1_DEAD_END_147 || room == ZORK1_DEAD_END_153;
 }
@@ -59,14 +72,13 @@ static bool award_maze(unsigned room) {
 // Zork I's 19 treasures are the objects with both a trophy-case value
 // (property 12) and a value for picking them up (property 13). Rooms have
 // only the second; the sword and the broken egg and canary have only the first.
-enum { ZORK1_FULL_COLLECTION_HINT = 10 };
 
-static bool award_zork1_treasure(unsigned object) {
+bool award_zork1_treasure(unsigned object) {
     const uint8_t *value;
     return z_property(object, ZORK1_CASE_VALUE, &value) && z_property(object, ZORK1_TAKE_VALUE, &value);
 }
 
-static unsigned award_case_treasures(void) {
+unsigned award_case_treasures(void) {
     unsigned count = 0;
     for (unsigned id = z_child(ZORK1_TROPHY_CASE); id; id = z_sibling(id)) count += award_zork1_treasure(id);
     return count;
@@ -84,14 +96,12 @@ static bool award_river_landing(unsigned room) {
         room == ZORK1_WHITE_CLIFFS_BEACH;
 }
 
-// Out of the Maze needs real exploration: this many different maze rooms seen
-// (in the saved visited map) before the player leaves.
-enum { MAZE_ROOMS_TO_ESCAPE = 5 };
-
-static unsigned award_maze_rooms_seen(void) {
+// Out of the Maze needs real exploration: MAZE_ROOMS_TO_ESCAPE different maze
+// rooms seen (in the saved visited map) before the player leaves.
+unsigned award_maze_rooms_seen(const uint8_t visited[VISITED_BYTES]) {
     unsigned count = 0;
     for (unsigned room = 1; room <= z_object_count() && room < 256; room++)
-        count += room_seen(room) && award_maze(room);
+        count += visited_has(visited, room) && award_maze(room);
     return count;
 }
 
@@ -105,9 +115,74 @@ static bool award_bank(unsigned room) {
     }
 }
 
-static void award_story_turn(unsigned after, uint16_t previous_spells, bool victory) {
-    unsigned before = turn_room;
-    if (!before || restored_snapshot || text_has(response, "You have died")) return;
+bool award_hinted(unsigned id, const uint8_t visited[VISITED_BYTES], unsigned room) {
+    switch (id) {
+        case Z1_THE_RAINBOW_ROAD: return visited_has(visited, ZORK1_FALLS) || visited_has(visited, ZORK1_RAINBOW_END);
+        case Z1_SOUND_INVESTMENT: return visited_has(visited, ZORK1_LOUD_ROOM);
+        case Z1_BELL_BOOK_AND_CANDLE: return visited_has(visited, ZORK1_HADES_GATE);
+        case Z1_THE_FULL_COLLECTION: return award_case_treasures() >= ZORK1_FULL_COLLECTION_HINT;
+        case Z1_CANARY_IN_A_COAL_MINE: return (award_attempt & Z1_SAW_CANARY) != 0;
+        case Z1_A_SHINY_DISTRACTION: case Z1_THE_THIEF_S_CACHE: return visited_has(visited, ZORK1_TREASURE_ROOM);
+        case Z1_BACK_FROM_THE_UNDERWORLD: return visited_has(visited, ZORK1_LAND_OF_THE_DEAD);
+        case Z1_THE_ALTARS_LESSON: return visual_state_cyclops_clue_read();
+        case Z2_SPELL_LEARNER: return visual_state_wizard_spells() != 0;
+        case Z2_SPELLBOOK_IN_PRACTICE:
+            return visual_state_wizard_spells() != 0 || visited_has(visited, ZORK2_WHITE_BOOK);
+        case Z2_SWEET_TALK: return visited_has(visited, ZORK2_GUARDED_ROOM);
+        case Z2_ROBOT_WRANGLER: return visited_has(visited, ZORK2_LOW_ROOM);
+        case Z2_A_MATTER_OF_SCALE:
+            return visited_has(visited, ZORK2_POSTS_ROOM) || visited_has(visited, ZORK2_POOL_ROOM);
+        case Z2_THE_RIGHT_ANSWER: return visited_has(visited, ZORK2_RIDDLE_ROOM);
+        case Z2_WELL_TRAVELED: return visited_has(visited, ZORK2_CIRCULAR_ROOM);
+        case Z2_THE_BANK_JOB: return visited_has(visited, ZORK2_BANK_ENTRANCE);
+        case Z2_SAFE_DEPOSIT: return award_earned(Z2_THE_BANK_JOB);
+        case Z2_HOT_AIR: return visited_has(visited, ZORK2_VOLCANO_BOTTOM);
+        case Z2_A_SAFE_LANDING: return award_earned(Z2_HOT_AIR);
+        case Z2_THE_DRAGON_OUTWITTED: return visited_has(visited, ZORK2_DRAGON_ROOM);
+        case Z2_A_ROYAL_AUDIENCE: return visited_has(visited, ZORK2_DRAGONS_LAIR);
+        case Z2_FRIEND_OF_THE_WATCHDOG: return visited_has(visited, ZORK2_CERBERUS_ROOM);
+        case Z2_THE_SECRET_DOOR: return visited_has(visited, ZORK2_CRYPT) || visited_has(visited, ZORK2_MARBLE_HALL);
+        case Z2_A_DEMON_S_BARGAIN: return (award_attempt & Z2_MET_DEMON) != 0;
+        case Z3_A_HELPING_HAND:
+            return visited_has(visited, ZORK3_OLD_MAN) ||
+                   (room == ZORK3_ENGRAVINGS_ROOM && z_parent(ZORK3_OLD_MAN) == room);
+        case Z3_LAKE_DIVER: return visited_has(visited, ZORK3_LAKE);
+        case Z3_A_CAN_DO_ATTITUDE:
+            return visited_has(visited, ZORK3_UNDERWATER) && z_parent(ZORK3_GRUE_REPELLENT) == ZORK3_UNDERWATER;
+        case Z3_TIME_TRAVELER: case Z3_THREE_TIMES_THE_VIEW: return award_earned(Z3_MUSEUM_MEMBER);
+        case Z3_MUSEUM_S_MESSAGE: case Z3_A_RING_THROUGH_TIME: return award_earned(Z3_MUSEUM_MEMBER);
+        case Z3_A_ROYAL_MOVE: return visited_has(visited, ZORK3_ROYAL_PUZZLE_ROOM);
+        case Z3_SIDE_ROOM_TOURIST:
+            return visited_has(visited, ZORK3_PUZZLE_ENTRANCE) || visited_has(visited, ZORK3_PUZZLE_ENTRANCE_ALT);
+        case Z3_THROUGH_THE_LOOKING_GLASS: case Z3_SHORT_POLE_LONG_WAY: case Z3_A_NARROW_ESCAPE:
+            return visited_has(visited, ZORK3_MIRROR_INTERIOR);
+        case Z3_THE_GUARDIANS_SECRET:
+            return visited_has(visited, ZORK3_GUARDIANS_SOUTH) || visited_has(visited, ZORK3_GUARDIANS_NORTH);
+        case Z3_THE_HIDDEN_WAY: return award_earned(Z3_A_HELPING_HAND);
+        case Z3_PRISON_BREAK:
+            return visited_has(visited, ZORK3_PRISON_CELL) || visited_has(visited, ZORK3_PRISON_CELL_ALT);
+        case Z3_THE_FINAL_DOOR: return visited_has(visited, ZORK3_PRISON_CELL_ALT);
+        default: return false;
+    }
+}
+
+void award_before_turn(unsigned chapter, unsigned player_parent) {
+    if (chapter == 0) {
+        award_dam_before = z_global(ZORK1_RESERVOIR_DRAINED) != 0;
+        award_state_before = z_attr(ZORK1_GRATING, ATTR_OPEN);
+        // The troll can come round during the turn the player walks past him.
+        award_troll_down_before = !z_parent(ZORK1_TROLL) || zork1_villain_unconscious(ZORK1_TROLL);
+    } else if (chapter == 1) award_state_before = player_parent == ZORK2_BALLOON;
+    else award_state_before = z_parent(ZORK3_GRUE_REPELLENT) == chapters[2].player;
+}
+
+bool award_story_turn(const AwardTurn *turn, uint8_t visited[VISITED_BYTES]) {
+    unsigned chapter = turn->chapter, before = turn->before, after = turn->after;
+    const char *response = turn->response;
+    uint16_t previous_spells = turn->previous_spells, trophy_score_before = turn->trophy_score_before;
+    bool victory = turn->victory, latch_command = turn->latch_command;
+    const uint8_t *sound_state_before = turn->carried_before;
+    if (!before || turn->restored || text_has(response, "You have died")) return false;
     unsigned player = chapters[chapter].player;
     unsigned parent = z_parent(player);
     bool moved = before != after;
@@ -139,7 +214,7 @@ static void award_story_turn(unsigned after, uint16_t previous_spells, bool vict
             (before == ZORK1_RAINBOW_END && after == ZORK1_FALLS))
             award_unlock(Z1_THE_RAINBOW_ROAD);
         if (moved && lit && award_maze(before) && !award_maze(after) &&
-            award_maze_rooms_seen() >= MAZE_ROOMS_TO_ESCAPE) award_unlock(Z1_OUT_OF_THE_MAZE);
+            award_maze_rooms_seen(visited) >= MAZE_ROOMS_TO_ESCAPE) award_unlock(Z1_OUT_OF_THE_MAZE);
         if (lit && (text_has(response, "golden clockwork canary") ||
                     text_has(response, "The canary chirps"))) award_attempt |= Z1_SAW_CANARY;
         if (text_has(response, "The canary chirps") && text_has(response, "lovely songbird"))
@@ -174,7 +249,7 @@ static void award_story_turn(unsigned after, uint16_t previous_spells, bool vict
         if (text_has(response, "The Wizard appears, floating nonchalantly") ||
             text_has(response, "The Wizard draws forth his wand")) award_unlock(Z2_A_WIZARD_APPEARS);
         if (visual_state_wizard_spells() != previous_spells) award_unlock(Z2_SPELL_LEARNER);
-        if (((previous_spells & (1u << 1)) || room_seen(ZORK2_WHITE_BOOK)) &&
+        if (((previous_spells & (1u << 1)) || visited_has(visited, ZORK2_WHITE_BOOK)) &&
             text_has(response, "The menhir floats majestically into the air")) award_unlock(Z2_SPELLBOOK_IN_PRACTICE);
         if (before == ZORK2_GUARDED_ROOM && text_has(response, "guardian greedily wolfs down the candy"))
             award_unlock(Z2_SWEET_TALK);
@@ -286,5 +361,5 @@ static void award_story_turn(unsigned after, uint16_t previous_spells, bool vict
     }
     if (victory && !(award_attempt & ATTEMPT_TYPED_COMMAND))
         award_unlock((Award)(Z1_CONTROLLER_IN_HAND + chapter * AWARDS_PER_CHAPTER));
-    if (award_notice_frames) save_write_achievements(SRAM, award_ledger);
+    return award_notice_frames != 0;
 }

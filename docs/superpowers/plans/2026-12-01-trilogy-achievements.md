@@ -2,7 +2,7 @@
 
 ## Goal and scope
 
-Plan a set of optional, in-game achievements for each selectable story: Zork I, Zork II, and Zork III. The implemented catalog has **19 achievements per chapter** (57 total). The tables describe the design intent. The cartridge evaluates each rule against the bundled story in `src/achievements.inc`.
+Plan a set of optional, in-game achievements for each selectable story: Zork I, Zork II, and Zork III. The implemented catalog has **19 achievements per chapter** (57 total). The tables describe the design intent. The cartridge evaluates each rule against the bundled story in `src/achievements.c`.
 
 Achievements should recognize exploration, puzzle progress, story milestones, and alternate approaches. They should not become a second walkthrough or make players feel they played incorrectly.
 
