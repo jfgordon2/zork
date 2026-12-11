@@ -192,14 +192,16 @@ build/audio.o: build/audio_samples.def
 build/audio_samples.o: src/audio_samples.S build/audio_samples.def $(AUDIO_PCM) $(CONFIG_STAMP) | build
 	$(CC) -mcpu=arm7tdmi -marm -Ibuild -c $< -o $@
 
-build/%.o: src/%.c $(CONFIG_STAMP) | build
-	$(CC) $(CFLAGS) -c $< -o $@
-
+# The rules for the subfolders come before the general one: the make that ships
+# with macOS (3.81) uses the first rule that matches, not the most specific.
 build/ui/%.o: src/ui/%.c $(CONFIG_STAMP) | build/ui
 	$(CC) $(CFLAGS) -c $< -o $@
 
 build/story/%.o: src/story/%.c $(CONFIG_STAMP) | build
 	@mkdir -p $(@D)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+build/%.o: src/%.c $(CONFIG_STAMP) | build
 	$(CC) $(CFLAGS) -c $< -o $@
 
 build/%.o: src/%.S $(CONFIG_STAMP) | build
