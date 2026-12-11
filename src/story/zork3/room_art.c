@@ -499,6 +499,11 @@ static bool zork3_target_anchor(unsigned room, const Targets *targets, unsigned 
         }
         return true;
     }
+    // During the encounter the cloak is worn by the hooded figure; after the
+    // figure vanishes, the same object is a loose floor item. The anchor
+    // table's figure-sized box only frames it while the wearer is present.
+    if (room == ZORK3_LAND_OF_SHADOW_30 && focused == ZORK3_CLOAK && !in_scene(targets, ZORK3_HOODED_FIGURE))
+        return true;
     return false;
 }
 
@@ -544,6 +549,36 @@ static bool zork3_alternate_item(unsigned object) {
     return object == ZORK3_SWORD_ROCK && z_parent(ZORK3_SWORD) == object;
 }
 
+static ItemPlace zork3_place_item(unsigned room, unsigned object, const Targets *targets, ItemBounds *reserved) {
+    (void)reserved;
+    // The encounter sprite includes the cloak while the hooded figure wears
+    // it. Don't also draw a loose cloak at its post-encounter spot.
+    if (room == ZORK3_LAND_OF_SHADOW_30 && object == ZORK3_CLOAK && in_scene(targets, ZORK3_HOODED_FIGURE))
+        return PLACE_IN_SCENE;
+    if (object == ZORK3_TORCH && story_touched(2, object)) return PLACE_ELSEWHERE;
+    if (room == ZORK3_KEY_ROOM && object == ZORK3_STRANGE_KEY && story_touched(2, object)) return PLACE_ELSEWHERE;
+    return PLACE_DRAW;
+}
+
+// With the sword in it, the rock frames the sword and itself separately.
+static bool zork3_draw_placed(unsigned room, unsigned object, const SceneSprite *art, ScenePoint at, bool shadow,
+                              unsigned focused, ItemBounds *bounds) {
+    (void)room;
+    if (object != ZORK3_SWORD_ROCK || z_parent(ZORK3_SWORD) != object) return false;
+    draw_room_item(object, art, *bounds, shadow, false);
+    if (focused == ZORK3_SWORD)
+        focus_feature_box(focused, at.x - 8, bounds->y - 1, 19, 34, 3);
+    else if (object == focused)
+        focus_feature_box(object, bounds->x - 1, at.y - 29, bounds->width + 2, 30, 3);
+    return true;
+}
+
+// The time machine can't be carried but is drawn on the floor where it stands.
+static unsigned zork3_loose_item(unsigned room, unsigned object) {
+    (void)room;
+    return object == ZORK3_GOLD_MACHINE ? LOOSE_FIXTURE : 0;
+}
+
 const RoomArt zork3_room_art = {
     .scenery = zork3_scenery,
     .figure_view = zork3_figure_view,
@@ -557,4 +592,7 @@ const RoomArt zork3_room_art = {
     .dark_shadow = zork3_dark_shadow,
     .figure_focus = zork3_figure_focus,
     .alternate_item = zork3_alternate_item,
+    .place_item = zork3_place_item,
+    .draw_placed = zork3_draw_placed,
+    .loose_item = zork3_loose_item,
 };

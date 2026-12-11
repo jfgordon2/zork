@@ -1036,6 +1036,10 @@ typedef struct {
     const SceneSprite *special_art;
 } ItemPlacement;
 
+// An item placed with this parent is drawn whichever object holds it, for an
+// item that more than one room shows (Hades' pile of bodies).
+#define ANY_PARENT 0
+
 // Coordinates are contact points in the room's visible crop. Parent keeps
 // table, stand, or container placement separate from an item dropped nearby.
 static const ItemPlacement item_placements[] = {
@@ -1058,8 +1062,8 @@ static const ItemPlacement item_placements[] = {
     {0, ZORK1_HADES_GATE, ZORK1_BLACK_BOOK, ZORK1_HADES_GATE, {153, 82}, true, NULL},
     // The shared remains are small and distant through the open Hades gate,
     // then appear in the left corner once the player reaches the Land of the Dead.
-    {0, ZORK1_HADES_GATE, ZORK1_PILE_OF_BODIES, ZORK1_HADES_GATE, {92, 78}, true, &ArtPileBodiesDistant},
-    {0, ZORK1_LAND_OF_THE_DEAD, ZORK1_PILE_OF_BODIES, ZORK1_LAND_OF_THE_DEAD, {46, 76}, false, NULL},
+    {0, ZORK1_HADES_GATE, ZORK1_PILE_OF_BODIES, ANY_PARENT, {92, 78}, true, &ArtPileBodiesDistant},
+    {0, ZORK1_LAND_OF_THE_DEAD, ZORK1_PILE_OF_BODIES, ANY_PARENT, {46, 76}, false, NULL},
     {0, ZORK1_FRIGID_RIVER_45, ZORK1_MAGIC_BOAT, ZORK1_FRIGID_RIVER_45, {123, 86}, false, NULL},
     {0, ZORK1_GAS_ROOM, ZORK1_BRACELET, ZORK1_GAS_ROOM, {146, 82}, true, NULL},
     {0, ZORK1_FRIGID_RIVER_53, ZORK1_MAGIC_BOAT, ZORK1_FRIGID_RIVER_53, {125, 86}, false, NULL},
@@ -1493,20 +1497,6 @@ static bool choose_item_place(const SceneSprite *art, const RoomFloor *floor, co
     return false;
 }
 
-// Story-local targets whose object-tree parent is another room or container, but
-// whose description and art place them in this room (thief's loot, the shared
-// coal pile and diamond, the attic knife, the nest egg).
-static const struct { uint8_t chapter; uint16_t room, object; } loose_extras[] = {
-    {0, ZORK1_MACHINE_ROOM, ZORK1_DIAMOND}, {0, ZORK1_SHAFT_ROOM, ZORK1_DIAMOND}, {0, ZORK1_DRAFTY_ROOM, ZORK1_DIAMOND}
-};
-
-static bool loose_extra(unsigned chapter, unsigned room, unsigned object) {
-    for (unsigned i = 0; i < sizeof(loose_extras) / sizeof(loose_extras[0]); i++)
-        if (loose_extras[i].chapter == chapter && loose_extras[i].room == room &&
-            loose_extras[i].object == object) return true;
-    return false;
-}
-
 static void draw_room_items(unsigned chapter, unsigned room, const Color *background,
                             const Targets *targets, unsigned focused) {
     bool drawn[256] = {false};
@@ -1518,10 +1508,10 @@ static void draw_room_items(unsigned chapter, unsigned room, const Color *backgr
     ScenePoint focused_compact_at = {0, 0};
     ItemBounds focused_bounds = {0, 0, 0, 0};
     const RoomArt *story_art = chapter_rules[chapter].art;
-    if (chapter == 1) {
+    if (story_art->keeps_floor) {
         for (unsigned i = 0; i < sizeof(encounters) / sizeof(*encounters); i++) {
             const Encounter *figure = &encounters[i];
-            if (figure->chapter != chapter || figure->icon == WIZARD ||
+            if (figure->chapter != chapter || !story_art->keeps_floor(figure->object) ||
                 !in_scene(targets, figure->object) || z_parent(figure->object) != room) continue;
             const SceneSprite *pose = encounter_pose(figure, room);
             ScenePoint at = encounter_position(figure, room, background);
@@ -1531,91 +1521,26 @@ static void draw_room_items(unsigned chapter, unsigned room, const Color *backgr
     for (unsigned i = 0; i < sizeof(item_placements) / sizeof(item_placements[0]); i++) {
         const ItemPlacement *place = &item_placements[i];
         unsigned object = place->object;
-        bool shared_hades_bodies = chapter == 0 && object == ZORK1_PILE_OF_BODIES &&
-                                   (room == ZORK1_LAND_OF_THE_DEAD || room == ZORK1_HADES_GATE);
         if (chapter != place->chapter || room != place->room || drawn[object] || !in_scene(targets, object) ||
-            (!shared_hades_bodies && z_parent(object) != place->parent)) continue;
-        if (chapter == 2 && room == ZORK3_LAND_OF_SHADOW_30 && object == ZORK3_CLOAK &&
-            in_scene(targets, ZORK3_HOODED_FIGURE)) {
-            // The encounter sprite includes the cloak while the hooded figure
-            // wears it. Don't also draw a loose cloak at its post-encounter spot.
+            (place->parent != ANY_PARENT && z_parent(object) != place->parent)) continue;
+        ItemBounds reserved = {0, 0, 0, 0};
+        ItemPlace story_place =
+            story_art->place_item ? story_art->place_item(room, object, targets, &reserved) : PLACE_DRAW;
+        if (story_place == PLACE_ELSEWHERE) continue;
+        if (story_place == PLACE_IN_SCENE) {
+            if (reserved.width) occupied[count++] = reserved;
             drawn[object] = true;
             continue;
-        }
-        // When the player is aboard, replace the shore-side boat sprite with
-        // a foreground view from inside the boat (drawn after the room items).
-        if (chapter == 0 && object == ZORK1_MAGIC_BOAT && z_parent(chapters[0].player) == ZORK1_MAGIC_BOAT) {
-            drawn[object] = true;
-            continue;
-        }
-        if (chapter == 1) {
-            if ((object == ZORK2_BANK_PORTRAIT || object == ZORK2_SAPPHIRE_SPHERE) &&
-                story_touched(chapter, object)) continue;
-            // The story marks the mat not-described only while it is slid under the door.
-            if (room == ZORK2_TINY_ROOM && object == ZORK2_PLACE_MAT && !z_attr(object, ATTR_NO_DESCRIPTION)) continue;
-        }
-        if (chapter == 2 && object == ZORK3_TORCH && story_touched(chapter, object)) continue;
-        // These story props initially sit on scenery but share the room as a parent with dropped items.
-        if (chapter == 0 && room == ZORK1_LIVING_ROOM && story_touched(chapter, object)) continue;
-        if (chapter == 0 && room == ZORK1_STUDIO && object == ZORK1_OWNERS_MANUAL && story_touched(chapter, object))
-            continue;
-        if (chapter == 0 && room == ZORK1_DOME_ROOM && object == ZORK1_ROPE && !z_global(ZORK1_DOME_ROPE_TIED))
-            continue;
-        if (chapter == 2 && room == ZORK3_KEY_ROOM && object == ZORK3_STRANGE_KEY && story_touched(chapter, object))
-            continue;
-        // In the Clearing's covered state, the leaf pile is part of the
-        // background illustration. Keep it selectable without drawing the
-        // small inventory sprite over the larger scene art.
-        if (chapter == 0 && room == ZORK1_GRATING_CLEARING && object == ZORK1_PILE_OF_LEAVES &&
-            z_parent(object) == room && z_attr(ZORK1_GRATING, ZORK1_ATTR_INVISIBLE)) {
-            occupied[count++] = (ItemBounds){94, 56, 52, 21};
-            drawn[object] = true;
-            continue;
-        }
-        if (chapter == 0 && object == ZORK1_COFFIN) {
-            // Opening the coffin sets TOUCHBIT too. The story clears its pickup score only when taken.
-            const uint8_t *value;
-            if (z_property(object, ZORK1_TAKE_VALUE, &value) == 2 && !(value[0] || value[1])) continue;
         }
         const SceneSprite *art = place->special_art ? place->special_art : item_pose(chapter, object);
         if (!art) continue;
         ScenePoint at = place->at;
-        if (chapter == 1 && object == ZORK2_LIZARD && z_attr(ZORK2_COBWEB_DOOR, ATTR_OPEN)) {
-            at = (ScenePoint){145, 54};
-            art = z_global(ZORK2_LIZARD_ASLEEP) ? &ArtLizardHeadAsleepOpen : &ArtLizardHeadAwakeOpen;
-        }
-        if (chapter == 0 && room == ZORK1_GRATING_CLEARING && object == ZORK1_PILE_OF_LEAVES &&
-            in_scene(targets, ZORK1_GRATING))
-            at.x += 48;
+        if (story_art->place_pose) story_art->place_pose(room, object, targets, &art, &at);
         ItemBounds bounds = item_bounds(art, at);
         bool selected = object == focused;
-        if (chapter == 2 && object == ZORK3_SWORD_ROCK &&
-            z_parent(ZORK3_SWORD) == object) {
-            draw_room_item(object, art, bounds, place->shadow, false);
-            if (focused == ZORK3_SWORD)
-                focus_feature_box(focused, at.x - 8, bounds.y - 1, 19, 34, 3);
-            else if (selected)
-                focus_feature_box(object, bounds.x - 1, at.y - 29, bounds.width + 2, 30, 3);
-            if (focus_measured()) return;
-            occupied[count++] = bounds;
-            drawn[object] = true;
-            continue;
-        }
-        if (chapter == 0 && room == ZORK1_GALLERY && object == ZORK1_PAINTING) {
-            // The old large frame is centered above an arch. The story painting
-            // belongs on the smaller, lighter wall patch to the right.
-            bounds = (ItemBounds){at.x - 12, at.y - 22, 24, 22};
-            draw_scaled_scene_sprite(art, bounds.x, bounds.y, bounds.width, bounds.height);
-            if (selected) {
-                unsigned focus_object = selected ? focused : object;
-                report_focused(focus_object, bounds.x, bounds.y, bounds.width, bounds.height);
-                corners(focus_object, bounds.x - 1, bounds.y - 1, bounds.width + 2, bounds.height + 2, 3);
-            }
-        } else {
+        if (!story_art->draw_placed ||
+            !story_art->draw_placed(room, object, art, at, place->shadow, focused, &bounds))
             draw_room_item(selected ? focused : object, art, bounds, place->shadow, selected);
-        }
-        if (chapter == 0 && room == ZORK1_STUDIO && object == ZORK1_OWNERS_MANUAL)
-            pixel(at.x, bounds.y, RGB(92, 74, 57)); // Pin the manual to the wall.
         if (story_art->item_contents) story_art->item_contents(object, bounds, targets, focused);
         if (focus_measured()) return;
         occupied[count++] = bounds;
@@ -1629,14 +1554,11 @@ static void draw_room_items(unsigned chapter, unsigned room, const Color *backgr
     // Assign floor slots in target order so cycling focus cannot move items.
     for (unsigned i = 0; i < targets->count; i++) {
         unsigned object = targets->id[i];
-        bool extra = loose_extra(chapter, room, object);
+        unsigned loose = story_art->loose_item ? story_art->loose_item(room, object) : 0;
         if (object >= sizeof(drawn) / sizeof(drawn[0]) || drawn[object] ||
-            (!extra && (z_parent(object) != room ||
-             (!z_attr(object, ATTR_PORTABLE) && !(chapter == 2 && object == ZORK3_GOLD_MACHINE))))) continue;
-        // The boat has no shore-side placement in several river rooms, so it
-        // reaches this generic dropped-item pass while the player is aboard.
-        // The interior POV below already depicts the boat around the player.
-        if (chapter == 0 && object == ZORK1_MAGIC_BOAT && z_parent(chapters[0].player) == ZORK1_MAGIC_BOAT) {
+            (!(loose & LOOSE_EXTRA) && (z_parent(object) != room ||
+             (!z_attr(object, ATTR_PORTABLE) && !(loose & LOOSE_FIXTURE))))) continue;
+        if (loose & LOOSE_HIDDEN) {
             drawn[object] = true;
             continue;
         }
@@ -1727,12 +1649,6 @@ static void draw_room_target_anchor(unsigned chapter, unsigned room, const Targe
         const RoomAnchor *anchor = &anchors[i];
         if (anchor->chapter == chapter && anchor->room == room && anchor->object == focused &&
             in_scene(targets, focused)) {
-            // During the encounter the cloak is worn by the hooded figure;
-            // after the figure vanishes, the same object is a loose floor item.
-            // Only use this figure-sized target while the wearer is present.
-            if (chapter == 2 && room == ZORK3_LAND_OF_SHADOW_30 && focused == ZORK3_CLOAK &&
-                !in_scene(targets, ZORK3_HOODED_FIGURE))
-                continue;
             report_focused_feature(focused, anchor->x, anchor->y, anchor->width, anchor->height);
             corners(focused, anchor->x - 2, anchor->y - 2, anchor->width + 4, anchor->height + 4, 4);
         }

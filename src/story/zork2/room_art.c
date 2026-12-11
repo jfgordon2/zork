@@ -546,6 +546,32 @@ static bool zork2_alternate_item(unsigned object) {
     return object == ZORK2_LIZARD && z_global(ZORK2_LIZARD_ASLEEP);
 }
 
+static ItemPlace zork2_place_item(unsigned room, unsigned object, const Targets *targets, ItemBounds *reserved) {
+    (void)targets;
+    (void)reserved;
+    if ((object == ZORK2_BANK_PORTRAIT || object == ZORK2_SAPPHIRE_SPHERE) && story_touched(1, object))
+        return PLACE_ELSEWHERE;
+    // The story marks the mat not-described only while it is slid under the door.
+    if (room == ZORK2_TINY_ROOM && object == ZORK2_PLACE_MAT && !z_attr(object, ATTR_NO_DESCRIPTION))
+        return PLACE_ELSEWHERE;
+    return PLACE_DRAW;
+}
+
+// With the cobweb door open, the lizard's head is seen in the doorway.
+static void zork2_place_pose(unsigned room, unsigned object, const Targets *targets, const SceneSprite **art,
+                             ScenePoint *at) {
+    (void)room;
+    (void)targets;
+    if (object != ZORK2_LIZARD || !z_attr(ZORK2_COBWEB_DOOR, ATTR_OPEN)) return;
+    *at = (ScenePoint){145, 54};
+    *art = z_global(ZORK2_LIZARD_ASLEEP) ? &ArtLizardHeadAsleepOpen : &ArtLizardHeadAwakeOpen;
+}
+
+// The floating wizard leaves the floor free.
+static bool zork2_keeps_floor(unsigned object) {
+    return object != ZORK2_WIZARD;
+}
+
 const RoomArt zork2_room_art = {
     .scenery = zork2_scenery,
     .figure_view = zork2_figure_view,
@@ -557,4 +583,7 @@ const RoomArt zork2_room_art = {
     .figure_pose = zork2_figure_pose,
     .figure_spot = zork2_figure_spot,
     .alternate_item = zork2_alternate_item,
+    .place_item = zork2_place_item,
+    .place_pose = zork2_place_pose,
+    .keeps_floor = zork2_keeps_floor,
 };
