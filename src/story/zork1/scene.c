@@ -1,5 +1,6 @@
 #include "../../chapter.h"
 #include "../../scenes.h"
+#include "../../visual_state.h"
 
 // Zork I's room backgrounds, and the story state they and other screens read.
 
@@ -140,3 +141,16 @@ const Color *zork1_scene(const char *room) {
         if (text_equal(room, illustrated[i].name)) return illustrated[i].image;
     return NULL;
 }
+
+static bool zork1_target_hidden(unsigned id, unsigned here) {
+    // The staircase is only exposed after the living-room trap door is
+    // opened. Before that, the rug or closed hatch covers the stairs entirely.
+    if (id == ZORK1_STAIRS && here == ZORK1_LIVING_ROOM && !z_attr(ZORK1_TRAP_DOOR, ATTR_OPEN)) return true;
+    // The Chasm description has a crack and paths, but no stairs. Reservoir
+    // North's view faces south across the basin while its stairs leave north,
+    // behind the camera. Keep both routes in Paths without a false scene target.
+    if (id == ZORK1_STAIRS && (here == ZORK1_CHASM || here == ZORK1_RESERVOIR_NORTH)) return true;
+    return id == ZORK1_TROLL && visual_state_troll_disappeared();
+}
+
+const StoryTargetRules zork1_targets = {.hidden = zork1_target_hidden};

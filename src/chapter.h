@@ -57,6 +57,21 @@ bool zork3_great_door_cleft_open(void);
 bool story_figure_defenseless(void);
 bool story_cliff_man_visible(void);
 bool story_cliff_rope_lowered(void);
+
+// Each story's exceptions to which objects a room offers as targets, in
+// story/zorkN/scene.c. A zero room or object means the story has none.
+typedef struct {
+    // Whether an object the story places here is out of view or not really there.
+    bool (*hidden)(unsigned id, unsigned here);
+    // Two objects that stand for the same character, so only the first found is offered.
+    uint8_t twin[2];
+    // The room whose one object still shows in the dark, and that object.
+    uint8_t dark_room, dark_glow;
+    // The room that offers its four walls to push in place of its wall objects, and those objects.
+    uint8_t wall_room, walls[4];
+} StoryTargetRules;
+extern const StoryTargetRules zork1_targets, zork2_targets, zork3_targets;
+
 void story_targets(unsigned chapter, Targets *room, Targets *bag);
 unsigned story_focus_dropped_item(const Targets *previous_bag, unsigned room, const Targets *current_room);
 void story_name(unsigned chapter, unsigned object, char buffer[Z_NAME_MAX]);

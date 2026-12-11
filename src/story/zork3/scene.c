@@ -123,3 +123,34 @@ const Color *zork3_scene(const char *room) {
         return z_attr(ZORK3_VIKING_SHIP, ZORK3_ATTR_INVISIBLE) ? art_flathead_ocean : art_flathead_ship;
     return NULL;
 }
+
+static bool zork3_target_hidden(unsigned id, unsigned here) {
+    // In the Engravings Room, the staircase exists only after the secret door
+    // opens; before that, the target belongs to the carved wall and is misleading.
+    if (id == ZORK3_STAIRS && here == ZORK3_ENGRAVINGS_ROOM && !z_attr(ZORK3_ENGRAVINGS_SECRET_DOOR, ATTR_OPEN))
+        return true;
+    // From the Button Room, the secret door is out of view at the top of the stairs.
+    if (id == ZORK3_ENGRAVINGS_SECRET_DOOR && here == ZORK3_BUTTON_ROOM) return true;
+    // In the Jewel Room, the time machine's seat is visually part of the
+    // machine but the story parser explicitly says no seat is visible there.
+    if (id == ZORK3_MACHINE_SEAT && here == ZORK3_JEWEL_PRESENT) return true;
+    if (id == ZORK3_CLIFF_MAN && !story_cliff_man_visible()) return true;
+    if (id == ZORK3_DUNGEON_MASTER_11 && here == ZORK3_DUNGEON_ENTRANCE) return true;
+    // The Inside Mirror view lists the guardians locally but does not show them.
+    if (id == ZORK3_GUARDIANS && here == ZORK3_MIRROR_INTERIOR) return true;
+    // The North Corridor and Parapet local lists mention the prison-cell Master,
+    // but the actor (object 1) is the only real presence there. When the actor is
+    // absent the proxy is a stale mention, so don't offer "Dungeon Master" at all.
+    // The cell views keep the proxy because he is outside the shut door there.
+    return id == ZORK3_DUNGEON_MASTER_11 && (here == ZORK3_NORTH_CORRIDOR || here == ZORK3_PARAPET) &&
+           z_parent(ZORK3_DUNGEON_MASTER_1) != here;
+}
+
+const StoryTargetRules zork3_targets = {
+    .hidden = zork3_target_hidden,
+    // Zork III has both an actor and a room-local proxy for the Dungeon Master.
+    .twin = {ZORK3_DUNGEON_MASTER_1, ZORK3_DUNGEON_MASTER_11},
+    // The Royal Puzzle's walls are pushed by direction rather than by their objects.
+    .wall_room = ZORK3_ROYAL_PUZZLE_ROOM,
+    .walls = {ZORK3_NORTHERN_WALL_187, ZORK3_EASTERN_WALL_42, ZORK3_SOUTHERN_WALL_115, ZORK3_WESTERN_WALL_104},
+};
