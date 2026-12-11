@@ -7,7 +7,7 @@
 // Zork III's travel rules: exits that depend on the story's state, moves that
 // carry the player somewhere the exit does not say, and how Paths names them.
 
-unsigned shore_swim_direction(unsigned chapter, unsigned room) {
+static unsigned shore_swim_direction(unsigned chapter, unsigned room) {
     if (chapter == 2) {
         if (room == ZORK3_SOUTH_SHORE) return 0; // North
         if (room == ZORK3_WEST_SHORE) return 1;  // East
@@ -69,7 +69,7 @@ static unsigned museum_door_destination(unsigned room, unsigned direction) {
     return 0;
 }
 
-bool mirror_interior(unsigned chapter, unsigned room) { return chapter == 2 && room == ZORK3_MIRROR_INTERIOR; }
+static bool mirror_interior(unsigned chapter, unsigned room) { return chapter == 2 && room == ZORK3_MIRROR_INTERIOR; }
 
 static unsigned museum_year(unsigned room) {
     for (unsigned i = 0; i < sizeof(museum_eras) / sizeof(*museum_eras); i++) {
@@ -94,13 +94,13 @@ bool scenic_vista_return_edge(unsigned chapter, const GraphEdge *edge) {
 }
 
 // The Scenic Vista's view ran out and returned the player to it.
-bool scenic_vista_return(unsigned chapter, unsigned to, const char *response) {
+static bool scenic_vista_return(unsigned chapter, unsigned to, const char *response) {
     return chapter == 2 && to == ZORK3_SCENIC_VISTA &&
            text_has(response, "suddenly find yourself back in the viewing room");
 }
 
 // Running out of air underwater pushes the player back up to the lake.
-bool forced_surface(unsigned chapter, unsigned from, unsigned to, const char *response) {
+static bool forced_surface(unsigned chapter, unsigned from, unsigned to, const char *response) {
     return chapter == 2 && from == ZORK3_UNDERWATER && to == ZORK3_LAKE && text_has(response, "run out of air");
 }
 
@@ -170,7 +170,7 @@ static unsigned zork3_passage_destination(unsigned room, unsigned direction) {
         if (room == ZORK3_ENGRAVINGS_ROOM && (direction == 9 || direction == 0))
             return ZORK3_BUTTON_ROOM;
     }
-    if (room == ZORK3_CLIFF_TOP && direction == 9 && story_cliff_rope_lowered())
+    if (room == ZORK3_CLIFF_TOP && direction == 9 && zork3_cliff_rope_lowered())
         return ZORK3_CLIFF_LEDGE;
     if (zork3_great_door_cleft_open()) {
         if (room == ZORK3_GREAT_DOOR && direction == 1) return ZORK3_MUSEUM_ENTRANCE_PRESENT;

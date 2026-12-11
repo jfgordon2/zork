@@ -16,7 +16,7 @@ static bool frigid_river(unsigned room) {
         room == ZORK1_FRIGID_RIVER_182 || room == ZORK1_FRIGID_RIVER_53;
 }
 
-bool stream_boat_instruction(unsigned chapter, unsigned room, unsigned direction) {
+static bool stream_boat_instruction(unsigned chapter, unsigned room, unsigned direction) {
     return chapter == 0 && room == ZORK1_STREAM && direction == 9;
 }
 
@@ -25,7 +25,7 @@ bool river_drift(unsigned chapter, unsigned from, unsigned to) {
            fixed_exit_destination(from, 9) == to;
 }
 
-bool requires_boat(unsigned chapter, unsigned from, unsigned to) {
+static bool requires_boat(unsigned chapter, unsigned from, unsigned to) {
     return chapter == 0 && to && (frigid_river(from) || frigid_river(to) ||
         (from == ZORK1_RESERVOIR && to == ZORK1_STREAM) ||
         ((from == ZORK1_RESERVOIR || to == ZORK1_RESERVOIR) && !z_global(ZORK1_RESERVOIR_DRAINED)));
@@ -49,7 +49,7 @@ bool trapdoor_open(void) {
     return z_attr(ZORK1_TRAP_DOOR, ATTR_OPEN) && !z_attr(ZORK1_TRAP_DOOR, ZORK1_ATTR_INVISIBLE);
 }
 
-unsigned trapdoor_direction(unsigned chapter, unsigned from, unsigned to) {
+static unsigned trapdoor_direction(unsigned chapter, unsigned from, unsigned to) {
     if (chapter == 0) {
         if (from == ZORK1_LIVING_ROOM && to == ZORK1_CELLAR) return 9;
         if (from == ZORK1_CELLAR && to == ZORK1_LIVING_ROOM) return 8;
@@ -59,16 +59,16 @@ unsigned trapdoor_direction(unsigned chapter, unsigned from, unsigned to) {
 
 // Going down through the trapdoor shuts it behind the player unless it was
 // propped open; the way back up is then closed (8 is up).
-unsigned trapdoor_shut_behind(unsigned chapter, unsigned from, unsigned to) {
+static unsigned trapdoor_shut_behind(unsigned chapter, unsigned from, unsigned to) {
     return chapter == 0 && from == ZORK1_LIVING_ROOM && to == ZORK1_CELLAR && !trapdoor_open() ? 8 : GRAPH_DIR_OTHER;
 }
 
 // The river's current carried the boat downstream rather than an exit.
-bool river_current(unsigned chapter, unsigned to, const char *response) {
+static bool river_current(unsigned chapter, unsigned to, const char *response) {
     return chapter == 0 && boat_occupied_at(to) && text_has(response, "flow of the river carries you downstream");
 }
 
-unsigned rainbow_exit(unsigned room, unsigned direction) {
+static unsigned rainbow_exit(unsigned room, unsigned direction) {
     if (room == ZORK1_FALLS && (direction == 3 || direction == 8)) return ZORK1_RAINBOW;
     if (room == ZORK1_RAINBOW_END && (direction == 1 || direction == 4 || direction == 8))
         return ZORK1_RAINBOW;
@@ -81,6 +81,15 @@ static unsigned squeeze_destination(unsigned room, unsigned direction) {
     if (room == ZORK1_DRAFTY_ROOM && (direction == 1 || direction == 11)) return ZORK1_TIMBER_ROOM;
     if (room == ZORK1_TIMBER_ROOM && direction == 3) return ZORK1_DRAFTY_ROOM;
     return 0;
+}
+
+bool zork1_drafty_squeeze_fits(void) {
+    // The squeeze checks each item, including its contents, against SIZE 4.
+    enum { ITEM_LIMIT = 4 };
+    for (unsigned item = z_child(ZORK1_PLAYER), remaining = z_object_count();
+         item && remaining; item = z_sibling(item), remaining--)
+        if (story_item_weight(0, item) > ITEM_LIMIT) return false;
+    return true;
 }
 
 static unsigned white_cliffs_footpath_destination(unsigned room, unsigned direction) {
@@ -162,7 +171,7 @@ static const char *zork1_path_restriction(unsigned room, unsigned direction, uns
         return "Drop coffin";
     if (white_cliffs_footpath_destination(room, direction))
         return white_cliffs_footpath_restriction(room);
-    if (squeeze_destination(room, direction) && !story_drafty_squeeze_fits()) return "Too bulky";
+    if (squeeze_destination(room, direction) && !zork1_drafty_squeeze_fits()) return "Too bulky";
     if (room == ZORK1_DAM_BASE && fixed == ZORK1_DAM && boat_occupied_at(room))
         return "Leave boat";
     if (room == ZORK1_RESERVOIR && fixed == ZORK1_STREAM) {
@@ -183,7 +192,7 @@ static unsigned zork1_passage_destination(unsigned room, unsigned direction) {
     unsigned cliff = white_cliffs_footpath_destination(room, direction);
     if (cliff) return white_cliffs_footpath_restriction(room) ? 0 : cliff;
     unsigned squeeze = squeeze_destination(room, direction);
-    if (squeeze && story_drafty_squeeze_fits()) return squeeze;
+    if (squeeze && zork1_drafty_squeeze_fits()) return squeeze;
     if (((room == ZORK1_GRATING_CLEARING && direction == 9) ||
          (room == ZORK1_GRATING_ROOM && direction == 8)) &&
         !z_attr(ZORK1_GRATING, ZORK1_ATTR_INVISIBLE) && z_attr(ZORK1_GRATING, ATTR_OPEN))

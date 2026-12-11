@@ -38,25 +38,15 @@ bool story_transparent(unsigned chapter, unsigned object);
 bool story_dark(unsigned chapter);
 unsigned story_item_weight(unsigned chapter, unsigned object);
 unsigned story_carried_weight(unsigned chapter);
-bool story_drafty_squeeze_fits(void);
 unsigned story_carrying_capacity(unsigned chapter);
 const Color *story_scene(unsigned chapter, const char *room);
 
 // Each story's background for the current room, or NULL for the generic art
-// story_scene picks by name, and the story state the scenes and screens read.
-// These live in story/zorkN/scene.c.
+// story_scene picks by name. These live in story/zorkN/scene.c, with the story
+// state they read, which each story's rules.h declares.
 const Color *zork1_scene(const char *room);
-bool zork1_barrow_finished(void);
-bool zork1_villain_unconscious(unsigned object);
 const Color *zork2_scene(const char *room);
-bool zork2_fuse_burning(void);
-bool zork2_volcano_escape_open(void);
 const Color *zork3_scene(const char *room);
-bool zork3_mirror_panel_open(void);
-bool zork3_great_door_cleft_open(void);
-bool story_figure_defenseless(void);
-bool story_cliff_man_visible(void);
-bool story_cliff_rope_lowered(void);
 
 // Each story's exceptions to which objects a room offers as targets, in
 // story/zorkN/scene.c. A zero room or object means the story has none.

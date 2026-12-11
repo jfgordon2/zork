@@ -11,6 +11,18 @@ bool zork1_award_hinted(unsigned id, const uint8_t visited[VISITED_BYTES], unsig
 AudioTrack zork1_music(unsigned room, bool dark);
 extern const StoryHints zork1_hints;
 
+// Story state the scenes, screens, sounds and awards read (scene.c).
+bool zork1_barrow_finished(void);
+bool zork1_villain_unconscious(unsigned object);
+
+// Zork I's milestones in award_attempt (bit 0 is ATTEMPT_TYPED_COMMAND).
+enum { Z1_RETURNED_TO_HADES_GATE = 2, Z1_SAW_CANARY = 4 };
+// The trophy case must hold this many treasures before The Full Collection
+// shows in the list; Out of the Maze needs this many maze rooms seen.
+enum { ZORK1_FULL_COLLECTION_HINT = 10, MAZE_ROOMS_TO_ESCAPE = 5 };
+// The status an unearned award shows once its clue is read, or NULL.
+const char *zork1_award_status(unsigned id);
+
 // Zork I rooms and treasures some awards look for.
 bool award_maze(unsigned room);
 unsigned award_maze_rooms_seen(const uint8_t visited[VISITED_BYTES]);
@@ -26,20 +38,16 @@ bool zork1_clue_found(const char *response);
 bool zork1_word_hidden(const char *word);
 
 // Zork I's travel helpers (travel.c), for its own rules and the tests.
-bool stream_boat_instruction(unsigned chapter, unsigned room, unsigned direction);
 bool river_drift(unsigned chapter, unsigned from, unsigned to);
-bool requires_boat(unsigned chapter, unsigned from, unsigned to);
 bool boat_occupied_at(unsigned room);
 bool trapdoor_open(void);
-unsigned trapdoor_direction(unsigned chapter, unsigned from, unsigned to);
-unsigned trapdoor_shut_behind(unsigned chapter, unsigned from, unsigned to);
-bool river_current(unsigned chapter, unsigned to, const char *response);
-unsigned rainbow_exit(unsigned room, unsigned direction);
 bool dome_descent(unsigned chapter, unsigned room, unsigned direction);
 bool altar_descent(unsigned chapter, unsigned room, unsigned direction);
 unsigned zork1_maze_descent(unsigned chapter, unsigned room, unsigned direction);
 bool zork1_mirror_crossing(unsigned chapter, unsigned from, unsigned to);
 bool dome_rope_available(unsigned chapter);
+// Whether everything the player carries fits through the drafty squeeze.
+bool zork1_drafty_squeeze_fits(void);
 
 extern const TravelRules zork1_travel;
 extern const struct RoomArt zork1_room_art;

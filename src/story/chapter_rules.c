@@ -12,6 +12,7 @@ const ChapterRules chapter_rules[CHAPTERS] = {
         .award_before_turn = zork1_award_before_turn,
         .award_turn = zork1_award_turn,
         .award_hinted = zork1_award_hinted,
+        .award_status = zork1_award_status,
         .music = zork1_music,
         .hints = &zork1_hints,
         .travel = &zork1_travel,

@@ -9,6 +9,7 @@
 #include "transcript_codec.h"
 #include "visual_state.h"
 #include "scenes.h"
+#include "story/zork3/rules.h"
 
 extern const Color art_living_moved[];
 
@@ -1302,7 +1303,7 @@ int main(void) {
     check_action_capacity(2);
     check_parser_nouns(2);
     assert(z_attr(ZORK3_VIKING_SHIP, ZORK3_ATTR_INVISIBLE));
-    assert(!story_cliff_man_visible() && !story_figure_defenseless());
+    assert(!zork3_cliff_man_visible() && !zork3_figure_defenseless());
     check_action(ZORK3_OLD_MAN, PRIMARY, "Wake", NULL, "wake man");
     check_action(ZORK3_VIKING_SHIP, PRIMARY, "Hail sailor", NULL, "hello sailor");
     // The vial is not in the starting scene; this verifies the action's command

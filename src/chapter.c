@@ -37,7 +37,8 @@ static unsigned item_tree_weight(unsigned object, unsigned size_property, unsign
 unsigned story_item_weight(unsigned chapter, unsigned object) {
     static const uint8_t size_properties[] = {ZORK1_SIZE, ZORK2_SIZE, ZORK3_SIZE};
     static const uint8_t worn_attributes[] = {0, ZORK2_ATTR_WORN, ZORK3_ATTR_WORN}; // Zork I has nothing to wear
-    if (z_parent(object) == chapters[chapter].player && z_attr(object, worn_attributes[chapter]))
+    if (worn_attributes[chapter] && z_parent(object) == chapters[chapter].player &&
+        z_attr(object, worn_attributes[chapter]))
         return 1;
     return item_tree_weight(object, size_properties[chapter], 16);
 }
@@ -48,15 +49,6 @@ unsigned story_carried_weight(unsigned chapter) {
          item && remaining; item = z_sibling(item), remaining--)
         weight += story_item_weight(chapter, item);
     return weight;
-}
-
-bool story_drafty_squeeze_fits(void) {
-    // The squeeze checks each item, including its contents, against SIZE 4.
-    enum { ITEM_LIMIT = 4 };
-    for (unsigned item = z_child(chapters[0].player), remaining = z_object_count();
-         item && remaining; item = z_sibling(item), remaining--)
-        if (item_tree_weight(item, ZORK1_SIZE, 16) > ITEM_LIMIT) return false;
-    return true;
 }
 
 unsigned story_carrying_capacity(unsigned chapter) {

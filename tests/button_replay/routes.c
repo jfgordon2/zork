@@ -1385,7 +1385,7 @@ void check_squeeze_bank_and_arch_routes(void) {
     walk_to(1, ZORK1_TIMBER_ROOM);
     send_command("take matchbook"); finish_turn();
     send_command("take garlic"); finish_turn();
-    require(story_carried_weight(0) > 4 && story_drafty_squeeze_fits(),
+    require(story_carried_weight(0) > 4 && zork1_drafty_squeeze_fits(),
             "the squeeze added the weights of two individually small items");
     walk_to(3, ZORK1_DRAFTY_ROOM);
 

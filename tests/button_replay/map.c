@@ -265,7 +265,7 @@ static bool path_labeled(unsigned direction, const char *text) {
 void check_cliff_climb_and_map(void) {
     fixture = "Zork III one-way cliff descent and rope lift";
     restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/route-109-lit.sav");
-    require(story_cliff_rope_lowered() &&
+    require(zork3_cliff_rope_lowered() &&
             known_travel_destination(here.chapter, ZORK3_CLIFF_TOP, 9) == ZORK3_CLIFF_LEDGE,
             "the lowered rope did not enable the descent");
     walk_to(9, ZORK3_CLIFF_LEDGE);

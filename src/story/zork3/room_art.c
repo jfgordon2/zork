@@ -217,7 +217,7 @@ static void draw_z3_cliff_rope(unsigned room, const Targets *targets) {
         focus_feature_box(ZORK3_ROPE_47, 35, 46, 30, 44, 4);
     }
     if (room == ZORK3_CLIFF_LEDGE && in_scene(targets, ZORK3_ROPE_137)) {
-        int end = story_cliff_rope_lowered() ? 76 : 49;
+        int end = zork3_cliff_rope_lowered() ? 76 : 49;
         scene_segment((ScenePoint){179, 36}, (ScenePoint){174, 40}, RGB(224, 177, 116));
         draw_hanging_rope(174, 40, end);
         focus_feature_box(ZORK3_ROPE_137, 170, 33, 13, end - 30, 3);
@@ -514,7 +514,7 @@ static bool is_dungeon_master(unsigned object) {
 static const SceneSprite *zork3_figure_pose(unsigned object, unsigned room) {
     (void)room;
     if (object == ZORK3_OLD_MAN && !z_global(ZORK3_OLD_MAN_AWAKE)) return &ArtOldManAsleep;
-    if (object == ZORK3_HOODED_FIGURE && story_figure_defenseless()) return &ArtHoodedKneeling;
+    if (object == ZORK3_HOODED_FIGURE && zork3_figure_defenseless()) return &ArtHoodedKneeling;
     return NULL;
 }
 
