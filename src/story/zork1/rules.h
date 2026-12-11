@@ -17,4 +17,6 @@ unsigned award_maze_rooms_seen(const uint8_t visited[VISITED_BYTES]);
 bool award_zork1_treasure(unsigned object);
 unsigned award_case_treasures(void);
 
+extern const TravelRules zork1_travel;
+
 #endif

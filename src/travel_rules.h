@@ -11,6 +11,9 @@
 // boat, the Guardian, the museum's eras), and moves that carry the player
 // somewhere the exit does not say. Rules that differ by story take the chapter
 // (0, 1 or 2 for Zork I, II and III); all of them read the story as it is now.
+// The generic rules are in travel_rules.c and ask each story's TravelRules
+// (story/chapter_rules.h); the story-specific helpers declared here live in
+// story/zorkN/travel.c.
 
 // An exit property's size gives its kind: one byte is a plain exit, and the rest are
 // these. A routine exit takes three bytes.
@@ -27,6 +30,14 @@ extern const MuseumEra museum_eras[MUSEUM_ERA_COUNT];
 // Zork II's angular maze in story object order, which gives its rooms stable numbers.
 enum { ZORK2_ANGLED_ROOM_COUNT = 9 };
 extern const uint8_t zork2_angled_rooms[ZORK2_ANGLED_ROOM_COUNT];
+
+// A routine exit that goes the same way as another of the room's exits. The
+// aliases are a bit set of directions that share the primary's routine.
+typedef struct {
+    uint8_t room, primary;
+    uint16_t aliases;
+} RoutineAlias;
+unsigned routine_alias_path(const RoutineAlias *groups, unsigned count, unsigned room, unsigned direction);
 
 unsigned shore_swim_direction(unsigned chapter, unsigned room);
 bool always_refused(unsigned chapter, unsigned room, unsigned direction);

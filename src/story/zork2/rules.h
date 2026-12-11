@@ -10,4 +10,6 @@ void zork2_award_turn(const AwardTurn *turn, uint8_t visited[VISITED_BYTES]);
 bool zork2_award_hinted(unsigned id, const uint8_t visited[VISITED_BYTES], unsigned room);
 AudioTrack zork2_music(unsigned room, bool dark);
 
+extern const TravelRules zork2_travel;
+
 #endif
