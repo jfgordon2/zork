@@ -15,6 +15,7 @@ from tools.rom import fix  # noqa: E402
 from tools.scene import convert  # noqa: E402
 from tools.encounters import make_pose  # noqa: E402
 from tools.scenes import COLUMNS, ManifestError, read_scenes  # noqa: E402
+from tools import audio_samples  # noqa: E402
 
 
 def test_scene_rejects_wrong_size():
@@ -76,10 +77,30 @@ def test_scene_manifest_sources_exist():
         assert source.is_file(), f"{row['name']}: missing {source}"
 
 
+def test_audio_rejects_gaps_in_rom_order():
+    with tempfile.TemporaryDirectory() as directory:
+        path = pathlib.Path(directory) / "manifest.tsv"
+        path.write_text("asset\trom_order\ntitle.pcm\t1\ncave.pcm\t3\n", encoding="utf-8")
+        try:
+            audio_samples.read_samples(path)
+        except audio_samples.ManifestError:
+            pass
+        else:
+            raise AssertionError("a gap in rom_order did not raise")
+
+
+def test_audio_manifest_files_exist():
+    for name in audio_samples.read_samples():
+        path = ROOT / "assets" / "audio" / f"{name}.pcm"
+        assert path.is_file(), f"missing {path}"
+
+
 if __name__ == "__main__":
     test_scene_rejects_wrong_size()
     test_rom_rejects_missing_header()
     test_encounters_rejects_empty_sprite()
     test_scenes_rejects_bad_rows()
     test_scene_manifest_sources_exist()
+    test_audio_rejects_gaps_in_rom_order()
+    test_audio_manifest_files_exist()
     print("tool error-path tests passed.")

@@ -9,8 +9,12 @@ OBJCOPY = $(CROSS)objcopy
 # the C and assembly include (build/scenes.def), and the host test assembly.
 SCENE_MANIFEST = data/scenes.tsv
 SCENE_LIST = build/scenes.def
+# Every embedded sound is a row of assets/audio/manifest.tsv with a rom_order;
+# tools/audio_samples.py writes AUDIO_PCM (build/audio.mk) and the sample list
+# that audio_samples.S and audio.c include (build/audio_samples.def).
+AUDIO_MANIFEST = assets/audio/manifest.tsv
 ifeq ($(filter clean distclean,$(MAKECMDGOALS)),)
-include build/scenes.mk
+include build/scenes.mk build/audio.mk
 endif
 ENCOUNTER_ART = assets/encounter-options/imagegen-sprites
 ITEM_ART = assets/items
@@ -172,47 +176,10 @@ build/trilogy.elf: $(TRILOGY) src/gba.ld
 
 build/zmachine.o: vendor/mojozork/mojozork.c
 
-build/audio_samples.o: assets/audio/title.pcm assets/audio/cave.pcm assets/audio/forest.pcm \
-    assets/audio/ominous.pcm assets/audio/mirror.pcm assets/audio/click.pcm assets/audio/tick.pcm \
-    assets/audio/roar.pcm assets/audio/echo.pcm assets/audio/pickup.pcm assets/audio/latch.pcm \
-    assets/audio/mat.pcm assets/audio/wall.pcm assets/audio/ignition.pcm assets/audio/victory.pcm \
-    assets/audio/book.pcm assets/audio/cyclops_sleep.pcm assets/audio/cyclops_flee.pcm \
-    assets/audio/bat.pcm assets/audio/glass.pcm assets/audio/troll_hit.pcm \
-    assets/audio/troll_defeat.pcm assets/audio/dragon_finale.pcm assets/audio/death.pcm assets/audio/revival.pcm \
-    assets/audio/dam.pcm assets/audio/leak.pcm assets/audio/spell.pcm assets/audio/blast.pcm assets/audio/well.pcm \
-    assets/audio/beam.pcm assets/audio/mirror_rotate.pcm assets/audio/demon.pcm \
-    assets/audio/tether.pcm assets/audio/collar.pcm assets/audio/fusion.pcm assets/audio/banish.pcm \
-    assets/audio/lake.pcm assets/audio/slide.pcm assets/audio/hood_hit.pcm assets/audio/hood_reveal.pcm \
-    assets/audio/cage.pcm assets/audio/candles.pcm assets/audio/gnome.pcm \
-    assets/audio/drop.pcm assets/audio/gem.pcm assets/audio/stand.pcm \
-    assets/audio/lock.pcm assets/audio/match.pcm assets/audio/fuse.pcm assets/audio/lamp.pcm \
-    assets/audio/coins.pcm assets/audio/egg.pcm assets/audio/jewel.pcm assets/audio/menhir.pcm \
-    assets/audio/quake.pcm assets/audio/chest.pcm assets/audio/time_travel.pcm assets/audio/knock.pcm \
-    assets/audio/page.pcm assets/audio/hint.pcm assets/audio/saved.pcm assets/audio/error.pcm \
-    assets/audio/manual.pcm assets/audio/colored_book.pcm assets/audio/ancient_book.pcm \
-    assets/audio/troll_arrival.pcm assets/audio/thief_injury.pcm assets/audio/dragon_pursuit.pcm \
-    assets/audio/riddle.pcm assets/audio/trap_door.pcm assets/audio/mailbox.pcm \
-    assets/audio/robot_machine.pcm assets/audio/rope.pcm assets/audio/secret.pcm \
-    assets/audio/thief_hit.pcm assets/audio/violin.pcm assets/audio/tool.pcm \
-    assets/audio/container.pcm assets/audio/vial.pcm assets/audio/cloth.pcm \
-    assets/audio/cyclops_arrival.pcm assets/audio/cerberus_arrival.pcm \
-    assets/audio/fill.pcm assets/audio/drink.pcm assets/audio/panel.pcm assets/audio/send.pcm \
-    assets/audio/wreck.pcm assets/audio/thief_arrival.pcm assets/audio/rockfall.pcm assets/audio/back.pcm \
-    assets/audio/water.pcm assets/audio/pool_hiss.pcm assets/audio/hades_bell.pcm \
-    assets/audio/house.pcm assets/audio/balloon.pcm assets/audio/volcano.pcm \
-    assets/audio/museum.pcm assets/audio/still_water.pcm \
-    assets/audio/balloon_lift.pcm assets/audio/balloon_land.pcm assets/audio/carousel.pcm \
-    assets/audio/cell_door.pcm assets/audio/thief_defeat.pcm \
-    assets/audio/mine_ambience.pcm assets/audio/bank_theme.pcm assets/audio/wizard_theme.pcm \
-    assets/audio/aragain_falls.pcm assets/audio/mine_basket.pcm assets/audio/repellent.pcm \
-    assets/audio/puzzle_ladder.pcm assets/audio/underwater.pcm assets/audio/ocean.pcm \
-    assets/audio/machinery.pcm assets/audio/puzzle_ambience.pcm assets/audio/maze_ambience.pcm \
-    assets/audio/angled_theme.pcm assets/audio/dive.pcm assets/audio/surface.pcm \
-    assets/audio/diamond_machine.pcm assets/audio/trophy_deposit.pcm \
-    assets/audio/ice_caverns.pcm assets/audio/royal_theme.pcm assets/audio/endless_stair.pcm \
-    assets/audio/rainbow.pcm assets/audio/sword_glow.pcm \
-    assets/audio/pit_fire.pcm assets/audio/canyon_wind.pcm \
-    assets/audio/parapet_dial.pcm assets/audio/parapet_button.pcm assets/audio/encounter.pcm
+build/audio.o: CFLAGS += -Ibuild
+build/audio.o: build/audio_samples.def
+build/audio_samples.o: src/audio_samples.S build/audio_samples.def $(AUDIO_PCM) $(CONFIG_STAMP) | build
+	$(CC) -mcpu=arm7tdmi -marm -Ibuild -c $< -o $@
 
 build/%.o: src/%.c $(CONFIG_STAMP) | build
 	$(CC) $(CFLAGS) -c $< -o $@
@@ -251,6 +218,10 @@ build/scenes.mk: tools/scenes.py $(SCENE_MANIFEST) | build
 	$(PYTHON) tools/scenes.py make $@
 build/scenes.def: tools/scenes.py $(SCENE_MANIFEST) | build
 	$(PYTHON) tools/scenes.py def $@
+build/audio.mk: tools/audio_samples.py $(AUDIO_MANIFEST) | build
+	$(PYTHON) tools/audio_samples.py make $@
+build/audio_samples.def: tools/audio_samples.py $(AUDIO_MANIFEST) | build
+	$(PYTHON) tools/audio_samples.py def $@
 
 build/trilogy-scenes.o: src/scenes.S $(SCENE_LIST) $(SCENE_RGB) | build
 	$(CC) -mcpu=arm7tdmi -marm -Ibuild -c $< -o $@
