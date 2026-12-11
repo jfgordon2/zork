@@ -6,7 +6,9 @@
 #include "room_visuals.h"
 #include "ui/theme.h"
 #include "ui/pause_menu.h"
+#include "ui/paths.h"
 #include "ui/pickers.h"
+#include "ui/route_warnings.h"
 #include "ui/settings.h"
 #include "ui/widgets.h"
 #include "save.h"
@@ -46,8 +48,6 @@ unsigned chapter, selected, room_object;
 static unsigned focus;
 static uint8_t focus_order[TARGET_LIMIT];
 static bool focus_order_valid;
-static uint8_t path_options[12];
-static unsigned path_count;
 bool dark;
 static bool verb_is_bag, busy, has_progress;
 static bool restored_snapshot;
@@ -67,7 +67,6 @@ static bool hint_nudge; // The current room has had full attention and an open, 
 static void update_hint_nudge(void);
 #define GRAPH_STATE_SECTION IWRAM_DATA
 WorldGraph graph GRAPH_STATE_SECTION;
-static uint8_t path_alias[12] GRAPH_STATE_SECTION;
 // EWRAM is full; IWRAM had exactly this much room left above the stack reserve.
 static uint8_t room_attention[ROOM_ATTENTION_BYTES] GRAPH_STATE_SECTION;
 static uint8_t travel_room, travel_direction, turn_room, turn_container;
@@ -135,14 +134,13 @@ static unsigned category_row;
 static Keyboard keyboard;
 static SpeechPicker speech;
 static Dial dial;
-static void collect_paths(void);
 static unsigned hint_browser_count(void);
 
 static unsigned page_before_review;
 static char pending_command[COMMAND_SIZE];
 static unsigned room_text_page GRAPH_STATE_SECTION, room_text_pages GRAPH_STATE_SECTION;
 static bool show_room_text GRAPH_STATE_SECTION;
-static PuzzleMap puzzle_map;
+PuzzleMap puzzle_map;
 static unsigned scene_animation_stage(void);
 
 static const struct { const char *name; Screen destination; const char *command; } room_options[] = {
@@ -204,130 +202,9 @@ static void draw_direction_label(int x, int y, unsigned direction, const char *c
 }
 
 
-static unsigned direction_to_previous_room(void) {
-    if (!graph.last_to || graph.last_to != room_object) return GRAPH_DIR_OTHER;
-    if (dark && !z_attr(graph.last_from, ATTR_LIT)) return GRAPH_DIR_OTHER;
-
-    for (unsigned i = 0; i < path_count; i++) {
-        unsigned direction = path_options[i];
-        if (available_travel_destination(room_object, direction) == graph.last_from)
-            return direction;
-    }
-    return GRAPH_DIR_OTHER;
-}
 
 
 
-static const char *route_rope_hint(void) {
-    if (world_route_len && dome_descent(chapter, room_object, world_route_direction) &&
-        !z_global(ZORK1_DOME_ROPE_TIED))
-        return "Tie rope to railing";
-    return NULL;
-}
-
-static bool portable_light_in(unsigned owner, unsigned depth) {
-    for (unsigned item = z_child(owner), remaining = z_object_count();
-         item && remaining; item = z_sibling(item), remaining--) {
-        if (z_attr(item, ATTR_LIT)) return true;
-        if (depth && (z_attr(item, ATTR_OPEN) || story_transparent(chapter, item)) &&
-            portable_light_in(item, depth - 1)) return true;
-    }
-    return false;
-}
-
-static const char *route_light_hint(void) {
-    if (!world_route_len || z_attr(world_route_rooms[0], ATTR_LIT) ||
-        z_player_can_see_in_darkness()) return NULL;
-    // Entering one dark room from light is safe. Ask before a second dark
-    // step would be required, unless the player is carrying a light.
-    if (!dark && (world_route_len < 2 || z_attr(world_route_rooms[1], ATTR_LIT) ||
-                 portable_light_in(chapters[chapter].player, 16))) return NULL;
-    static const uint8_t lanterns[] = {146, 149, 126};
-    static const uint8_t matchbooks[] = {17, 23};
-    static const uint8_t match_counts[] = {77, 79};
-    unsigned lantern = lanterns[chapter];
-    if (reachable_in_bag(chapter, lantern) && z_attr(lantern, ATTR_LIGHT) && z_lantern_has_fuel())
-        return "Turn on lantern";
-    if (chapter < 2 && reachable_in_bag(chapter, matchbooks[chapter]) && z_global(match_counts[chapter]))
-        return "Light a match";
-    return "No usable light";
-}
-
-static const char low_air_warning[] = "Low air - surface";
-static const char flood_warning[] = "Flood - go S";
-static const char vista_return_warning[] = "Vista return next";
-static const char wide_ledge_warning_text[] = "Ledge unstable";
-
-
-static bool low_on_air(void) {
-    return chapter == 2 && room_object == ZORK3_UNDERWATER &&
-           z_lake_air_turns_remaining() == 1;
-}
-
-static const char *room_hazard_warning(unsigned *escape) {
-    if (escape) *escape = GRAPH_DIR_OTHER;
-    if (scenic_vista_turns_remaining(chapter, room_object) == 1) return vista_return_warning;
-    if (chapter == 1 && room_object == ZORK2_GAS_CAGE) {
-        unsigned robot_room = z_parent(ZORK2_ROBOT);
-        return robot_room == ZORK2_DINGY_CLOSET || robot_room == ZORK2_GAS_CAGE
-            ? "Gas - robot, lift cage" : "Poison gas";
-    }
-    if (chapter == 0 && room_object == ZORK1_MAINTENANCE_ROOM &&
-        z_global(ZORK1_MAINTENANCE_WATER_LEVEL) >= ZORK1_FLOOD_CHEST_HIGH) {
-        if (escape) *escape = 2; // South and West reach the same lobby. Paths lists South.
-        return flood_warning;
-    }
-    if (chapter == 2 && room_object == ZORK3_UNDERWATER && z_lake_roc_pending())
-        return low_on_air() ? "Low air - roc above" : "Roc above";
-    if (low_on_air()) {
-        if (escape) *escape = 8;
-        return low_air_warning;
-    }
-    // The burning black string only makes an explosive hazard in the brick.
-    enum { BLACK_STRING = 213, BRICK = 225 };
-    if (chapter != 1 || room_object != ZORK2_DUSTY_ROOM || z_parent(BLACK_STRING) != BRICK ||
-        !zork2_fuse_burning())
-        return NULL;
-    unsigned player = chapters[chapter].player;
-    for (unsigned depth = 0, parent = z_parent(BRICK); parent && depth < TARGET_LIMIT;
-         depth++, parent = z_parent(parent)) {
-        if (parent == player) return "Fuse burning";
-        if (parent == ZORK2_DUSTY_ROOM) {
-            if (escape) *escape = 0;
-            return "Fuse lit - go N";
-        }
-    }
-    return NULL;
-}
-
-static const char *wide_ledge_warning(void) {
-    return chapter == 1 && room_object == ZORK2_WIDE_LEDGE && z_wide_ledge_collapse_pending()
-        ? wide_ledge_warning_text : NULL;
-}
-
-static const char *room_warning(void) {
-    const char *warning = room_hazard_warning(NULL);
-    return warning ? warning : wide_ledge_warning();
-}
-
-static unsigned urgent_route_direction(void) {
-    unsigned direction;
-    room_hazard_warning(&direction);
-    return direction;
-}
-
-static unsigned displayed_route_direction(void) {
-    unsigned escape;
-    if (room_hazard_warning(&escape)) return escape;
-    if (!world_route_len || route_light_hint() || route_rope_hint() ||
-        world_route_direction >= sizeof(path_alias))
-        return GRAPH_DIR_OTHER;
-    unsigned direction = path_alias[world_route_direction];
-    if (direction == world_route_direction ||
-        available_travel_destination(room_object, direction) == world_route_rooms[0])
-        return direction;
-    return GRAPH_DIR_OTHER;
-}
 
 // Score and moves are drawn with small icons so they never read as a page count.
 static const char *const score_icon[7] = {"...#...", "..###..", "#######", ".#####.", "..###..", ".##.##.", ".#...#."};
@@ -1302,14 +1179,6 @@ static void complete_turn(void) {
     }
 }
 
-static void draw_map(void) {
-    MapWarnings warnings = {route_light_hint(), NULL, NULL, GRAPH_DIR_OTHER};
-    if (!warnings.preparation) warnings.preparation = route_rope_hint();
-    warnings.hazard = room_hazard_warning(&warnings.escape);
-    if (!warnings.hazard) warnings.ledge = wide_ledge_warning();
-    map_draw(&warnings);
-}
-
 static void draw_award_star(int x, int y) {
     static const uint8_t rows[] = {0x04, 0x04, 0x1f, 0x0e, 0x0a, 0x11};
     for (unsigned row = 0; row < sizeof rows; row++)
@@ -1494,58 +1363,6 @@ static void return_to(MenuCursor saved) {
 
 
 
-static void collect_paths(void) {
-    static const uint8_t clockwise[] = {0, 4, 1, 5, 2, 6, 3, 7, 8, 9, 10, 11};
-    path_count = 0;
-    const uint8_t *exit;
-    for (unsigned i = 0; i < sizeof(path_alias); i++) path_alias[i] = i;
-
-    // The Zork II angular maze accepts every direction and reorients passages.
-    if (angled_room_number(chapter, room_object)) {
-        for (unsigned i = 0; i < sizeof(clockwise); i++)
-            path_options[path_count++] = clockwise[i];
-        return;
-    }
-
-    static const uint8_t puzzle_neighbor[8] = {1, 5, 7, 3, 2, 8, 6, 0};
-    bool royal_puzzle = chapter == 2 && room_object == ZORK3_ROYAL_PUZZLE_ROOM;
-    unsigned available = 0;
-    for (unsigned direction = 0; direction < 12; direction++) {
-        if (stream_boat_instruction(chapter, room_object, direction)) {
-            path_alias[direction] = GRAPH_DIR_OTHER;
-            continue;
-        }
-        if (chapter == 1 && room_object == ZORK2_LOW_ROOM && !carousel_stopped(chapter) &&
-            direction != 1 && direction != 5 && direction != 11)
-            continue;
-        if (always_refused(chapter, room_object, direction) && !refusal_worth_reading(chapter, room_object, direction)) continue;
-        size_t size = z_property(room_object, path_properties[direction], &exit);
-        // Zork I has passages that lead straight back to the room they start in.
-        if (chapter == 0 && size == 1 && exit[0] == room_object) continue;
-        // Exit routines can still reject a candidate based on story state.
-        if (royal_puzzle && puzzle_map.valid &&
-            direction < 8 && puzzle_map.tiles[puzzle_neighbor[direction]] == PUZZLE_UNKNOWN)
-            continue;
-        if (!royal_puzzle && !carousel_room(chapter, room_object))
-            path_alias[direction] = size == 1
-                ? canonical_fixed_path(chapter, room_object, direction, exit[0])
-                : canonical_routine_path(chapter, room_object, direction);
-        if (size) {
-            available |= 1u << direction;
-        } else if (carousel_room(chapter, room_object) &&
-                   (direction == 10 || direction == 11)) {
-            // The Carousel's In/Out commands choose a random passage in the story.
-            available |= 1u << direction;
-        }
-    }
-    for (unsigned i = 0; i < sizeof(clockwise); i++) {
-        unsigned direction = clockwise[i];
-        if (!(available & (1u << direction))) continue;
-        if (path_alias[direction] == direction)
-            path_options[path_count++] = direction;
-    }
-}
-
 static void open_room_menu(Screen next) {
     room_menu_origin = (MenuCursor){screen, selected};
     if (next == PATHS) collect_paths();
@@ -1573,109 +1390,6 @@ static void drawer_frame(const char *name, unsigned count, unsigned first) {
         {KEY_L | KEY_R, "Page", 0},
     };
     footer_hints(hints, paged ? 4 : 3);
-}
-
-static void draw_path_destination(void) {
-    const char *warning = room_warning();
-    const char *hint = warning ? warning : route_light_hint();
-    if (!hint) hint = route_rope_hint();
-    if (!hint && chapter == 1 && room_object == ZORK2_LOW_ROOM && carousel_stopped(chapter))
-        hint = "Directions scrambled";
-    if (hint) {
-        fill(42, TEXT_Y + 3, 1, 7, UI_LINE);
-        label(48, TEXT_Y + 3, hint, warning ? UI_WARNING : UI_PAPER);
-        return;
-    }
-    if (selected >= path_count || dark ||
-        (carousel_room(chapter, room_object) && !carousel_stopped(chapter)) ||
-        (chapter == 2 && room_object == ZORK3_ROYAL_PUZZLE_ROOM))
-        return;
-
-    unsigned direction = path_options[selected];
-    unsigned destination = available_travel_destination(room_object, direction);
-    if (!destination || destination == room_object) return;
-    bool seen = room_seen(destination);
-    if (!seen && destination != route_destination) return;
-
-    char name[Z_NAME_MAX] = "?";
-    if (seen) world_label(destination, name);
-    enum { NAME_X = 48, NAME_WIDTH = 164 };
-    if (label_width(name) > NAME_WIDTH) {
-        const char *end;
-        const char suffix[] = "...";
-        wrap_line(name, NAME_WIDTH - label_width(suffix), &end);
-        name[end - name] = 0;
-        append_text(name, sizeof(name), suffix);
-    }
-    fill(42, TEXT_Y + 3, 1, 7, UI_LINE);
-    label(NAME_X, TEXT_Y + 3, name, UI_PAPER);
-}
-
-// What to warn about an exit that might not go where it seems to right now.
-static const char *path_uncertainty(unsigned direction) {
-    // The spinning Carousel picks a passage, as its In and Out always do.
-    if (carousel_room(chapter, room_object))
-        return carousel_stopped(chapter) && direction < 8 ? NULL : "Random";
-    // These have no condition to meet, or explain themselves on screen.
-    if (angled_room_number(chapter, room_object) || (chapter == 1 && room_object == ZORK2_LOW_ROOM) ||
-        (chapter == 2 && room_object == ZORK3_ROYAL_PUZZLE_ROOM)) return NULL;
-    if (always_refused(chapter, room_object, direction)) return "No way";
-    const uint8_t *exit;
-    size_t size = z_property(room_object, path_properties[direction], &exit);
-    if (size <= 1 || known_travel_destination(chapter, room_object, direction)) return NULL;
-    // Flags are stored as variable numbers, which start at 16 for globals.
-    if (size == EXIT_FLAG && z_global(exit[1] - 16)) return NULL;
-    if (size == EXIT_DOOR && z_attr(exit[1], ATTR_OPEN)) return NULL;
-    return "Conditional";
-}
-
-static const char *path_movement_cue(unsigned direction) {
-    if (direction == shore_swim_direction(chapter, room_object)) return "Enter lake";
-    if (chapter == 0 && fixed_exit_destination(room_object, direction) == ZORK1_DOME_ROOM &&
-        z_zork1_player_is_ghost()) return "Pulled down";
-    if (chapter == 1 &&
-        ((room_object == ZORK2_CRYPT && direction == 2 && z_attr(ZORK2_CRYPT_SECRET_DOOR, ATTR_OPEN)) ||
-         (room_object == ZORK2_NARROW_LEDGE && direction == 3 && zork2_volcano_escape_open())))
-        return "One-way descent";
-    if (dark) return 0;
-    if (zork1_maze_descent(chapter, room_object, direction) || altar_descent(chapter, room_object, direction))
-        return "One-way descent";
-
-    enum { UP = 1 << 8, DOWN = 1 << 9, IN = 1 << 10, OUT = 1 << 11 };
-    static const struct {
-        uint8_t chapter, room;
-        uint16_t directions;
-        const char *cue;
-    } cues[] = {
-        {0, ZORK1_BEHIND_HOUSE, IN, "Window"},
-        {0, ZORK1_KITCHEN, OUT, "Window"},
-        {0, ZORK1_LIVING_ROOM, DOWN, "Trap door"},
-        {0, ZORK1_CELLAR, UP, "Trap door"},
-        {0, ZORK1_GRATING_CLEARING, DOWN, "Grating"},
-        {0, ZORK1_GRATING_ROOM, UP, "Grating"},
-        {0, ZORK1_DOME_ROOM, DOWN, "Climb rope"},
-        {0, ZORK1_LADDER_TOP, DOWN, "Ladder"},
-        {0, ZORK1_LADDER_BOTTOM, UP, "Ladder"},
-        {0, ZORK1_FOREST_PATH, UP, "Climb tree"},
-        {0, ZORK1_UP_A_TREE, DOWN, "Climb down"},
-        {1, ZORK2_TINY_ROOM, DOWN, "Climb down"},
-        {1, ZORK2_LEDGE_IN_RAVINE, UP, "Climb up"},
-        {2, ZORK3_KEY_ROOM, DOWN, "Manhole"},
-        {2, ZORK3_WATER_SLIDE, DOWN, "Slide down"},
-        {2, ZORK3_LAKE, DOWN, "Dive"},
-        {2, ZORK3_UNDERWATER, UP, "Surface"},
-    };
-
-    for (unsigned i = 0; i < sizeof(cues) / sizeof(*cues); i++) {
-        if (cues[i].chapter != chapter || cues[i].room != room_object ||
-            !(cues[i].directions & (1u << direction))) continue;
-        // Keep scenery concealed until the story uncovers or sets it up.
-        if (chapter == 0 &&
-            ((room_object == ZORK1_LIVING_ROOM && z_attr(ZORK1_TRAP_DOOR, ZORK1_ATTR_INVISIBLE)) ||
-             (room_object == ZORK1_GRATING_CLEARING && z_attr(ZORK1_GRATING, ZORK1_ATTR_INVISIBLE)))) return 0;
-        return cues[i].cue;
-    }
-    return 0;
 }
 
 static void drawer_row(unsigned first, unsigned i, const char *name, unsigned object,
@@ -2029,24 +1743,9 @@ static void draw_drawer(void) {
         drawer_row(first, i, name, id, bag ? weight : NULL,
                    bag && z_parent(id) != chapters[chapter].player);
         if (bag) draw_light_meter(id, TEXT_Y + 15 + (int)(i - first) * DRAWER_ROW_HEIGHT);
-        if (screen == PATHS) {
-            unsigned direction = path_options[i];
-            int y = TEXT_Y + 15 + (i - first) * DRAWER_ROW_HEIGHT;
-            if (direction == route_direction)
-                label(110, y, direction == urgent_direction ? "Now" : "Route", UI_BACK);
-            else if (direction == back_direction) label(110, y, "Way back", UI_BACK);
-            const char *restriction = path_restriction(chapter, room_object, direction,
-                                                       fixed_exit_destination(room_object, direction));
-            const char *warning = path_entry_warning(room_object, direction);
-            const char *movement = path_movement_cue(direction);
-            if (restriction) label(165, y, restriction, UI_WARNING);
-            else if (warning) label(165, y, warning, UI_WARNING);
-            else if (movement) label(165, y, movement, UI_DIM);
-            else {
-                const char *uncertainty = path_uncertainty(direction);
-                if (uncertainty) label(165, y, uncertainty, UI_DIM);
-            }
-        }
+        if (screen == PATHS)
+            draw_path_marks(path_options[i], TEXT_Y + 15 + (int)(i - first) * DRAWER_ROW_HEIGHT,
+                            route_direction, back_direction, urgent_direction);
     }
 #ifdef PROFILE
     if (screen == VERBS || screen == GROUP) draw_menu_profile();
@@ -3156,8 +2855,7 @@ static void handle_input(uint16_t pressed) {
             break;
         }
         case PATHS: {
-            unsigned direction = path_options[selected];
-            send_command(direction == shore_swim_direction(chapter, room_object) ? "enter lake" : path_commands[direction]);
+            send_command(path_command(path_options[selected]));
             break;
         }
         case RETURN_CONFIRM:

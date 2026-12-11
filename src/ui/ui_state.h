@@ -4,6 +4,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "../puzzle_map.h"
 #include "../save.h"
 #include "../world_graph.h"
 #include "../zmachine.h"
@@ -35,6 +36,8 @@ extern bool dark;
 extern WorldGraph graph;
 extern uint8_t visited[VISITED_BYTES];
 extern uint8_t last_seen_item_room[ITEM_ROOM_COUNT];
+// The Royal Puzzle's tiles as the player has seen them, in Zork III.
+extern PuzzleMap puzzle_map;
 
 static inline bool room_seen(unsigned id) {
     return visited_has(visited, id);

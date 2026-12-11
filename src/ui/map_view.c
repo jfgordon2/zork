@@ -13,6 +13,7 @@
 #include "../travel_rules.h"
 #include "../video.h"
 #include "../zmachine.h"
+#include "route_warnings.h"
 #include "theme.h"
 #include "ui_state.h"
 #include "widgets.h"
@@ -664,7 +665,7 @@ const char *path_entry_warning(unsigned room, unsigned direction) {
     return NULL;
 }
 
-void map_draw(const MapWarnings *warnings) {
+void draw_map(void) {
     // The layout only changes when the map opens or L/R loads another room; panning
     // just moves the cursor, so reuse the rooms built last time.
     if (!world_ready) {
@@ -683,15 +684,16 @@ void map_draw(const MapWarnings *warnings) {
     for (unsigned i = 0; i < world_count; i++)
         if (world_map_node_visible(&world_nodes[i], (int16_t)(world_cx - 1), (int16_t)(world_cy - 1)))
             world_node_ports(i);
-    const char *preparation = warnings->preparation;
-    unsigned escape = warnings->escape;
-    const char *warning = warnings->hazard;
+    const char *preparation = route_light_hint();
+    if (!preparation) preparation = route_rope_hint();
+    unsigned escape;
+    const char *warning = room_hazard_warning(&escape);
     draw_world_map(&graph, world_nodes, world_count, (int16_t)(world_cx - 1),
                    (int16_t)(world_cy - 1), world_selected, (uint8_t)room_object,
                    world_label, cached_map_edge_direction, cached_map_connection_style, (uint8_t)room_object,
                    world_route_rooms, world_route_directions,
                    preparation || (warning && escape == GRAPH_DIR_OTHER) ? 0 : world_route_len);
-    if (!warning) warning = warnings->ledge;
+    if (!warning) warning = wide_ledge_warning();
     if (!warning && !preparation && world_route_len)
         warning = path_entry_warning(room_object, world_route_direction);
     header(angled_room_number(chapter, map_room) ? "Maze history" : "Explored rooms", "Story");
