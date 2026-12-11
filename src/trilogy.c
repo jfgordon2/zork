@@ -261,26 +261,37 @@ TRILOGY_INTERNAL void fatal_error(const char *message, unsigned pc, unsigned opc
 }
 
 static uint32_t entropy(void) { return (entropy_state * 747796405u) ^ 29429773u; }
+// Everything Save game keeps beside the story itself.
+TRILOGY_INTERNAL RunState current_run(void) {
+    return (RunState){
+        .seen = world.visited, .graph = &graph, .puzzle_map = &world.puzzle_map,
+        .transcript = (uint8_t *)transcript, .transcript_size = transcript_used,
+        .transcript_trimmed = transcript_trimmed,
+        .attempt = award_attempt, .route_destination = route_destination,
+        .item_rooms = world.last_seen_item_room, .room_attention = room_attention,
+    };
+}
 TRILOGY_INTERNAL bool write_progress(void) {
-    bool ok = save_write_run(SRAM, here.chapter, world.visited, &graph, &world.puzzle_map,
-                                         (const uint8_t *)transcript, transcript_used, transcript_trimmed,
-                                         award_attempt, route_destination, world.last_seen_item_room, room_attention);
+    RunState run = current_run();
+    bool ok = save_write(SRAM, here.chapter, &run);
     if (ok) has_progress = true;
     return ok;
 }
 TRILOGY_INTERNAL bool restore_progress(void) {
-    unsigned saved_transcript_size = 0;
-    bool saved_transcript_trimmed = false;
-    uint8_t saved_destination;
-    bool ok = save_read_run(SRAM, here.chapter, world.visited, &graph, &world.puzzle_map,
-                                        (uint8_t *)transcript, sizeof(transcript),
-                                        &saved_transcript_size, &saved_transcript_trimmed, &award_attempt,
-                                        &saved_destination, world.last_seen_item_room, room_attention);
-    if (ok) transcript_load_saved(saved_transcript_size, saved_transcript_trimmed);
+    RunState run = {
+        .seen = world.visited, .graph = &graph, .puzzle_map = &world.puzzle_map,
+        .transcript = (uint8_t *)transcript, .transcript_capacity = sizeof(transcript),
+        .item_rooms = world.last_seen_item_room, .room_attention = room_attention,
+    };
+    bool ok = save_read(SRAM, here.chapter, &run);
+    if (ok) {
+        award_attempt = run.attempt;
+        transcript_load_saved(run.transcript_size, run.transcript_trimmed);
+    }
     room_attention_turns = 0;
     if (ok) {
         award_notice_frames = 0;
-        route_destination = saved_destination;
+        route_destination = run.route_destination;
         world_route_len = 0;
     }
     restored_snapshot = ok;

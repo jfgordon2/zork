@@ -1706,7 +1706,7 @@ static void restore_profile_checkpoint(unsigned game, const char *path) {
     assert(fgetc(save) == EOF && !ferror(save) && !fclose(save));
     uint8_t seen[VISITED_BYTES];
     visual_state_reset();
-    assert(save_read(sram, game, seen, NULL, NULL) && z_resume().waiting);
+    assert(save_read(sram, game, &(RunState){.seen = seen}) && z_resume().waiting);
 }
 
 static void audit_checkpoint_target(unsigned game, unsigned object, bool carried) {
