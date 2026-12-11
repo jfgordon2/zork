@@ -58,36 +58,47 @@ enum {
 
 // Objects.
 enum {
-    ZORK2_RIDDLE_DOOR = 7,            // stone door
-    ZORK2_RUBY_SPHERE = 29,           // red crystal sphere
-    ZORK2_DIAMOND_SPHERE = 31,        // clear crystal sphere
-    ZORK2_SERPENT = 32,               // baby sea serpent
-    ZORK2_SAPPHIRE_SPHERE = 33,       // blue crystal sphere
-    ZORK2_OBSIDIAN_SPHERE = 36,       // black crystal sphere
-    ZORK2_POOL_OF_TEARS = 39,         // pool of tears
-    ZORK2_PLAYER = 40,                // cretin
-    ZORK2_COBWEB_DOOR = 43,           // door partly covered in cobwebs
-    ZORK2_BUCKET = 52,                // wooden bucket
-    ZORK2_BANK_PORTRAIT = 56,         // portrait of J. Pierpont Flathead
-    ZORK2_MENHIR_84 = 84,             // enormous menhir
-    ZORK2_RUBY_STAND = 89,            // ruby stand
-    ZORK2_ROBOT = 98,                 // robot
-    ZORK2_DIAMOND_STAND = 99,         // diamond stand
-    ZORK2_EXPLOSION_DEBRIS = 101,     // debris from an explosion
-    ZORK2_GLACIER = 111,              // glacier
-    ZORK2_OAK_DOOR = 137,             // door made of oak
-    ZORK2_CRYPT_SECRET_DOOR = 151,    // secret door
-    ZORK2_UNICORN_154 = 154,          // unicorn
-    ZORK2_MENHIR_166 = 166,           // enormous menhir
-    ZORK2_BALLOON = 169,              // basket
-    ZORK2_BANK_BILLS = 179,           // stack of zorkmid bills
-    ZORK2_DRAGON = 192,               // huge red dragon
-    ZORK2_OBSIDIAN_STAND = 197,       // black obsidian stand
-    ZORK2_THREE_HEADED_DOG_208 = 208, // three-headed dog
-    ZORK2_SAPPHIRE_STAND = 219,       // sapphire stand
-    ZORK2_TROPHY_CABINET_222 = 222,   // Wizard's trophy cabinet
-    ZORK2_CRYPT_DOOR = 245,           // crypt door
-    ZORK2_AQUARIUM = 250,             // aquarium
+    ZORK2_RIDDLE_DOOR = 7,              // stone door
+    ZORK2_CURTAIN_OF_LIGHT = 20,        // shimmering curtain of light
+    ZORK2_WAND = 24,                    // Wizard's magic wand
+    ZORK2_RUBY_SPHERE = 29,             // red crystal sphere
+    ZORK2_DIAMOND_SPHERE = 31,          // clear crystal sphere
+    ZORK2_SERPENT = 32,                 // baby sea serpent
+    ZORK2_SAPPHIRE_SPHERE = 33,         // blue crystal sphere
+    ZORK2_OBSIDIAN_SPHERE = 36,         // black crystal sphere
+    ZORK2_POOL_OF_TEARS = 39,           // pool of tears
+    ZORK2_PLAYER = 40,                  // cretin
+    ZORK2_COBWEB_DOOR = 43,             // door partly covered in cobwebs
+    ZORK2_BUCKET = 52,                  // wooden bucket
+    ZORK2_BANK_PORTRAIT = 56,           // portrait of J. Pierpont Flathead
+    ZORK2_CERBERUS = 58,                // three-headed dog
+    ZORK2_MENHIR_84 = 84,               // enormous menhir
+    ZORK2_RUBY_STAND = 89,              // ruby stand
+    ZORK2_ROBOT = 98,                   // robot
+    ZORK2_DIAMOND_STAND = 99,           // diamond stand
+    ZORK2_EXPLOSION_DEBRIS = 101,       // debris from an explosion
+    ZORK2_METAL_LID_109 = 109,          // metal lid
+    ZORK2_GLACIER = 111,                // glacier
+    ZORK2_METAL_LID_112 = 112,          // metal lid
+    ZORK2_SAFETY_DEPOSIT_BOX = 115,     // safety deposit box
+    ZORK2_CANDY = 131,                  // package of candy
+    ZORK2_GNOME_OF_ZURICH = 133,        // Gnome of Zurich
+    ZORK2_OAK_DOOR = 137,               // door made of oak
+    ZORK2_BEAUTIFUL_PRINCESS_150 = 150, // beautiful princess
+    ZORK2_CRYPT_SECRET_DOOR = 151,      // secret door
+    ZORK2_UNICORN_154 = 154,            // unicorn
+    ZORK2_MENHIR_166 = 166,             // enormous menhir
+    ZORK2_BALLOON = 169,                // basket
+    ZORK2_TABLE_178 = 178,              // table
+    ZORK2_BANK_BILLS = 179,             // stack of zorkmid bills
+    ZORK2_DRAGON = 192,                 // huge red dragon
+    ZORK2_OBSIDIAN_STAND = 197,         // black obsidian stand
+    ZORK2_THREE_HEADED_DOG_208 = 208,   // three-headed dog
+    ZORK2_SAPPHIRE_STAND = 219,         // sapphire stand
+    ZORK2_TROPHY_CABINET_222 = 222,     // Wizard's trophy cabinet
+    ZORK2_VOLCANO_GNOME = 239,          // Volcano Gnome
+    ZORK2_CRYPT_DOOR = 245,             // crypt door
+    ZORK2_AQUARIUM = 250,               // aquarium
 };
 
 // Globals, read with z_global.

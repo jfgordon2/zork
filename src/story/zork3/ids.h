@@ -88,13 +88,24 @@ enum {
     ZORK3_DUNGEON_MASTER_1 = 1,         // dungeon master
     ZORK3_DUNGEON_MASTER_11 = 11,       // dungeon master
     ZORK3_MACHINE_SEAT = 25,            // seat
+    ZORK3_PANEL_29 = 29,                // panel
     ZORK3_EASTERN_WALL_42 = 42,         // eastern wall
+    ZORK3_ROCK_STRUCTURE = 50,          // rock structure
+    ZORK3_DIAL = 76,                    // dial
+    ZORK3_LADDER = 85,                  // ladder
+    ZORK3_SUNDIAL = 88,                 // sundial
+    ZORK3_GREY_MACHINE = 92,            // grey machine
     ZORK3_OLD_MAN = 97,                 // old man
     ZORK3_WESTERN_WALL_104 = 104,       // western wall
+    ZORK3_MIRROR = 106,                 // mirror
     ZORK3_HOODED_FIGURE = 110,          // hooded figure
     ZORK3_SOUTHERN_WALL_115 = 115,      // southern wall
+    ZORK3_SEAT_121 = 121,               // seat
     ZORK3_GOLD_MACHINE = 122,           // gold machine
+    ZORK3_SHINY_OBJECT = 129,           // shiny object
+    ZORK3_BLACK_MACHINE = 132,          // black machine
     ZORK3_SWORD_ROCK = 146,             // great rock
+    ZORK3_HOOD = 148,                   // hood
     ZORK3_GUARDIANS = 152,              // Guardians of Zork
     ZORK3_STAIRS = 154,                 // stairs
     ZORK3_CELL_DOOR = 183,              // cell door
@@ -104,6 +115,7 @@ enum {
     ZORK3_STONE_DOOR = 205,             // stone door
     ZORK3_DUNGEON_DOOR = 207,           // wooden door
     ZORK3_VIKING_SHIP = 214,            // Viking Ship
+    ZORK3_CLIFF_220 = 220,              // cliff
     ZORK3_ENGRAVINGS_SECRET_DOOR = 222, // secret door
 };
 

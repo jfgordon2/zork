@@ -112,6 +112,7 @@ enum {
     ZORK1_CANDLES = 26,         // pair of candles
     ZORK1_GRATING = 29,         // grating
     ZORK1_ROPE = 58,            // rope
+    ZORK1_WHITE_HOUSE = 65,     // white house
     ZORK1_MINE_LADDER = 88,     // wooden ladder
     ZORK1_TROLL = 150,          // troll
     ZORK1_PILE_OF_LEAVES = 157, // pile of leaves
