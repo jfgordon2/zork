@@ -83,7 +83,14 @@ static bool zork3_probe_skipped(unsigned id, unsigned parent, uint32_t attribute
            (text_equal(verb, "pull") || text_equal(verb, "lift") || text_equal(verb, "move"));
 }
 
+static const NounAlias zork3_nouns[] = {
+    {"shiny object", "object"}, {"very ancient book", "book"}, {"heavy but invisible liquid", "potion"},
+    {"Guardians of Zork", "guardians"}, {"rock structure", "crystal"},
+};
+
 const StoryActions zork3_actions = {
+    .nouns = zork3_nouns,
+    .noun_count = sizeof(zork3_nouns) / sizeof(*zork3_nouns),
     .refusal = zork3_refusal,
     .actions = zork3_menu,
     .probe_skipped = zork3_probe_skipped,

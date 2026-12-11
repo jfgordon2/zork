@@ -118,6 +118,13 @@ typedef struct {
     uint8_t room, object, x, y, width, height;
 } RoomAnchor;
 
+// An item the story draws as a shared icon (a cake, a vial) where it has no sprite.
+typedef struct {
+    uint8_t object;
+    Icon icon;
+    Color accent;
+} ItemIcon;
+
 typedef struct RoomArt {
     // Drawn before the figures. Returns true when the scene is finished early.
     bool (*scenery)(unsigned room, const Color *background, const Targets *targets, unsigned focused);
@@ -176,6 +183,9 @@ typedef struct RoomArt {
     unsigned item_count;
     const ItemPlacement *placements;
     unsigned placement_count;
+    // Icons for the story's own items, checked before the shared icons chosen by name.
+    const ItemIcon *icons;
+    unsigned icon_count;
 } RoomArt;
 
 bool in_scene(const Targets *targets, unsigned object);

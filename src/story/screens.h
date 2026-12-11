@@ -22,8 +22,10 @@ typedef struct StoryScreens {
     // The story screen's title when the game is over: won, or else lost
     // (lost_title NULL: the story only ends by winning).
     const char *won_title, *lost_title;
-    // A closing scene drawn without the room's details or exits (Zork I's barrow).
+    // A closing scene drawn without the room's details or exits (Zork I's barrow),
+    // and the title it shows.
     bool (*ending_scene)(void);
+    const char *ending_title;
     // A room whose scene still shows in the dark (Zork II's crypt).
     bool (*dark_scene)(unsigned room);
     // Extra art over the room's scene after the reply, and the final scene's

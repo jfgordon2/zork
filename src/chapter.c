@@ -1,5 +1,6 @@
 #include "chapter.h"
 #include "scenes.h"
+#include "story/actions.h"
 
 extern const uint8_t story_zork1[], story_zork1_end[], story_zork2[], story_zork2_end[], story_zork3[], story_zork3_end[];
 
@@ -120,35 +121,28 @@ static void raw_noun(unsigned id, char buffer[Z_NAME_MAX]) {
     } else z_name(id, buffer, Z_NAME_MAX);
 }
 
-void story_noun(unsigned id, char buffer[Z_NAME_MAX]) {
-    static const struct { const char *name, *noun; } aliases[] = {
-        {"matchbook", "match"}, {"pair of candles", "candles"},
-        {"quantity of water", "water"}, {"quantity of salty water", "salty water"},
-        {"china teapot", "teapot"}, {"wooden bucket", "bucket"}, {"pool of tears", "pool"},
-        {"shiny object", "object"}, {"pile of plastic", "plastic"}, {"hand-held air pump", "pump"},
-        {"Wizard's magic wand", "wand"}, {"Wizard of Frobozz", "wizard"}, {"enormous menhir", "menhir"},
-        {"Frobozz Magic Grue Repellent", "repellent"}, {"red hot brass bell", "bell"},
-        {"jewel-encrusted egg", "egg"}, {"very ancient book", "book"},
-        {"cake frosted with green letters", "green cake"}, {"cake frosted with blue letters", "blue cake"},
-        {"cake frosted with orange letters", "orange cake"}, {"cake frosted with red letters", "red cake"},
-        {"red crystal sphere", "red sphere"}, {"blue crystal sphere", "blue sphere"},
-        {"clear crystal sphere", "clear sphere"}, {"black crystal sphere", "black sphere"},
-        {"door made of oak", "door"}, {"door partly covered in cobwebs", "door"},
-        {"Entrance to Hades", "gate"},
-        {"golden dragon statuette", "statuette"}, {"portrait of J. Pierpont Flathead", "portrait"},
-        {"gigantic dog collar", "collar"}, {"three-headed dog", "cerberus"},
-        {"priceless zorkmid", "coin"}, {"heavy but invisible liquid", "potion"},
-        {"huge red dragon", "dragon"},
-        {"number of ghosts", "ghosts"}, {"Gnome of Zurich", "gnome"},
-        {"Guardians of Zork", "guardians"}, {"rock structure", "crystal"}
-    };
-    raw_noun(id, buffer);
-    for (unsigned i = 0; i < sizeof(aliases) / sizeof(aliases[0]); i++) {
+static bool apply_alias(const NounAlias *aliases, unsigned count, char buffer[Z_NAME_MAX]) {
+    for (unsigned i = 0; i < count; i++) {
         if (!text_equal(buffer, aliases[i].name)) continue;
         buffer[0] = 0;
         append_text(buffer, Z_NAME_MAX, aliases[i].noun);
-        return;
+        return true;
     }
+    return false;
+}
+
+// Short nouns for objects more than one story has; each story lists its own.
+static const NounAlias shared_nouns[] = {
+    {"matchbook", "match"}, {"quantity of water", "water"}, {"Frobozz Magic Grue Repellent", "repellent"},
+};
+
+void story_noun(unsigned id, char buffer[Z_NAME_MAX]) {
+    static const StoryActions *const stories[] = {&zork1_actions, &zork2_actions, &zork3_actions};
+    raw_noun(id, buffer);
+    if (apply_alias(shared_nouns, sizeof(shared_nouns) / sizeof(*shared_nouns), buffer)) return;
+    unsigned story = z_bundled_story();
+    if (story < sizeof(stories) / sizeof(*stories))
+        apply_alias(stories[story]->nouns, stories[story]->noun_count, buffer);
 }
 
 // A token the dictionary can't match makes the story print "I don't know the

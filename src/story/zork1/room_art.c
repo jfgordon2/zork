@@ -661,6 +661,14 @@ static const RoomAnchor zork1_anchors[] = {
     {ZORK1_TEMPLE, ZORK1_PRAYER, 177, 15, 61, 46},
 };
 
+static const ItemIcon zork1_icons[] = {
+    {ZORK1_GARLIC, GARLIC_ICON, RGB(225, 211, 170)},
+    {ZORK1_POT_OF_GOLD, GOLD_POT, SCENE_TEAL},
+    {ZORK1_BLOODY_AXE, AXE, SCENE_TEAL},
+    {ZORK1_CHALICE, CHALICE, SCENE_TEAL},
+    {ZORK1_CRYSTAL_TRIDENT, TRIDENT, SCENE_TEAL},
+};
+
 const RoomArt zork1_room_art = {
     .anchors = zork1_anchors,
     .anchor_count = sizeof(zork1_anchors) / sizeof(zork1_anchors[0]),
@@ -670,6 +678,8 @@ const RoomArt zork1_room_art = {
     .item_count = sizeof(zork1_items) / sizeof(zork1_items[0]),
     .placements = zork1_placements,
     .placement_count = sizeof(zork1_placements) / sizeof(zork1_placements[0]),
+    .icons = zork1_icons,
+    .icon_count = sizeof(zork1_icons) / sizeof(zork1_icons[0]),
     .scenery = zork1_scenery,
     .figure_view = zork1_figure_view,
     .figure_gear = zork1_figure_gear,

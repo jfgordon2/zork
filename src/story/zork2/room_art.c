@@ -796,6 +796,20 @@ static const RoomAnchor zork2_anchors[] = {
     {ZORK2_ICE_ROOM, ZORK2_GLACIER, 0, 15, 114, 53},
 };
 
+static const ItemIcon zork2_icons[] = {
+    {ZORK2_ORANGE_CAKE, CAKE, RGB(218, 144, 89)},
+    {ZORK2_GREEN_CAKE, CAKE, SCENE_TEAL},
+    {ZORK2_BLUE_CAKE, CAKE, RGB(96, 155, 198)},
+    {ZORK2_RED_CAKE, CAKE, RGB(201, 105, 88)},
+    {ZORK2_TEAPOT, POT, SCENE_TEAL},
+    {ZORK2_WAND, WAND, SCENE_TEAL},
+    {ZORK2_RUBY_SPHERE, GEM, SCENE_TEAL},
+    {ZORK2_DIAMOND_SPHERE, GEM, SCENE_TEAL},
+    {ZORK2_SAPPHIRE_SPHERE, GEM, SCENE_TEAL},
+    {ZORK2_OBSIDIAN_SPHERE, GEM, SCENE_TEAL},
+    {ZORK2_SPHERE, GEM, SCENE_TEAL},
+};
+
 const RoomArt zork2_room_art = {
     .anchors = zork2_anchors,
     .anchor_count = sizeof(zork2_anchors) / sizeof(zork2_anchors[0]),
@@ -805,6 +819,8 @@ const RoomArt zork2_room_art = {
     .item_count = sizeof(zork2_items) / sizeof(zork2_items[0]),
     .placements = zork2_placements,
     .placement_count = sizeof(zork2_placements) / sizeof(zork2_placements[0]),
+    .icons = zork2_icons,
+    .icon_count = sizeof(zork2_icons) / sizeof(zork2_icons[0]),
     .scenery = zork2_scenery,
     .figure_view = zork2_figure_view,
     .props = zork2_props,

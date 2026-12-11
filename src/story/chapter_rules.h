@@ -48,8 +48,10 @@ typedef struct {
     unsigned (*routine_path)(unsigned room, unsigned direction);
     // A fixed answer for which direction a recorded move took, or GRAPH_DIR_OTHER.
     unsigned (*fixed_traversal)(unsigned room, unsigned direction, unsigned destination);
-    // The exit taken by swimming from a shore ("enter lake"), or GRAPH_DIR_OTHER.
+    // The exit taken by swimming from a shore, or GRAPH_DIR_OTHER, and the
+    // command that swims it.
     unsigned (*swim_direction)(unsigned room);
+    const char *swim_command;
     // An exit whose bare command only explains how to go (the stream needs the boat).
     bool (*instruction_exit)(unsigned room, unsigned direction);
     // A room that spins, so the story picks its exits at random until it stops.

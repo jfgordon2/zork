@@ -88,8 +88,8 @@ static bool zork3_climb_above(unsigned room, unsigned destination) {
 }
 
 static const char *zork3_movement_cue(unsigned room, unsigned direction, bool dark) {
+    if (direction == swim_direction(2, room)) return "Enter lake";
     if (dark) return NULL;
-    // 8 is up and 9 down.
     if (room == ZORK3_KEY_ROOM && direction == GRAPH_DIR_DOWN) return "Manhole";
     if (room == ZORK3_WATER_SLIDE && direction == GRAPH_DIR_DOWN) return "Slide down";
     if (room == ZORK3_LAKE && direction == GRAPH_DIR_DOWN) return "Dive";
@@ -98,8 +98,10 @@ static const char *zork3_movement_cue(unsigned room, unsigned direction, bool da
 }
 
 const char low_air_warning[] = "Low air - surface";
+const char vista_return_warning[] = "Vista return next";
 
 static const char *zork3_hazard(unsigned room, unsigned *escape) {
+    if (scenic_vista_turns_remaining(2, room) == 1) return vista_return_warning;
     if (room != ZORK3_UNDERWATER) return NULL;
     bool low_on_air = z_lake_air_turns_remaining() == 1;
     if (z_lake_roc_pending()) return low_on_air ? "Low air - roc above" : "Roc above";

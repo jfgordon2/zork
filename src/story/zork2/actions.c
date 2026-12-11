@@ -81,7 +81,23 @@ static bool zork2_probe_skipped(unsigned id, unsigned parent, uint32_t attribute
     return false;
 }
 
+static const NounAlias zork2_nouns[] = {
+    {"quantity of salty water", "salty water"}, {"china teapot", "teapot"}, {"wooden bucket", "bucket"},
+    {"pool of tears", "pool"}, {"Wizard's magic wand", "wand"}, {"Wizard of Frobozz", "wizard"},
+    {"enormous menhir", "menhir"},
+    {"cake frosted with green letters", "green cake"}, {"cake frosted with blue letters", "blue cake"},
+    {"cake frosted with orange letters", "orange cake"}, {"cake frosted with red letters", "red cake"},
+    {"red crystal sphere", "red sphere"}, {"blue crystal sphere", "blue sphere"},
+    {"clear crystal sphere", "clear sphere"}, {"black crystal sphere", "black sphere"},
+    {"door made of oak", "door"}, {"door partly covered in cobwebs", "door"},
+    {"golden dragon statuette", "statuette"}, {"portrait of J. Pierpont Flathead", "portrait"},
+    {"gigantic dog collar", "collar"}, {"three-headed dog", "cerberus"},
+    {"priceless zorkmid", "coin"}, {"huge red dragon", "dragon"}, {"Gnome of Zurich", "gnome"},
+};
+
 const StoryActions zork2_actions = {
+    .nouns = zork2_nouns,
+    .noun_count = sizeof(zork2_nouns) / sizeof(*zork2_nouns),
     .refusal = zork2_refusal,
     .actions = zork2_menu,
     .orders = zork2_orders,

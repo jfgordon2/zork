@@ -728,7 +728,7 @@ void check_collapse_guidance_and_banker_escort(void) {
         send_command("wait"); finish_turn();
     }
     require(here.room_object != ZORK2_WIDE_LEDGE && text_has(response, "ledge to collapse") &&
-            !wide_ledge_warning(), "the expected ledge collapse did not clear the warning");
+            !unsteady_ground_warning(), "the expected ledge collapse did not clear the warning");
 
     restore_checkpoint(1, save);
     walk_to(0, ZORK2_WIDE_LEDGE);
@@ -736,7 +736,7 @@ void check_collapse_guidance_and_banker_escort(void) {
     send_command("untie wire"); finish_turn();
     send_command("close receptacle"); finish_turn();
     send_command("wait"); finish_turn();
-    require(here.room_object == 177 && !wide_ledge_warning(),
+    require(here.room_object == 177 && !unsteady_ground_warning(),
             "escaping in the balloon did not clear the ledge warning");
 
     fixture = "Zork II banker escort";
