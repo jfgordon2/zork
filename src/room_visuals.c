@@ -8,14 +8,6 @@
 #include "scene_art.h"
 #include "ui/theme.h"
 
-typedef enum {
-    MARK, ITEM, PERSON, KEY_ICON, PAPER_ICON, LAMP, SWORD, DOOR_ICON, BOX_ICON,
-    POT, CAKE, GEM, HANDLE_ICON, MATCHBOOK, FOLDED_PAPER, COFFIN, CHALICE, TRIDENT, STAND,
-    CYCLOPS, VIAL, WIZARD, DEMON, WAND, GOLD_POT, TROLL, THIEF, BAT, GHOSTS, ROBOT, DRAGON,
-    DRAGON_DOWN, CERBERUS, PRINCESS, UNICORN, GNOME, SERPENT, OLD_MAN, HOODED,
-    CLIFF_MAN, DUNGEON_MASTER, AXE, HOOD, CLOAK, GARLIC_ICON
-} Icon;
-
 // Pixels use a shared outline, shadow, midtone, and highlight. A is a material accent.
 static const char icons[][STORY_ICON_SIZE][STORY_ICON_SIZE + 1] = {
     [MARK] = {
@@ -217,85 +209,24 @@ static void sprite(Icon kind, int x, int y, int scale, Color accent) {
     }
 }
 
-typedef enum { FACE_PLAYER, FACE_LEFT, FACE_RIGHT } Facing;
-typedef enum { ENCOUNTER_GROUNDED, ENCOUNTER_FLOATING, ENCOUNTER_HANGING, ENCOUNTER_SWIMMING } EncounterMotion;
-
-typedef struct {
-    uint8_t chapter, object, home_room;
-    ScenePoint at;
-    Facing facing;
-    EncounterMotion motion;
-    uint8_t hover;
-    bool floor_shadow;
-    Icon icon;
-    Color accent;
-    const SceneSprite *art;
-} Encounter;
-
-// `at` is the floor contact for grounded figures and the projected floor point
-// for floaters. Use a non-grounded motion only when the story puts the figure
-// in the air, on a ceiling, or in water; seated and resting figures stay grounded.
-// Hanging and swimming poses use their own attachment/waterline.
-// The object IDs refer to the three exact story releases bundled in the ROM.
-#define GROUNDED(ch, obj, room, x, y, face, icon, color, pose) \
-    {ch, obj, room, {x, y}, face, ENCOUNTER_GROUNDED, 0, true, icon, color, pose}
-#define FLOATING(ch, obj, room, x, y, face, height, shadow, icon, color, pose) \
-    {ch, obj, room, {x, y}, face, ENCOUNTER_FLOATING, height, shadow, icon, color, pose}
-#define HANGING(ch, obj, room, x, y, face, icon, color, pose) \
-    {ch, obj, room, {x, y}, face, ENCOUNTER_HANGING, 0, false, icon, color, pose}
-#define SWIMMING(ch, obj, room, x, y, face, icon, color, pose) \
-    {ch, obj, room, {x, y}, face, ENCOUNTER_SWIMMING, 0, false, icon, color, pose}
-static const Encounter encounters[] = {
-    GROUNDED(0, ZORK1_TROLL, ZORK1_TROLL_ROOM, 124, 82, FACE_LEFT, TROLL, RGB(130, 165, 91), &ArtTrollArmed),
-    GROUNDED(0, ZORK1_THIEF, ZORK1_TREASURE_ROOM, 153, 87, FACE_RIGHT, THIEF, RGB(102, 127, 121), &ArtThiefEncounter),
-    HANGING(0, ZORK1_BAT, ZORK1_BAT_ROOM, 50, 26, FACE_PLAYER, BAT, RGB(127, 102, 125), &ArtBatEncounter), // clings to cave ceiling
-    // Keep the Cyclops clear of the stair flight at the room's right edge.
-    GROUNDED(0, ZORK1_CYCLOPS, ZORK1_CYCLOPS_ROOM, 145, 85, FACE_PLAYER, CYCLOPS, RGB(172, 126, 85), &ArtCyclopsAwake),
-    FLOATING(0, ZORK1_GHOSTS, ZORK1_HADES_GATE, 120, 83, FACE_PLAYER, 10, false, GHOSTS, RGB(155, 191, 190), &ArtGhostsEncounter), // incorporeal
-
-    FLOATING(1, ZORK2_WIZARD, 0, 171, 83, FACE_RIGHT, 13, true, WIZARD, RGB(117, 126, 190), &ArtWizardEncounter), // described floating
-    GROUNDED(1, ZORK2_UNICORN_26, 0, 155, 82, FACE_RIGHT, UNICORN, RGB(166, 182, 184), &ArtUnicornEncounter),
-    SWIMMING(1, ZORK2_SERPENT, ZORK2_AQUARIUM_ROOM, 98, 53, FACE_LEFT, SERPENT, RGB(110, 164, 147), &ArtSerpentSwimming), // swims in aquarium
-    GROUNDED(1, ZORK2_DEAD_DRAGON, ZORK2_DEEP_FORD, 111, 85, FACE_LEFT, DRAGON_DOWN, RGB(146, 103, 80), &ArtDragonFallen),
-    GROUNDED(1, ZORK2_CERBERUS, ZORK2_CERBERUS_ROOM, 145, 86, FACE_PLAYER, CERBERUS, RGB(138, 107, 94), &ArtCerberusEncounter),
-    GROUNDED(1, ZORK2_ROBOT, ZORK2_MACHINE_ROOM, 112, 82, FACE_PLAYER, ROBOT, RGB(129, 148, 160), &ArtRobotEncounter),
-    GROUNDED(1, ZORK2_GNOME_OF_ZURICH, ZORK2_BANK_SMALL_ROOM, 122, 84, FACE_RIGHT, GNOME, RGB(110, 152, 125), &ArtBankerEncounter),
-    GROUNDED(1, ZORK2_PRINCESS, ZORK2_DRAGONS_LAIR, 156, 85, FACE_RIGHT, PRINCESS, RGB(173, 113, 147), &ArtPrincessEncounter),
-    GROUNDED(1, ZORK2_DRAGON, ZORK2_DRAGON_ROOM, 184, 73, FACE_LEFT, DRAGON, RGB(185, 77, 60), &ArtDragonStanding),
-    FLOATING(1, ZORK2_DEMON, ZORK2_PENTAGRAM_ROOM, 119, 83, FACE_PLAYER, 10, true, DEMON, RGB(149, 83, 123), &ArtDemonEncounter), // appears in the air
-    GROUNDED(1, ZORK2_VOLCANO_GNOME, 0, 59, 80, FACE_RIGHT, GNOME, RGB(162, 110, 70), &ArtVolcanoGnomeEncounter),
-
-    GROUNDED(2, ZORK3_DUNGEON_MASTER_1, 0, 91, 84, FACE_LEFT, DUNGEON_MASTER, RGB(157, 128, 90), &ArtMasterEncounter),
-    GROUNDED(2, ZORK3_DUNGEON_MASTER_11, 0, 91, 84, FACE_LEFT, DUNGEON_MASTER, RGB(157, 128, 90), &ArtMasterEncounter),
-    GROUNDED(2, ZORK3_OLD_MAN, ZORK3_ENGRAVINGS_ROOM, 68, 86, FACE_RIGHT, OLD_MAN, RGB(170, 133, 97), &ArtOldManAwake),
-    GROUNDED(2, ZORK3_HOODED_FIGURE, 0, 75, 84, FACE_RIGHT, HOODED, RGB(115, 123, 167), &ArtHoodedStanding),
-    GROUNDED(2, ZORK3_CLIFF_TOP_MAN, ZORK3_CLIFF_TOP, 132, 84, FACE_RIGHT, CLIFF_MAN, RGB(169, 123, 79), &ArtCliffManEncounter),
-    // Story places him at the cliff edge above the player's lower ledge. This
-    // small pose stands on the distinct upper shelf and looks down toward them.
-    GROUNDED(2, ZORK3_CLIFF_MAN, ZORK3_CLIFF_LEDGE, 205, 34, FACE_RIGHT, CLIFF_MAN, RGB(169, 123, 79), &ArtCliffManLookingDown),
-};
-#undef GROUNDED
-#undef FLOATING
-#undef HANGING
-#undef SWIMMING
-
 // The figure's pose for the story's current state: asleep, wounded, seated.
-static const SceneSprite *encounter_pose(const Encounter *figure, unsigned room) {
-    const RoomArt *art = chapter_rules[figure->chapter].art;
+static const SceneSprite *encounter_pose(const RoomArt *art, const Encounter *figure, unsigned room) {
     const SceneSprite *pose = art->figure_pose ? art->figure_pose(figure->object, room) : NULL;
     return pose ? pose : figure->art;
 }
 
 const SceneSprite *encounter_art(unsigned chapter, unsigned object) {
-    for (unsigned i = 0; i < sizeof(encounters) / sizeof(encounters[0]); i++)
-        if (encounters[i].chapter == chapter && encounters[i].object == object) return encounters[i].art;
+    const RoomArt *art = chapter_rules[chapter].art;
+    for (unsigned i = 0; i < art->encounter_count; i++)
+        if (art->encounters[i].object == object) return art->encounters[i].art;
     return NULL;
 }
 
 void draw_story_icon(unsigned chapter, unsigned object, int x, int y) {
-    for (unsigned i = 0; i < sizeof(encounters) / sizeof(encounters[0]); i++) {
-        if (encounters[i].chapter != chapter || encounters[i].object != object) continue;
-        sprite(encounters[i].icon, x, y, 1, encounters[i].accent);
+    const RoomArt *art = chapter_rules[chapter].art;
+    for (unsigned i = 0; i < art->encounter_count; i++) {
+        if (art->encounters[i].object != object) continue;
+        sprite(art->encounters[i].icon, x, y, 1, art->encounters[i].accent);
         return;
     }
     char name[Z_NAME_MAX];
@@ -794,8 +725,8 @@ static const RoomFloor *room_floor(const Color *background) {
     return NULL;
 }
 
-static ScenePoint encounter_position(const Encounter *figure, unsigned room, const Color *background) {
-    const RoomArt *art = chapter_rules[figure->chapter].art;
+static ScenePoint encounter_position(const RoomArt *art, const Encounter *figure, unsigned room,
+                                     const Color *background) {
     bool at_home = figure->home_room == room;
     ScenePoint at;
     if (art->figure_spot && art->figure_spot(figure->object, room, at_home, &at)) return at;
@@ -805,10 +736,10 @@ static ScenePoint encounter_position(const Encounter *figure, unsigned room, con
     return figure->at;
 }
 
-static void draw_encounter(const Encounter *figure, unsigned room, const Color *background, unsigned focused) {
-    const RoomArt *art = chapter_rules[figure->chapter].art;
-    const SceneSprite *pose = encounter_pose(figure, room);
-    ScenePoint at = encounter_position(figure, room, background);
+static void draw_encounter(const RoomArt *art, const Encounter *figure, unsigned room, const Color *background,
+                           unsigned focused) {
+    const SceneSprite *pose = encounter_pose(art, figure, room);
+    ScenePoint at = encounter_position(art, figure, room, background);
     int baseline = at.y;
     switch (figure->motion) {
         case ENCOUNTER_FLOATING:
@@ -986,12 +917,12 @@ static void draw_room_items(unsigned chapter, unsigned room, const Color *backgr
     ItemBounds focused_bounds = {0, 0, 0, 0};
     const RoomArt *story_art = chapter_rules[chapter].art;
     if (story_art->keeps_floor) {
-        for (unsigned i = 0; i < sizeof(encounters) / sizeof(*encounters); i++) {
-            const Encounter *figure = &encounters[i];
-            if (figure->chapter != chapter || !story_art->keeps_floor(figure->object) ||
+        for (unsigned i = 0; i < story_art->encounter_count; i++) {
+            const Encounter *figure = &story_art->encounters[i];
+            if (!story_art->keeps_floor(figure->object) ||
                 !in_scene(targets, figure->object) || z_parent(figure->object) != room) continue;
-            const SceneSprite *pose = encounter_pose(figure, room);
-            ScenePoint at = encounter_position(figure, room, background);
+            const SceneSprite *pose = encounter_pose(story_art, figure, room);
+            ScenePoint at = encounter_position(story_art, figure, room, background);
             occupied[count++] = (ItemBounds){at.x - pose->width / 2 - 2, at.y - 12, pose->width + 4, 14};
         }
     }
@@ -1141,16 +1072,16 @@ void draw_room_details(unsigned chapter, unsigned room, const Color *background,
         draw_scene_focus_box();
         return;
     }
-    for (unsigned i = 0; i < sizeof(encounters) / sizeof(encounters[0]); i++) {
-        const Encounter *figure = &encounters[i];
-        if (figure->chapter != chapter || !in_scene(targets, figure->object)) continue;
+    for (unsigned i = 0; i < art->encounter_count; i++) {
+        const Encounter *figure = &art->encounters[i];
+        if (!in_scene(targets, figure->object)) continue;
         unsigned parent = z_parent(figure->object);
         FigureView view = art->figure_view ? art->figure_view(figure->object, room, parent) : FIGURE_IF_PRESENT;
         if (view == FIGURE_HIDDEN) continue;
         if (parent == room || view == FIGURE_SHOWN)
-            draw_encounter(figure, room, background, focused);
+            draw_encounter(art, figure, room, background, focused);
         if (art->figure_gear && parent == room)
-            art->figure_gear(figure->object, encounter_position(figure, room, background), targets, focused);
+            art->figure_gear(figure->object, encounter_position(art, figure, room, background), targets, focused);
     }
     if (art->figures) art->figures(room, targets, focused);
     if (focus_measured()) return;

@@ -44,6 +44,44 @@ enum {
     LOOSE_HIDDEN = 4,  // not drawn: the scene already shows it
 };
 
+// The small icon drawn for an object, and the icon a figure uses beside its name.
+typedef enum {
+    MARK, ITEM, PERSON, KEY_ICON, PAPER_ICON, LAMP, SWORD, DOOR_ICON, BOX_ICON,
+    POT, CAKE, GEM, HANDLE_ICON, MATCHBOOK, FOLDED_PAPER, COFFIN, CHALICE, TRIDENT, STAND,
+    CYCLOPS, VIAL, WIZARD, DEMON, WAND, GOLD_POT, TROLL, THIEF, BAT, GHOSTS, ROBOT, DRAGON,
+    DRAGON_DOWN, CERBERUS, PRINCESS, UNICORN, GNOME, SERPENT, OLD_MAN, HOODED,
+    CLIFF_MAN, DUNGEON_MASTER, AXE, HOOD, CLOAK, GARLIC_ICON
+} Icon;
+
+// A figure the story puts in a room: a troll, a wizard, the Dungeon Master.
+typedef enum { FACE_PLAYER, FACE_LEFT, FACE_RIGHT } Facing;
+typedef enum { ENCOUNTER_GROUNDED, ENCOUNTER_FLOATING, ENCOUNTER_HANGING, ENCOUNTER_SWIMMING } EncounterMotion;
+
+typedef struct {
+    uint8_t object, home_room;
+    ScenePoint at;
+    Facing facing;
+    EncounterMotion motion;
+    uint8_t hover;
+    bool floor_shadow;
+    Icon icon;
+    Color accent;
+    const SceneSprite *art;
+} Encounter;
+
+// `at` is the floor contact for grounded figures and the projected floor point
+// for floaters. Use a non-grounded motion only when the story puts the figure
+// in the air, on a ceiling, or in water; seated and resting figures stay grounded.
+// Hanging and swimming poses use their own attachment/waterline.
+#define GROUNDED(obj, room, x, y, face, icon, color, pose) \
+    {obj, room, {x, y}, face, ENCOUNTER_GROUNDED, 0, true, icon, color, pose}
+#define FLOATING(obj, room, x, y, face, height, shadow, icon, color, pose) \
+    {obj, room, {x, y}, face, ENCOUNTER_FLOATING, height, shadow, icon, color, pose}
+#define HANGING(obj, room, x, y, face, icon, color, pose) \
+    {obj, room, {x, y}, face, ENCOUNTER_HANGING, 0, false, icon, color, pose}
+#define SWIMMING(obj, room, x, y, face, icon, color, pose) \
+    {obj, room, {x, y}, face, ENCOUNTER_SWIMMING, 0, false, icon, color, pose}
+
 // A fixed feature of a room's art that can take the focus: a door, a wall, a
 // stair. The box is in the room's visible crop.
 typedef struct {
@@ -100,6 +138,9 @@ typedef struct RoomArt {
     // The focus boxes for the features drawn into the story's room art.
     const RoomAnchor *anchors;
     unsigned anchor_count;
+    // The story's figures, drawn in this order.
+    const Encounter *encounters;
+    unsigned encounter_count;
 } RoomArt;
 
 bool in_scene(const Targets *targets, unsigned object);

@@ -579,6 +579,19 @@ static unsigned zork3_loose_item(unsigned room, unsigned object) {
     return object == ZORK3_GOLD_MACHINE ? LOOSE_FIXTURE : 0;
 }
 
+static const Encounter zork3_encounters[] = {
+    GROUNDED(ZORK3_DUNGEON_MASTER_1, 0, 91, 84, FACE_LEFT, DUNGEON_MASTER, RGB(157, 128, 90), &ArtMasterEncounter),
+    GROUNDED(ZORK3_DUNGEON_MASTER_11, 0, 91, 84, FACE_LEFT, DUNGEON_MASTER, RGB(157, 128, 90), &ArtMasterEncounter),
+    GROUNDED(ZORK3_OLD_MAN, ZORK3_ENGRAVINGS_ROOM, 68, 86, FACE_RIGHT, OLD_MAN, RGB(170, 133, 97), &ArtOldManAwake),
+    GROUNDED(ZORK3_HOODED_FIGURE, 0, 75, 84, FACE_RIGHT, HOODED, RGB(115, 123, 167), &ArtHoodedStanding),
+    GROUNDED(ZORK3_CLIFF_TOP_MAN, ZORK3_CLIFF_TOP, 132, 84, FACE_RIGHT, CLIFF_MAN, RGB(169, 123, 79),
+             &ArtCliffManEncounter),
+    // Story places him at the cliff edge above the player's lower ledge. This
+    // small pose stands on the distinct upper shelf and looks down toward them.
+    GROUNDED(ZORK3_CLIFF_MAN, ZORK3_CLIFF_LEDGE, 205, 34, FACE_RIGHT, CLIFF_MAN, RGB(169, 123, 79),
+             &ArtCliffManLookingDown),
+};
+
 static const RoomAnchor zork3_anchors[] = {
     {ZORK3_PARAPET, ZORK3_LARGE_BUTTON, 110, 65, 24, 10},
     {ZORK3_JEWEL_PRESENT, ZORK3_STEEL_CAGE, 70, 24, 100, 46},
@@ -775,6 +788,8 @@ static const RoomAnchor zork3_anchors[] = {
 const RoomArt zork3_room_art = {
     .anchors = zork3_anchors,
     .anchor_count = sizeof(zork3_anchors) / sizeof(zork3_anchors[0]),
+    .encounters = zork3_encounters,
+    .encounter_count = sizeof(zork3_encounters) / sizeof(zork3_encounters[0]),
     .scenery = zork3_scenery,
     .figure_view = zork3_figure_view,
     .figures = zork3_figures,
