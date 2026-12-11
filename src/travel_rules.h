@@ -24,6 +24,10 @@ typedef struct {
 enum { MUSEUM_ERA_COUNT = 3 };
 extern const MuseumEra museum_eras[MUSEUM_ERA_COUNT];
 
+// Zork II's angular maze in story object order, which gives its rooms stable numbers.
+enum { ZORK2_ANGLED_ROOM_COUNT = 9 };
+extern const uint8_t zork2_angled_rooms[ZORK2_ANGLED_ROOM_COUNT];
+
 unsigned shore_swim_direction(unsigned chapter, unsigned room);
 bool always_refused(unsigned chapter, unsigned room, unsigned direction);
 bool refusal_worth_reading(unsigned chapter, unsigned room, unsigned direction);
@@ -61,5 +65,14 @@ bool dungeon_admission(unsigned chapter, unsigned from, unsigned to);
 bool observed_transfer(unsigned chapter, const GraphEdge *edge);
 bool reachable_in_bag(unsigned chapter, unsigned object);
 bool dome_rope_available(unsigned chapter);
+
+unsigned scenic_vista_turns_remaining(unsigned chapter, unsigned room);
+unsigned room_list_number(const uint8_t *rooms, unsigned count, unsigned room);
+unsigned angled_room_number(unsigned chapter, unsigned room);
+unsigned maze_room_index(unsigned chapter, unsigned room);
+unsigned known_travel_destination(unsigned chapter, unsigned room, unsigned direction);
+unsigned canonical_fixed_path(unsigned chapter, unsigned room, unsigned direction, unsigned destination);
+unsigned canonical_routine_path(unsigned chapter, unsigned room, unsigned direction);
+unsigned canonical_traversal_direction(unsigned chapter, unsigned room, unsigned direction, unsigned destination);
 
 #endif

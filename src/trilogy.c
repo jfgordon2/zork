@@ -20,10 +20,7 @@ static void reset_run_state(bool clear_text);
 static AudioTrack current_audio_track(void);
 static bool room_seen(unsigned id);
 static void refresh_route_guidance(void);
-static unsigned known_travel_destination(unsigned room, unsigned direction);
 static unsigned available_travel_destination(unsigned room, unsigned direction);
-static unsigned canonical_traversal_direction(unsigned room, unsigned direction, unsigned destination);
-static unsigned angled_room_number(unsigned room);
 
 enum {
     MENU_LINES = 4, DRAWER_ROW_HEIGHT = 10,
@@ -314,10 +311,6 @@ static const char flood_warning[] = "Flood - go S";
 static const char vista_return_warning[] = "Vista return next";
 static const char wide_ledge_warning_text[] = "Ledge unstable";
 
-static unsigned scenic_vista_turns_remaining(void) {
-    return chapter == 2 && room_object != ZORK3_SCENIC_VISTA
-        ? z_scenic_vista_turns_remaining() : 0;
-}
 
 static bool low_on_air(void) {
     return chapter == 2 && room_object == ZORK3_UNDERWATER &&
@@ -326,7 +319,7 @@ static bool low_on_air(void) {
 
 static const char *room_hazard_warning(unsigned *escape) {
     if (escape) *escape = GRAPH_DIR_OTHER;
-    if (scenic_vista_turns_remaining() == 1) return vista_return_warning;
+    if (scenic_vista_turns_remaining(chapter, room_object) == 1) return vista_return_warning;
     if (chapter == 1 && room_object == ZORK2_GAS_CAGE) {
         unsigned robot_room = z_parent(ZORK2_ROBOT);
         return robot_room == ZORK2_DINGY_CLOSET || robot_room == ZORK2_GAS_CAGE
@@ -1226,7 +1219,7 @@ static void learn_wizard_spells(void) {
 
 static unsigned infer_move_direction(unsigned from, unsigned to) {
     for (unsigned i = 0; i < GRAPH_DIR_OTHER; i++) {
-        if (known_travel_destination(from, i) == to) return i;
+        if (known_travel_destination(chapter, from, i) == to) return i;
     }
     return GRAPH_DIR_OTHER;
 }
@@ -1258,9 +1251,9 @@ static void record_room_arrival(unsigned after, AudioCue cue) {
         // arrival, but do not invent a compass exit to the event's destination.
         unsigned hatch = trapdoor_direction(chapter, turn_room, after);
         if (hatch != GRAPH_DIR_OTHER) direction = hatch;
-        else if (expected && expected != after && !carousel_room(chapter, turn_room) && !angled_room_number(turn_room))
+        else if (expected && expected != after && !carousel_room(chapter, turn_room) && !angled_room_number(chapter, turn_room))
             direction = GRAPH_DIR_OTHER;
-        world_graph_record(&graph, turn_room, canonical_traversal_direction(turn_room, direction, after), after);
+        world_graph_record(&graph, turn_room, canonical_traversal_direction(chapter, turn_room, direction, after), after);
     }
     if (chapter == 0 && turn_room == ZORK1_LIVING_ROOM && after == ZORK1_CELLAR &&
         !trapdoor_open())
@@ -1366,26 +1359,9 @@ static bool room_seen(unsigned id) {
     return visited_has(visited, id);
 }
 
-// Story object order gives each maze room a stable label across exploration and saves.
-static const uint8_t zork1_maze_rooms[] = {
-    19, 34, 42, 50, 51, 54, 81, 104, 134, 152, 158, 161, 170, 193, 218
-};
-static const uint8_t zork2_angled_rooms[] = {ZORK2_ANGLED_ENTRY, 75, 95, 121, 142, 185, 202, 226, 242};
 
-static unsigned room_list_number(const uint8_t *rooms, unsigned count, unsigned room) {
-    if (!room) return 0;
-    for (unsigned i = 0; i < count; i++)
-        if (rooms[i] == room) return i + 1;
-    return 0;
-}
 
-static unsigned angled_room_number(unsigned room) {
-    return chapter == 1 ? room_list_number(zork2_angled_rooms, sizeof(zork2_angled_rooms), room) : 0;
-}
 
-static unsigned maze_room_index(unsigned room) {
-    return chapter == 0 ? room_list_number(zork1_maze_rooms, sizeof(zork1_maze_rooms), room) : 0;
-}
 
 static unsigned carousel_spoke(unsigned destination) {
     for (unsigned direction = 0; direction < 8; direction++) {
@@ -1397,28 +1373,9 @@ static unsigned carousel_spoke(unsigned destination) {
     return WORLD_MAP_NO_LINK;
 }
 
-static unsigned known_travel_destination(unsigned room, unsigned direction) {
-    if (direction >= GRAPH_DIR_OTHER || stream_boat_instruction(chapter, room, direction) ||
-        (chapter != 0 && room == z_global(Z_GLOBAL_LOCATION) &&
-            movable_container(chapter, z_parent(chapters[chapter].player))) ||
-        mirror_interior(chapter, room) || (carousel_room(chapter, room) && !carousel_stopped(chapter)))
-        return 0;
-    unsigned destination = fixed_exit_destination(room, direction);
-    if (destination == room) return 0;
-    if (path_restriction(chapter, room, direction, destination)) return 0;
-    if (direction == shore_swim_direction(chapter, room)) return ZORK3_LAKE;
-    unsigned passage = stateful_passage_destination(chapter, room, direction);
-    if (passage) return passage;
-    // Maze observations stay historical. Only the entry's stable stairs are routable.
-    if (angled_room_number(room) && !(room == ZORK2_ANGLED_ENTRY && direction == 8)) return 0;
-    if (chapter == 0 && (destination == ZORK1_BAT_ROOM || rainbow_exit(room, direction) ||
-                         requires_boat(chapter, room, destination)))
-        return 0;
-    return destination;
-}
 
 static unsigned available_travel_destination(unsigned room, unsigned direction) {
-    unsigned destination = known_travel_destination(room, direction);
+    unsigned destination = known_travel_destination(chapter, room, direction);
     if (destination && (stateful_passage_destination(chapter, room, direction) ||
         world_graph_direction_is_consistent(&graph, room, direction, destination)))
         return destination;
@@ -1466,23 +1423,23 @@ static unsigned map_edge_direction(const GraphEdge *edge) {
         unsigned spoke = carousel_spoke(edge->from);
         return spoke == WORLD_MAP_NO_LINK ? spoke : world_graph_opposite(spoke);
     }
-    if (angled_room_number(edge->from) && (!edge->to || angled_room_number(edge->to)))
+    if (angled_room_number(chapter, edge->from) && (!edge->to || angled_room_number(chapter, edge->to)))
         return WORLD_MAP_HISTORY_LINK;
     unsigned direction = map_passage_direction(edge->from, edge->to);
     // Display direction is independent of the command that connects the rooms.
     if (direction != GRAPH_DIR_OTHER) return direction;
     return command_direction == GRAPH_DIR_OTHER ? WORLD_MAP_NO_LINK :
-           canonical_traversal_direction(edge->from, command_direction, edge->to);
+           canonical_traversal_direction(chapter, edge->from, command_direction, edge->to);
 }
 
 static unsigned map_connection_style(const GraphEdge *edge) {
     if (observed_transfer(chapter, edge)) return MAP_STYLE_TRANSFER;
-    if (angled_room_number(edge->from) && angled_room_number(edge->to))
+    if (angled_room_number(chapter, edge->from) && angled_room_number(chapter, edge->to))
         return MAP_STYLE_CONDITIONAL;
     unsigned direction = edge->dir_flags & GRAPH_DIRECTION_MASK;
     if (chapter == 1 && edge->from == ZORK2_LOW_ROOM)
-        direction = canonical_traversal_direction(edge->from, direction, edge->to);
-    unsigned known = known_travel_destination(edge->from, direction);
+        direction = canonical_traversal_direction(chapter, edge->from, direction, edge->to);
+    unsigned known = known_travel_destination(chapter, edge->from, direction);
     if (known && known != edge->to)
         return carousel_room(chapter, edge->from) ? MAP_STYLE_CONDITIONAL : MAP_STYLE_NONE;
     if (!known || ((edge->dir_flags & GRAPH_CONDITIONAL) &&
@@ -1638,7 +1595,7 @@ static void build_standard_map(void) {
         if (index == world_count) continue;
         // Some Up/Down/In/Out exits, like the kitchen window, are drawn sideways.
         for (unsigned direction = 0; direction < GRAPH_DIR_OTHER; direction++) {
-            unsigned destination = known_travel_destination(room, direction);
+            unsigned destination = known_travel_destination(chapter, room, direction);
             if (!destination || room_seen(destination)) continue;
             if (available_travel_destination(room, direction) != destination) continue;
             map_frontier_exits[destination >> 3] |= 1u << (destination & 7);
@@ -1708,7 +1665,7 @@ static void build_world_view(void) {
     map_edge_memo_reset();
     for (unsigned i = 0; i < sizeof map_frontier_exits; i++) map_frontier_exits[i] = 0;
     unsigned root = map_room ? map_room : room_object;
-    if (angled_room_number(root)) build_angled_map(root);
+    if (angled_room_number(chapter, root)) build_angled_map(root);
     else build_standard_map();
     uint8_t item_rooms[VISITED_BYTES] = {0};
     for (unsigned item = 1; item < ITEM_ROOM_COUNT; item++) {
@@ -1734,7 +1691,7 @@ static void numbered_room_label(char out[Z_NAME_MAX], const char *prefix, unsign
 }
 
 static bool distinct_room_label(uint8_t room, char out[Z_NAME_MAX]) {
-    unsigned index = chapter == 0 ? maze_room_index(room) : angled_room_number(room);
+    unsigned index = chapter == 0 ? maze_room_index(chapter, room) : angled_room_number(chapter, room);
     if (index) {
         numbered_room_label(out, chapter == 0 ? "Maze " : "Angled ", index);
         return true;
@@ -1939,7 +1896,7 @@ static bool verified_route_edge(const GraphEdge *edge) {
         (bank_teller_connection(chapter, edge->from, edge->to) || volcano_escape(chapter, edge->from, edge->to) ||
          dome_descent(chapter, edge->from, direction) || altar_descent(chapter, edge->from, direction)))
         return false;
-    if (!room_seen(edge->to) || known_travel_destination(edge->from, direction) != edge->to)
+    if (!room_seen(edge->to) || known_travel_destination(chapter, edge->from, direction) != edge->to)
         return false;
     return !(edge->dir_flags & GRAPH_CONDITIONAL) || available_travel_destination(edge->from, direction);
 }
@@ -1970,7 +1927,7 @@ static void refresh_route_guidance(void) {
                                                sizeof(world_route_directions), false, 0,
                                                visited_path_with_dome_rope, verified_route_edge_with_dome_rope);
         }
-        unsigned vista_turns = scenic_vista_turns_remaining();
+        unsigned vista_turns = scenic_vista_turns_remaining(chapter, room_object);
         if (vista_turns && world_route_len >= vista_turns) world_route_len = 0;
         if (world_route_len) world_route_direction = world_route_directions[0];
     }
@@ -1985,14 +1942,14 @@ static bool map_can_mark(void) {
 static unsigned map_direction_between(unsigned from, unsigned to) {
     for (unsigned direction = 0; direction < GRAPH_DIR_OTHER; direction++)
         if (available_travel_destination(from, direction) == to &&
-            canonical_traversal_direction(from, direction, to) == direction)
+            canonical_traversal_direction(chapter, from, direction, to) == direction)
             return direction;
     return GRAPH_DIR_OTHER;
 }
 
 static bool map_maze_directions(char cue[32]) {
     if (world_selected == room_object || !room_seen(world_selected) ||
-        !(maze_room_index(room_object) || maze_room_index(world_selected)))
+        !(maze_room_index(chapter, room_object) || maze_room_index(chapter, world_selected)))
         return false;
     static const char *const short_names[] = {
         "N", "E", "S", "W", "NE", "SE", "SW", "NW", "Up", "Down", "In", "Out"
@@ -2072,7 +2029,7 @@ static void draw_map(void) {
     if (!warning) warning = wide_ledge_warning();
     if (!warning && !preparation && world_route_len)
         warning = path_entry_warning(room_object, world_route_direction);
-    draw_header(angled_room_number(map_room) ? "Maze history" : "Explored rooms",
+    draw_header(angled_room_number(chapter, map_room) ? "Maze history" : "Explored rooms",
                 "Story", false, false);
     char cue[32], destination[Z_NAME_MAX];
     const char *status = warning ? warning : preparation;
@@ -2324,112 +2281,10 @@ static void return_to(MenuCursor saved) {
     }
 }
 
-static unsigned path_exit_rank(unsigned room, unsigned direction, unsigned destination) {
-    if (chapter == 2 && room == ZORK3_WATER_SLIDE && direction == 9) return 0;
-    unsigned opposite = world_graph_opposite(direction);
-    unsigned axis = direction < opposite ? direction : opposite;
-    const uint8_t *exit;
-    bool returns = z_property(destination, path_properties[opposite], &exit) == 1 &&
-                   exit[0] == room;
-    // Prefer reversible directions, then a real Up/Down pair over a compass
-    // shortcut. Opposite directions share a rank so both ends of a tie agree.
-    if (returns && axis == 8) return 0;
-    return axis + (returns ? 1 : 13);
-}
 
-static bool fixed_path_alias_allowed(unsigned room, unsigned destination) {
-    // These cases shared a listed destination but did not produce successful
-    // equivalent moves in the audit. Preserve both story choices.
-    return !(chapter == 0 && room == ZORK1_RESERVOIR && destination == ZORK1_STREAM) &&
-           !(chapter == 2 && ((room == ZORK3_DARK_PLACE_177 && destination == ZORK3_DARK_PLACE_155) ||
-                             (room == ZORK3_DRAFTY_ROOM && destination == ZORK3_TIMBER_ROOM)));
-}
 
-static unsigned canonical_fixed_path(unsigned room, unsigned direction, unsigned destination) {
-    if (!destination || destination == room || !fixed_path_alias_allowed(room, destination))
-        return direction;
-    unsigned best = direction, best_rank = path_exit_rank(room, direction, destination);
-    for (unsigned candidate = 0; candidate < 12; candidate++) {
-        if (candidate == direction || stream_boat_instruction(chapter, room, candidate)) continue;
-        const uint8_t *exit;
-        if (z_property(room, path_properties[candidate], &exit) != 1 || exit[0] != destination)
-            continue;
-        unsigned rank = path_exit_rank(room, candidate, destination);
-        if (rank < best_rank || (rank == best_rank && candidate < best)) {
-            best = candidate;
-            best_rank = rank;
-        }
-    }
-    return best;
-}
 
-static unsigned canonical_routine_path(unsigned room, unsigned direction) {
-    static const struct {
-        uint8_t chapter, room, primary;
-        uint16_t aliases;
-    } groups[] = {
-        {0, ZORK1_KITCHEN, 11, 1 << 1},               // Kitchen window: Out.
-        {0, ZORK1_HADES_GATE, 2, 1 << 10},            // Gate: South.
-        {0, ZORK1_FALLS, 8, 1 << 3},                  // Aragain Falls: Up onto the rainbow.
-        {0, ZORK1_RAINBOW_END, 8, (1 << 1) | (1 << 4)},
-        {0, ZORK1_BEHIND_HOUSE, 10, 1 << 3},          // Behind House window: In.
-        {0, ZORK1_DRAFTY_ROOM, 1, 1 << 11},           // Drafty Room: East.
-        {1, ZORK2_GUARDED_ROOM, 2, 1 << 10},          // Cobwebbed door: South.
-        {1, ZORK2_WORKSHOP, 0, 1 << 11},              // Wizard's Workshop: North.
-        {1, ZORK2_TINY_ROOM, 10, 1 << 0},             // Tiny Room door: In.
-        {1, ZORK2_DREARY_ROOM, 11, 1 << 2},           // Dreary Room door: Out.
-        {1, ZORK2_KENNEL, 4, 1 << 11},                // Kennel: Northeast.
-        {1, ZORK2_CRYPT_ANTEROOM, 2, 1 << 10},        // Crypt door: South.
-        {1, ZORK2_CERBERUS_ROOM, 1, 1 << 10},         // Crypt Anteroom entrance: East.
-        {1, ZORK2_LOW_ROOM, 5, 1 << 11},              // Tea Room exit: Southeast.
-        {2, ZORK3_GUARDIANS_SOUTH, 0, (1 << 4) | (1 << 7)},
-        {2, ZORK3_GUARDIANS_HALL, 0, (1 << 4) | (1 << 7)},
-        {2, ZORK3_GUARDIANS_HALL, 2, (1 << 5) | (1 << 6)},
-        {2, ZORK3_GUARDIANS_NORTH, 2, (1 << 5) | (1 << 6)},
-        {2, ZORK3_BEAM_ROOM, 0, (1 << 4) | (1 << 7)}, // Beam Room: North.
-        {2, ZORK3_PRISON_CELL, 0, 1 << 11},           // Prison Cell: North.
-        {2, ZORK3_TECHNOLOGY_PAST, 2, 1 << 11},
-        {2, ZORK3_TECHNOLOGY_947, 2, 1 << 11},
-        {2, ZORK3_JEWEL_PAST, 3, 1 << 11},
-        {2, ZORK3_JEWEL_947, 3, 1 << 11},
-        {2, ZORK3_BUTTON_ROOM, 8, 1 << 2},            // Button Room: Up.
-        {2, ZORK3_ENGRAVINGS_ROOM, 9, 1 << 0},        // Engravings Room: Down.
-        {2, ZORK3_JEWEL_PRESENT, 11, 1 << 3},         // Jewel Room: Out.
-        {2, ZORK3_TECHNOLOGY_PRESENT, 11, 1 << 2},    // Technology Museum: Out.
-    };
-    if (chapter == 2 && room == ZORK3_ENGRAVINGS_ROOM &&
-        !z_attr(ZORK3_ENGRAVINGS_SECRET_DOOR, ATTR_OPEN))
-        return direction;
-    if (chapter == 1 && room == ZORK2_LOW_ROOM && carousel_stopped(chapter)) return direction;
-    for (unsigned i = 0; i < sizeof(groups) / sizeof(*groups); i++) {
-        if (groups[i].chapter != chapter || groups[i].room != room ||
-            !(groups[i].aliases & (1u << direction))) continue;
-        unsigned primary = groups[i].primary;
-        const uint8_t *property, *other;
-        size_t size = z_property(room, path_properties[primary], &property);
-        if (size < 2 || z_property(room, path_properties[direction], &other) != size) continue;
-        size_t equal = 0;
-        while (equal < size && property[equal] == other[equal]) equal++;
-        if (equal == size) return primary;
-    }
-    return direction;
-}
 
-static unsigned canonical_traversal_direction(unsigned room, unsigned direction, unsigned destination) {
-    if (direction >= GRAPH_DIR_OTHER || !destination || angled_room_number(room) ||
-        carousel_room(chapter, room) || (chapter == 2 && room == ZORK3_ROYAL_PUZZLE_ROOM))
-        return direction;
-    if (chapter == 1 && room == ZORK2_LOW_ROOM) {
-        if (destination == ZORK2_MACHINE_ROOM) return 1;
-        if (destination == ZORK2_TEA_ROOM) return 5;
-    }
-    const uint8_t *exit;
-    if (z_property(room, path_properties[direction], &exit) == 1)
-        return exit[0] == destination ? canonical_fixed_path(room, direction, destination) : direction;
-    unsigned primary = canonical_routine_path(room, direction);
-    unsigned known = primary != direction ? known_travel_destination(room, primary) : 0;
-    return known && known != destination ? direction : primary;
-}
 
 static void collect_paths(void) {
     static const uint8_t clockwise[] = {0, 4, 1, 5, 2, 6, 3, 7, 8, 9, 10, 11};
@@ -2438,7 +2293,7 @@ static void collect_paths(void) {
     for (unsigned i = 0; i < sizeof(path_alias); i++) path_alias[i] = i;
 
     // The Zork II angular maze accepts every direction and reorients passages.
-    if (angled_room_number(room_object)) {
+    if (angled_room_number(chapter, room_object)) {
         for (unsigned i = 0; i < sizeof(clockwise); i++)
             path_options[path_count++] = clockwise[i];
         return;
@@ -2465,8 +2320,8 @@ static void collect_paths(void) {
             continue;
         if (!royal_puzzle && !carousel_room(chapter, room_object))
             path_alias[direction] = size == 1
-                ? canonical_fixed_path(room_object, direction, exit[0])
-                : canonical_routine_path(room_object, direction);
+                ? canonical_fixed_path(chapter, room_object, direction, exit[0])
+                : canonical_routine_path(chapter, room_object, direction);
         if (size) {
             available |= 1u << direction;
         } else if (carousel_room(chapter, room_object) &&
@@ -2554,12 +2409,12 @@ static const char *path_uncertainty(unsigned direction) {
     if (carousel_room(chapter, room_object))
         return carousel_stopped(chapter) && direction < 8 ? NULL : "Random";
     // These have no condition to meet, or explain themselves on screen.
-    if (angled_room_number(room_object) || (chapter == 1 && room_object == ZORK2_LOW_ROOM) ||
+    if (angled_room_number(chapter, room_object) || (chapter == 1 && room_object == ZORK2_LOW_ROOM) ||
         (chapter == 2 && room_object == ZORK3_ROYAL_PUZZLE_ROOM)) return NULL;
     if (always_refused(chapter, room_object, direction)) return "No way";
     const uint8_t *exit;
     size_t size = z_property(room_object, path_properties[direction], &exit);
-    if (size <= 1 || known_travel_destination(room_object, direction)) return NULL;
+    if (size <= 1 || known_travel_destination(chapter, room_object, direction)) return NULL;
     // Flags are stored as variable numbers, which start at 16 for globals.
     if (size == EXIT_FLAG && z_global(exit[1] - 16)) return NULL;
     if (size == EXIT_DOOR && z_attr(exit[1], ATTR_OPEN)) return NULL;
