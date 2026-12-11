@@ -120,6 +120,19 @@ STORY_RULES_HEADERS = src/story/actions.h src/story/chapter_rules.h src/story/sc
 TEST_HEADERS = $(STORY_IDS) src/achievements.h src/hints.h src/zmachine.h src/save.h src/chapter.h src/text.h src/interaction.h src/action_probe_verbs.def src/puzzle_map.h src/video.h src/timers.h src/qa_hooks.h src/world_graph.h src/world_map.h src/visual_state.h src/transcript_codec.h
 TEST_HEADERS += src/room_art.h src/scene_art.h src/travel_rules.h src/iwram.h src/transcript.h src/story_pages.h src/ui/theme.h src/ui/widgets.h src/ui/pickers.h src/ui/map_view.h src/ui/settings.h src/ui/pause_menu.h src/ui/route_warnings.h src/ui/paths.h src/ui/room_view.h src/trilogy_internal.h src/ui/ui_state.h src/scenes.h $(SCENE_LIST) src/difficulty.h $(STORY_RULES_HEADERS)
 
+# Everything the cartridge links except trilogy.c (built on its own as
+# build/trilogy-qa.o) and the assembly, for the host tests that run the whole app.
+HOST_APP_SOURCES = tests/story_stubs.c src/audio.c src/zmachine.c src/chapter.c src/text.c \
+                   src/achievements.c src/hints.c $(STORY_RULES) src/ui/widgets.c src/ui/pickers.c src/ui/map_view.c \
+                   src/ui/settings.c src/ui/pause_menu.c src/ui/route_warnings.c src/ui/paths.c src/ui/room_view.c \
+                   src/transcript.c src/story_pages.c src/travel_rules.c src/interaction.c src/room_visuals.c \
+                   src/visual_state.c src/save.c src/puzzle_map.c src/world_graph.c src/world_map.c src/video.c \
+                   src/font.c src/timers.c src/transcript_codec.c
+# What those host tests read besides their sources.
+HOST_APP_INPUTS = $(TEST_HEADERS) src/room_visuals.h src/audio.h src/achievement_catalog.def \
+                  build/trilogy-qa.o build/trilogy-scenes-host.o build/action_profiles.inc build/invisiclues.inc \
+                  build/encounter_art.h build/item_art.h vendor/mojozork/mojozork.c
+
 build/world-graph-test: tests/world_graph_test.c src/world_graph.c src/world_graph.h | build
 	$(HOST_CC) -O2 -std=c11 -Wall -Wextra -Werror -Isrc tests/world_graph_test.c src/world_graph.c -o $@
 
@@ -131,21 +144,9 @@ build/story-test: $(TEST_SOURCES) $(TEST_HEADERS) build/action_profiles.inc vend
 
 build/transcript-replay-test: tests/transcript_replay_test.c tests/fixtures/zork1-winning-route.tsv \
 	                             tests/fixtures/zork2-winning-route.tsv tests/fixtures/zork3-winning-route.tsv \
-	                             build/action_profiles.inc \
-	                             src/zmachine.c src/zmachine.h src/chapter.c src/chapter.h src/text.c src/text.h $(STORY_IDS) src/interaction.c src/interaction.h src/action_probe_verbs.def \
-	                             src/save.c src/difficulty.h src/puzzle_map.c src/world_graph.c src/world_map.c build/trilogy-qa.o \
-	                             src/achievements.c src/achievements.h src/achievement_catalog.def \
-	                             src/hints.c src/hints.h build/invisiclues.inc $(STORY_RULES) $(STORY_RULES_HEADERS) src/ui/widgets.c src/ui/widgets.h src/ui/pickers.c src/ui/pickers.h src/ui/map_view.c src/ui/map_view.h src/ui/settings.c src/ui/settings.h src/ui/pause_menu.c src/ui/pause_menu.h src/ui/route_warnings.c src/ui/route_warnings.h src/ui/paths.c src/ui/paths.h src/ui/room_view.c src/ui/room_view.h src/ui/ui_state.h src/transcript.c src/transcript.h src/iwram.h src/story_pages.c src/story_pages.h src/travel_rules.c src/travel_rules.h \
-	                             src/room_visuals.c src/room_visuals.h src/room_art.h src/scene_art.h src/scenes.h $(SCENE_LIST) src/visual_state.c src/visual_state.h \
-	                             src/video.c src/font.c src/timers.c src/video.h src/timers.h src/qa_hooks.h src/transcript_codec.c src/transcript_codec.h \
-	                             tests/story_stubs.c src/audio.c src/audio.h build/trilogy-scenes-host.o build/encounter_art.h build/item_art.h \
-	                             vendor/mojozork/mojozork.c \
-	                             stories/zork1.z3 stories/zork2.z3 stories/zork3.z3 | build
+	                             $(HOST_APP_SOURCES) $(HOST_APP_INPUTS) stories/zork1.z3 stories/zork2.z3 stories/zork3.z3 | build
 	$(HOST_CC) -O2 -std=c11 -Wall -Wextra -Werror -fno-builtin -DVISUAL_QA -Isrc -Ibuild \
-		tests/transcript_replay_test.c src/zmachine.c src/chapter.c src/text.c src/achievements.c src/hints.c $(STORY_RULES) src/ui/widgets.c src/ui/pickers.c src/ui/map_view.c src/ui/settings.c src/ui/pause_menu.c src/ui/route_warnings.c src/ui/paths.c src/ui/room_view.c src/transcript.c src/story_pages.c src/travel_rules.c src/interaction.c \
-		src/room_visuals.c src/visual_state.c \
-		src/save.c src/puzzle_map.c src/world_graph.c src/world_map.c src/video.c src/font.c src/timers.c src/transcript_codec.c \
-		tests/story_stubs.c src/audio.c build/trilogy-scenes-host.o build/trilogy-qa.o -o $@
+		tests/transcript_replay_test.c $(HOST_APP_SOURCES) build/trilogy-scenes-host.o build/trilogy-qa.o -o $@
 
 build/trilogy-qa.o: src/trilogy.c src/achievements.h src/hints.h $(STORY_RULES_HEADERS) src/text.h src/ui/theme.h src/ui/widgets.h src/ui/pickers.h src/ui/map_view.h src/ui/settings.h src/ui/pause_menu.h src/ui/route_warnings.h src/ui/paths.h src/ui/room_view.h src/trilogy_internal.h src/ui/ui_state.h src/transcript.h src/iwram.h src/story_pages.h src/travel_rules.h src/audio.h src/room_visuals.h src/chapter.h $(STORY_IDS) src/interaction.h src/video.h src/timers.h src/qa_hooks.h \
 	                  src/save.h src/world_graph.h src/world_map.h src/puzzle_map.h src/visual_state.h \
@@ -163,14 +164,9 @@ build/invisiclues.inc: tools/invisiclues.py stories/hints/context.tsv $(INVISICL
 	$(PYTHON) tools/invisiclues.py $@ stories/hints/context.tsv $(INVISICLUES_GUIDES)
 
 BUTTON_SUITES = $(wildcard tests/button_replay/*.c)
-BUTTON_TEST_SOURCES = $(BUTTON_SUITES) tests/story_stubs.c src/audio.c src/zmachine.c src/chapter.c src/text.c \
-                      src/achievements.c src/hints.c $(STORY_RULES) src/ui/widgets.c src/ui/pickers.c src/ui/map_view.c src/ui/settings.c src/ui/pause_menu.c src/ui/route_warnings.c src/ui/paths.c src/ui/room_view.c src/transcript.c src/story_pages.c src/travel_rules.c \
-                      src/interaction.c src/room_visuals.c src/visual_state.c src/save.c src/puzzle_map.c \
-                      src/world_graph.c src/world_map.c src/video.c src/font.c src/timers.c src/transcript_codec.c
+BUTTON_TEST_SOURCES = $(BUTTON_SUITES) $(HOST_APP_SOURCES)
 
-build/button-replay-test: $(BUTTON_TEST_SOURCES) tests/button_replay/button_replay.h $(TEST_HEADERS) build/trilogy-qa.o src/room_visuals.h src/audio.h \
-                          build/action_profiles.inc build/trilogy-scenes-host.o build/encounter_art.h \
-                          build/item_art.h vendor/mojozork/mojozork.c | build
+build/button-replay-test: $(BUTTON_TEST_SOURCES) tests/button_replay/button_replay.h $(HOST_APP_INPUTS) | build
 	$(HOST_CC) -O2 -std=c11 -Wall -Wextra -Werror -fno-builtin -DVISUAL_QA -Isrc -Ibuild \
 		$(BUTTON_TEST_SOURCES) build/trilogy-scenes-host.o build/trilogy-qa.o -o $@
 
@@ -178,10 +174,7 @@ build/button-replay-test: $(BUTTON_TEST_SOURCES) tests/button_replay/button_repl
 memory-audit: build/memory-audit
 	build/memory-audit --memory-audit
 
-build/memory-audit: $(BUTTON_TEST_SOURCES) tests/button_replay/button_replay.h $(TEST_HEADERS) build/trilogy-qa.o src/room_visuals.h src/audio.h \
-                    build/action_profiles.inc build/trilogy-scenes-host.o build/encounter_art.h \
-                    build/item_art.h build/invisiclues.inc src/achievements.h src/achievement_catalog.def \
-                    vendor/mojozork/mojozork.c | build
+build/memory-audit: $(BUTTON_TEST_SOURCES) tests/button_replay/button_replay.h $(HOST_APP_INPUTS) | build
 	$(HOST_CC) -O2 -std=c11 -Wall -Wextra -Werror -fno-builtin -DVISUAL_QA -DZ_MEMORY_AUDIT -Isrc -Ibuild \
 		$(BUTTON_TEST_SOURCES) build/trilogy-scenes-host.o build/trilogy-qa.o -o $@
 
