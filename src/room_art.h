@@ -44,6 +44,12 @@ enum {
     LOOSE_HIDDEN = 4,  // not drawn: the scene already shows it
 };
 
+// A fixed feature of a room's art that can take the focus: a door, a wall, a
+// stair. The box is in the room's visible crop.
+typedef struct {
+    uint8_t room, object, x, y, width, height;
+} RoomAnchor;
+
 typedef struct RoomArt {
     // Drawn before the figures. Returns true when the scene is finished early.
     bool (*scenery)(unsigned room, const Color *background, const Targets *targets, unsigned focused);
@@ -91,6 +97,9 @@ typedef struct RoomArt {
     // Whether an item drawn in two states shows its alternate sprite (a full
     // bottle, a sleeping lizard).
     bool (*alternate_item)(unsigned object);
+    // The focus boxes for the features drawn into the story's room art.
+    const RoomAnchor *anchors;
+    unsigned anchor_count;
 } RoomArt;
 
 bool in_scene(const Targets *targets, unsigned object);
