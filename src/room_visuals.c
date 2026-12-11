@@ -2109,18 +2109,18 @@ static void draw_room_items(unsigned chapter, unsigned room, const Color *backgr
         }
         if (chapter == 1) {
             if ((object == ZORK2_BANK_PORTRAIT || object == ZORK2_SAPPHIRE_SPHERE) &&
-                z_attr(object, ZORK2_ATTR_TOUCHED)) continue;
+                story_touched(chapter, object)) continue;
             // The story marks the mat not-described only while it is slid under the door.
             if (room == ZORK2_TINY_ROOM && object == ZORK2_PLACE_MAT && !z_attr(object, ATTR_NO_DESCRIPTION)) continue;
         }
-        if (chapter == 2 && object == ZORK3_TORCH && z_attr(object, ZORK1_ATTR_TOUCHED)) continue;
+        if (chapter == 2 && object == ZORK3_TORCH && story_touched(chapter, object)) continue;
         // These story props initially sit on scenery but share the room as a parent with dropped items.
-        if (chapter == 0 && room == ZORK1_LIVING_ROOM && z_attr(object, ZORK1_ATTR_TOUCHED)) continue;
-        if (chapter == 0 && room == ZORK1_STUDIO && object == ZORK1_OWNERS_MANUAL && z_attr(object, ZORK1_ATTR_TOUCHED))
+        if (chapter == 0 && room == ZORK1_LIVING_ROOM && story_touched(chapter, object)) continue;
+        if (chapter == 0 && room == ZORK1_STUDIO && object == ZORK1_OWNERS_MANUAL && story_touched(chapter, object))
             continue;
         if (chapter == 0 && room == ZORK1_DOME_ROOM && object == ZORK1_ROPE && !z_global(ZORK1_DOME_ROPE_TIED))
             continue;
-        if (chapter == 2 && room == ZORK3_KEY_ROOM && object == ZORK3_STRANGE_KEY && z_attr(object, ZORK3_ATTR_TOUCHED))
+        if (chapter == 2 && room == ZORK3_KEY_ROOM && object == ZORK3_STRANGE_KEY && story_touched(chapter, object))
             continue;
         // In the Clearing's covered state, the leaf pile is part of the
         // background illustration. Keep it selectable without drawing the

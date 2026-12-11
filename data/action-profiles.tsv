@@ -2519,39 +2519,25 @@
 2	34	155	34	0	00001000	7	Examine	examine	-	0	Take	take	-	0	Enter	enter	-	0	Lift	lift	-	0	Lower	lower	-	0	Smell	smell	-	0	More actions...	-	-	8
 2	34	177	34	0	00001000	7	Examine	examine	-	0	Take	take	-	0	Enter	enter	-	0	Lift	lift	-	0	Lower	lower	-	0	Smell	smell	-	0	More actions...	-	-	8
 2	34	216	34	0	00081000	6	Examine	examine	-	0	Take	take	-	0	Lift	lift	-	0	Lower	lower	-	0	Smell	smell	-	0	More actions...	-	-	8
-2	34	195	192	0	00030000	2	Examine	examine	-	0	More actions...	-	-	8
 2	34	70	34	0	00001000	2	Examine	examine	-	0	More actions...	-	-	8
 2	34	15	34	0	00001000	2	Examine	examine	-	0	More actions...	-	-	8
 2	34	138	34	0	00001000	2	Examine	examine	-	0	More actions...	-	-	8
 2	34	20	34	0	00001000	2	Examine	examine	-	0	More actions...	-	-	8
-2	34	3	124	0	00014000	2	Examine	examine	-	0	More actions...	-	-	8
-2	34	18	124	0	820a0000	2	Examine	examine	-	0	More actions...	-	-	8
 2	34	140	34	0	00081000	8	Examine	examine	-	0	Take	take	-	0	Push	push	-	0	Lift	lift	-	0	Lower	lower	-	0	Press	press	-	0	Smell	smell	-	0	More actions...	-	-	8
-2	34	67	140	0	00004000	2	Examine	examine	-	0	More actions...	-	-	8
-2	34	129	12	0	00006000	2	Examine	examine	-	0	More actions...	-	-	8
-2	34	144	12	0	00004000	6	Examine	examine	-	0	Take	take	-	0	Knock on	knock on	-	0	Enter	enter	-	0	Push	push	-	0	More actions...	-	-	8
-2	34	114	12	0	00004000	6	Examine	examine	-	0	Take	take	-	0	Lift	lift	-	0	Lower	lower	-	0	Smell	smell	-	0	More actions...	-	-	8
 2	34	184	34	0	00081002	6	Examine	examine	-	0	Knock on	knock on	-	0	Listen to	listen to	-	0	Look under	look under	-	0	Look inside	look in	-	0	More actions...	-	-	8
 2	34	75	34	0	00081000	2	Examine	examine	-	0	More actions...	-	-	8
 2	34	109	34	0	00081000	2	Examine	examine	-	0	More actions...	-	-	8
-2	34	95	109	0	00004000	2	Examine	examine	-	0	More actions...	-	-	8
-2	34	47	109	0	00006000	2	Examine	examine	-	0	More actions...	-	-	8
 2	34	73	34	0	00081000	2	Examine	examine	-	0	More actions...	-	-	8
 2	34	112	34	0	00001000	2	Examine	examine	-	0	More actions...	-	-	8
 2	34	126	211	0	80020000	2	Examine	examine	-	0	More actions...	-	-	8
 2	34	84	34	0	00081000	2	Examine	examine	-	0	More actions...	-	-	8
-2	34	219	176	0	00014000	2	Examine	examine	-	0	More actions...	-	-	8
-2	34	61	103	0	00044900	2	Examine	examine	-	0	More actions...	-	-	8
-2	34	180	61	0	00026000	2	Examine	examine	-	0	More actions...	-	-	8
 2	34	116	34	0	00001000	2	Examine	examine	-	0	More actions...	-	-	8
 2	34	81	34	0	00081000	2	Examine	examine	-	0	More actions...	-	-	8
-2	34	50	81	0	00004000	2	Examine	examine	-	0	More actions...	-	-	8
 2	34	40	34	0	00001000	2	Examine	examine	-	0	More actions...	-	-	8
 2	34	204	34	0	00081000	2	Examine	examine	-	0	More actions...	-	-	8
 2	34	225	34	0	00081000	2	Examine	examine	-	0	More actions...	-	-	8
 2	34	45	34	0	00081000	2	Examine	examine	-	0	More actions...	-	-	8
 2	34	36	34	0	00081000	2	Examine	examine	-	0	More actions...	-	-	8
-2	34	88	36	0	0000c000	3	Examine	examine	-	0	Turn dial...	turn dial to	-	6	More actions...	-	-	8
 2	34	19	34	0	00081000	6	Examine	examine	-	0	Take	take	-	0	Lift	lift	-	0	Lower	lower	-	0	Smell	smell	-	0	More actions...	-	-	8
 2	34	105	34	0	00081000	2	Examine	examine	-	0	More actions...	-	-	8
 2	34	159	34	0	00081000	6	Examine	examine	-	0	Take	take	-	0	Lift	lift	-	0	Lower	lower	-	0	Smell	smell	-	0	More actions...	-	-	8
@@ -2561,12 +2547,9 @@
 2	34	93	34	0	00001000	7	Examine	examine	-	0	Take	take	-	0	Enter	enter	-	0	Lift	lift	-	0	Lower	lower	-	0	Smell	smell	-	0	More actions...	-	-	8
 2	34	86	34	0	00001000	2	Examine	examine	-	0	More actions...	-	-	8
 2	34	172	34	0	00001000	2	Examine	examine	-	0	More actions...	-	-	8
-2	34	32	172	0	00014000	2	Examine	examine	-	0	More actions...	-	-	8
 2	34	6	34	0	00081000	2	Examine	examine	-	0	More actions...	-	-	8
 2	34	98	34	0	00081000	2	Examine	examine	-	0	More actions...	-	-	8
 2	34	160	34	0	00081000	6	Examine	examine	-	0	Knock on	knock on	-	0	Listen to	listen to	-	0	Look under	look under	-	0	Look inside	look in	-	0	More actions...	-	-	8
-2	34	196	160	0	00004000	6	Examine	examine	-	0	Lift	lift	-	0	Lower	lower	-	0	Take	take	-	0	Smell	smell	-	0	More actions...	-	-	8
-2	34	175	160	0	00004000	2	Examine	examine	-	0	More actions...	-	-	8
 2	34	178	34	0	00081000	6	Examine	examine	-	0	Take	take	-	0	Lift	lift	-	0	Lower	lower	-	0	Smell	smell	-	0	More actions...	-	-	8
 2	34	51	34	0	00081000	6	Examine	examine	-	0	Take	take	-	0	Lift	lift	-	0	Lower	lower	-	0	Smell	smell	-	0	More actions...	-	-	8
 2	34	119	34	0	00081000	6	Examine	examine	-	0	Take	take	-	0	Lift	lift	-	0	Lower	lower	-	0	Smell	smell	-	0	More actions...	-	-	8
@@ -2579,7 +2562,6 @@
 2	34	100	34	0	00081000	6	Examine	examine	-	0	Take	take	-	0	Lift	lift	-	0	Lower	lower	-	0	Smell	smell	-	0	More actions...	-	-	8
 2	34	194	34	0	00081000	6	Examine	examine	-	0	Take	take	-	0	Knock on	knock on	-	0	Climb	climb	-	0	Enter	enter	-	0	More actions...	-	-	8
 2	34	143	34	0	00081000	2	Examine	examine	-	0	More actions...	-	-	8
-2	34	215	143	0	00004000	2	Examine	examine	-	0	More actions...	-	-	8
 2	36	88	36	0	0000c000	5	Examine	examine	-	0	Turn dial...	turn dial to	-	6	Take	take	-	0	Smell	smell	-	0	More actions...	-	-	8
 2	36	60	36	0	00004000	6	Examine	examine	-	0	Push	push	-	0	Take	take	-	0	Press	press	-	0	Smell	smell	-	0	More actions...	-	-	8
 2	36	206	41	0	00004000	4	Examine	examine	-	0	Take	take	-	0	Smell	smell	-	0	More actions...	-	-	8

@@ -9,6 +9,7 @@
 #include "transcript_codec.h"
 #include "visual_state.h"
 #include "zork1_scenes.h"
+#include "zork2_scenes.h"
 
 extern const Color art_living_moved[];
 
@@ -277,6 +278,97 @@ static void check_action_absent(unsigned object, ActionGroup group, const char *
     unsigned count = story_actions(chapter, object, false, group, actions);
     if (group == PRIMARY) count = story_filter_defaults(chapter, object, actions, count);
     for (unsigned i = 0; i < count; i++) assert(strcmp(actions[i].name, name));
+}
+
+// Test-only: rewrite the story's object table and globals to set up a scene directly.
+static uint8_t *qa_object(unsigned object) {
+    unsigned address = ((unsigned)story[0x0A] << 8 | story[0x0B]) + 62u + 9u * (object - 1u);
+    assert(object && object <= z_object_count() && address + 9u <= z_dynamic_size());
+    return (uint8_t *)z_dynamic() + address;
+}
+
+static void qa_set_attr(unsigned object, unsigned attribute, bool on) {
+    uint8_t *entry = qa_object(object), bit = (uint8_t)(0x80u >> (attribute % 8));
+    if (on) entry[attribute / 8] |= bit;
+    else entry[attribute / 8] &= (uint8_t)~bit;
+}
+
+static void qa_move(unsigned object, unsigned parent) {
+    uint8_t *entry = qa_object(object);
+    if (entry[4]) {
+        uint8_t *link = &qa_object(entry[4])[6];
+        while (*link != object) link = &qa_object(*link)[5];
+        *link = entry[5];
+    }
+    uint8_t *destination = qa_object(parent);
+    entry[4] = (uint8_t)parent;
+    entry[5] = destination[6];
+    destination[6] = (uint8_t)object;
+}
+
+static void qa_set_location(unsigned room) {
+    uint8_t *dynamic = (uint8_t *)z_dynamic();
+    unsigned address = (unsigned)story[0x0C] << 8 | story[0x0D];
+    dynamic[address] = (uint8_t)(room >> 8);
+    dynamic[address + 1] = (uint8_t)room;
+    qa_move(chapters[chapter].player, room);
+}
+
+// Runs a command without adding it to the replay corpus.
+static void quiet_command(const char *line) {
+    assert(z_submit(line));
+    assert(z_run(1000000) == Z_PROMPT);
+}
+
+static bool in_room_targets(unsigned id) {
+    Targets room, bag;
+    story_targets(chapter, &room, &bag);
+    return has_target(&room, id);
+}
+
+// Infocom numbered touched, worn, invisible and transparent differently in
+// each game, so each game must be checked with its own numbers.
+static void check_story_attributes(void) {
+    // Zork II: a lit lamp inside the closed china teapot still lights the Crypt,
+    // because the teapot is glass-clear (TRANSBIT is 7 in Zork II, not 12).
+    start(1);
+    qa_set_location(ZORK2_CRYPT);
+    qa_move(ZORK2_TEAPOT, ZORK2_PLAYER);
+    qa_set_attr(ZORK2_TEAPOT, ATTR_OPEN, false);
+    qa_move(ZORK2_LAMP, ZORK2_TEAPOT);
+    qa_set_attr(ZORK2_LAMP, ATTR_LIT, true);
+    assert(story_transparent(1, ZORK2_TEAPOT) && !story_transparent(1, ZORK2_CRYPT));
+    assert(story_scene(1, "Crypt") == art_z2_crypt);
+    qa_set_attr(ZORK2_LAMP, ATTR_LIT, false);
+    assert(story_scene(1, "Crypt") == art_z2_crypt_dark);
+
+    start(2);
+    unsigned here = z_global(Z_GLOBAL_LOCATION);
+    // Zork III hides objects with attribute 10; Zork I's 7 means something else here.
+    qa_move(ZORK3_CHEST, here);
+    assert(in_room_targets(ZORK3_CHEST));
+    qa_set_attr(ZORK3_CHEST, ZORK1_ATTR_INVISIBLE, true);
+    assert(in_room_targets(ZORK3_CHEST));
+    qa_set_attr(ZORK3_CHEST, ZORK1_ATTR_INVISIBLE, false);
+    qa_set_attr(ZORK3_CHEST, ZORK3_ATTR_INVISIBLE, true);
+    assert(!in_room_targets(ZORK3_CHEST));
+    qa_set_attr(ZORK3_CHEST, ZORK3_ATTR_INVISIBLE, false);
+    // A closed chest shows its contents only when it is see-through (6 in Zork III).
+    qa_move(ZORK3_VIAL, ZORK3_CHEST);
+    assert(!z_attr(ZORK3_CHEST, ATTR_OPEN) && !in_room_targets(ZORK3_VIAL));
+    qa_set_attr(ZORK3_CHEST, ZORK1_ATTR_TRANSPARENT, true);
+    assert(!in_room_targets(ZORK3_VIAL));
+    qa_set_attr(ZORK3_CHEST, ZORK1_ATTR_TRANSPARENT, false);
+    qa_set_attr(ZORK3_CHEST, ZORK3_ATTR_TRANSPARENT, true);
+    assert(in_room_targets(ZORK3_VIAL));
+    // The torch counts as touched once taken (9 in Zork III; 3 means worn).
+    qa_set_location(ZORK3_SCENIC_VISTA);
+    assert(z_parent(ZORK3_TORCH) == ZORK3_SCENIC_VISTA && !story_touched(2, ZORK3_TORCH));
+    quiet_command("take torch");
+    assert(z_parent(ZORK3_TORCH) == chapters[2].player);
+    quiet_command("drop torch");
+    assert(z_parent(ZORK3_TORCH) == ZORK3_SCENIC_VISTA && story_touched(2, ZORK3_TORCH));
+    assert(!z_attr(ZORK3_TORCH, ZORK3_ATTR_WORN));
 }
 
 static void check_leaves_move_action(void) {
@@ -1211,6 +1303,7 @@ int main(void) {
     assert(save_exists(sram, 0) && save_exists(sram, 1) && save_exists(sram, 2));
     check_puzzle_map();
     check_transcript_save();
+    check_story_attributes();
     dump_replay_corpus();
     printf("Test replay transcript text: %u -> %u bytes (%u%% saved).\n", replay_plain_bytes, replay_encoded_bytes,
            (replay_plain_bytes - replay_encoded_bytes) * 100 / replay_plain_bytes);
