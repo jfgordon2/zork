@@ -374,42 +374,11 @@ static const Encounter encounters[] = {
 #undef HANGING
 #undef SWIMMING
 
+// The figure's pose for the story's current state: asleep, wounded, seated.
 static const SceneSprite *encounter_pose(const Encounter *figure, unsigned room) {
-    switch (figure->icon) {
-        case TROLL: {
-            if (zork1_villain_unconscious(figure->object)) return &ArtTrollDown;
-            if (z_parent(ZORK1_BLOODY_AXE) != figure->object) return &ArtTrollUnarmed;
-            break;
-        }
-        case CYCLOPS:
-            if (z_global(ZORK1_CYCLOPS_PASSABLE)) return &ArtCyclopsAsleep;
-            break;
-        case BAT:
-            if (room == ZORK1_BAT_ROOM) return &ArtBatHanging;
-            break;
-        case DRAGON:
-            if (room == ZORK2_DRAGON_ROOM)
-                return z_global(ZORK2_DRAGON_ANGER) >= 2 ? &ArtDragonStanding : &ArtDragonResting;
-            break;
-        case PRINCESS:
-            // Release 63 sets this flag when the princess comes out of her trance.
-            if (room == ZORK2_DRAGONS_LAIR && !z_global(ZORK2_PRINCESS_AWAKE)) return &ArtPrincessSeated;
-            break;
-        case CERBERUS:
-            if (z_parent(ZORK2_DOG_COLLAR) == ZORK2_CERBERUS) return &ArtCerberusFriendlyEncounter;
-            break;
-        case UNICORN:
-            if (room == ZORK2_GAZEBO_16) return &ArtUnicornGarden;
-            break;
-        case OLD_MAN:
-            if (!z_global(ZORK3_OLD_MAN_AWAKE)) return &ArtOldManAsleep;
-            break;
-        case HOODED:
-            if (story_figure_defenseless()) return &ArtHoodedKneeling;
-            break;
-        default: break;
-    }
-    return figure->art;
+    const RoomArt *art = chapter_rules[figure->chapter].art;
+    const SceneSprite *pose = art->figure_pose ? art->figure_pose(figure->object, room) : NULL;
+    return pose ? pose : figure->art;
 }
 
 const SceneSprite *encounter_art(unsigned chapter, unsigned object) {
@@ -889,8 +858,8 @@ static const RoomAnchor anchors[] = {
 };
 
 typedef enum {
-    ITEM_DEFAULT, ITEM_WHEN_LIT, ITEM_WHEN_OPEN, ITEM_WHEN_BOTTLE_FULL, ITEM_WHEN_SWORD_EMBEDDED,
-    ITEM_WHEN_LIZARD_ASLEEP
+    ITEM_DEFAULT, ITEM_WHEN_LIT, ITEM_WHEN_OPEN,
+    ITEM_WHEN_STORY // the story's alternate_item hook decides
 } ItemState;
 
 typedef struct {
@@ -935,7 +904,7 @@ static const RoomItem items[] = {
     ART(0, ZORK1_BAUBLE, NewPropsBauble),
     ART(0, ZORK1_BIRDS_NEST, NestWoven),
     ART(0, ZORK1_VISCOUS_MATERIAL, NewPropsViscous),
-    VARIANT(0, ZORK1_BOTTLE, BottleEmpty, BottleFull, ITEM_WHEN_BOTTLE_FULL),
+    VARIANT(0, ZORK1_BOTTLE, BottleEmpty, BottleFull, ITEM_WHEN_STORY),
     ART(0, ZORK1_CRYSTAL_SKULL, SkullCrystal),
     ART(0, ZORK1_SLAG, NewPropsSlag),
     ART(0, ZORK1_PILE_OF_BODIES, PileBodiesPile),
@@ -991,7 +960,7 @@ static const RoomItem items[] = {
     ART(1, ZORK2_WOODEN_CLUB, ClubWooden),
     ART(1, ZORK2_DOG_COLLAR, CollarLeather),
     ART(1, ZORK2_FLATHEAD_STAMP, StampFlathead),
-    VARIANT(1, ZORK2_LIZARD, LizardHeadAwakeEmbedded, LizardHeadAsleepEmbedded, ITEM_WHEN_LIZARD_ASLEEP),
+    VARIANT(1, ZORK2_LIZARD, LizardHeadAwakeEmbedded, LizardHeadAsleepEmbedded, ITEM_WHEN_STORY),
     VARIANT(1, ZORK2_WOODEN_CHEST, ChestClosed, ChestOpen, ITEM_WHEN_OPEN),
     ART(1, ZORK2_GREEN_CAKE, CakeGreen),
     ART(1, ZORK2_RUBY_STAND, StandRuby),
@@ -1052,7 +1021,7 @@ static const RoomItem items[] = {
     ART(2, ZORK3_KNIFE, KnifeJewelledFloor),
     ART(2, ZORK3_SCEPTRE, SceptreFloor),
     ART(2, ZORK3_LAMP_185, OilLamp),
-    VARIANT(2, ZORK3_SWORD_ROCK, SwordRockEmpty, SwordRockEmbedded, ITEM_WHEN_SWORD_EMBEDDED),
+    VARIANT(2, ZORK3_SWORD_ROCK, SwordRockEmpty, SwordRockEmbedded, ITEM_WHEN_STORY),
     ART(2, ZORK3_SWORD, SwordFloor),
     ART(2, ZORK3_WOODEN_STAFF, StaffFloor),
     ART(2, ZORK3_GRUE_REPELLENT, RepellentCan),
@@ -1345,24 +1314,18 @@ static const RoomFloor *room_floor(const Color *background) {
 }
 
 static ScenePoint encounter_position(const Encounter *figure, unsigned room, const Color *background) {
-    if (figure->chapter == 1 && figure->icon == PRINCESS && room == ZORK2_DRAGONS_LAIR &&
-        z_global(ZORK2_PRINCESS_AWAKE))
-        return (ScenePoint){180, 85};
-    if (figure->chapter == 2 && figure->icon == DUNGEON_MASTER && room == ZORK3_PARAPET)
-        return (ScenePoint){54, 89};
-    if (figure->home_room == room) return figure->at;
-    if (figure->chapter == 1 && room == ZORK2_NORTH_END_OF_GARDEN) {
-        if (figure->icon == UNICORN) return (ScenePoint){161, 55};
-    }
-    if (figure->chapter == 1 && room == ZORK2_GAZEBO_16) {
-        if (figure->icon == PRINCESS) return (ScenePoint){145, 85};
-    }
+    const RoomArt *art = chapter_rules[figure->chapter].art;
+    bool at_home = figure->home_room == room;
+    ScenePoint at;
+    if (art->figure_spot && art->figure_spot(figure->object, room, at_home, &at)) return at;
+    if (at_home) return figure->at;
     const RoomFloor *floor = room_floor(background);
     if (floor && floor->left.y) return figure->at.x < SCREEN_W / 2 ? floor->left : floor->right;
     return figure->at;
 }
 
 static void draw_encounter(const Encounter *figure, unsigned room, const Color *background, unsigned focused) {
+    const RoomArt *art = chapter_rules[figure->chapter].art;
     const SceneSprite *pose = encounter_pose(figure, room);
     ScenePoint at = encounter_position(figure, room, background);
     int baseline = at.y;
@@ -1389,8 +1352,7 @@ static void draw_encounter(const Encounter *figure, unsigned room, const Color *
     int feet = y + pose->height; // follow the clamped sprite, not the raw anchor
     if (figure->floor_shadow) {
         ground_shadow(x + pose->width / 8, feet - 3, pose->width * 3 / 4);
-        if ((figure->chapter == 2 && figure->icon == OLD_MAN && room == ZORK3_ENGRAVINGS_ROOM) ||
-            (figure->chapter == 2 && figure->icon == DUNGEON_MASTER && room == ZORK3_PARAPET))
+        if (art->dark_shadow && art->dark_shadow(figure->object, room))
             ground_shadow(x + pose->width / 8, feet - 3, pose->width * 3 / 4);
     }
     bool mirrored = (figure->facing == FACE_LEFT && at.x < 111) ||
@@ -1399,15 +1361,8 @@ static void draw_encounter(const Encounter *figure, unsigned room, const Color *
     if (focused == figure->object) {
         report_focused(figure->object, x, y, pose->width, pose->height);
         corners(figure->object, x - 2, y - 2, pose->width + 4, pose->height + 4, 4);
-    } else if (figure->icon == HOODED && (focused == ZORK3_HOOD || focused == ZORK3_CLOAK)) {
-        bool kneeling = pose == &ArtHoodedKneeling;
-        bool hood = focused == ZORK3_HOOD;
-        int left = hood ? (kneeling ? 10 : 14) : 6;
-        int top = hood ? 0 : 8;
-        int width = hood ? 10 : (kneeling ? 23 : 21);
-        int height = hood ? 12 : (kneeling ? 20 : 28);
-        if (mirrored) left = pose->width - left - width;
-        focus_feature_box(focused, x + left - 1, y + top - 1, width + 2, height + 2, 3);
+    } else if (art->figure_focus) {
+        art->figure_focus(figure->object, pose, (ScenePoint){x, y}, mirrored, focused);
     }
 }
 
@@ -1417,9 +1372,8 @@ const SceneSprite *item_pose(unsigned chapter, unsigned object) {
         if (item->chapter != chapter || item->object != object) continue;
         if (item->state == ITEM_WHEN_LIT && z_attr(object, ATTR_LIT)) return item->alternate;
         if (item->state == ITEM_WHEN_OPEN && z_attr(object, ATTR_OPEN)) return item->alternate;
-        if (item->state == ITEM_WHEN_BOTTLE_FULL && z_parent(ZORK1_BOTTLE_WATER) == object) return item->alternate;
-        if (item->state == ITEM_WHEN_SWORD_EMBEDDED && z_parent(ZORK3_SWORD) == object) return item->alternate;
-        if (item->state == ITEM_WHEN_LIZARD_ASLEEP && z_global(ZORK2_LIZARD_ASLEEP)) return item->alternate;
+        if (item->state == ITEM_WHEN_STORY && chapter_rules[chapter].art->alternate_item(object))
+            return item->alternate;
         return item->art;
     }
     return NULL;

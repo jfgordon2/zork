@@ -503,6 +503,49 @@ static bool zork2_animates(unsigned room, unsigned story_stage, unsigned previou
            (!(room_art_frame() & 3) && (finale || zork2_fuse_burning() || cage_gas || robot_winding));
 }
 
+static const SceneSprite *zork2_figure_pose(unsigned object, unsigned room) {
+    switch (object) {
+        case ZORK2_DRAGON:
+            if (room == ZORK2_DRAGON_ROOM && z_global(ZORK2_DRAGON_ANGER) < 2) return &ArtDragonResting;
+            break;
+        case ZORK2_PRINCESS:
+            // Release 63 sets this flag when the princess comes out of her trance.
+            if (room == ZORK2_DRAGONS_LAIR && !z_global(ZORK2_PRINCESS_AWAKE)) return &ArtPrincessSeated;
+            break;
+        case ZORK2_CERBERUS:
+            if (z_parent(ZORK2_DOG_COLLAR) == ZORK2_CERBERUS) return &ArtCerberusFriendlyEncounter;
+            break;
+        case ZORK2_UNICORN_26:
+            if (room == ZORK2_GAZEBO_16) return &ArtUnicornGarden;
+            break;
+        default: break;
+    }
+    return NULL;
+}
+
+static bool zork2_figure_spot(unsigned object, unsigned room, bool at_home, ScenePoint *at) {
+    // The princess stands up in her lair once she wakes, and follows the
+    // player to the gazebo; the unicorn grazes at the garden's north end.
+    if (object == ZORK2_PRINCESS && room == ZORK2_DRAGONS_LAIR && z_global(ZORK2_PRINCESS_AWAKE)) {
+        *at = (ScenePoint){180, 85};
+        return true;
+    }
+    if (at_home) return false;
+    if (object == ZORK2_UNICORN_26 && room == ZORK2_NORTH_END_OF_GARDEN) {
+        *at = (ScenePoint){161, 55};
+        return true;
+    }
+    if (object == ZORK2_PRINCESS && room == ZORK2_GAZEBO_16) {
+        *at = (ScenePoint){145, 85};
+        return true;
+    }
+    return false;
+}
+
+static bool zork2_alternate_item(unsigned object) {
+    return object == ZORK2_LIZARD && z_global(ZORK2_LIZARD_ASLEEP);
+}
+
 const RoomArt zork2_room_art = {
     .scenery = zork2_scenery,
     .figure_view = zork2_figure_view,
@@ -511,4 +554,7 @@ const RoomArt zork2_room_art = {
     .focused_contents = draw_zork2_item_contents,
     .placed_items = zork2_placed_items,
     .animates = zork2_animates,
+    .figure_pose = zork2_figure_pose,
+    .figure_spot = zork2_figure_spot,
+    .alternate_item = zork2_alternate_item,
 };
