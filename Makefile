@@ -48,10 +48,10 @@ CONFIG_STAMP := build/.config
 STORY_DUMP_STAMP := build/story-dump/.stamp
 
 .DELETE_ON_ERROR:
-.PHONY: all test memory-audit test-tools test-transcripts test-buttons test-button-screens test-action-profiles test-roms FORCE clean distclean
+.PHONY: all test memory-audit test-tools test-transcripts test-buttons test-golden golden-update test-button-screens test-action-profiles test-roms rom-budget FORCE clean distclean
 all: zork-trilogy.gba
 
-test: test-tools build/world-graph-test build/world-map-test build/story-test build/transcript-replay-test build/button-replay-test
+test: test-tools test-golden build/world-graph-test build/world-map-test build/story-test build/transcript-replay-test build/button-replay-test
 	build/story-test
 	build/transcript-replay-test
 	build/button-replay-test
@@ -63,12 +63,26 @@ test-tools:
 	$(PYTHON) tests/item_import_test.py
 	$(PYTHON) tests/tool_errors_test.py
 	$(PYTHON) tests/train_tokens_test.py
+	$(PYTHON) tests/rom_budget_test.py
 
 test-transcripts: build/transcript-replay-test
 	$<
 
 test-buttons: build/button-replay-test
 	$<
+
+# The golden trace pins every frame, story reply, transcript, music track, and
+# save image along the six controller routes. A change that alters any of them
+# fails here; if the change is intended, run `make golden-update` and commit the
+# new trace with it, so the diff shows exactly which turns changed.
+GOLDEN_TRACE = tests/golden/route-trace.tsv
+test-golden: build/button-replay-test
+	build/button-replay-test --golden-trace build/route-trace.tsv
+	diff -u $(GOLDEN_TRACE) build/route-trace.tsv
+
+golden-update: build/button-replay-test
+	@mkdir -p $(dir $(GOLDEN_TRACE))
+	build/button-replay-test --golden-trace $(GOLDEN_TRACE)
 
 test-action-profiles: build/transcript-replay-test
 	build/transcript-replay-test --dump-action-profiles build/action-profiles-check.tsv \
@@ -77,6 +91,13 @@ test-action-profiles: build/transcript-replay-test
 
 test-roms: zork-trilogy.gba
 	$(PYTHON) tests/rom_header_test.py zork-trilogy.gba
+
+# Section sizes, RAM headroom, and the symbols gba.ld places in IWRAM. CI compares
+# a pull request's summary with its base's: `tools/rom_budget.py compare base.json
+# build/rom-budget.json`.
+rom-budget: build/rom-budget.json
+build/rom-budget.json: build/trilogy.elf tools/rom_budget.py
+	CROSS=$(CROSS) $(PYTHON) tools/rom_budget.py report $< $@
 
 # Never remove QA checkpoint saves; those are tracked fixtures under qa/.
 clean:
