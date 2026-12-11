@@ -114,7 +114,7 @@ STORY_IDS = src/story/attributes.h src/story/zork1/ids.h src/story/zork2/ids.h s
 STORY_RULES = src/story/chapter_rules.c $(foreach n,1 2 3,src/story/zork$(n)/next_steps.c src/story/zork$(n)/awards.c \
               src/story/zork$(n)/music.c src/story/zork$(n)/travel.c \
               src/story/zork$(n)/room_art.c src/story/zork$(n)/sounds.c src/story/zork$(n)/screens.c) \
-              src/story/zork1/turns.c src/story/zork2/turns.c $(STORY_CORE)
+              src/story/zork1/turns.c src/story/zork2/turns.c src/story/zork3/puzzle_art.c $(STORY_CORE)
 STORY_RULES_HEADERS = src/story/actions.h src/story/chapter_rules.h src/story/screens.h src/story/sounds.h src/story/next_steps.h src/story/zork1/rules.h src/story/zork2/rules.h \
                       src/story/zork3/rules.h
 TEST_HEADERS = $(STORY_IDS) src/achievements.h src/hints.h src/zmachine.h src/save.h src/chapter.h src/text.h src/interaction.h src/action_probe_verbs.def src/puzzle_map.h src/video.h src/timers.h src/qa_hooks.h src/world_graph.h src/world_map.h src/visual_state.h src/transcript_codec.h
@@ -233,6 +233,8 @@ build/room_visuals.o: build/encounter_art.h build/item_art.h $(SCENE_LIST)
 build/story/zork%/room_art.o build/story/zork%/scene.o: CFLAGS += -Ibuild
 build/story/zork%/scene.o: $(SCENE_LIST)
 build/story/zork%/room_art.o: build/encounter_art.h build/item_art.h $(SCENE_LIST)
+build/story/zork3/puzzle_art.o: CFLAGS += -Ibuild
+build/story/zork3/puzzle_art.o: build/encounter_art.h build/item_art.h
 build/chapter.o: CFLAGS += -Ibuild
 build/chapter.o: $(SCENE_LIST)
 
