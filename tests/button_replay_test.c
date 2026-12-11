@@ -348,7 +348,7 @@ static void run_route(unsigned game, const char *route, unsigned seed,
             check_cyclops_arrival || check_cerberus_arrival)
             audio_take_story_cue();
         finish_turn();
-        if (bank_portal(origin, expected_room) || museum_time_jump(origin, expected_room))
+        if (bank_portal(chapter, origin, expected_room) || museum_time_jump(chapter, origin, expected_room))
             require(has_recorded_transfer(origin, expected_room),
                     "a portal or time jump was not recorded as a transfer");
         if (check_secret_reveal)
@@ -1376,8 +1376,8 @@ static void check_boat_launch(void) {
     choose_verb("enter");
     finish_command("enter magic boat");
     require(room_object == 111 && z_parent(player) == 208, "boarding did not put the player in the boat");
-    require(!known_travel_destination(ZORK1_DAM_BASE, 0) &&
-            !known_travel_destination(ZORK1_DAM_BASE, 8), "guidance told the player to climb aboard the boat");
+    require(!known_travel_destination(chapter, ZORK1_DAM_BASE, 0) &&
+            !known_travel_destination(chapter, ZORK1_DAM_BASE, 8), "guidance told the player to climb aboard the boat");
     walk_to(0, ZORK1_DAM_BASE);
     require(text_has(response, "boat's instructions"), "the story allowed climbing aboard the boat");
     open_room_actions();
@@ -1388,12 +1388,12 @@ static void check_boat_launch(void) {
             "launch did not carry the occupied boat onto the river");
     require(current_audio_track() == AUDIO_WATER, "the river changed the water bed after launch");
     require(audio_take_story_cue() == AUDIO_CUE_LAKE, "launching did not play a splash");
-    require(known_travel_destination(37, 3) == 111 && !known_travel_destination(37, 9),
+    require(known_travel_destination(chapter, 37, 3) == 111 && !known_travel_destination(chapter, 37, 9),
             "the boat route did not distinguish a landing from drift");
     send_command("west"); finish_turn();
     require(room_object == 111, "the boat did not return to Dam Base");
     send_command("exit magic boat"); finish_turn();
-    require(!boat_occupied_at(111) && !known_travel_destination(37, 3),
+    require(!boat_occupied_at(111) && !known_travel_destination(chapter, 37, 3),
             "the water route remained available after disembarking");
     require(available_travel_destination(ZORK1_DAM_BASE, 0) == ZORK1_DAM,
             "disembarking did not restore the uphill route");
@@ -1503,7 +1503,7 @@ static void check_temporary_map_passages(void) {
             "the open trapdoor did not show a descent");
     walk_to(9, ZORK1_CELLAR);
     require(!trapdoor_open() && !vertical_exit(ZORK1_CELLAR, 8) &&
-            !known_travel_destination(ZORK1_CELLAR, 8),
+            !known_travel_destination(chapter, ZORK1_CELLAR, 8),
             "the descent invented an Up connection after the hatch shut");
     require(!world_graph_direction_is_consistent(&graph, ZORK1_CELLAR, 8, ZORK1_LIVING_ROOM),
             "the barred return was not recorded");
@@ -1831,7 +1831,7 @@ static bool room_warning_visible(const char *warning) {
 static void check_hades_route_guidance(void) {
     fixture = "Hades gate guidance before and after the ritual";
     restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/hades-warded.sav");
-    require(!known_travel_destination(ZORK1_HADES_GATE, 2), "guidance offered the warded gate");
+    require(!known_travel_destination(chapter, ZORK1_HADES_GATE, 2), "guidance offered the warded gate");
     walk_to(2, ZORK1_HADES_GATE);
     require(text_has(response, "invisible force"), "the warded gate allowed passage");
 
@@ -1884,7 +1884,7 @@ static void check_reservoir_route_guidance(void) {
     }
     walk_to(3, ZORK1_RESERVOIR_SOUTH);
     require(route_destination == ZORK1_RESERVOIR_NORTH && !world_route_len &&
-            !known_travel_destination(ZORK1_RESERVOIR_NORTH, 2),
+            !known_travel_destination(chapter, ZORK1_RESERVOIR_NORTH, 2),
             "guidance kept an on-foot crossing after the reservoir refilled");
     walk_to(0, ZORK1_RESERVOIR_SOUTH);
     require(text_has(response, "would drown"), "the refilled reservoir allowed a crossing on foot");
@@ -1969,8 +1969,8 @@ static void check_route_hazard_restrictions(void) {
     restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/route-95-lit.sav");
     require(z_global(ZORK1_RESERVOIR_DRAINED) && !boat_occupied_at(ZORK1_RESERVOIR),
             "expected the drained reservoir on foot");
-    require(!known_travel_destination(ZORK1_RESERVOIR, 3) &&
-            !known_travel_destination(ZORK1_RESERVOIR, 8), "guidance offered the Stream without a boat");
+    require(!known_travel_destination(chapter, ZORK1_RESERVOIR, 3) &&
+            !known_travel_destination(chapter, ZORK1_RESERVOIR, 8), "guidance offered the Stream without a boat");
     walk_to(3, ZORK1_RESERVOIR);
     require(text_has(response, "without a vehicle"), "the story allowed walking from the Reservoir to the Stream");
     restore_checkpoint(0, "qa/mgba-room-gallery/checkpoints/zork-1-room-86.sav");
@@ -1988,16 +1988,16 @@ static void check_route_hazard_restrictions(void) {
     route_destination = ZORK2_DRAGON_ROOM;
     refresh_route_guidance();
     require(room_seen(ZORK2_DRAGON_ROOM) && !world_route_len &&
-            !known_travel_destination(ZORK2_STONE_BRIDGE, 0), "guidance kept the dragon's interception route");
+            !known_travel_destination(chapter, ZORK2_STONE_BRIDGE, 0), "guidance kept the dragon's interception route");
     walk_to(0, 224);
     require(text_has(response, "The dragon doubles back"), "the dragon interception was not reproduced");
     restore_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-art/re-audit/dead-dragon-ford.sav");
-    require(known_travel_destination(ZORK2_STONE_BRIDGE, 0) == ZORK2_DRAGON_ROOM,
+    require(known_travel_destination(chapter, ZORK2_STONE_BRIDGE, 0) == ZORK2_DRAGON_ROOM,
             "the path stayed blocked after the dragon was gone");
 
     fixture = "dangerous aquarium entry";
     restore_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-art/re-audit/aquarium-broken.sav");
-    require(!known_travel_destination(ZORK2_AQUARIUM_ROOM, 10), "guidance entered the broken aquarium");
+    require(!known_travel_destination(chapter, ZORK2_AQUARIUM_ROOM, 10), "guidance entered the broken aquarium");
     tap_button('u');
     expect_screen(PATHS);
     unsigned row = 0;
@@ -2010,13 +2010,13 @@ static void check_route_hazard_restrictions(void) {
 
     fixture = "Guardian side approaches without protection";
     restore_checkpoint(2, "qa/mgba-room-gallery/checkpoints/zork-iii-narrow-161.sav");
-    require(!known_travel_destination(161, 0), "guidance recommended the unprotected side approach");
+    require(!known_travel_destination(chapter, 161, 0), "guidance recommended the unprotected side approach");
     walk_to(0, ZORK3_ENDLESS_STAIR);
     require(text_has(response, "pulverize you"), "the side approach did not trigger the Guardians");
 
     fixture = "Hooded figure blocks the actual story direction";
     restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/hood-wounded.sav");
-    require(!known_travel_destination(30, 2), "guidance tried to pass the wounded figure");
+    require(!known_travel_destination(chapter, 30, 2), "guidance tried to pass the wounded figure");
     walk_to(2, 30);
     require(text_has(response, "blocked by the hooded figure"), "the wounded figure did not block South");
     send_command("take hood"); finish_turn();
@@ -2203,8 +2203,8 @@ static void check_guardian_route_guidance(void) {
 static void check_other_conditional_passages(void) {
     fixture = "Zork I Troll Room guidance";
     restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/troll-armed.sav");
-    require(!known_travel_destination(ZORK1_TROLL_ROOM, 1) &&
-            !known_travel_destination(ZORK1_TROLL_ROOM, 3), "guidance offered a blocked troll passage");
+    require(!known_travel_destination(chapter, ZORK1_TROLL_ROOM, 1) &&
+            !known_travel_destination(chapter, ZORK1_TROLL_ROOM, 3), "guidance offered a blocked troll passage");
     walk_to(1, ZORK1_TROLL_ROOM);
     require(text_has(response, "troll fends you off"), "the armed troll did not block the east passage");
     restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/troll-defeated.sav");
@@ -2220,7 +2220,7 @@ static void check_other_conditional_passages(void) {
     restore_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-finish/re-audit/route-206-lit.sav");
     walk_to(0, 184);
     walk_to(9, ZORK2_ICE_ROOM);
-    require(!known_travel_destination(ZORK2_ICE_ROOM, 3), "guidance offered the frozen glacier route");
+    require(!known_travel_destination(chapter, ZORK2_ICE_ROOM, 3), "guidance offered the frozen glacier route");
     walk_to(3, ZORK2_ICE_ROOM);
     restore_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-art/re-audit/ice-melted.sav");
     walk_to(3, ZORK2_LAVA_ROOM);
@@ -2262,7 +2262,7 @@ static void check_workshop_cerberus_and_marble_routes(void) {
     require(world_route_len == 1 && displayed_route_direction() == 2,
             "guidance omitted the open Workshop door");
     send_command("close door"); finish_turn();
-    require(!world_route_len && !known_travel_destination(ZORK2_WORKSHOP, 0),
+    require(!world_route_len && !known_travel_destination(chapter, ZORK2_WORKSHOP, 0),
             "closing the Workshop door left a route through it");
     walk_to(2, ZORK2_GUARDED_ROOM);
     send_command("open door"); finish_turn();
@@ -2271,7 +2271,7 @@ static void check_workshop_cerberus_and_marble_routes(void) {
 
     fixture = "Zork II Cerberus passage";
     restore_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-art/re-audit/cerberus-guarding.sav");
-    require(!known_travel_destination(ZORK2_CERBERUS_ROOM, 1),
+    require(!known_travel_destination(chapter, ZORK2_CERBERUS_ROOM, 1),
             "guidance offered the passage while Cerberus was guarding it");
     restore_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-art/re-audit/cerberus-collared.sav");
     walk_to(1, ZORK2_CRYPT_ANTEROOM);
@@ -2283,8 +2283,8 @@ static void check_workshop_cerberus_and_marble_routes(void) {
 
     fixture = "Zork II Marble Hall shortcut";
     restore_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-art/re-audit/marble-before.sav");
-    require(!known_travel_destination(ZORK2_MARBLE_HALL, 1) &&
-            !known_travel_destination(ZORK2_PATH_NEAR_STREAM, 3),
+    require(!known_travel_destination(chapter, ZORK2_MARBLE_HALL, 1) &&
+            !known_travel_destination(chapter, ZORK2_PATH_NEAR_STREAM, 3),
             "guidance offered the unopened Marble Hall shortcut");
     restore_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-art/re-audit/marble-open.sav");
     walk_to(1, ZORK2_PATH_NEAR_STREAM);
@@ -2303,7 +2303,7 @@ static void check_scenic_vista_return_guidance(void) {
     fixture = "Zork III imminent Scenic Vista return";
     const char *save = "qa/mgba-room-gallery/route-data/zork-iii-audit/route-172-lit.sav";
     restore_checkpoint(2, save);
-    require(scenic_vista_turns_remaining() == 1, "expected the final turn of a Vista visit");
+    require(scenic_vista_turns_remaining(chapter, room_object) == 1, "expected the final turn of a Vista visit");
     route_destination = ZORK3_DAMP_PASSAGE;
     refresh_route_guidance();
     render();
@@ -2319,7 +2319,7 @@ static void check_scenic_vista_return_guidance(void) {
     walk_to(6, ZORK3_SCENIC_VISTA);
     require(has_recorded_transfer(ZORK3_ENGRAVINGS_ROOM, ZORK3_SCENIC_VISTA) &&
             world_graph_destination(&graph, ZORK3_ENGRAVINGS_ROOM, 6) != ZORK3_SCENIC_VISTA &&
-            !scenic_vista_turns_remaining() && route_destination == ZORK3_DAMP_PASSAGE,
+            !scenic_vista_turns_remaining(chapter, room_object) && route_destination == ZORK3_DAMP_PASSAGE,
             "the timed return became a compass link or cleared the original mark");
     GraphEdge legacy_return = {ZORK3_ENGRAVINGS_ROOM, 6, ZORK3_SCENIC_VISTA};
     require(map_edge_direction(&legacy_return) == WORLD_MAP_TRANSFER_LINK,
@@ -3384,8 +3384,8 @@ static void check_great_door_cleft_guidance(void) {
     fixture = "Zork III Great Door cleft guidance";
     restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/route-109-lit.sav");
     require(!zork3_great_door_cleft_open() &&
-            !known_travel_destination(ZORK3_GREAT_DOOR, 1) &&
-            !known_travel_destination(ZORK3_MUSEUM_ENTRANCE_PRESENT, 3),
+            !known_travel_destination(chapter, ZORK3_GREAT_DOOR, 1) &&
+            !known_travel_destination(chapter, ZORK3_MUSEUM_ENTRANCE_PRESENT, 3),
             "guidance offered the cleft before the earthquake");
     restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/route-227-lit.sav");
     walk_to(3, ZORK3_GREAT_DOOR);
@@ -3413,7 +3413,7 @@ static void check_cliff_climb_and_map(void) {
     fixture = "Zork III one-way cliff descent and rope lift";
     restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/route-109-lit.sav");
     require(story_cliff_rope_lowered() &&
-            known_travel_destination(ZORK3_CLIFF_TOP, 9) == ZORK3_CLIFF_LEDGE,
+            known_travel_destination(chapter, ZORK3_CLIFF_TOP, 9) == ZORK3_CLIFF_LEDGE,
             "the lowered rope did not enable the descent");
     walk_to(9, ZORK3_CLIFF_LEDGE);
     open_pause_row(4);
@@ -3439,7 +3439,7 @@ static void check_cliff_climb_and_map(void) {
     send_command("grab rope"); finish_turn();
     require(room_object == ZORK3_CLIFF_TOP &&
             has_recorded_transfer(ZORK3_CLIFF_LEDGE, ZORK3_CLIFF_TOP) &&
-            !known_travel_destination(ZORK3_CLIFF_LEDGE, 8),
+            !known_travel_destination(chapter, ZORK3_CLIFF_LEDGE, 8),
             "the rope lift was not kept separate from Up");
     GraphEdge older_lift = {ZORK3_CLIFF_LEDGE, GRAPH_DIR_OTHER, ZORK3_CLIFF_TOP};
     require(map_edge_direction(&older_lift) == WORLD_MAP_TRANSFER_LINK,
@@ -3468,7 +3468,7 @@ static void check_prison_door_and_rotation_guidance(void) {
             "guidance omitted the open door from the corridor");
     send_command("close cell door"); finish_turn();
     require(route_destination == ZORK3_PRISON_CELL && !world_route_len &&
-            !known_travel_destination(ZORK3_PRISON_CELL, 0),
+            !known_travel_destination(chapter, ZORK3_PRISON_CELL, 0),
             "closing the cell door left a route active");
     walk_to(2, ZORK3_NORTH_CORRIDOR);
     send_command("open cell door"); finish_turn();
@@ -3497,7 +3497,7 @@ static void check_dome_rope_guidance(void) {
     const char *untied = "qa/mgba-room-gallery/route-data/zork-i-mine-audit/route-11-lit.sav";
     enum { ENGRAVINGS_CAVE = 69, TEMPLE = 2 };
     restore_checkpoint(0, untied);
-    require(room_object == ZORK1_DOME_ROOM && reachable_in_bag(ZORK1_ROPE) &&
+    require(room_object == ZORK1_DOME_ROOM && reachable_in_bag(chapter, ZORK1_ROPE) &&
             !available_travel_destination(ZORK1_DOME_ROOM, 9),
             "the untied carried rope was treated as ready to climb");
     // These rooms can have been discovered on an earlier trip, before the rope was untied.
@@ -3676,8 +3676,8 @@ static void check_one_way_map_above(void) {
 static void check_engraving_door_guidance(void) {
     fixture = "Zork III Engravings Room secret door";
     restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/route-172-lit.sav");
-    require(!known_travel_destination(ZORK3_ENGRAVINGS_ROOM, 9) &&
-            !known_travel_destination(ZORK3_BUTTON_ROOM, 8),
+    require(!known_travel_destination(chapter, ZORK3_ENGRAVINGS_ROOM, 9) &&
+            !known_travel_destination(chapter, ZORK3_BUTTON_ROOM, 8),
             "guidance offered the hidden staircase before opening the door");
     restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/route-98-lit.sav");
     send_command("south"); finish_turn();
@@ -3729,7 +3729,7 @@ static void check_dungeon_entrance_guidance(void) {
 static void check_museum_doors_by_era(void) {
     fixture = "Zork III museum doors by era";
     restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/route-28-lit.sav");
-    require(!known_travel_destination(ZORK3_MUSEUM_ENTRANCE, 0),
+    require(!known_travel_destination(chapter, ZORK3_MUSEUM_ENTRANCE, 0),
             "guidance offered the closed wooden door in 776");
     send_command("open wooden door"); finish_turn();
     walk_to(0, ZORK3_TECHNOLOGY_PAST);
@@ -3737,8 +3737,8 @@ static void check_museum_doors_by_era(void) {
     route_destination = ZORK3_TECHNOLOGY_PAST;
     refresh_route_guidance();
     require(world_route_len == 1 && displayed_route_direction() == 0 &&
-            !known_travel_destination(ZORK3_MUSEUM_ENTRANCE_ALT, 0) &&
-            !known_travel_destination(ZORK3_MUSEUM_ENTRANCE_PRESENT, 0),
+            !known_travel_destination(chapter, ZORK3_MUSEUM_ENTRANCE_ALT, 0) &&
+            !known_travel_destination(chapter, ZORK3_MUSEUM_ENTRANCE_PRESENT, 0),
             "the 776 technology route was missing or leaked into another era");
     send_command("close wooden door"); finish_turn();
     require(route_destination == ZORK3_TECHNOLOGY_PAST && !world_route_len,
@@ -3756,9 +3756,9 @@ static void check_museum_doors_by_era(void) {
     route_destination = ZORK3_TECHNOLOGY_947;
     refresh_route_guidance();
     require(world_route_len == 1 && displayed_route_direction() == 0 &&
-            !known_travel_destination(ZORK3_MUSEUM_ENTRANCE, 0),
+            !known_travel_destination(chapter, ZORK3_MUSEUM_ENTRANCE, 0),
             "the 947 technology route was missing or shared with 776");
-    require(!known_travel_destination(ZORK3_MUSEUM_ENTRANCE_ALT, 1),
+    require(!known_travel_destination(chapter, ZORK3_MUSEUM_ENTRANCE_ALT, 1),
             "guidance offered the closed 947 stone door");
 }
 
@@ -3791,7 +3791,7 @@ static void check_low_room_and_crypt_guidance(void) {
     walk_to(3, ZORK2_LOW_ROOM);
     route_destination = ZORK2_MACHINE_ROOM;
     refresh_route_guidance();
-    require(carousel_stopped() && !world_route_len && !known_travel_destination(ZORK2_LOW_ROOM, 5),
+    require(carousel_stopped(chapter) && !world_route_len && !known_travel_destination(chapter, ZORK2_LOW_ROOM, 5),
             "the disorienting field left a predictable route active");
     tap_button('u');
     expect_screen(PATHS);
@@ -3828,7 +3828,7 @@ static void check_squeeze_bank_and_arch_routes(void) {
             "guidance omitted the empty-handed squeeze");
     send_command("take screwdriver"); finish_turn();
     require(route_destination == ZORK1_TIMBER_ROOM && !world_route_len &&
-            !known_travel_destination(ZORK1_TIMBER_ROOM, 3),
+            !known_travel_destination(chapter, ZORK1_TIMBER_ROOM, 3),
             "the squeeze stayed active while carrying a small item");
     walk_to(1, ZORK1_DRAFTY_ROOM);
     require(text_has(response, "cannot fit through"), "the story allowed squeezing with the screwdriver");
@@ -3870,12 +3870,12 @@ static void check_squeeze_bank_and_arch_routes(void) {
             "the map used the command directions as physical teller positions");
 
     restore_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-art/re-audit/vault-exit-bills.sav");
-    require(!known_travel_destination(ZORK2_DEPOSITORY, 1) &&
-            !known_travel_destination(ZORK2_DEPOSITORY, 3), "guidance ignored the bank alarm");
+    require(!known_travel_destination(chapter, ZORK2_DEPOSITORY, 1) &&
+            !known_travel_destination(chapter, ZORK2_DEPOSITORY, 3), "guidance ignored the bank alarm");
     walk_to(1, ZORK2_DEPOSITORY);
     require(text_has(response, "an invisible force bars your way"), "the bank alarm was not reproduced");
     send_command("drop bills"); finish_turn();
-    require(!known_travel_destination(ZORK2_DEPOSITORY, 1),
+    require(!known_travel_destination(chapter, ZORK2_DEPOSITORY, 1),
             "guidance ignored the alarm while the portrait was still carried");
     send_command("drop portrait"); finish_turn();
     require(available_travel_destination(ZORK2_DEPOSITORY, 1) == ZORK2_EAST_TELLER &&
@@ -3920,7 +3920,7 @@ static void check_mirror_volcano_and_cage_routes(void) {
 
     fixture = "Zork II paid volcano escape";
     restore_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-art/re-audit/volcano-gnome-offer.sav");
-    require(!known_travel_destination(ZORK2_NARROW_LEDGE, 3) && !path_movement_cue(3),
+    require(!known_travel_destination(chapter, ZORK2_NARROW_LEDGE, 3) && !path_movement_cue(3),
             "Paths offered the unpaid volcano escape");
     send_command("take zorkmid"); finish_turn();
     send_command("give zorkmid to gnome"); finish_turn();
@@ -3936,7 +3936,7 @@ static void check_mirror_volcano_and_cage_routes(void) {
     require(map_connection_style(&descent) == MAP_STYLE_ONE_WAY,
             "the map drew the volcano escape as a reversible route");
     walk_to(3, ZORK2_VOLCANO_BOTTOM);
-    require(!route_destination && !known_travel_destination(ZORK2_VOLCANO_BOTTOM, 8),
+    require(!route_destination && !known_travel_destination(chapter, ZORK2_VOLCANO_BOTTOM, 8),
             "arriving failed to clear the mark or offered an upward return");
 
     fixture = "Zork II gas cage warning and robot rescue";
@@ -4217,9 +4217,9 @@ static void check_menhir_and_revealed_stairs_guidance(void) {
     fixture = "Zork II Menhir Room passage";
     restore_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-art/re-audit/menhir-blocking.sav");
     walk_to(6, ZORK2_MENHIR_ROOM);
-    require(!known_travel_destination(ZORK2_MENHIR_ROOM, 6) &&
-            !known_travel_destination(ZORK2_KENNEL, 4) &&
-            !known_travel_destination(ZORK2_KENNEL, 11), "guidance offered the blocked Menhir passage");
+    require(!known_travel_destination(chapter, ZORK2_MENHIR_ROOM, 6) &&
+            !known_travel_destination(chapter, ZORK2_KENNEL, 4) &&
+            !known_travel_destination(chapter, ZORK2_KENNEL, 11), "guidance offered the blocked Menhir passage");
 
     restore_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-art/re-audit/menhir-floated.sav");
     walk_to(6, ZORK2_KENNEL);
@@ -4239,17 +4239,17 @@ static void check_menhir_and_revealed_stairs_guidance(void) {
     require(!route_destination, "the Kennel mark did not clear on arrival");
 
     restore_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-art/re-audit/demon-moved-menhir.sav");
-    require(known_travel_destination(ZORK2_MENHIR_ROOM, 6) == ZORK2_KENNEL &&
-            known_travel_destination(ZORK2_KENNEL, 4) == ZORK2_MENHIR_ROOM,
+    require(known_travel_destination(chapter, ZORK2_MENHIR_ROOM, 6) == ZORK2_KENNEL &&
+            known_travel_destination(chapter, ZORK2_KENNEL, 4) == ZORK2_MENHIR_ROOM,
             "guidance omitted the passage cleared by the demon");
 
     fixture = "Zork II revealed stairs";
     restore_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-finish/re-audit/route-75-lit.sav");
-    require(!known_travel_destination(ZORK2_ANGLED_ENTRY, 9), "guidance offered the unrevealed stairs");
+    require(!known_travel_destination(chapter, ZORK2_ANGLED_ENTRY, 9), "guidance offered the unrevealed stairs");
     walk_to(6, 202);
     walk_to(3, ZORK2_ANGLED_ENTRY);
-    require(known_travel_destination(ZORK2_ANGLED_ENTRY, 9) == ZORK2_CERBERUS_ROOM &&
-            !known_travel_destination(ZORK2_ANGLED_ENTRY, 3),
+    require(known_travel_destination(chapter, ZORK2_ANGLED_ENTRY, 9) == ZORK2_CERBERUS_ROOM &&
+            !known_travel_destination(chapter, ZORK2_ANGLED_ENTRY, 3),
             "revealing the stairs did not distinguish them from the maze");
     walk_to(9, ZORK2_CERBERUS_ROOM);
     route_destination = ZORK2_ANGLED_ENTRY;
@@ -4302,14 +4302,14 @@ static void check_carousel_map_spokes(void) {
 
     enter_gallery_room(1, "qa/mgba-room-gallery/route-data/zork-ii-art/re-audit/machine-before.sav",
                        87, 87, "\n");
-    require(!carousel_stopped() && !known_travel_destination(ZORK2_CAROUSEL, 1),
+    require(!carousel_stopped(chapter) && !known_travel_destination(chapter, ZORK2_CAROUSEL, 1),
             "the spinning Carousel promised a compass destination");
     send_command("robot, push triangular button"); finish_turn();
-    require(carousel_stopped() && known_travel_destination(ZORK2_CAROUSEL, 1) == 218 &&
-            !known_travel_destination(ZORK2_CAROUSEL, 11),
+    require(carousel_stopped(chapter) && known_travel_destination(chapter, ZORK2_CAROUSEL, 1) == 218 &&
+            !known_travel_destination(chapter, ZORK2_CAROUSEL, 11),
             "stopping the Carousel did not enable just the predictable routes");
     send_command("robot, push triangular button"); finish_turn();
-    require(!carousel_stopped() && !known_travel_destination(ZORK2_CAROUSEL, 1),
+    require(!carousel_stopped(chapter) && !known_travel_destination(chapter, ZORK2_CAROUSEL, 1),
             "restarting the Carousel left a predictable compass route active");
 }
 
@@ -4326,7 +4326,7 @@ static void require_steady_map(void) {
         map_select_room(view);
         render();
         require(world_selected == view, "the map did not open on the requested room");
-        if (world_count < 2 || angled_room_number(view)) continue;
+        if (world_count < 2 || angled_room_number(chapter, view)) continue;
         if (world_count > largest) largest = world_count;
         for (unsigned i = 0; i < world_count; i++) {
             const WorldNode *a = &world_nodes[i];
@@ -4472,13 +4472,13 @@ static void check_path_labels(void) {
         static const uint8_t worth_reading[CHAPTERS] = {10, 6, 8};
         unsigned rooms = z_parent(room_object), start = room_object, refused = 0;
         for (unsigned room = 1; room < 256; room++) {
-            if (z_parent(room) != rooms || (game == 1 && angled_room_number(room))) continue;
+            if (z_parent(room) != rooms || (game == 1 && angled_room_number(chapter, room))) continue;
             room_object = room;
             collect_paths();
             for (unsigned i = 0; i < path_count; i++) {
-                if (!always_refused(room, path_options[i])) continue;
+                if (!always_refused(chapter, room, path_options[i])) continue;
                 refused++;
-                require(refusal_worth_reading(room, path_options[i]),
+                require(refusal_worth_reading(chapter, room, path_options[i]),
                         "Paths offered an exit the story always refuses");
             }
         }
