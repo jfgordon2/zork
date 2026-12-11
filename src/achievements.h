@@ -18,19 +18,9 @@ typedef enum {
 
 enum { AWARDS_PER_CHAPTER = 19, AWARD_NOTICE_FRAMES = 180 };
 
-// Bits of award_attempt, saved with each run. Each chapter reuses the same
-// bits for its own milestones; bit 0 is shared by all three.
-enum {
-    ATTEMPT_TYPED_COMMAND = 1,
-    Z1_RETURNED_TO_HADES_GATE = 2, Z1_SAW_CANARY = 4,
-    Z2_CAGE_FREED = 2, Z2_SHRUNK = 4, Z2_BUCKET_UP = 8, Z2_BALLOON_LANDED = 16, Z2_MET_DEMON = 32,
-    Z3_ERA_776 = 2, Z3_ERA_947 = 4, Z3_ERA_948 = 8, Z3_ROTATED_WITH_POLE = 16, Z3_EXITED_MIRROR = 32,
-    Z3_ALL_ERAS = Z3_ERA_776 | Z3_ERA_947 | Z3_ERA_948
-};
-
-// Zork I's trophy case must hold this many treasures before The Full
-// Collection shows in the list; Out of the Maze needs this many maze rooms seen.
-enum { ZORK1_FULL_COLLECTION_HINT = 10, MAZE_ROOMS_TO_ESCAPE = 5 };
+// Bits of award_attempt, saved with each run. Bit 0 is shared by all three
+// stories; each story numbers its own milestones from bit 1 in its rules.h.
+enum { ATTEMPT_TYPED_COMMAND = 1 };
 
 typedef struct {
     const char *name, *description;

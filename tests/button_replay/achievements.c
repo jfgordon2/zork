@@ -189,6 +189,10 @@ void check_achievement_wrong_moves(void) {
     require(!visual_state_cyclops_clue_read(), "the Cyclops checkpoint had already read the clue");
     award_command("ulysses");
     require(!award_earned(Z1_THE_ALTARS_LESSON), "the Cyclops name awarded the lesson without the clue");
+    // Once listed, the unearned lesson reads "Clue found"; other awards keep the usual status.
+    require(text_equal(chapter_rules[0].award_status(Z1_THE_ALTARS_LESSON), "Clue found") &&
+            !chapter_rules[0].award_status(Z1_THE_RAINBOW_ROAD) && !chapter_rules[1].award_status &&
+            !chapter_rules[2].award_status, "only The Altar's Lesson has its own status before it is earned");
 
     // A Safe Landing: leaving the basket before any flight does not count.
     restore_without_awards(1, CHECKPOINT(z2, "balloon-boarded.sav"));

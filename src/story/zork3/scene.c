@@ -1,3 +1,4 @@
+#include "rules.h"
 #include "../../chapter.h"
 #include "../../scenes.h"
 
@@ -14,15 +15,15 @@ bool zork3_great_door_cleft_open(void) {
     return z_global(ZORK3_EARTHQUAKE_DONE) != 0; // The earthquake opens the passage to the museum.
 }
 
-bool story_figure_defenseless(void) {
+bool zork3_figure_defenseless(void) {
     return z_global(ZORK3_FIGURE_STRENGTH) == 1; // S-STRENGTH in the bundled Zork III release.
 }
 
-bool story_cliff_man_visible(void) {
+bool zork3_cliff_man_visible(void) {
     return z_global(Z_GLOBAL_LOCATION) == ZORK3_CLIFF_LEDGE && z_global(ZORK3_CLIFF_MAN_HERE) != 0; // MAN-FLAG
 }
 
-bool story_cliff_rope_lowered(void) {
+bool zork3_cliff_rope_lowered(void) {
     return z_global(ZORK3_CLIFF_ROPE_LOWERED) != 0;
 }
 
@@ -134,7 +135,7 @@ static bool zork3_target_hidden(unsigned id, unsigned here) {
     // In the Jewel Room, the time machine's seat is visually part of the
     // machine but the story parser explicitly says no seat is visible there.
     if (id == ZORK3_MACHINE_SEAT && here == ZORK3_JEWEL_PRESENT) return true;
-    if (id == ZORK3_CLIFF_MAN && !story_cliff_man_visible()) return true;
+    if (id == ZORK3_CLIFF_MAN && !zork3_cliff_man_visible()) return true;
     if (id == ZORK3_DUNGEON_MASTER_11 && here == ZORK3_DUNGEON_ENTRANCE) return true;
     // The Inside Mirror view lists the guardians locally but does not show them.
     if (id == ZORK3_GUARDIANS && here == ZORK3_MIRROR_INTERIOR) return true;

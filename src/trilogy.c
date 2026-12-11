@@ -860,15 +860,16 @@ static void draw_achievements(void) {
     if (detail) {
         unsigned id = rows[nav.selected];
         bool earned = award_earned(id);
-        // One card: name with its status on the right, then the description. The
-        // Altar's Lesson shows when its clue has been read before it is earned.
-        const char *status = earned ? "Unlocked" :
-                             id == Z1_THE_ALTARS_LESSON ? "Clue found" : "Not yet earned";
+        // One card: name with its status on the right, then the description. A
+        // story can give an award it lists early a status of its own.
+        const ChapterRules *rules = &chapter_rules[award_chapter];
+        const char *clue = !earned && rules->award_status ? rules->award_status(id) : NULL;
+        const char *status = earned ? "Unlocked" : clue ? clue : "Not yet earned";
         box(8, 22, 224, 80, UI_PANEL, earned ? UI_GOLD : UI_LINE);
         draw_award_check(15, 29, earned, false);
         label(28, 29, awards[id].name, UI_FOCUS_TEXT);
         label(225 - label_width(status), 29, status,
-              earned || id == Z1_THE_ALTARS_LESSON ? UI_GOLD : UI_DIM);
+              earned || clue ? UI_GOLD : UI_DIM);
         fill(15, 42, 210, 1, UI_LINE);
         paragraph(15, 49, 208, 4, awards[id].description, UI_PAPER);
         FOOTER({KEY_B, "Back", 0});

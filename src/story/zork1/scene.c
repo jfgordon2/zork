@@ -1,3 +1,4 @@
+#include "rules.h"
 #include "../../chapter.h"
 #include "../../scenes.h"
 #include "../../visual_state.h"

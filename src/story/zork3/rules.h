@@ -11,6 +11,19 @@ bool zork3_award_hinted(unsigned id, const uint8_t visited[VISITED_BYTES], unsig
 AudioTrack zork3_music(unsigned room, bool dark);
 extern const StoryHints zork3_hints;
 
+// Story state the scenes, actions, art, sounds and paths read (scene.c).
+bool zork3_mirror_panel_open(void);
+bool zork3_great_door_cleft_open(void);
+bool zork3_figure_defenseless(void);
+bool zork3_cliff_man_visible(void);
+bool zork3_cliff_rope_lowered(void);
+
+// Zork III's milestones in award_attempt (bit 0 is ATTEMPT_TYPED_COMMAND).
+enum {
+    Z3_ERA_776 = 2, Z3_ERA_947 = 4, Z3_ERA_948 = 8, Z3_ROTATED_WITH_POLE = 16, Z3_EXITED_MIRROR = 32,
+    Z3_ALL_ERAS = Z3_ERA_776 | Z3_ERA_947 | Z3_ERA_948
+};
+
 // Zork III's museum in each of its three years, and the rooms each year uses.
 typedef struct {
     uint16_t year;
@@ -20,12 +33,8 @@ enum { MUSEUM_ERA_COUNT = 3 };
 extern const MuseumEra museum_eras[MUSEUM_ERA_COUNT];
 
 // Zork III's travel helpers (travel.c), for its own rules and the tests.
-unsigned shore_swim_direction(unsigned chapter, unsigned room);
-bool mirror_interior(unsigned chapter, unsigned room);
 bool museum_time_jump(unsigned chapter, unsigned from, unsigned to);
 bool scenic_vista_return_edge(unsigned chapter, const GraphEdge *edge);
-bool scenic_vista_return(unsigned chapter, unsigned to, const char *response);
-bool forced_surface(unsigned chapter, unsigned from, unsigned to, const char *response);
 bool cliff_rope_lift(unsigned chapter, unsigned from, unsigned to);
 bool rotating_prison_cell(unsigned room);
 bool prison_rotation(unsigned chapter, unsigned from, unsigned to);

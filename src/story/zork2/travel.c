@@ -7,7 +7,7 @@
 // Zork II's travel rules: exits that depend on the story's state, moves that
 // carry the player somewhere the exit does not say, and how Paths names them.
 
-bool carousel_room(unsigned chapter, unsigned room) { return chapter == 1 && room == ZORK2_CAROUSEL; }
+static bool carousel_room(unsigned chapter, unsigned room) { return chapter == 1 && room == ZORK2_CAROUSEL; }
 
 bool carousel_stopped(unsigned chapter) {
     return chapter == 1 && z_global(ZORK2_CAROUSEL_STOPPED); // The Machine Room's field switch.
@@ -18,7 +18,7 @@ static bool bank_alarm_blocks_exit(unsigned chapter) {
            player_carries_through_containers(chapter, ZORK2_BANK_PORTRAIT);
 }
 
-bool bank_teller_connection(unsigned chapter, unsigned from, unsigned to) {
+static bool bank_teller_connection(unsigned chapter, unsigned from, unsigned to) {
     if (chapter != 1 || (from != ZORK2_DEPOSITORY && to != ZORK2_DEPOSITORY)) return false;
     unsigned teller = from == ZORK2_DEPOSITORY ? to : from;
     return teller == ZORK2_EAST_TELLER || teller == ZORK2_WEST_TELLER;
@@ -35,7 +35,7 @@ bool cage_transfer(unsigned chapter, unsigned from, unsigned to) {
             (from == ZORK2_GAS_CAGE && to == ZORK2_DINGY_CLOSET));
 }
 
-bool volcano_escape(unsigned chapter, unsigned from, unsigned to) {
+static bool volcano_escape(unsigned chapter, unsigned from, unsigned to) {
     return chapter == 1 && from == ZORK2_NARROW_LEDGE && to == ZORK2_VOLCANO_BOTTOM;
 }
 

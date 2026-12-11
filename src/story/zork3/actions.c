@@ -1,4 +1,5 @@
 #include "../actions.h"
+#include "rules.h"
 
 // Zork III's additions to the action menus (the time machine, the sundial,
 // the dungeon door) and its scoped refusals.
@@ -66,7 +67,7 @@ static unsigned zork3_menu(unsigned id, const char *name, StoryActionSlot slot, 
             if (text_equal(name, "pedestal") && (room == ZORK3_JEWEL_PRESENT || room == ZORK3_JEWEL_947))
                 STORY_ADD(SENTENCE("Read plaque", "read plaque"));
             if (id == ZORK3_OLD_MAN) STORY_ADD(SENTENCE("Wake", "wake man"));
-            if (id == ZORK3_HOODED_FIGURE && story_figure_defenseless() && z_parent(ZORK3_HOOD) == id)
+            if (id == ZORK3_HOODED_FIGURE && zork3_figure_defenseless() && z_parent(ZORK3_HOOD) == id)
                 STORY_ADD(SENTENCE("Remove hood", "take hood"));
             return count;
     }

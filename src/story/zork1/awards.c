@@ -145,3 +145,8 @@ bool zork1_award_hinted(unsigned id, const uint8_t visited[VISITED_BYTES], unsig
         default: return false;
     }
 }
+
+// The Altar's Lesson shows once its clue is read, so say so before it is earned.
+const char *zork1_award_status(unsigned id) {
+    return id == Z1_THE_ALTARS_LESSON ? "Clue found" : NULL;
+}

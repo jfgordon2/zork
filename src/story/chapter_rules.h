@@ -84,6 +84,9 @@ typedef struct {
     void (*award_before_turn)(unsigned player_parent);
     void (*award_turn)(const AwardTurn *turn, uint8_t visited[VISITED_BYTES]);
     bool (*award_hinted)(unsigned id, const uint8_t visited[VISITED_BYTES], unsigned room);
+    // The status a hidden award shows in place of "Not yet earned" once the
+    // list shows it, or NULL for the usual one (Zork I's altar clue). May be NULL.
+    const char *(*award_status)(unsigned id);
     // The music for a room on the story screen.
     AudioTrack (*music)(unsigned room, bool dark);
     // The room puzzles Hints can help with on the spot.
