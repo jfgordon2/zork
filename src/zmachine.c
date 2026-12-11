@@ -1,5 +1,8 @@
 #include "zmachine.h"
 #include "difficulty.h"
+#include "story/attributes.h"
+#include "story/zork1/ids.h"
+#include "story/zork2/ids.h"
 #if defined(__aarch64__) || (defined(__x86_64__) && !defined(_WIN32))
 #include <setjmp.h>
 #endif
@@ -387,7 +390,6 @@ unsigned z_candle_turns_remaining(void) {
 
 unsigned z_matches_remaining(void) {
     // MATCH-COUNT refuses to light the last one, so a fresh book of 6 lights 5.
-    enum { ZORK1_MATCH_COUNT = 77, ZORK2_MATCH_COUNT = 79 };
     unsigned count = difficulty_story == &story_difficulty[0] ? z_global(ZORK1_MATCH_COUNT) :
                      difficulty_story == &story_difficulty[1] ? z_global(ZORK2_MATCH_COUNT) : 0;
     return count ? count - 1 : 0;
@@ -507,12 +509,9 @@ static void difficulty_clock_loadw(void) {
 
 // Zork I's thief skips anything with SACREDBIT. ROB checks it for each object
 // it might move to WHERE, and STEAL-JUNK for each object lying in a room.
-enum { ZORK1_ROB_SACRED = 0x10ae6, ZORK1_STEAL_JUNK_SACRED = 0x10a7b,
-       ZORK1_THIEF = 164, ZORK1_MATCHBOOK = 17, ZORK1_LIGHTBIT = 31 };
-
 static bool zork1_light_source(unsigned object) {
     const uint8_t *attributes = memory + vm.header.objtab_addr + 62 + 9 * (object - 1);
-    return object == ZORK1_MATCHBOOK || (attributes[ZORK1_LIGHTBIT / 8] & (0x80 >> (ZORK1_LIGHTBIT & 7)));
+    return object == ZORK1_MATCHBOOK || (attributes[ATTR_LIGHT / 8] & (0x80 >> (ATTR_LIGHT & 7)));
 }
 
 static void difficulty_thief_test_attr(void) {

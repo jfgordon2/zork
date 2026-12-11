@@ -58,7 +58,7 @@ static bool award_maze(unsigned room) {
 // Zork I's 19 treasures are the objects with both a trophy-case value
 // (property 12) and a value for picking them up (property 13). Rooms have
 // only the second; the sword and the broken egg and canary have only the first.
-enum { ZORK1_PLATINUM_BAR = 201, ZORK1_TROPHY_CASE = 197, ZORK1_CASE_VALUE = 12, ZORK1_TAKE_VALUE = 13, ZORK1_FULL_COLLECTION_HINT = 10 };
+enum { ZORK1_FULL_COLLECTION_HINT = 10 };
 
 static bool award_zork1_treasure(unsigned object) {
     const uint8_t *value;
@@ -234,7 +234,7 @@ static void award_story_turn(unsigned after, uint16_t previous_spells, bool vict
             ((before == ZORK3_TECHNOLOGY_947 || before == ZORK3_TECHNOLOGY_PAST || before == ZORK3_TECHNOLOGY_PRESENT) &&
              text_has(response, "The plaque merely identifies the machines")))
             award_unlock(Z3_MUSEUM_S_MESSAGE);
-        if (before == ROYAL_PUZZLE_ROOM && moved && text_has(response, "With the help of the ladder"))
+        if (before == ZORK3_ROYAL_PUZZLE_ROOM && moved && text_has(response, "With the help of the ladder"))
             award_unlock(Z3_A_ROYAL_MOVE);
         if (moved && lit && (after == ZORK3_SIDE_ROOM || after == ZORK3_SIDE_ROOM_ALT))
             award_unlock(Z3_SIDE_ROOM_TOURIST);

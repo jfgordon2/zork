@@ -900,27 +900,6 @@ static const RoomAnchor anchors[] = {
 
 };
 
-enum {
-    ZORK1_TOUCHED = 3,
-    ZORK3_KEY_TAKEN = 9,
-    ZORK1_ROPE_TIED = 99,
-    ZORK1_PICKUP_SCORE = 13,
-    ZORK1_BOTTLE_WATER = 186,
-    ZORK2_WORKROOM = 94,
-    ZORK2_RUBY_SPHERE = 29,
-    ZORK2_DIAMOND_SPHERE = 31,
-    ZORK2_SAPPHIRE_SPHERE = 33,
-    ZORK2_OBSIDIAN_SPHERE = 36,
-    ZORK2_RUBY_STAND = 89,
-    ZORK2_DIAMOND_STAND = 99,
-    ZORK2_SAPPHIRE_STAND = 219,
-    ZORK2_OBSIDIAN_STAND = 197,
-    ZORK3_JUNCTION = 217,
-    ZORK3_SWORD_ROCK = 146,
-    ZORK3_SWORD = 202,
-    ZORK3_TIME_MACHINE = 122,
-};
-
 typedef enum {
     ITEM_DEFAULT, ITEM_WHEN_LIT, ITEM_WHEN_OPEN, ITEM_WHEN_BOTTLE_FULL, ITEM_WHEN_SWORD_EMBEDDED,
     ITEM_WHEN_LIZARD_ASLEEP
@@ -1074,7 +1053,7 @@ static const RoomItem items[] = {
     ART(2, 99, WaybreadPiece),
     ART(2, 111, Z3GoldenRingGold),
     ART(2, 129, Z3AmuletPendant),
-    ART(2, ZORK3_TIME_MACHINE, MachineGold),
+    ART(2, ZORK3_GOLD_MACHINE, MachineGold),
     VARIANT(2, 126, LanternOff, LanternOn, ITEM_WHEN_LIT),
     ART(2, 148, Z3HoodFloor),
     ART(2, 158, Z3BrokenTimber),
@@ -1219,9 +1198,9 @@ static const ItemPlacement item_placements[] = {
     {2, 218, 65, 218, {138, 82}, true, NULL},
     {2, 109, 65, 109, {101, 83}, true, NULL},
     {2, 109, 26, 139, {164, 83}, true, NULL},
-    {2, 176, ZORK3_TIME_MACHINE, 176, {120, 86}, true, NULL},
-    {2, 227, ZORK3_TIME_MACHINE, 227, {142, 84}, true, NULL},
-    {2, 103, ZORK3_TIME_MACHINE, 103, {200, 86}, true, NULL},
+    {2, 176, ZORK3_GOLD_MACHINE, 176, {120, 86}, true, NULL},
+    {2, 227, ZORK3_GOLD_MACHINE, 227, {142, 84}, true, NULL},
+    {2, 103, ZORK3_GOLD_MACHINE, 103, {200, 86}, true, NULL},
     {2, ZORK3_JUNCTION, ZORK3_SWORD_ROCK, ZORK3_JUNCTION, {145, 86}, true, NULL},
     {2, 181, 22, 181, {174, 85}, true, NULL},
     {2, 109, 99, 109, {92, 78}, true, NULL},
@@ -1814,7 +1793,7 @@ static void draw_zork3_item_contents(unsigned object, ItemBounds bounds,
                                     const Targets *targets, unsigned focused) {
     // The seat, dial and button are drawn as part of the time machine sprite,
     // so frame them wherever the machine itself was placed.
-    if (object == ZORK3_TIME_MACHINE && in_scene(targets, focused)) {
+    if (object == ZORK3_GOLD_MACHINE && in_scene(targets, focused)) {
         if (focused == 25 || focused == 121)
             focus_feature_box(focused, bounds.x + 26, bounds.y, 26, 14, 3);
         else if (focused == 76)
@@ -2131,7 +2110,7 @@ static void draw_room_items(unsigned chapter, unsigned room, const Color *backgr
         // These story props initially sit on scenery but share the room as a parent with dropped items.
         if (chapter == 0 && room == 75 && z_attr(object, ZORK1_TOUCHED)) continue;
         if (chapter == 0 && room == 220 && object == 41 && z_attr(object, ZORK1_TOUCHED)) continue;
-        if (chapter == 0 && room == 11 && object == 58 && !z_global(ZORK1_ROPE_TIED)) continue;
+        if (chapter == 0 && room == 11 && object == 58 && !z_global(ZORK1_DOME_ROPE_TIED)) continue;
         if (chapter == 2 && room == 39 && object == 13 && z_attr(object, ZORK3_KEY_TAKEN)) continue;
         // In the Clearing's covered state, the leaf pile is part of the
         // background illustration. Keep it selectable without drawing the
@@ -2145,7 +2124,7 @@ static void draw_room_items(unsigned chapter, unsigned room, const Color *backgr
         if (chapter == 0 && object == 179) {
             // Opening the coffin sets TOUCHBIT too. The story clears its pickup score only when taken.
             const uint8_t *value;
-            if (z_property(object, ZORK1_PICKUP_SCORE, &value) == 2 && !(value[0] || value[1])) continue;
+            if (z_property(object, ZORK1_TAKE_VALUE, &value) == 2 && !(value[0] || value[1])) continue;
         }
         const SceneSprite *art = place->special_art ? place->special_art : item_pose(chapter, object);
         if (!art) continue;
@@ -2202,7 +2181,7 @@ static void draw_room_items(unsigned chapter, unsigned room, const Color *backgr
         bool extra = loose_extra(chapter, room, object);
         if (object >= sizeof(drawn) / sizeof(drawn[0]) || drawn[object] ||
             (!extra && (z_parent(object) != room ||
-             (!z_attr(object, ATTR_PORTABLE) && !(chapter == 2 && object == ZORK3_TIME_MACHINE))))) continue;
+             (!z_attr(object, ATTR_PORTABLE) && !(chapter == 2 && object == ZORK3_GOLD_MACHINE))))) continue;
         // The boat has no shore-side placement in several river rooms, so it
         // reaches this generic dropped-item pass while the player is aboard.
         // The interior POV below already depicts the boat around the player.
@@ -3113,7 +3092,7 @@ void draw_room_details(unsigned chapter, unsigned room, const Color *background,
     if (chapter == 1 && room == 159) draw_menhir(focused);
     if (chapter == 0) {
         if (room == 33) draw_cellar_chute(focused);
-        if (room == 18 && z_global(ZORK1_ROPE_TIED)) draw_hanging_rope(113, 15, 44);
+        if (room == 18 && z_global(ZORK1_DOME_ROPE_TIED)) draw_hanging_rope(113, 15, 44);
         if (room == 160 || room == 216) draw_grating(room, targets, focused);
         if (room == 245 || room == 249) draw_shaft_chain(room);
         if (room == 178) draw_dam_indicator(focused);
@@ -3234,7 +3213,7 @@ static void draw_puzzle_floor_items(const Targets *targets, unsigned focused) {
     unsigned floor_items[TARGET_LIMIT];
     for (unsigned i = 0; i < targets->count; i++) {
         unsigned object = targets->id[i];
-        if (object >= 256 || z_parent(object) != ROYAL_PUZZLE_ROOM ||
+        if (object >= 256 || z_parent(object) != ZORK3_ROYAL_PUZZLE_ROOM ||
             !z_attr(object, ATTR_PORTABLE) || !item_pose(2, object)) continue;
         floor_items[visible++] = object;
     }

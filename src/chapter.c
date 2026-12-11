@@ -770,7 +770,7 @@ void story_targets(unsigned chapter, Targets *room, Targets *bag) {
     add_contents(room, here, chapter, 4);
     const uint8_t *locals;
     unsigned n = z_property(here, chapters[chapter].local_prop, &locals);
-    bool puzzle = chapter == 2 && here == ROYAL_PUZZLE_ROOM;
+    bool puzzle = chapter == 2 && here == ZORK3_ROYAL_PUZZLE_ROOM;
     for (unsigned i = 0; i < n; i++) {
         unsigned id = locals[i];
         if (puzzle && (id == 42 || id == 104 || id == 115 || id == 187)) continue;

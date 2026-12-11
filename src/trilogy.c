@@ -297,9 +297,9 @@ static const RoomHint room_hints[] = {
     {2, ZORK3_BEAM_ROOM, {"The light beam is part of a mechanism.",
                           "Leave something solid in the beam, then try the controls nearby.",
                           "Use the sword to interrupt the beam. Press the red button in the Button Room, then go north into the mirror."}},
-    {2, ROYAL_PUZZLE_ROOM, {"Look to survey the square around you.",
-                            "Sandstone walls can slide. Marble walls stay put.",
-                            "At the starting square, push the east wall, then use Paths to move south."}}
+    {2, ZORK3_ROYAL_PUZZLE_ROOM, {"Look to survey the square around you.",
+                                  "Sandstone walls can slide. Marble walls stay put.",
+                                  "At the starting square, push the east wall, then use Paths to move south."}}
 };
 typedef struct {
     const char *title;
@@ -424,57 +424,6 @@ static bool refusal_worth_reading(unsigned room, unsigned direction) {
 static bool stream_boat_instruction(unsigned room, unsigned direction) {
     return chapter == 0 && room == 86 && direction == 9;
 }
-
-enum {
-    ZORK1_GARLIC = 217, ZORK1_BAT_ROOM = 235,
-    ZORK1_CELLAR = 33, ZORK1_FALLS = 47, ZORK1_RAINBOW_END = 125,
-    ZORK1_HADES_GATE = 38, ZORK1_LAND_OF_THE_DEAD = 13, ZORK1_MAINTENANCE_ROOM = 224,
-    ZORK1_ALTAR = 129, ZORK1_CAVE_BELOW_ALTAR = 176, ZORK1_COFFIN = 179,
-    ZORK1_DAMP_CAVE = 25, ZORK1_WHITE_CLIFFS_BEACH = 184,
-    ZORK1_WHITE_CLIFFS_SHORE = 166,
-    ZORK1_DRAFTY_ROOM = 249, ZORK1_TIMBER_ROOM = 8,
-    ZORK1_MIRROR_NORTH = 52, ZORK1_MIRROR_SOUTH = 110,
-    ZORK1_RESERVOIR = 95, ZORK1_RESERVOIR_SOUTH = 123,
-    ZORK1_STREAM = 86, ZORK1_DAM_BASE = 111, ZORK1_DAM = 178,
-    ZORK1_RAINBOW = 202, ZORK1_MAGIC_BOAT = 208,
-    ZORK1_GRATING = 29, ZORK1_GRATING_CLEARING = 160, ZORK1_GRATING_ROOM = 216,
-    ZORK1_TROLL_ROOM = 127, ZORK1_EAST_WEST_PASSAGE = 130, ZORK1_MAZE_ENTRANCE = 104,
-    ZORK1_CYCLOPS_ROOM = 78, ZORK1_TREASURE_ROOM = 82, ZORK1_STRANGE_PASSAGE = 117,
-    ZORK1_DOME_ROOM = 11, ZORK1_TORCH_ROOM = 18, ZORK1_ROPE = 58,
-    ZORK2_BUCKET = 52, ZORK2_CAROUSEL = 144, ZORK2_BALLOON = 169,
-    ZORK2_RIDDLE_ROOM = 238, ZORK2_PEARL_ROOM = 38, ZORK2_RIDDLE_DOOR = 7,
-    ZORK2_ICE_ROOM = 161, ZORK2_LAVA_ROOM = 15, ZORK2_CRYPT_ANTEROOM = 194, ZORK2_CRYPT = 125,
-    ZORK2_STONE_BRIDGE = 80,
-    ZORK2_GUARDED_ROOM = 28, ZORK2_WORKSHOP = 45, ZORK2_COBWEB_DOOR = 43,
-    ZORK2_CERBERUS_ROOM = 162, ZORK2_MARBLE_HALL = 30, ZORK2_PATH_NEAR_STREAM = 212,
-    ZORK2_MENHIR_ROOM = 159, ZORK2_KENNEL = 128, ZORK2_ANGLED_ENTRY = 19,
-    ZORK2_MACHINE_ROOM = 87, ZORK2_LOW_ROOM = 187, ZORK2_TEA_ROOM = 190,
-    ZORK2_DEPOSITORY = 200, ZORK2_EAST_TELLER = 243, ZORK2_WEST_TELLER = 152,
-    ZORK2_BANK_BILLS = 179, ZORK2_BANK_PORTRAIT = 56,
-    ZORK2_NARROW_LEDGE = 13, ZORK2_VOLCANO_BOTTOM = 176,
-    ZORK2_BANK_ENTRANCE = 92, ZORK2_DUSTY_ROOM = 182, ZORK2_WIDE_LEDGE = 143,
-    ZORK2_DINGY_CLOSET = 54, ZORK2_GAS_CAGE = 106, ZORK2_ROBOT = 98,
-    ZORK3_MIRROR_INTERIOR = 160, ZORK3_GOLD_MACHINE = 122,
-    ZORK3_PRISON_CELL = 45, ZORK3_PRISON_CELL_ISOLATED = 225, ZORK3_CELL_DOOR = 183,
-};
-
-enum {
-    ZORK1_RESERVOIR_DRAINED = 14,
-    ZORK1_MAINTENANCE_WATER_LEVEL = 94,
-    ZORK1_HADES_CLEARED = 111,
-    ZORK1_FLOOD_CHEST_HIGH = 11,
-    ZORK1_TROLL_PASSAGE_CLEAR = 21,
-    ZORK1_CYCLOPS_PASSABLE = 10, // CYCLOPS-FLAG is set when asleep or fled.
-    ZORK1_CYCLOPS_FLED = 87,    // MAGIC-FLAG opens both ends of the shortcut.
-    ZORK1_DOME_ROPE_TIED = 99,
-    ZORK2_GLACIER_MELTED = 90,
-    ZORK2_CERBERUS_COLLARED = 118, ZORK2_MARBLE_SHORTCUT_OPEN = 163,
-    ZORK2_MENHIR_POSITION = 45, ZORK2_DIAMOND_SOLVED = 13,
-    ZORK3_HOOD_ENCOUNTER_ROOM = 53, ZORK3_HOOD_BLOCKED_PROPERTY = 128,
-    ZORK3_ACTIVE_MUSEUM_YEAR = 43,
-    ZORK3_AQUEDUCT_LINK_OPEN = 66,
-    ZORK2_ATTR_ROOM_COLLAPSED = 24,
-};
 
 static const struct {
     uint16_t year;
@@ -1743,7 +1692,7 @@ static void refresh_scope(void) {
     // the VM state. Only discard the cache after ordinary travel between rooms.
     if (moved && !restored_snapshot) puzzle_map.valid = false;
     restored_snapshot = false;
-    if (chapter == 2 && room == ROYAL_PUZZLE_ROOM) puzzle_map_update(&puzzle_map, response, &response_size);
+    if (chapter == 2 && room == ZORK3_ROYAL_PUZZLE_ROOM) puzzle_map_update(&puzzle_map, response, &response_size);
     if (!dark && room && room < 256) visited[room >> 3] |= 1u << (room & 7);
     update_hint_nudge();
     unsigned old = focus < nearby.count ? nearby.id[focus] : 0;
@@ -1972,7 +1921,7 @@ static AudioCue committed_story_cue(unsigned after, bool found_cyclops_clue, boo
     if ((chapter == 1 || chapter == 2) &&
         text_has(response, "The spray smells like a mixture of old socks and burning rubber."))
         return AUDIO_CUE_REPELLENT;
-    if (chapter == 2 && turn_room == ROYAL_PUZZLE_ROOM && after == 143 &&
+    if (chapter == 2 && turn_room == ZORK3_ROYAL_PUZZLE_ROOM && after == 143 &&
         text_has(response, "With the help of the ladder, you exit the puzzle."))
         return AUDIO_CUE_PUZZLE_LADDER;
     if (chapter == 0 && turn_room == 178 && after == 178 &&
@@ -2108,7 +2057,7 @@ static AudioCue committed_story_cue(unsigned after, bool found_cyclops_clue, boo
         z_global(93) && text_has(response, "The acoustics of the room change subtly."))
         return AUDIO_CUE_ECHO;
     if (chapter == 1 && text_has(response, "rusty iron key falls from it")) return AUDIO_CUE_MAT;
-    if (chapter == 2 && turn_room == ROYAL_PUZZLE_ROOM && text_has(response, "wall slides forward"))
+    if (chapter == 2 && turn_room == ZORK3_ROYAL_PUZZLE_ROOM && text_has(response, "wall slides forward"))
         return AUDIO_CUE_WALL;
     if (chapter == 1 && text_has(response, "cloth bag inflates as it fills with hot air"))
         return AUDIO_CUE_IGNITION;
@@ -2357,7 +2306,7 @@ static void complete_turn(void) {
     // Only an actual arrival can establish an edge into or out of that room.
     if (turn_room && after != turn_room) {
         record_room_arrival(after, cue);
-    } else if (travel_room && !(chapter == 2 && travel_room == ROYAL_PUZZLE_ROOM) &&
+    } else if (travel_room && !(chapter == 2 && travel_room == ZORK3_ROYAL_PUZZLE_ROOM) &&
                !mirror_interior(travel_room) && !movable_container(turn_container)) {
         world_graph_blocked(&graph, travel_room, travel_direction);
     }
@@ -2817,7 +2766,7 @@ static bool distinct_room_label(uint8_t room, char out[Z_NAME_MAX]) {
 
 static void world_label(uint8_t room, char out[Z_NAME_MAX]) {
     if (distinct_room_label(room, out)) return;
-    if (chapter == 2 && room == ROYAL_PUZZLE_ROOM) {
+    if (chapter == 2 && room == ZORK3_ROYAL_PUZZLE_ROOM) {
         out[0] = 0;
         append_text(out, Z_NAME_MAX, "Royal Puzzle");
     } else {
@@ -3185,7 +3134,7 @@ static void draw_explore(bool reviewing) {
         if (chapter == 1 && room_object == 125)
             draw_room_details(chapter, room_object, story_scene(chapter, room_name), &nearby, focused);
     }
-    else if (chapter == 2 && room_object == ROYAL_PUZZLE_ROOM)
+    else if (chapter == 2 && room_object == ZORK3_ROYAL_PUZZLE_ROOM)
         draw_puzzle_map(&puzzle_map, &nearby, focused);
     else {
         const Color *art = story_scene(chapter, room_name);
@@ -3499,7 +3448,7 @@ static unsigned canonical_routine_path(unsigned room, unsigned direction) {
 
 static unsigned canonical_traversal_direction(unsigned room, unsigned direction, unsigned destination) {
     if (direction >= GRAPH_DIR_OTHER || !destination || angled_room_number(room) ||
-        carousel_room(room) || (chapter == 2 && room == ROYAL_PUZZLE_ROOM))
+        carousel_room(room) || (chapter == 2 && room == ZORK3_ROYAL_PUZZLE_ROOM))
         return direction;
     if (chapter == 1 && room == ZORK2_LOW_ROOM) {
         if (destination == ZORK2_MACHINE_ROOM) return 1;
@@ -3527,7 +3476,7 @@ static void collect_paths(void) {
     }
 
     static const uint8_t puzzle_neighbor[8] = {1, 5, 7, 3, 2, 8, 6, 0};
-    bool royal_puzzle = chapter == 2 && room_object == ROYAL_PUZZLE_ROOM;
+    bool royal_puzzle = chapter == 2 && room_object == ZORK3_ROYAL_PUZZLE_ROOM;
     unsigned available = 0;
     for (unsigned direction = 0; direction < 12; direction++) {
         if (stream_boat_instruction(room_object, direction)) {
@@ -3607,7 +3556,7 @@ static void draw_path_destination(void) {
     }
     if (selected >= path_count || dark ||
         (carousel_room(room_object) && !carousel_stopped()) ||
-        (chapter == 2 && room_object == ROYAL_PUZZLE_ROOM))
+        (chapter == 2 && room_object == ZORK3_ROYAL_PUZZLE_ROOM))
         return;
 
     unsigned direction = path_options[selected];
@@ -3637,7 +3586,7 @@ static const char *path_uncertainty(unsigned direction) {
         return carousel_stopped() && direction < 8 ? NULL : "Random";
     // These have no condition to meet, or explain themselves on screen.
     if (angled_room_number(room_object) || (chapter == 1 && room_object == ZORK2_LOW_ROOM) ||
-        (chapter == 2 && room_object == ROYAL_PUZZLE_ROOM)) return NULL;
+        (chapter == 2 && room_object == ZORK3_ROYAL_PUZZLE_ROOM)) return NULL;
     if (always_refused(room_object, direction)) return "No way";
     const uint8_t *exit;
     size_t size = z_property(room_object, path_properties[direction], &exit);
@@ -3998,7 +3947,7 @@ static bool award_revealed(unsigned id) {
         case Z3_A_CAN_DO_ATTITUDE: return room_seen(ZORK3_UNDERWATER) && z_parent(195) == ZORK3_UNDERWATER;
         case Z3_TIME_TRAVELER: case Z3_THREE_TIMES_THE_VIEW: return award_earned(Z3_MUSEUM_MEMBER);
         case Z3_MUSEUM_S_MESSAGE: case Z3_A_RING_THROUGH_TIME: return award_earned(Z3_MUSEUM_MEMBER);
-        case Z3_A_ROYAL_MOVE: return room_seen(ROYAL_PUZZLE_ROOM);
+        case Z3_A_ROYAL_MOVE: return room_seen(ZORK3_ROYAL_PUZZLE_ROOM);
         case Z3_SIDE_ROOM_TOURIST: return room_seen(ZORK3_PUZZLE_ENTRANCE) || room_seen(143);
         case Z3_THROUGH_THE_LOOKING_GLASS: case Z3_SHORT_POLE_LONG_WAY: case Z3_A_NARROW_ESCAPE:
             return room_seen(160);
@@ -4159,7 +4108,7 @@ static void draw_trilogy_achievements(void) {
 enum { LIGHT_METER_RIGHT = 212, LIGHT_METER_SEGMENTS = 5 };
 static const uint8_t lantern_ids[] = {146, 149, 126};
 static const uint16_t lantern_full_turns[] = {385, 650, 650};
-enum { ZORK1_CANDLES = 26, ZORK1_CANDLE_TURNS = 75 };
+enum { ZORK1_CANDLE_TURNS = 75 };
 static const uint8_t matchbook_ids[] = {17, 23, 0};
 
 // Segments to fill, rounding up so any light left shows at least one.
@@ -4697,10 +4646,10 @@ static void zork3_next_steps(NextStepList *list, unsigned player) {
             "Bring the golden ring back to your own time.", "How do I take the royal jewels?");
     suggest(list, !z_parent(111) && z_global(60) && z_global(43) == 948, 176,
             "Retrieve the golden ring from where you hid it.", "How do I take the royal jewels?");
-    suggest(list, room_seen(ROYAL_PUZZLE_ROOM) && (!z_parent(77) || z_parent(77) == ROYAL_PUZZLE_ROOM),
-            ROYAL_PUZZLE_ROOM, "Find the book hidden in the Royal Puzzle.",
+    suggest(list, room_seen(ZORK3_ROYAL_PUZZLE_ROOM) && (!z_parent(77) || z_parent(77) == ZORK3_ROYAL_PUZZLE_ROOM),
+            ZORK3_ROYAL_PUZZLE_ROOM, "Find the book hidden in the Royal Puzzle.",
             "Is there anything I can do when I'm trapped in the small square room with marble and sandstone walls?");
-    suggest(list, z_parent(77) == player && room_object == ROYAL_PUZZLE_ROOM, ROYAL_PUZZLE_ROOM,
+    suggest(list, z_parent(77) == player && room_object == ZORK3_ROYAL_PUZZLE_ROOM, ZORK3_ROYAL_PUZZLE_ROOM,
             "Find your way out of the Royal Puzzle.", "I'm lost in the puzzle. How do I get out?");
     suggest(list, room_seen(30) && z_parent(59) == 110, 30,
             "Unmask the hooded figure in the Land of Shadow.", "What do I do about the hooded figure?");
@@ -5450,7 +5399,7 @@ static void cycle_room_focus(bool forward) {
         return;
     }
     if (!focus_order_valid) {
-        const PuzzleMap *map = !dark && chapter == 2 && room_object == ROYAL_PUZZLE_ROOM
+        const PuzzleMap *map = !dark && chapter == 2 && room_object == ZORK3_ROYAL_PUZZLE_ROOM
             ? &puzzle_map : NULL;
         const Color *art = !map && (!dark || (chapter == 1 && room_object == 125))
             ? story_scene(chapter, room_name) : NULL;
@@ -6327,7 +6276,7 @@ static const uint8_t room_music[CHAPTERS][256] = {
         [ZORK3_BEAM_ROOM] = AUDIO_MIRROR, [ZORK3_BUTTON_ROOM] = AUDIO_MIRROR,
         [ZORK3_GREAT_DOOR] = AUDIO_MIRROR, [ZORK3_ENGRAVINGS_ROOM] = AUDIO_MIRROR,
         [ZORK3_PUZZLE_ENTRANCE] = AUDIO_PUZZLE, [143] = AUDIO_PUZZLE,
-        [ROYAL_PUZZLE_ROOM] = AUDIO_PUZZLE,
+        [ZORK3_ROYAL_PUZZLE_ROOM] = AUDIO_PUZZLE,
         [ZORK3_CRYSTAL_GROTTO] = AUDIO_ROYAL, [ZORK3_ROYAL_HALL] = AUDIO_ROYAL,
         [ZORK3_JEWEL_947] = AUDIO_ROYAL, [ZORK3_JEWEL_PAST] = AUDIO_ROYAL,
         [ZORK3_JEWEL_PRESENT] = AUDIO_ROYAL, [ZORK3_ENDLESS_STAIR] = AUDIO_STAIR,
