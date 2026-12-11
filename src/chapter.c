@@ -65,7 +65,7 @@ bool story_touched(unsigned chapter, unsigned object) {
     return z_attr(object, touched[chapter]);
 }
 
-bool story_invisible(unsigned chapter, unsigned object) {
+static bool story_invisible(unsigned chapter, unsigned object) {
     static const uint8_t invisible[] = {ZORK1_ATTR_INVISIBLE, ZORK2_ATTR_INVISIBLE, ZORK3_ATTR_INVISIBLE};
     return z_attr(object, invisible[chapter]);
 }

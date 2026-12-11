@@ -71,7 +71,7 @@ void speech_open(SpeechPicker *speech, WordMode mode) {
     speech->delete_focused = false;
 }
 
-unsigned speech_word_limit(const SpeechPicker *speech) {
+static unsigned speech_word_limit(const SpeechPicker *speech) {
     return speech->mode == WORDS_COMMAND ? WORDS_PER_COMMAND : WORDS_PER_PHRASE;
 }
 

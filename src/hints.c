@@ -62,7 +62,7 @@ static const HintEntry *find_hint_topic_in(const HintEntry *guide, unsigned menu
     return NULL;
 }
 
-const HintEntry *hint_find_topic(unsigned chapter, const char *title) {
+static const HintEntry *hint_find_topic(unsigned chapter, const char *title) {
     return find_hint_topic_in(invisiclues[chapter], 0, title);
 }
 

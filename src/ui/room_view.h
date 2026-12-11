@@ -19,7 +19,6 @@ extern unsigned room_text_page, room_text_pages;
 
 // The choices offered when a chapter ends.
 enum { FINISHED_OPTION_COUNT = 3 };
-extern const char *const finished_options[FINISHED_OPTION_COUNT];
 
 // The text the story gave when the player entered this room.
 const char *room_entry_text(void);

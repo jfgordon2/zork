@@ -9,8 +9,8 @@
 
 static unsigned shore_swim_direction(unsigned chapter, unsigned room) {
     if (chapter == 2) {
-        if (room == ZORK3_SOUTH_SHORE) return 0; // North
-        if (room == ZORK3_WEST_SHORE) return 1;  // East
+        if (room == ZORK3_SOUTH_SHORE) return GRAPH_DIR_NORTH;
+        if (room == ZORK3_WEST_SHORE) return GRAPH_DIR_EAST;
     }
     return GRAPH_DIR_OTHER;
 }
@@ -24,8 +24,8 @@ const MuseumEra museum_eras[MUSEUM_ERA_COUNT] = {
 };
 
 static unsigned guardian_passage_destination(unsigned room, unsigned direction) {
-    bool north = direction == 0 || direction == 4 || direction == 7;
-    bool south = direction == 2 || direction == 5 || direction == 6;
+    bool north = direction == GRAPH_DIR_NORTH || direction == GRAPH_DIR_NORTHEAST || direction == GRAPH_DIR_NORTHWEST;
+    bool south = direction == GRAPH_DIR_SOUTH || direction == GRAPH_DIR_SOUTHEAST || direction == GRAPH_DIR_SOUTHWEST;
     if (north && room == ZORK3_GUARDIANS_SOUTH) return ZORK3_GUARDIANS_HALL;
     if (south && room == ZORK3_GUARDIANS_NORTH) return ZORK3_GUARDIANS_HALL;
     if (room == ZORK3_GUARDIANS_HALL) {
@@ -58,11 +58,11 @@ static unsigned museum_door_destination(unsigned room, unsigned direction) {
         unsigned entrance = museum_eras[i].entrance;
         unsigned technology = museum_eras[i].technology;
         unsigned jewel = museum_eras[i].jewel;
-        if ((room == entrance && direction == 0) ||
-            (room == technology && (direction == 2 || direction == 11)))
+        if ((room == entrance && direction == GRAPH_DIR_NORTH) ||
+            (room == technology && (direction == GRAPH_DIR_SOUTH || direction == GRAPH_DIR_OUT)))
             return z_attr(ZORK3_WOODEN_DOOR_82, ATTR_OPEN) ? (room == entrance ? technology : entrance) : 0;
-        if ((room == entrance && direction == 1) ||
-            (room == jewel && (direction == 3 || direction == 11)))
+        if ((room == entrance && direction == GRAPH_DIR_EAST) ||
+            (room == jewel && (direction == GRAPH_DIR_WEST || direction == GRAPH_DIR_OUT)))
             return z_attr(ZORK3_STONE_DOOR, ATTR_OPEN) ? (room == entrance ? jewel : entrance) : 0;
         break;
     }
@@ -144,7 +144,7 @@ static bool zork3_refusal_worth_reading(unsigned room, unsigned direction) {
 }
 
 static const char *zork3_path_restriction(unsigned room, unsigned direction, unsigned fixed) {
-    if (room == ZORK3_UNDERWATER && direction == 8 && z_lake_roc_pending()) return "Dangerous";
+    if (room == ZORK3_UNDERWATER && direction == GRAPH_DIR_UP && z_lake_roc_pending()) return "Dangerous";
     if ((fixed == ZORK3_GUARDIANS_HALL || room == ZORK3_GUARDIANS_HALL ||
          room == ZORK3_GUARDIANS_SOUTH || room == ZORK3_GUARDIANS_NORTH) &&
         guardian_passage_destination(room, direction) && !protected_guardian_destination(room, direction))
@@ -158,27 +158,27 @@ static const char *zork3_path_restriction(unsigned room, unsigned direction, uns
 static unsigned zork3_passage_destination(unsigned room, unsigned direction) {
     unsigned guarded = protected_guardian_destination(room, direction);
     if (guarded) return guarded;
-    if (room == ZORK3_DUNGEON_ENTRANCE && direction == 2)
+    if (room == ZORK3_DUNGEON_ENTRANCE && direction == GRAPH_DIR_SOUTH)
         return ZORK3_GUARDIANS_NORTH;
     if (z_global(ZORK3_AQUEDUCT_LINK_OPEN)) {
-        if (room == ZORK3_HIGH_ARCH && direction == 0) return ZORK3_WATER_SLIDE;
-        if (room == ZORK3_WATER_SLIDE && direction == 2) return ZORK3_HIGH_ARCH;
+        if (room == ZORK3_HIGH_ARCH && direction == GRAPH_DIR_NORTH) return ZORK3_WATER_SLIDE;
+        if (room == ZORK3_WATER_SLIDE && direction == GRAPH_DIR_SOUTH) return ZORK3_HIGH_ARCH;
     }
     if (z_attr(ZORK3_ENGRAVINGS_SECRET_DOOR, ATTR_OPEN)) {
-        if (room == ZORK3_BUTTON_ROOM && (direction == 8 || direction == 2))
+        if (room == ZORK3_BUTTON_ROOM && (direction == GRAPH_DIR_UP || direction == GRAPH_DIR_SOUTH))
             return ZORK3_ENGRAVINGS_ROOM;
-        if (room == ZORK3_ENGRAVINGS_ROOM && (direction == 9 || direction == 0))
+        if (room == ZORK3_ENGRAVINGS_ROOM && (direction == GRAPH_DIR_DOWN || direction == GRAPH_DIR_NORTH))
             return ZORK3_BUTTON_ROOM;
     }
-    if (room == ZORK3_CLIFF_TOP && direction == 9 && zork3_cliff_rope_lowered())
+    if (room == ZORK3_CLIFF_TOP && direction == GRAPH_DIR_DOWN && zork3_cliff_rope_lowered())
         return ZORK3_CLIFF_LEDGE;
     if (zork3_great_door_cleft_open()) {
-        if (room == ZORK3_GREAT_DOOR && direction == 1) return ZORK3_MUSEUM_ENTRANCE_PRESENT;
-        if (room == ZORK3_MUSEUM_ENTRANCE_PRESENT && direction == 3) return ZORK3_GREAT_DOOR;
+        if (room == ZORK3_GREAT_DOOR && direction == GRAPH_DIR_EAST) return ZORK3_MUSEUM_ENTRANCE_PRESENT;
+        if (room == ZORK3_MUSEUM_ENTRANCE_PRESENT && direction == GRAPH_DIR_WEST) return ZORK3_GREAT_DOOR;
     }
     if (z_attr(ZORK3_CELL_DOOR, ATTR_OPEN)) {
-        if (room == ZORK3_NORTH_CORRIDOR && direction == 2) return ZORK3_PRISON_CELL;
-        if (room == ZORK3_PRISON_CELL && (direction == 0 || direction == 11))
+        if (room == ZORK3_NORTH_CORRIDOR && direction == GRAPH_DIR_SOUTH) return ZORK3_PRISON_CELL;
+        if (room == ZORK3_PRISON_CELL && (direction == GRAPH_DIR_NORTH || direction == GRAPH_DIR_OUT))
             return ZORK3_NORTH_CORRIDOR;
     }
     // The story keeps the encounter room after clearing the blocked exit.
@@ -217,7 +217,7 @@ static bool zork3_path_alias_blocked(unsigned room, unsigned destination) {
 }
 
 static bool zork3_preferred_path(unsigned room, unsigned direction) {
-    return room == ZORK3_WATER_SLIDE && direction == 9;
+    return room == ZORK3_WATER_SLIDE && direction == GRAPH_DIR_DOWN;
 }
 
 // Exits whose routine answers several directions the same way, and the one Paths shows.

@@ -35,7 +35,7 @@ uint8_t route_destination IWRAM_DATA;
 
 // The compass exit of a spinning room that leads to destination.
 static unsigned spoke_direction(unsigned hub, unsigned destination) {
-    for (unsigned direction = 0; direction < 8; direction++) {
+    for (unsigned direction = 0; direction < GRAPH_DIR_UP; direction++) {
         const uint8_t *exit;
         if (z_property(hub, path_properties[direction], &exit) == 1 &&
             exit[0] == destination)
@@ -235,7 +235,7 @@ static void collect_live_vertical_exits(void) {
     map_live_vertical_count = 0;
     for (unsigned room = 1; room < 256; room++) {
         if (!room_seen(room)) continue;
-        for (unsigned direction = 8; direction < 12; direction++) {
+        for (unsigned direction = GRAPH_DIR_UP; direction < GRAPH_DIR_OTHER; direction++) {
             unsigned destination = available_travel_destination(room, direction);
             if (!destination) continue;
             if (!room_seen(destination))

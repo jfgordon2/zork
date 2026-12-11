@@ -27,7 +27,6 @@ unsigned displayed_route_direction(void);
 void draw_path_destination(void);
 void draw_path_marks(unsigned direction, int y, unsigned route_direction, unsigned back_direction,
                      unsigned urgent_direction);
-const char *path_uncertainty(unsigned direction);
 const char *path_movement_cue(unsigned direction);
 
 // The story command that takes an exit.

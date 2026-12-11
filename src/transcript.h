@@ -18,7 +18,6 @@ extern char transcript[TRANSCRIPT_CAPACITY];
 extern char transcript_expanded[TRANSCRIPT_ENTRY_CAPACITY];
 extern uint16_t transcript_start[TRANSCRIPT_ENTRIES], transcript_length[TRANSCRIPT_ENTRIES];
 // Cache short entries; zero also lets long entries be counted on demand.
-extern uint8_t transcript_rows[TRANSCRIPT_ENTRIES];
 extern unsigned transcript_used, transcript_count, transcript_page;
 extern bool transcript_trimmed;
 // One-based index of the pinned room description, or zero if absent.

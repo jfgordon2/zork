@@ -42,12 +42,12 @@ unsigned room_text_page IWRAM_DATA, room_text_pages IWRAM_DATA;
 bool show_room_text IWRAM_DATA;
 
 static int direction_label_width(unsigned direction, const char *const directions[12]) {
-    if (direction >= 4 && direction <= 7) return label_width(directions[0]);
+    if (direction >= GRAPH_DIR_NORTHEAST && direction <= GRAPH_DIR_NORTHWEST) return label_width(directions[0]);
     return label_width(directions[direction]);
 }
 
 void draw_direction_label(int x, int y, unsigned direction, const char *const directions[12], Color color) {
-    if (direction < 4 || direction > 7) {
+    if (direction < GRAPH_DIR_NORTHEAST || direction > GRAPH_DIR_NORTHWEST) {
         label(x, y, directions[direction], color);
         return;
     }
@@ -158,7 +158,7 @@ static void draw_header(const char *name, const char *right, bool show_exits, bo
     paragraph(12, 4, available_name, 1, name, UI_PAPER);
 }
 
-const char *const finished_options[FINISHED_OPTION_COUNT] = {
+static const char *const finished_options[FINISHED_OPTION_COUNT] = {
     "Restart chapter", "Restore saved game", "Return to trilogy"
 };
 

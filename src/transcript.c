@@ -11,7 +11,7 @@
 char transcript[TRANSCRIPT_CAPACITY];
 char transcript_expanded[TRANSCRIPT_ENTRY_CAPACITY];
 uint16_t transcript_start[TRANSCRIPT_ENTRIES], transcript_length[TRANSCRIPT_ENTRIES];
-uint8_t transcript_rows[TRANSCRIPT_ENTRIES];
+static uint8_t transcript_rows[TRANSCRIPT_ENTRIES];
 unsigned transcript_used, transcript_count, transcript_page;
 bool transcript_trimmed;
 unsigned room_entry IWRAM_DATA;

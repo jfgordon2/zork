@@ -496,7 +496,7 @@ void draw_room_item(unsigned focused_object, const SceneSprite *art,
     }
 }
 
-void content_pixel(int x, int y, Color color) {
+static void content_pixel(int x, int y, Color color) {
     if ((unsigned)x < SCREEN_W && (unsigned)y < SCREEN_H) pixel(x, y, color);
 }
 

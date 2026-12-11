@@ -16,7 +16,6 @@ extern unsigned response_size;
 extern uint16_t page_offsets[STORY_PAGES_MAX];
 extern unsigned page_count, page;
 // Set when the reply did not fit; text_pages() then ends it with a note.
-extern bool text_truncated;
 
 void story_pages_clear(void);
 // Adds story output, folding control characters and runs of blank lines.

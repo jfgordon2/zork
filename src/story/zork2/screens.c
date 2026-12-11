@@ -33,7 +33,8 @@ static const char *zork2_room_label(unsigned room, unsigned *index) {
 static bool zork2_scrambled_room(unsigned room) { return room == ZORK2_LOW_ROOM; }
 
 static bool zork2_path_hidden(unsigned room, unsigned direction) {
-    return room == ZORK2_LOW_ROOM && !carousel_stopped(1) && direction != 1 && direction != 5 && direction != 11;
+    return room == ZORK2_LOW_ROOM && !carousel_stopped(1) && direction != GRAPH_DIR_EAST &&
+           direction != GRAPH_DIR_SOUTHEAST && direction != GRAPH_DIR_OUT;
 }
 
 static const char *zork2_path_hint(unsigned room) {
@@ -41,12 +42,12 @@ static const char *zork2_path_hint(unsigned room) {
 }
 
 static const char *zork2_movement_cue(unsigned room, unsigned direction, bool dark) {
-    if ((room == ZORK2_CRYPT && direction == 2 && z_attr(ZORK2_CRYPT_SECRET_DOOR, ATTR_OPEN)) ||
-        (room == ZORK2_NARROW_LEDGE && direction == 3 && zork2_volcano_escape_open()))
+    if ((room == ZORK2_CRYPT && direction == GRAPH_DIR_SOUTH && z_attr(ZORK2_CRYPT_SECRET_DOOR, ATTR_OPEN)) ||
+        (room == ZORK2_NARROW_LEDGE && direction == GRAPH_DIR_WEST && zork2_volcano_escape_open()))
         return "One-way descent";
     if (dark) return NULL;
-    if (room == ZORK2_TINY_ROOM && direction == 9) return "Climb down"; // 9 is down, 8 up.
-    if (room == ZORK2_LEDGE_IN_RAVINE && direction == 8) return "Climb up";
+    if (room == ZORK2_TINY_ROOM && direction == GRAPH_DIR_DOWN) return "Climb down"; // 9 is down, 8 up.
+    if (room == ZORK2_LEDGE_IN_RAVINE && direction == GRAPH_DIR_UP) return "Climb up";
     return NULL;
 }
 
@@ -64,7 +65,7 @@ static const char *zork2_hazard(unsigned room, unsigned *escape) {
          depth++, parent = z_parent(parent)) {
         if (parent == player) return "Fuse burning";
         if (parent == ZORK2_DUSTY_ROOM) {
-            if (escape) *escape = 0;
+            if (escape) *escape = GRAPH_DIR_NORTH;
             return "Fuse lit - go N";
         }
     }

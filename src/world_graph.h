@@ -4,9 +4,25 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+// Directions in the order of the story's exit properties (path_commands).
+enum {
+    GRAPH_DIR_NORTH,
+    GRAPH_DIR_EAST,
+    GRAPH_DIR_SOUTH,
+    GRAPH_DIR_WEST,
+    GRAPH_DIR_NORTHEAST,
+    GRAPH_DIR_SOUTHEAST,
+    GRAPH_DIR_SOUTHWEST,
+    GRAPH_DIR_NORTHWEST,
+    GRAPH_DIR_UP,
+    GRAPH_DIR_DOWN,
+    GRAPH_DIR_IN,
+    GRAPH_DIR_OUT,
+    GRAPH_DIR_OTHER
+};
+
 enum {
     GRAPH_EDGE_CAP = 512,
-    GRAPH_DIR_OTHER = 12,
     GRAPH_UNRETURNED = 0x10,
     GRAPH_ONE_WAY = 0x20,
     GRAPH_CONDITIONAL = 0x40,

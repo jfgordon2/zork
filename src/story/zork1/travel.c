@@ -17,7 +17,7 @@ static bool frigid_river(unsigned room) {
 }
 
 static bool stream_boat_instruction(unsigned chapter, unsigned room, unsigned direction) {
-    return chapter == 0 && room == ZORK1_STREAM && direction == 9;
+    return chapter == 0 && room == ZORK1_STREAM && direction == GRAPH_DIR_DOWN;
 }
 
 bool river_drift(unsigned chapter, unsigned from, unsigned to) {
@@ -36,11 +36,11 @@ bool boat_occupied_at(unsigned room) {
 }
 
 static unsigned reservoir_shore_destination(unsigned room, unsigned direction) {
-    if (room == ZORK1_RESERVOIR_SOUTH && direction == 0) return ZORK1_RESERVOIR;
-    if (room == ZORK1_RESERVOIR_NORTH && direction == 2) return ZORK1_RESERVOIR;
+    if (room == ZORK1_RESERVOIR_SOUTH && direction == GRAPH_DIR_NORTH) return ZORK1_RESERVOIR;
+    if (room == ZORK1_RESERVOIR_NORTH && direction == GRAPH_DIR_SOUTH) return ZORK1_RESERVOIR;
     if (room == ZORK1_RESERVOIR) {
-        if (direction == 0) return ZORK1_RESERVOIR_NORTH;
-        if (direction == 2) return ZORK1_RESERVOIR_SOUTH;
+        if (direction == GRAPH_DIR_NORTH) return ZORK1_RESERVOIR_NORTH;
+        if (direction == GRAPH_DIR_SOUTH) return ZORK1_RESERVOIR_SOUTH;
     }
     return 0;
 }
@@ -51,8 +51,8 @@ bool trapdoor_open(void) {
 
 static unsigned trapdoor_direction(unsigned chapter, unsigned from, unsigned to) {
     if (chapter == 0) {
-        if (from == ZORK1_LIVING_ROOM && to == ZORK1_CELLAR) return 9;
-        if (from == ZORK1_CELLAR && to == ZORK1_LIVING_ROOM) return 8;
+        if (from == ZORK1_LIVING_ROOM && to == ZORK1_CELLAR) return GRAPH_DIR_DOWN;
+        if (from == ZORK1_CELLAR && to == ZORK1_LIVING_ROOM) return GRAPH_DIR_UP;
     }
     return GRAPH_DIR_OTHER;
 }
@@ -69,17 +69,19 @@ static bool river_current(unsigned chapter, unsigned to, const char *response) {
 }
 
 static unsigned rainbow_exit(unsigned room, unsigned direction) {
-    if (room == ZORK1_FALLS && (direction == 3 || direction == 8)) return ZORK1_RAINBOW;
-    if (room == ZORK1_RAINBOW_END && (direction == 1 || direction == 4 || direction == 8))
+    if (room == ZORK1_FALLS && (direction == GRAPH_DIR_WEST || direction == GRAPH_DIR_UP)) return ZORK1_RAINBOW;
+    if (room == ZORK1_RAINBOW_END &&
+        (direction == GRAPH_DIR_EAST || direction == GRAPH_DIR_NORTHEAST || direction == GRAPH_DIR_UP))
         return ZORK1_RAINBOW;
-    if (room == ZORK1_RAINBOW && (direction == 1 || direction == 3))
+    if (room == ZORK1_RAINBOW && (direction == GRAPH_DIR_EAST || direction == GRAPH_DIR_WEST))
         return fixed_exit_destination(room, direction);
     return 0;
 }
 
 static unsigned squeeze_destination(unsigned room, unsigned direction) {
-    if (room == ZORK1_DRAFTY_ROOM && (direction == 1 || direction == 11)) return ZORK1_TIMBER_ROOM;
-    if (room == ZORK1_TIMBER_ROOM && direction == 3) return ZORK1_DRAFTY_ROOM;
+    if (room == ZORK1_DRAFTY_ROOM && (direction == GRAPH_DIR_EAST || direction == GRAPH_DIR_OUT))
+        return ZORK1_TIMBER_ROOM;
+    if (room == ZORK1_TIMBER_ROOM && direction == GRAPH_DIR_WEST) return ZORK1_DRAFTY_ROOM;
     return 0;
 }
 
@@ -94,10 +96,10 @@ bool zork1_drafty_squeeze_fits(void) {
 
 static unsigned white_cliffs_footpath_destination(unsigned room, unsigned direction) {
     if (room == ZORK1_WHITE_CLIFFS_BEACH) {
-        if (direction == 2) return ZORK1_WHITE_CLIFFS_SHORE;
-        if (direction == 3) return ZORK1_DAMP_CAVE;
+        if (direction == GRAPH_DIR_SOUTH) return ZORK1_WHITE_CLIFFS_SHORE;
+        if (direction == GRAPH_DIR_WEST) return ZORK1_DAMP_CAVE;
     }
-    if (room == ZORK1_WHITE_CLIFFS_SHORE && direction == 0) return ZORK1_WHITE_CLIFFS_BEACH;
+    if (room == ZORK1_WHITE_CLIFFS_SHORE && direction == GRAPH_DIR_NORTH) return ZORK1_WHITE_CLIFFS_BEACH;
     return 0;
 }
 
@@ -109,15 +111,15 @@ static const char *white_cliffs_footpath_restriction(unsigned room) {
 }
 
 bool dome_descent(unsigned chapter, unsigned room, unsigned direction) {
-    return chapter == 0 && room == ZORK1_DOME_ROOM && direction == 9;
+    return chapter == 0 && room == ZORK1_DOME_ROOM && direction == GRAPH_DIR_DOWN;
 }
 
 bool altar_descent(unsigned chapter, unsigned room, unsigned direction) {
-    return chapter == 0 && room == ZORK1_ALTAR && direction == 9;
+    return chapter == 0 && room == ZORK1_ALTAR && direction == GRAPH_DIR_DOWN;
 }
 
 unsigned zork1_maze_descent(unsigned chapter, unsigned room, unsigned direction) {
-    if (chapter != 0 || direction != 9) return 0;
+    if (chapter != 0 || direction != GRAPH_DIR_DOWN) return 0;
     // Release 119's MAZE-DIODES routine has four fixed, one-way descents.
     switch (room) {
         case ZORK1_MAZE_19: return ZORK1_MAZE_193;
@@ -176,7 +178,7 @@ static const char *zork1_path_restriction(unsigned room, unsigned direction, uns
         return "Leave boat";
     if (room == ZORK1_RESERVOIR && fixed == ZORK1_STREAM) {
         if (!boat_occupied_at(room)) return "Need boat";
-        if (direction == 8) return "Use West";
+        if (direction == GRAPH_DIR_UP) return "Use West";
     }
     return NULL;
 }
@@ -193,18 +195,18 @@ static unsigned zork1_passage_destination(unsigned room, unsigned direction) {
     if (cliff) return white_cliffs_footpath_restriction(room) ? 0 : cliff;
     unsigned squeeze = squeeze_destination(room, direction);
     if (squeeze && zork1_drafty_squeeze_fits()) return squeeze;
-    if (((room == ZORK1_GRATING_CLEARING && direction == 9) ||
-         (room == ZORK1_GRATING_ROOM && direction == 8)) &&
+    if (((room == ZORK1_GRATING_CLEARING && direction == GRAPH_DIR_DOWN) ||
+         (room == ZORK1_GRATING_ROOM && direction == GRAPH_DIR_UP)) &&
         !z_attr(ZORK1_GRATING, ZORK1_ATTR_INVISIBLE) && z_attr(ZORK1_GRATING, ATTR_OPEN))
         return room == ZORK1_GRATING_CLEARING ? ZORK1_GRATING_ROOM : ZORK1_GRATING_CLEARING;
-    if (room == ZORK1_LIVING_ROOM && direction == 9 && trapdoor_open()) return ZORK1_CELLAR;
-    if (room == ZORK1_CELLAR && direction == 8 && trapdoor_open()) return ZORK1_LIVING_ROOM;
-    if (room == ZORK1_HADES_GATE && (direction == 2 || direction == 10) &&
+    if (room == ZORK1_LIVING_ROOM && direction == GRAPH_DIR_DOWN && trapdoor_open()) return ZORK1_CELLAR;
+    if (room == ZORK1_CELLAR && direction == GRAPH_DIR_UP && trapdoor_open()) return ZORK1_LIVING_ROOM;
+    if (room == ZORK1_HADES_GATE && (direction == GRAPH_DIR_SOUTH || direction == GRAPH_DIR_IN) &&
         z_global(ZORK1_HADES_CLEARED))
         return ZORK1_LAND_OF_THE_DEAD;
     if (room == ZORK1_TROLL_ROOM && z_global(ZORK1_TROLL_PASSAGE_CLEAR)) {
-        if (direction == 1) return ZORK1_EAST_WEST_PASSAGE;
-        if (direction == 3) return ZORK1_MAZE_ENTRANCE;
+        if (direction == GRAPH_DIR_EAST) return ZORK1_EAST_WEST_PASSAGE;
+        if (direction == GRAPH_DIR_WEST) return ZORK1_MAZE_ENTRANCE;
     }
     unsigned shore = reservoir_shore_destination(room, direction);
     if (shore && z_global(ZORK1_RESERVOIR_DRAINED)) return shore;
@@ -216,18 +218,18 @@ static unsigned zork1_passage_destination(unsigned room, unsigned direction) {
     if (room == ZORK1_DAM_BASE && fixed == ZORK1_DAM && !boat_occupied_at(room))
         return fixed;
     if (room == ZORK1_RESERVOIR && fixed == ZORK1_STREAM)
-        return direction == 3 && boat_occupied_at(room) ? fixed : 0;
-    if (requires_boat(0, room, fixed) && !(direction == 9 && frigid_river(room)) &&
+        return direction == GRAPH_DIR_WEST && boat_occupied_at(room) ? fixed : 0;
+    if (requires_boat(0, room, fixed) && !(direction == GRAPH_DIR_DOWN && frigid_river(room)) &&
         boat_occupied_at(room))
         return fixed;
-    if (room == ZORK1_BEHIND_HOUSE && direction == 10 && z_attr(ZORK1_KITCHEN_WINDOW, ATTR_OPEN))
+    if (room == ZORK1_BEHIND_HOUSE && direction == GRAPH_DIR_IN && z_attr(ZORK1_KITCHEN_WINDOW, ATTR_OPEN))
         return ZORK1_KITCHEN;
-    if (room == ZORK1_KITCHEN && direction == 11 && z_attr(ZORK1_KITCHEN_WINDOW, ATTR_OPEN))
+    if (room == ZORK1_KITCHEN && direction == GRAPH_DIR_OUT && z_attr(ZORK1_KITCHEN_WINDOW, ATTR_OPEN))
         return ZORK1_BEHIND_HOUSE;
-    if (room == ZORK1_CYCLOPS_ROOM && direction == 8 && z_global(ZORK1_CYCLOPS_PASSABLE))
+    if (room == ZORK1_CYCLOPS_ROOM && direction == GRAPH_DIR_UP && z_global(ZORK1_CYCLOPS_PASSABLE))
         return ZORK1_TREASURE_ROOM;
-    if (((room == ZORK1_CYCLOPS_ROOM && direction == 1) ||
-         (room == ZORK1_LIVING_ROOM && direction == 3)) && z_global(ZORK1_CYCLOPS_FLED))
+    if (((room == ZORK1_CYCLOPS_ROOM && direction == GRAPH_DIR_EAST) ||
+         (room == ZORK1_LIVING_ROOM && direction == GRAPH_DIR_WEST)) && z_global(ZORK1_CYCLOPS_FLED))
         return ZORK1_STRANGE_PASSAGE;
     if (fixed == ZORK1_BAT_ROOM && bat_protected())
         return ZORK1_BAT_ROOM;
