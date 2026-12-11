@@ -371,6 +371,19 @@ static void check_story_attributes(void) {
     assert(!z_attr(ZORK3_TORCH, ZORK3_ATTR_WORN));
 }
 
+// The shared text helpers keep the behavior of the copies they replaced.
+static void check_text_helpers(void) {
+    const char *reply = "Taken. The Brass Lantern is here.";
+    assert(text_find(reply, "Brass") == reply + 11 && !text_find(reply, "brass"));
+    assert(text_find(reply, "") == reply && !text_find("", "x"));
+    assert(text_has(reply, "brass lantern") && text_has(reply, "") && text_has("", "") && !text_has(reply, "lamp"));
+    assert(text_equal("West of House", "west OF house") && !text_equal("West", "West of House"));
+    char out[8] = "ab";
+    assert(append_text(out, sizeof(out), "cde") && !strcmp(out, "abcde"));
+    assert(!append_text(out, sizeof(out), "fghij") && !strcmp(out, "abcdefg"));
+    assert(text_lower('Q') == 'q' && text_lower('7') == '7');
+}
+
 static void check_leaves_move_action(void) {
     start(0);
     command("west");
@@ -1174,6 +1187,7 @@ static void check_primary_dedup(void) {
 }
 
 int main(void) {
+    check_text_helpers();
     check_reply_classification();
     check_wrap_progress();
     check_transcript_codec();

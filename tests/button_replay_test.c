@@ -57,7 +57,7 @@ static bool frame_has_label(int x, int y, const char *text, Color color) {
     for (int row = 0; row < 7; row++)
         for (int col = 0; col < width; col++)
             actual[row][col] = visual_qa_pixel(x + col, y + row);
-    fill(x, y, width, 7, PANEL);
+    fill(x, y, width, 7, UI_PANEL);
     label(x, y, text, color);
     bool matches = true;
     for (int row = 0; row < 7; row++) {
@@ -736,9 +736,9 @@ static void browse_room(unsigned *paths, unsigned *targets) {
     tap_button('a');
     expect_screen(TEXT_REVIEW);
     render();
-    require(frame_has_label(8, TEXT_Y + 3, "Last response", GOLD),
+    require(frame_has_label(8, TEXT_Y + 3, "Last response", UI_GOLD),
             "response review did not use the in-story response strip");
-    require(footer_has("Back", PAPER), "response review did not show Back");
+    require(footer_has("Back", UI_PAPER), "response review did not show Back");
     tap_button('>');
     tap_button('b');
     expect_screen(PAUSE);
@@ -771,7 +771,7 @@ static void browse_room(unsigned *paths, unsigned *targets) {
         expect_screen(HINTS);
         require(!hint_topic && !hint_step, "opening local hints revealed a spoiler");
         render();
-        require(frame_has_label(9, 19, "Hints for this room", GOLD),
+        require(frame_has_label(9, 19, "Hints for this room", UI_GOLD),
                 "room hint card did not show its title");
         for (unsigned i = 1; i <= HINT_STEPS; i++) {
             tap_button('a');
@@ -1467,7 +1467,7 @@ static void check_white_cliffs_footpaths(void) {
         world_label(other, destination);
         require(frame_has_label(165, TEXT_Y + 15 + (row - view_start(path_count)) * 10,
                                 "Too bulky", UI_WARNING) &&
-                !frame_has_label(48, TEXT_Y + 3, destination, PAPER),
+                !frame_has_label(48, TEXT_Y + 3, destination, UI_PAPER),
                 "Paths did not replace the advertised destination with the boat restriction");
         tap_button('b');
         walk_to(direction, beach);
@@ -2415,8 +2415,8 @@ static void check_cyclops_stair_guidance(void) {
     select_row(row);
     render();
     int y = TEXT_Y + 15 + (row - view_start(path_count)) * 10;
-    require(frame_has_label(48, TEXT_Y + 3, "Treasure Room", PAPER) &&
-            frame_has_label(110, y, "Route", BACK) && frame_has_label(165, y, warning, UI_WARNING),
+    require(frame_has_label(48, TEXT_Y + 3, "Treasure Room", UI_PAPER) &&
+            frame_has_label(110, y, "Route", UI_BACK) && frame_has_label(165, y, warning, UI_WARNING),
             "Paths did not show the destination, guidance and warning together");
     tap_button('b');
     walk_to(8, ZORK1_TREASURE_ROOM);
@@ -2442,7 +2442,7 @@ static void check_cyclops_stair_guidance(void) {
     require(row < path_count, "West missing from Paths");
     select_row(row);
     render();
-    require(frame_has_label(48, TEXT_Y + 3, "Strange Passage", PAPER),
+    require(frame_has_label(48, TEXT_Y + 3, "Strange Passage", UI_PAPER),
             "Paths omitted the West destination from the Living Room");
     tap_button('b');
     walk_to(3, ZORK1_STRANGE_PASSAGE);
@@ -2544,7 +2544,7 @@ static void browse_zork3_ending(void) {
     char counter[16];
     counter_text(counter, 1, page_count);
     render();
-    require(frame_has_label(219 - label_width(counter), TEXT_Y + 3, counter, PAPER),
+    require(frame_has_label(219 - label_width(counter), TEXT_Y + 3, counter, UI_PAPER),
             "first ending page did not show the room-style page counter");
     tap_button('>');
     require(page == 1, "Right did not advance the ending text");
@@ -2565,7 +2565,7 @@ static void browse_zork3_ending(void) {
     require(page == page_count - 1, "Back did not restore the last ending page");
     counter_text(counter, page_count, page_count);
     render();
-    require(frame_has_label(219 - label_width(counter), TEXT_Y + 3, counter, PAPER),
+    require(frame_has_label(219 - label_width(counter), TEXT_Y + 3, counter, UI_PAPER),
             "last ending page did not show the room-style page counter");
     tap_button('a');
     expect_screen(FINISHED_MENU);
@@ -2738,18 +2738,18 @@ static void check_hint_section(unsigned *topics, unsigned *clues, unsigned *long
                 if (next_hint_page(hint_text(), 0)) {
                     (*long_clues)++;
                     render();
-                    require(!footer_key_color(KEY_LEFT, GOLD), "hint back arrow stayed gold on the first page");
-                    require(footer_key_color(KEY_LEFT, DIM), "hint back arrow was not dimmed on the first page");
-                    require(footer_key_color(KEY_RIGHT, GOLD), "hint forward arrow was dim with more pages");
+                    require(!footer_key_color(KEY_LEFT, UI_GOLD), "hint back arrow stayed gold on the first page");
+                    require(footer_key_color(KEY_LEFT, UI_DIM), "hint back arrow was not dimmed on the first page");
+                    require(footer_key_color(KEY_RIGHT, UI_GOLD), "hint forward arrow was dim with more pages");
                     while (next_hint_page(hint_text(), hint_offset) != hint_offset) {
                         unsigned previous = hint_offset;
                         tap_button('>');
                         require(hint_offset > previous, "Right did not page the long clue forward");
                     }
                     render();
-                    require(!footer_key_color(KEY_RIGHT, GOLD), "hint forward arrow stayed gold on the last page");
-                    require(footer_key_color(KEY_RIGHT, DIM), "hint forward arrow was not dimmed on the last page");
-                    require(footer_key_color(KEY_LEFT, GOLD), "hint back arrow was dim on the last page");
+                    require(!footer_key_color(KEY_RIGHT, UI_GOLD), "hint forward arrow stayed gold on the last page");
+                    require(footer_key_color(KEY_RIGHT, UI_DIM), "hint forward arrow was not dimmed on the last page");
+                    require(footer_key_color(KEY_LEFT, UI_GOLD), "hint back arrow was dim on the last page");
                     while (hint_offset) {
                         unsigned previous = hint_offset;
                         tap_button('<');
@@ -3052,12 +3052,12 @@ static void check_story_log_pagination(void) {
     unsigned first = transcript_page;
     require(first == 0, "story log did not start at the newest page");
     render();
-    require(frame_has_label(12, 4, "Story so far", PAPER), "story log heading did not use the shared header");
-    require(frame_has_label(8, 19, "Most recent first", BACK), "story log order label did not use teal");
-    require(frame_has_label(8, 30, "> look", GOLD), "story log command did not use gold");
-    require(!footer_key_color(KEY_LEFT, GOLD), "L stayed gold on the newest log page");
-    require(footer_key_color(KEY_LEFT, DIM), "L was not dimmed on the newest log page");
-    require(footer_key_color(KEY_RIGHT, GOLD), "R was dim on a newer log page");
+    require(frame_has_label(12, 4, "Story so far", UI_PAPER), "story log heading did not use the shared header");
+    require(frame_has_label(8, 19, "Most recent first", UI_BACK), "story log order label did not use teal");
+    require(frame_has_label(8, 30, "> look", UI_GOLD), "story log command did not use gold");
+    require(!footer_key_color(KEY_LEFT, UI_GOLD), "L stayed gold on the newest log page");
+    require(footer_key_color(KEY_LEFT, UI_DIM), "L was not dimmed on the newest log page");
+    require(footer_key_color(KEY_RIGHT, UI_GOLD), "R was dim on a newer log page");
     audio_take_ui_cue();
     tap_button('<');
     require(audio_take_ui_cue() == AUDIO_CUE_NONE, "a blocked page change played a cue");
@@ -3065,7 +3065,7 @@ static void check_story_log_pagination(void) {
     require(transcript_page == first + 1, "Right did not advance the story log");
     require(audio_take_ui_cue() == AUDIO_CUE_PAGE, "turning a story log page did not play its cue");
     render();
-    require(footer_key_color(KEY_LEFT, GOLD), "L stayed dim after paging forward");
+    require(footer_key_color(KEY_LEFT, UI_GOLD), "L stayed dim after paging forward");
     tap_button('<');
     require(transcript_page == first, "Left did not return to the previous log page");
     tap_button('r');
@@ -3074,9 +3074,9 @@ static void check_story_log_pagination(void) {
     require(transcript_page == first, "L did not return to the previous log page");
     while (transcript_page + 1 < transcript_page_count()) tap_button('>');
     render();
-    require(!footer_key_color(KEY_RIGHT, GOLD), "R stayed gold on the oldest log page");
-    require(footer_key_color(KEY_RIGHT, DIM), "R was not dimmed on the oldest log page");
-    require(footer_key_color(KEY_LEFT, GOLD), "L was dim on the oldest log page");
+    require(!footer_key_color(KEY_RIGHT, UI_GOLD), "R stayed gold on the oldest log page");
+    require(footer_key_color(KEY_RIGHT, UI_DIM), "R was not dimmed on the oldest log page");
+    require(footer_key_color(KEY_LEFT, UI_GOLD), "L was dim on the oldest log page");
     require(!transcript_trimmed, "a short log was reported as trimmed");
     transcript_discard_oldest();
     require(transcript_trimmed, "dropping an entry did not mark the log trimmed");
@@ -3084,7 +3084,7 @@ static void check_story_log_pagination(void) {
     for (unsigned i = 0; i < transcript_count; i++) rows += transcript_entry_rows(i);
     while (transcript_page + 1 < transcript_page_count()) tap_button('>');
     render();
-    require(frame_has_label(8, 30 + 10 * (int)(rows % LOG_SCREEN_LINES), "Earlier text trimmed.", DIM),
+    require(frame_has_label(8, 30 + 10 * (int)(rows % LOG_SCREEN_LINES), "Earlier text trimmed.", UI_DIM),
             "trimmed log notice was missing from the oldest page");
     tap_button('b');
     expect_screen(PAUSE);
@@ -3141,19 +3141,19 @@ static void check_last_response_paging(void) {
     int next_x = 223;
     int first_counter_x = next_x - 4 - label_width(counter);
     int previous_x = first_counter_x - 13;
-    require(frame_has_label(first_counter_x, TEXT_Y + 3, counter, PAPER),
+    require(frame_has_label(first_counter_x, TEXT_Y + 3, counter, UI_PAPER),
             "response page count was not shown between the chevrons");
-    require(!response_chevron_has_color(previous_x, GOLD), "Left stayed gold on the first response page");
-    require(response_chevron_has_color(previous_x, DIM), "L was not dimmed on the first response page");
-    require(response_chevron_has_color(next_x, GOLD), "R was dim while more response pages exist");
+    require(!response_chevron_has_color(previous_x, UI_GOLD), "Left stayed gold on the first response page");
+    require(response_chevron_has_color(previous_x, UI_DIM), "L was not dimmed on the first response page");
+    require(response_chevron_has_color(next_x, UI_GOLD), "R was dim while more response pages exist");
     tap_button('>');
     require(page == 1, "Right did not advance the last response");
     render();
-    require(response_chevron_has_color(previous_x, GOLD), "L stayed dim after paging forward");
+    require(response_chevron_has_color(previous_x, UI_GOLD), "L stayed dim after paging forward");
     while (page + 1 < page_count) tap_button('>');
     render();
-    require(!response_chevron_has_color(next_x, GOLD), "R stayed gold on the last response page");
-    require(response_chevron_has_color(next_x, DIM), "R was not dimmed on the last response page");
+    require(!response_chevron_has_color(next_x, UI_GOLD), "R stayed gold on the last response page");
+    require(response_chevron_has_color(next_x, UI_DIM), "R was not dimmed on the last response page");
     unsigned last = page;
     tap_button('<');
     require(page == last - 1, "Left did not return to the previous response page");
@@ -3248,17 +3248,17 @@ static void check_map_unvisited_vertical(void) {
     tap_button('a');
     expect_screen(MAP);
     render();
-    require(footer_key_color(KEY_R, GOLD), "R was dimmed despite a known down exit");
+    require(footer_key_color(KEY_R, UI_GOLD), "R was dimmed despite a known down exit");
     tap_button('r');
     require(map_room == 33, "R did not load the known unvisited room");
     render();
-    require(footer_key_color(KEY_L, GOLD), "return shortcut was dimmed in the unvisited room");
-    require(!footer_key_color(KEY_R, GOLD) && footer_key_color(KEY_R, DIM),
+    require(footer_key_color(KEY_L, UI_GOLD), "return shortcut was dimmed in the unvisited room");
+    require(!footer_key_color(KEY_R, UI_GOLD) && footer_key_color(KEY_R, UI_DIM),
             "unavailable down shortcut was not dimmed in the unvisited room");
     unsigned index = world_node_index(33);
     require(index < world_count && world_nodes[index].frontier,
             "a known unvisited room was not shown as ?");
-    require(footer_key_color(KEY_A, DIM), "A was enabled for an unvisited room");
+    require(footer_key_color(KEY_A, UI_DIM), "A was enabled for an unvisited room");
     tap_button('a');
     require(map_room == 33 && !route_destination, "A marked or left an unvisited room");
     tap_button('r');
@@ -3280,7 +3280,7 @@ static void check_map_unvisited_vertical(void) {
     render();
     tap_button('r');
     render();
-    require(world_selected == 33 && !room_seen(33) && footer_key_color(KEY_A, GOLD),
+    require(world_selected == 33 && !room_seen(33) && footer_key_color(KEY_A, UI_GOLD),
             "opening the trap door did not enable marking the unexplored Cellar");
     tap_button('a');
     require(route_destination == 33 && world_route_len == 1 && world_route_direction == 9,
@@ -3311,14 +3311,14 @@ static void check_map_frontier_route(void) {
     render();
     for (unsigned i = 0; i < 3; i++) tap_button('>');
     render();
-    require(world_selected == BEHIND && !room_seen(BEHIND) && footer_key_color(KEY_A, GOLD),
+    require(world_selected == BEHIND && !room_seen(BEHIND) && footer_key_color(KEY_A, UI_GOLD),
             "the Map did not offer to mark the frontier beyond a visited room");
     tap_button('a');
     render();
     int right = 233 - label_width("Story") - 6 - 5;
     require(route_destination == BEHIND && world_route_len == 2 &&
             world_route_rooms[0] == SOUTH && world_route_rooms[1] == BEHIND &&
-            frame_has_label(right - label_width("?"), 4, "?", BACK),
+            frame_has_label(right - label_width("?"), 4, "?", UI_BACK),
             "the Map did not route via the visited room while concealing the destination name");
     tap_button('a');
     require(!route_destination && !world_route_len, "A did not clear the frontier mark");
@@ -3339,7 +3339,7 @@ static void check_map_frontier_route(void) {
     require(row < path_count, "the route did not show the final direction");
     select_row(row);
     render();
-    require(frame_has_label(48, TEXT_Y + 3, "?", PAPER),
+    require(frame_has_label(48, TEXT_Y + 3, "?", UI_PAPER),
             "Paths did not show the marked final destination as ?");
     tap_button('a'); finish_turn();
     require(room_object == BEHIND && room_seen(BEHIND) && !route_destination,
@@ -3406,7 +3406,7 @@ static bool path_labeled(unsigned direction, const char *text) {
     require(row < path_count, "a labeled exit was missing from Paths");
     select_row(row);
     render();
-    return frame_has_label(165, TEXT_Y + 15 + (int)(row - view_start(path_count)) * 10, text, DIM);
+    return frame_has_label(165, TEXT_Y + 15 + (int)(row - view_start(path_count)) * 10, text, UI_DIM);
 }
 
 static void check_cliff_climb_and_map(void) {
@@ -3419,7 +3419,7 @@ static void check_cliff_climb_and_map(void) {
     open_pause_row(4);
     expect_screen(MAP);
     render();
-    require(footer_has("Above", PAPER), "the cliff map did not label L Above");
+    require(footer_has("Above", UI_PAPER), "the cliff map did not label L Above");
     tap_button('l');
     require(world_selected == ZORK3_CLIFF_TOP, "L did not browse to the cliff top");
     tap_button('b');
@@ -3519,7 +3519,7 @@ static void check_dome_rope_guidance(void) {
     render();
     const char *hint = "Tie rope to railing";
     int right = 233 - label_width("Story") - 6 - 5;
-    require(frame_has_label(right - label_width(hint), 4, hint, BACK),
+    require(frame_has_label(right - label_width(hint), 4, hint, UI_BACK),
             "Map omitted the rope preparation cue");
     tap_button('b'); tap_button('t');
 
@@ -3534,7 +3534,7 @@ static void check_dome_rope_guidance(void) {
     require(row < path_count, "Down missing from the Dome Room");
     select_row(row);
     render();
-    require(frame_has_label(48, TEXT_Y + 3, "Torch Room", PAPER),
+    require(frame_has_label(48, TEXT_Y + 3, "Torch Room", UI_PAPER),
             "Paths did not identify the destination under the rope");
     tap_button('b');
     walk_to(9, ZORK1_TORCH_ROOM);
@@ -3576,9 +3576,9 @@ static void check_altar_descent_guidance(void) {
     require(row < path_count, "Down missing from Altar Paths");
     select_row(row);
     render();
-    require(frame_has_label(48, TEXT_Y + 3, "Cave 2", PAPER) &&
+    require(frame_has_label(48, TEXT_Y + 3, "Cave 2", UI_PAPER) &&
             frame_has_label(165, TEXT_Y + 15 + (row - view_start(path_count)) * 10,
-                            "One-way descent", DIM),
+                            "One-way descent", UI_DIM),
             "Paths omitted Cave 2 or its one-way cue");
     tap_button('b');
     walk_to(9, ZORK1_CAVE_BELOW_ALTAR);
@@ -3660,7 +3660,7 @@ static void check_one_way_map_above(void) {
         open_pause_row(4);
         expect_screen(MAP);
         render();
-        require(footer_has("Above", PAPER), "one-way descent did not show Above in the footer");
+        require(footer_has("Above", UI_PAPER), "one-way descent did not show Above in the footer");
         tap_button('l');
         require(world_selected == cases[i].top, "L did not browse to the upper room");
         tap_button('b');
@@ -3796,7 +3796,7 @@ static void check_low_room_and_crypt_guidance(void) {
     tap_button('u');
     expect_screen(PATHS);
     render();
-    require(frame_has_label(48, TEXT_Y + 3, "Directions scrambled", PAPER),
+    require(frame_has_label(48, TEXT_Y + 3, "Directions scrambled", UI_PAPER),
             "Paths omitted the disorientation cue");
 
     fixture = "Zork II Crypt final descent cue";
@@ -3811,7 +3811,7 @@ static void check_low_room_and_crypt_guidance(void) {
     select_row(row);
     render();
     require(frame_has_label(165, TEXT_Y + 15 + (row - view_start(path_count)) * 10,
-                            "One-way descent", DIM), "Paths omitted the final descent cue");
+                            "One-way descent", UI_DIM), "Paths omitted the final descent cue");
     tap_button('a');
     finish_turn();
     require(room_object == 230 && screen == FINISHED, "the descent did not reach the ending");
@@ -4043,19 +4043,19 @@ static void check_royal_puzzle_world_map(void) {
     draw_world_map(&empty, nodes, 2, 0, 0, 0, 0,
                    world_label, map_edge_direction, map_connection_style, nodes[0].room,
                    steps, directions, 1);
-    require(visual_qa_pixel(80, 33) != GOLD, "a projected stair drew a route across the floor");
+    require(visual_qa_pixel(80, 33) != UI_GOLD, "a projected stair drew a route across the floor");
     nodes[1].room = steps[0] = ZORK3_JEWEL_PRESENT;
     directions[0] = 1;
     draw_world_map(&empty, nodes, 2, 0, 0, 0, 0,
                    world_label, map_edge_direction, map_connection_style, nodes[0].room,
                    steps, directions, 1);
-    require(visual_qa_pixel(80, 33) == GOLD, "a route on the same floor lost its highlight");
+    require(visual_qa_pixel(80, 33) == UI_GOLD, "a route on the same floor lost its highlight");
     WorldNode detour[] = {nodes[0], {.x = 1, .room = 176}, nodes[1]};
     detour[2].x = 2;
     draw_world_map(&empty, detour, 3, 0, 0, 0, 0,
                    world_label, map_edge_direction, map_connection_style, detour[0].room,
                    steps, directions, 1);
-    require(visual_qa_pixel(80, 33) != GOLD && visual_qa_pixel(120, 53) == GOLD,
+    require(visual_qa_pixel(80, 33) != UI_GOLD && visual_qa_pixel(120, 53) == UI_GOLD,
             "a long route did not go around the intervening room tile");
 }
 
@@ -4100,9 +4100,9 @@ static void check_zork1_maze_descents(void) {
     require(row < path_count, "Down missing from Maze 11 Paths");
     select_row(row);
     render();
-    require(frame_has_label(48, TEXT_Y + 3, "Dead End 3", PAPER) &&
+    require(frame_has_label(48, TEXT_Y + 3, "Dead End 3", UI_PAPER) &&
             frame_has_label(165, TEXT_Y + 15 + (row - view_start(path_count)) * 10,
-                            "One-way descent", DIM),
+                            "One-way descent", UI_DIM),
             "Paths omitted the descent destination or one-way cue");
     puts("Zork I maze descents passed.");
 }
@@ -4434,11 +4434,11 @@ static void check_map_areas_stay_apart(void) {
     render();
     require(world_selected == BOTTOM, "Down did not reach Canyon Bottom");
     int16_t x = world_cx, y = world_cy;
-    require(visual_qa_pixel(84, 70) == DIM, "Canyon Bottom had no mark for the room above");
+    require(visual_qa_pixel(84, 70) == UI_DIM, "Canyon Bottom had no mark for the room above");
     tap_button('d');
     render();
     require(world_cx == x && world_cy == y && world_selected == BOTTOM &&
-            visual_qa_pixel(84, 70) == DIM,
+            visual_qa_pixel(84, 70) == UI_DIM,
             "Down scrolled past Canyon Bottom and hid the room above it");
     tap_button('l'); render(); tap_button('l'); render();
     require(map_room == CANYON_VIEW, "L, L did not reach Canyon View");
@@ -4736,7 +4736,7 @@ static void check_six_word_command(void) {
     tap_button('<');
     for (unsigned i = 0; i < WORDS_PER_COMMAND; i++) append_picker_word("odysseus");
     render();
-    require(frame_has_label(12, 36, "odysseus", PAPER), "the command preview did not wrap");
+    require(frame_has_label(12, 36, "odysseus", UI_PAPER), "the command preview did not wrap");
 
     restore_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-art/re-audit/spheres-stacked.sav");
     send_command("take clear sphere");
@@ -5712,12 +5712,12 @@ static void check_crowded_contents(void) {
         Targets targets = {.id = {container}, .count = slots};
         // Repeat a real drawable item to exercise layout independently of game inventory limits.
         for (unsigned j = 1; j <= slots + 1; j++) targets.id[j] = 91;
-        fill(0, 0, SCREEN_W, SCREEN_H, BLACK);
+        fill(0, 0, SCREEN_W, SCREEN_H, UI_BLACK);
         draw_room_details(0, room, art, &targets, 0);
         for (int y = 0; y < SCREEN_H; y++)
             for (int x = 0; x < SCREEN_W; x++) before[y][x] = visual_qa_pixel(x, y);
         targets.count++;
-        fill(0, 0, SCREEN_W, SCREEN_H, BLACK);
+        fill(0, 0, SCREEN_W, SCREEN_H, UI_BLACK);
         draw_room_details(0, room, art, &targets, 0);
         bool last_slot_drawn = false;
         for (unsigned y = 0; y < SCREEN_H; y++)
@@ -5731,7 +5731,7 @@ static void check_crowded_contents(void) {
         for (int y = 0; y < SCREEN_H; y++)
             for (int x = 0; x < SCREEN_W; x++) before[y][x] = visual_qa_pixel(x, y);
         targets.count++;
-        fill(0, 0, SCREEN_W, SCREEN_H, BLACK);
+        fill(0, 0, SCREEN_W, SCREEN_H, UI_BLACK);
         draw_room_details(0, room, art, &targets, 0);
         for (int y = 0; y < SCREEN_H; y++)
             for (int x = 0; x < SCREEN_W; x++)
@@ -5831,13 +5831,13 @@ static void check_header_compass_triangles(void) {
         {"#....", "##...", "###..", "####.", "#####"},
         {"#####", "####.", "###..", "##...", "#...."},
     };
-    fill(0, 0, 24, 7, INK);
-    for (unsigned i = 0; i < 4; i++) draw_direction_label(i * 6, 0, i + 4, NULL, BACK);
+    fill(0, 0, 24, 7, UI_INK);
+    for (unsigned i = 0; i < 4; i++) draw_direction_label(i * 6, 0, i + 4, NULL, UI_BACK);
     for (unsigned i = 0; i < 4; i++)
         for (unsigned row = 0; row < 5; row++)
             for (unsigned col = 0; col < 5; col++)
                 require(visual_qa_pixel(i * 6 + col, row + 1) ==
-                        (shape[i][row][col] == '#' ? BACK : INK), "diagonal triangle faced the wrong way");
+                        (shape[i][row][col] == '#' ? UI_BACK : UI_INK), "diagonal triangle faced the wrong way");
 }
 
 static void check_typed_travel_forms(void) {
@@ -5902,16 +5902,16 @@ static void check_compass_aliases(void) {
     require(displayed_route_direction() == 7 && direction_to_previous_room() == 7,
             "Route or Way back did not resolve to the displayed direction");
     render();
-    require(visual_qa_pixel(42, TEXT_Y + 3) == INK, "Paths revealed an unvisited destination");
+    require(visual_qa_pixel(42, TEXT_Y + 3) == UI_INK, "Paths revealed an unvisited destination");
     select_row(3);
     render();
-    require(frame_has_label(165, TEXT_Y + 45, "Window", DIM),
+    require(frame_has_label(165, TEXT_Y + 45, "Window", UI_DIM),
             "the In path did not name the kitchen window");
     select_row(2);
     render();
-    require(frame_has_label(48, TEXT_Y + 3, "North of House", PAPER),
+    require(frame_has_label(48, TEXT_Y + 3, "North of House", UI_PAPER),
             "Paths did not show the selected destination");
-    require(frame_has_label(110, TEXT_Y + 35, "Route", BACK),
+    require(frame_has_label(110, TEXT_Y + 35, "Route", UI_BACK),
             "the Northwest row did not show the Route label");
     tap_button('a');
     require(busy && !strcmp(pending_command, "nw"), "Paths did not submit the displayed direction");
@@ -5956,9 +5956,9 @@ static void check_lake_return_paths(void) {
         require(row < path_count, "Paths omitted the swim direction");
         select_row(row);
         render();
-        require(frame_has_label(48, TEXT_Y + 3, "On the Lake", PAPER), "Paths did not name the swim destination");
+        require(frame_has_label(48, TEXT_Y + 3, "On the Lake", UI_PAPER), "Paths did not name the swim destination");
         require(frame_has_label(165, TEXT_Y + 15 + (int)(row - view_start(path_count)) * 10,
-                                "Enter lake", DIM), "Paths did not label the swim");
+                                "Enter lake", UI_DIM), "Paths did not label the swim");
         tap_button('a');
         require(busy && !strcmp(pending_command, "enter lake"), "Paths did not submit Enter lake");
         finish_turn();
@@ -6005,14 +6005,14 @@ static void check_default_route_guidance(void) {
     int arrows = 233 - label_width("Game") - 21;
     require(selected == 0, "the difficulty cursor did not wrap to the first option");
     render();
-    require(visual_qa_pixel(arrows + 2, 6) == DIM && visual_qa_pixel(arrows + 12, 6) == GOLD &&
-            frame_has_label(30, 22, difficulty_choices[0].name, FOCUS_TEXT),
+    require(visual_qa_pixel(arrows + 2, 6) == UI_DIM && visual_qa_pixel(arrows + 12, 6) == UI_GOLD &&
+            frame_has_label(30, 22, difficulty_choices[0].name, UI_FOCUS_TEXT),
             "the top of the difficulty list did not mark more options below");
     tap_button('u');
     render();
-    require(selected == DIFFICULTY_COUNT - 1 && visual_qa_pixel(arrows + 2, 6) == GOLD &&
-            visual_qa_pixel(arrows + 12, 6) == DIM &&
-            frame_has_label(30, 122, difficulty_choices[DIFFICULTY_COUNT - 1].name, FOCUS_TEXT),
+    require(selected == DIFFICULTY_COUNT - 1 && visual_qa_pixel(arrows + 2, 6) == UI_GOLD &&
+            visual_qa_pixel(arrows + 12, 6) == UI_DIM &&
+            frame_has_label(30, 122, difficulty_choices[DIFFICULTY_COUNT - 1].name, UI_FOCUS_TEXT),
             "the bottom of the difficulty list did not scroll or mark more options above");
     tap_button('d');
     SRAM[SRAM_SIZE - 2] |= 1 << 5; // A preference byte written with the old Route guidance checkbox.
@@ -6032,8 +6032,8 @@ static void check_default_route_guidance(void) {
     open_pause_row(4);
     expect_screen(MAP);
     render();
-    require(footer_has("Curr", PAPER) && footer_key_color(KEY_SELECT, GOLD) &&
-            footer_has("Mark", DIM) && footer_key_color(KEY_A, DIM) && !footer_overflowed,
+    require(footer_has("Curr", UI_PAPER) && footer_key_color(KEY_SELECT, UI_GOLD) &&
+            footer_has("Mark", UI_DIM) && footer_key_color(KEY_A, UI_DIM) && !footer_overflowed,
             "the map footer did not show Select Curr and dim A Mark in the current room");
     tap_button('a');
     require(!route_destination && world_selected == 75, "A marked the current room");
@@ -6042,13 +6042,13 @@ static void check_default_route_guidance(void) {
     tap_button('d');
     require(world_selected == 27 && map_can_mark(), "a visited destination could not be marked");
     render();
-    require(footer_has("Mark", PAPER) && footer_key_color(KEY_A, GOLD),
+    require(footer_has("Mark", UI_PAPER) && footer_key_color(KEY_A, UI_GOLD),
             "the map did not enable A Mark for a visited room");
     tap_button('a');
     render();
     require(route_destination == 27 && world_route_len == 1 && world_route_direction == 1,
             "the Map did not trace the route to the marked room");
-    require(footer_has("Clear", PAPER) && !footer_overflowed,
+    require(footer_has("Clear", UI_PAPER) && !footer_overflowed,
             "the Mark cue did not change to Clear");
     tap_button('a');
     require(!route_destination && !world_route_len, "A did not clear the marked route");
@@ -6069,7 +6069,7 @@ static void check_default_route_guidance(void) {
     while (row < path_count && path_options[row] != 1) row++;
     select_row(row);
     render();
-    require(frame_has_label(110, TEXT_Y + 15 + (int)(row - view_start(path_count)) * 10, "Route", BACK),
+    require(frame_has_label(110, TEXT_Y + 15 + (int)(row - view_start(path_count)) * 10, "Route", UI_BACK),
             "Paths did not label the next route direction");
     tap_button('a');
     finish_turn();
@@ -6178,7 +6178,7 @@ static void check_interaction_consistency(void) {
     expect_screen(HINT_BROWSER);
     require(hint_browser_count() > HINT_BROWSER_ROWS, "the guide fits on one hint page");
     render();
-    require(footer_has("Page", PAPER), "a long hint list did not show L/R Page");
+    require(footer_has("Page", UI_PAPER), "a long hint list did not show L/R Page");
     tap_button('r');
     require(selected == HINT_BROWSER_ROWS, "R did not page the hint list");
     tap_button('l');
@@ -6204,10 +6204,10 @@ static void check_interaction_consistency(void) {
     unsigned first = view_start(list_count());
     require(first < ROOM_ACTION_FIRST_TURN, "the divider row scrolled out of view");
     for (int x = 14; x < 226; x++)
-        require(visual_qa_pixel(x, TEXT_Y + 13 + (int)(ROOM_ACTION_FIRST_TURN - first) * 10) == LINE ||
-                visual_qa_pixel(x, TEXT_Y + 13 + (int)(ROOM_ACTION_FIRST_TURN - first) * 10) == GOLD,
+        require(visual_qa_pixel(x, TEXT_Y + 13 + (int)(ROOM_ACTION_FIRST_TURN - first) * 10) == UI_LINE ||
+                visual_qa_pixel(x, TEXT_Y + 13 + (int)(ROOM_ACTION_FIRST_TURN - first) * 10) == UI_GOLD,
                 "Room actions did not divide menus from commands");
-    require(footer_has("Page", PAPER), "a long drawer list did not show L/R Page");
+    require(footer_has("Page", UI_PAPER), "a long drawer list did not show L/R Page");
 
     // The word picker: Select clears the last word, B goes back, and long lists show L/R Page.
     select_row(2);
@@ -6217,7 +6217,7 @@ static void check_interaction_consistency(void) {
     expect_screen(WORDS);
     require(word_count > WORD_PAGE, "the A words fit on one page");
     render();
-    require(footer_has("Page", PAPER) && footer_has("Delete", DIM),
+    require(footer_has("Page", UI_PAPER) && footer_has("Delete", UI_DIM),
             "the word list footer did not show Page and a dimmed Delete");
     tap_button('a');
     expect_screen(LETTERS);
@@ -6256,15 +6256,15 @@ static void check_layout_pixels(void) {
         unsigned last = pause_counts[tab] - 2;
         select_row(pause_rows[tab][0]);
         render();
-        require(visual_qa_pixel(0, TEXT_Y) == LINE &&
-                visual_qa_pixel(110, 109) == CURSOR_FILL &&
-                visual_qa_pixel(110, 118) == CURSOR_FILL &&
-                visual_qa_pixel(110, 119) == INK,
+        require(visual_qa_pixel(0, TEXT_Y) == UI_LINE &&
+                visual_qa_pixel(110, 109) == UI_CURSOR_FILL &&
+                visual_qa_pixel(110, 118) == UI_CURSOR_FILL &&
+                visual_qa_pixel(110, 119) == UI_INK,
                 "Pause did not match the Paths drawer top and ten-pixel highlight");
         select_row(pause_rows[tab][last]);
         render();
-        require(visual_qa_pixel(110, 109 + last / 2 * 10) == CURSOR_FILL &&
-                footer_has("Resume", PAPER) && !footer_overflowed,
+        require(visual_qa_pixel(110, 109 + last / 2 * 10) == UI_CURSOR_FILL &&
+                footer_has("Resume", UI_PAPER) && !footer_overflowed,
                 "the compact Pause rows did not fit above the footer");
     }
 
@@ -6272,9 +6272,9 @@ static void check_layout_pixels(void) {
     screen = CONTROLS;
     controls_tab = 0;
     render();
-    require(frame_has_label(70, 109, "Pause the game", PAPER),
+    require(frame_has_label(70, 109, "Pause the game", UI_PAPER),
             "last controls row was clipped");
-    require(footer_has("Back", PAPER) && footer_has("Tabs", PAPER),
+    require(footer_has("Back", UI_PAPER) && footer_has("Tabs", UI_PAPER),
             "controls text displaced the footer");
 
     static const char *const clues[] = {"First clue.",
@@ -6291,8 +6291,8 @@ static void check_layout_pixels(void) {
         hint_offset = next;
     screen = HINTS;
     render();
-    require(footer_has("Text", PAPER) && footer_has("Prev", PAPER) &&
-            footer_has("Next hint", PAPER) && footer_has("Back", PAPER),
+    require(footer_has("Text", UI_PAPER) && footer_has("Prev", UI_PAPER) &&
+            footer_has("Next hint", UI_PAPER) && footer_has("Back", UI_PAPER),
             "a hint footer label was clipped or overpainted");
     hint_topic = NULL;
 }
@@ -6569,13 +6569,13 @@ static void check_next_steps_room_first(void) {
     require(open_next_steps(), "Next steps was not available with open suggestions");
     require(selected == 0, "Next steps did not start on its first suggestion");
     render();
-    require(footer_key_color(KEY_A, GOLD), "Select was dimmed for a suggestion with a guide question");
+    require(footer_key_color(KEY_A, UI_GOLD), "Select was dimmed for a suggestion with a guide question");
     tap_button('a');
     expect_screen(HINTS);
     require(hint_topic && !strcmp(hint_topic->title, "How is the control panel operated?") && !hint_step,
             "Select did not open the suggestion's guide question");
     render();
-    require(frame_has_label(12, 4, "Next steps", PAPER), "the linked hint did not keep the Next steps header");
+    require(frame_has_label(12, 4, "Next steps", UI_PAPER), "the linked hint did not keep the Next steps header");
     tap_button('a');
     require(hint_step == 1, "the linked question did not reveal its first clue");
     tap_button('b');
@@ -6602,12 +6602,12 @@ static void check_next_steps_room_first(void) {
     open_hint_home();
     require(open_next_steps(), "Next steps was not available in the Living Room");
     render();
-    require(footer_key_color(KEY_A, DIM), "Select was not dimmed for a suggestion without a guide question");
+    require(footer_key_color(KEY_A, UI_DIM), "Select was not dimmed for a suggestion without a guide question");
     tap_button('a');
     expect_screen(NEXT_STEPS);
     tap_button('d');
     render();
-    require(selected == 1 && footer_key_color(KEY_A, GOLD), "Select did not light up for a linked suggestion");
+    require(selected == 1 && footer_key_color(KEY_A, UI_GOLD), "Select did not light up for a linked suggestion");
     tap_button('b');
     close_hint_home();
     puts("Next steps listed the current room first, opened linked hints, and cleared the dam suggestion once solved.");
@@ -6653,7 +6653,7 @@ static void check_light_meters(void) {
     while (selected != row) tap_button('d');
     render();
     for (unsigned i = 0; i < LIGHT_METER_SEGMENTS; i++)
-        require(light_segment(row, i) == (i < light_meter_segments(candles, 75) ? GOLD : LINE),
+        require(light_segment(row, i) == (i < light_meter_segments(candles, 75) ? UI_GOLD : UI_LINE),
                 "the burning candles did not show a gold meter");
     row = bag_row(lantern_ids[0]);
     while (selected != row) tap_button('d');
@@ -6661,12 +6661,12 @@ static void check_light_meters(void) {
     unsigned filled = light_meter_segments(lantern, 385);
     require(filled > 0 && filled < LIGHT_METER_SEGMENTS, "the lantern meter was not partly full");
     for (unsigned i = 0; i < LIGHT_METER_SEGMENTS; i++)
-        require(light_segment(row, i) == (i < filled ? PAPER : LINE), "the unlit lantern meter was wrong");
+        require(light_segment(row, i) == (i < filled ? UI_PAPER : UI_LINE), "the unlit lantern meter was wrong");
     row = bag_row(matchbook_ids[0]);
     while (selected != row) tap_button('d');
     render();
     int y = TEXT_Y + 15 + (int)(row - view_start(list_count())) * DRAWER_ROW_HEIGHT;
-    require(frame_has_label(LIGHT_METER_RIGHT - label_width("4 left"), y, "4 left", DIM),
+    require(frame_has_label(LIGHT_METER_RIGHT - label_width("4 left"), y, "4 left", UI_DIM),
             "the matchbook did not show its remaining matches");
     tap_button('b');
     puts("Bag light meters passed full amounts, burning and unlit bars, and the match count.");
@@ -6784,7 +6784,7 @@ static void check_keep_belongings(void) {
 static bool shows_hint_nudge(void) {
     render();
     for (int x = 60; x + label_width("Hint available") <= SCREEN_W; x++)
-        if (frame_has_label(x, TEXT_Y + 3, "Hint available", BACK)) return true;
+        if (frame_has_label(x, TEXT_Y + 3, "Hint available", UI_BACK)) return true;
     return false;
 }
 
@@ -6962,7 +6962,7 @@ static void check_gameplay_room_labels(void) {
     restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/route-238-lit.sav");
     walk_to(3, 87);
     render();
-    require(frame_has_label(12, 4, "Forest 2", PAPER) && !strcmp(room_name, "Forest"),
+    require(frame_has_label(12, 4, "Forest 2", UI_PAPER) && !strcmp(room_name, "Forest"),
             "the gameplay header did not show Forest 2 alongside the original story name");
     walk_to(1, 238);
     tap_button('u');
@@ -6972,17 +6972,17 @@ static void check_gameplay_room_labels(void) {
     require(row < path_count, "West missing from Forest Path");
     select_row(row);
     render();
-    require(frame_has_label(48, TEXT_Y + 3, "Forest 2", PAPER),
+    require(frame_has_label(48, TEXT_Y + 3, "Forest 2", UI_PAPER),
             "the Paths destination did not match the gameplay header");
 
     restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/route-227-lit.sav");
     render();
-    require(frame_has_label(12, 4, "Museum Entrance 948", PAPER),
+    require(frame_has_label(12, 4, "Museum Entrance 948", UI_PAPER),
             "the room header clipped or omitted the museum year");
     restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/route-177-dark.sav");
     render();
-    require(frame_has_label(12, 4, "Darkness", PAPER) &&
-            !frame_has_label(12, 4, "Dark Place 2", PAPER),
+    require(frame_has_label(12, 4, "Darkness", UI_PAPER) &&
+            !frame_has_label(12, 4, "Dark Place 2", UI_PAPER),
             "the game exposed a distinct room label in darkness");
     puts("Gameplay room labels passed.");
 }
@@ -7249,7 +7249,7 @@ static void check_achievement_persistence(void) {
     expect_screen(ACHIEVEMENTS);
     require(award_chapter == 0, "Achievements did not open the active chapter");
     render();
-    require(frame_has_label(12, 4, "Achievements", PAPER) &&
+    require(frame_has_label(12, 4, "Achievements", UI_PAPER) &&
             footer_drawn[0].keys == (KEY_UP | KEY_DOWN), "achievement list headers or movement hint are wrong");
     update(KEY_R);
     require(award_chapter == 1 && chapter == 0, "browsing achievements switched the active game");
@@ -7302,12 +7302,12 @@ static void check_trilogy_achievements(void) {
     screen = LAUNCHER;
     chapter = 2;
     render();
-    require(footer_has("Achievements", PAPER) && !footer_overflowed, "launcher did not show Select Achievements");
+    require(footer_has("Achievements", UI_PAPER) && !footer_overflowed, "launcher did not show Select Achievements");
     tap_button('s');
     expect_screen(TRILOGY_ACHIEVEMENTS);
     require(selected == 2 && current_audio_track() == AUDIO_TITLE, "browser did not open on the highlighted chapter");
     render();
-    require(frame_has_label(28, 29, "3/57 Unlocked", PAPER), "trilogy unlock total was wrong");
+    require(frame_has_label(28, 29, "3/57 Unlocked", UI_PAPER), "trilogy unlock total was wrong");
     tap_button('a');
     expect_screen(ACHIEVEMENTS);
     require(award_chapter == 2 && current_audio_track() == AUDIO_TITLE, "Zork III list lost its title context");
@@ -7334,7 +7334,7 @@ static void check_trilogy_achievements(void) {
     tap_button('d'); tap_button('d'); tap_button('d'); tap_button('a');
     expect_screen(ACHIEVEMENT_RESET_CONFIRM);
     render();
-    require(selected == 0 && frame_has_label(20, 91, "Cancel", FOCUS_TEXT) && !footer_overflowed,
+    require(selected == 0 && frame_has_label(20, 91, "Cancel", UI_FOCUS_TEXT) && !footer_overflowed,
             "reset confirmation did not initially highlight Cancel");
     tap_button('a');
     expect_screen(TRILOGY_ACHIEVEMENTS);
@@ -7359,8 +7359,8 @@ static void check_trilogy_achievements(void) {
             !memcmp(before + LEDGER_END, qa_sram + LEDGER_END, SRAM_SIZE - LEDGER_END),
             "reset changed saved games or preferences");
     render();
-    require(frame_has_label(28, 29, "0/57 Unlocked", PAPER) &&
-            frame_has_label(15, 103, "Reset all achievements", DIM), "zero totals or disabled reset did not render");
+    require(frame_has_label(28, 29, "0/57 Unlocked", UI_PAPER) &&
+            frame_has_label(15, 103, "Reset all achievements", UI_DIM), "zero totals or disabled reset did not render");
     tap_button('d');
     require(selected == 2, "empty ledger still allowed reset selection");
     tap_button('b');

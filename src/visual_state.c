@@ -1,4 +1,5 @@
 #include "visual_state.h"
+#include "text.h"
 #include "story/zork1/ids.h"
 #include "story/zork2/ids.h"
 #include "story/zork3/ids.h"
@@ -15,18 +16,6 @@ static bool cyclops_clue_read;
 static uint16_t wizard_spells;
 static char line[192];
 static unsigned used;
-
-static char lower(char ch) { return ch >= 'A' && ch <= 'Z' ? ch + ('a' - 'A') : ch; }
-
-static int contains(const char *text, const char *part) {
-    if (!*part) return 1;
-    for (; *text; text++) {
-        unsigned i = 0;
-        while (part[i] && text[i] && lower(part[i]) == lower(text[i])) i++;
-        if (!part[i]) return 1;
-    }
-    return 0;
-}
 
 void visual_state_reset(void) {
     quarters = QUARTERS_UNKNOWN;
@@ -102,20 +91,20 @@ void visual_state_observe(unsigned chapter, unsigned room, const char *text, siz
         line[used++] = text[i];
         line[used] = 0;
         if (quarters_line) {
-            if (contains(line, "furs and old bones")) quarters = QUARTERS_CAVE;
-            else if (contains(line, "Louis XIV")) quarters = QUARTERS_LOUIS;
-            else if (contains(line, "bunk beds")) quarters = QUARTERS_BUNKS;
-            else if (contains(line, "hammock")) quarters = QUARTERS_HAMMOCK;
-            else if (contains(line, "monkish")) quarters = QUARTERS_AUSTERE;
-            else if (contains(line, "seraglio")) quarters = QUARTERS_ARABIAN;
-            else if (contains(line, "control deck of a spaceship")) quarters = QUARTERS_SPACESHIP;
-            else if (contains(line, "delicate and wispy cloud-stuffs")) quarters = QUARTERS_CLOUDS;
-            else if (contains(line, "The room is ")) quarters = QUARTERS_CAVE;
+            if (text_has(line, "furs and old bones")) quarters = QUARTERS_CAVE;
+            else if (text_has(line, "Louis XIV")) quarters = QUARTERS_LOUIS;
+            else if (text_has(line, "bunk beds")) quarters = QUARTERS_BUNKS;
+            else if (text_has(line, "hammock")) quarters = QUARTERS_HAMMOCK;
+            else if (text_has(line, "monkish")) quarters = QUARTERS_AUSTERE;
+            else if (text_has(line, "seraglio")) quarters = QUARTERS_ARABIAN;
+            else if (text_has(line, "control deck of a spaceship")) quarters = QUARTERS_SPACESHIP;
+            else if (text_has(line, "delicate and wispy cloud-stuffs")) quarters = QUARTERS_CLOUDS;
+            else if (text_has(line, "The room is ")) quarters = QUARTERS_CAVE;
         } else if (mist_line) {
-            if (contains(line, "You see only darkness.")) mist_view_dark = true;
-            else if (contains(line, "You see a small room with a sign")) mist_view_dark = false;
+            if (text_has(line, "You see only darkness.")) mist_view_dark = true;
+            else if (text_has(line, "You see a small room with a sign")) mist_view_dark = false;
         } else if (troll_line) {
-            if (contains(line, "carcass has disappeared.")) troll_disappeared = true;
+            if (text_has(line, "carcass has disappeared.")) troll_disappeared = true;
         } else if (vista_line) {
             uint8_t state = roman_after(line, "reads \"");
             if (state == VISTA_UNKNOWN) state = roman_after(line, "changes to \"");
@@ -132,10 +121,10 @@ void visual_state_observe(unsigned chapter, unsigned room, const char *text, siz
         } else {
             mirror_arrow = direction_after(line, "arrow on the compass rose now indicates ");
             mirror_arrow = direction_after(line, "arrow and T-bar are pointing ");
-            if (contains(line, "pole is now slightly above the floor")) mirror_pole_raised = true;
-            if (contains(line, "pole is lowered into the channel")) mirror_pole_raised = false;
-            if (contains(line, "pine wall swings open")) mirror_pine_open = true;
-            if (contains(line, "as you leave, the door swings shut")) mirror_pine_open = false;
+            if (text_has(line, "pole is now slightly above the floor")) mirror_pole_raised = true;
+            if (text_has(line, "pole is lowered into the channel")) mirror_pole_raised = false;
+            if (text_has(line, "pine wall swings open")) mirror_pine_open = true;
+            if (text_has(line, "as you leave, the door swings shut")) mirror_pine_open = false;
         }
     }
 }

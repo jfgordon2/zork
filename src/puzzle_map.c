@@ -6,15 +6,6 @@ static const char *line_end(const char *line) {
     return line;
 }
 
-static char *find_text(char *text, const char *part) {
-    for (; *text; text++) {
-        unsigned i = 0;
-        while (part[i] && text[i] == part[i]) i++;
-        if (!part[i]) return text;
-    }
-    return NULL;
-}
-
 static void remove_text(char *start, const char *end, unsigned *size) {
     *size -= end - start;
     while ((*start++ = *end++) != 0) {}
@@ -65,8 +56,8 @@ void puzzle_map_update(PuzzleMap *map, char *response, unsigned *size) {
     }
 
     if (decoded) {
-        char *intro = find_text(response, "The architecture of this region is getting complex");
-        const char *legend_end = intro ? find_text(intro, "?? = unknown (blocked by walls)") : NULL;
+        char *intro = (char *)text_find(response, "The architecture of this region is getting complex");
+        const char *legend_end = intro ? text_find(intro, "?? = unknown (blocked by walls)") : NULL;
         if (legend_end) {
             legend_end = line_end(legend_end);
             while (*legend_end == '\n') legend_end++;

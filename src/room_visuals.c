@@ -10,15 +10,8 @@ typedef struct {
 
 #include "encounter_art.h"
 #include "item_art.h"
+#include "ui/theme.h"
 
-#define SHADOW RGB(19, 25, 24)
-#define EDGE RGB(92, 104, 97)
-#define STEEL RGB(146, 170, 167)
-#define CREAM RGB(236, 221, 178)
-#define GOLD RGB(249, 192, 93)
-#define INK RGB(22, 32, 31)
-#define TEAL RGB(147, 190, 158)
-#define BROWN RGB(151, 102, 60)
 
 #define Z3_OPAQUE(color) ((Color)(0x8000 | (color)))
 static const Color ArtZ3HoodFloorPixels[] = {
@@ -308,7 +301,7 @@ static const char icons[][STORY_ICON_SIZE][STORY_ICON_SIZE + 1] = {
 };
 
 static void sprite(Icon kind, int x, int y, int scale, Color accent) {
-    const Color colors[] = {SHADOW, STEEL, CREAM, GOLD, BROWN, accent};
+    const Color colors[] = {SCENE_SHADOW, SCENE_STEEL, SCENE_CREAM, SCENE_GOLD, SCENE_BROWN, accent};
     const char keys[] = "KMLGBA";
     for (int row = 0; row < STORY_ICON_SIZE; row++) {
         for (int col = 0; col < STORY_ICON_SIZE; col++) {
@@ -439,7 +432,7 @@ void draw_story_icon(unsigned chapter, unsigned object, int x, int y) {
     char name[Z_NAME_MAX];
     story_noun(object, name);
     Icon kind = MARK;
-    Color accent = TEAL;
+    Color accent = SCENE_TEAL;
     if (text_has(name, "garlic")) {
         kind = GARLIC_ICON;
         accent = RGB(225, 211, 170);
@@ -462,7 +455,7 @@ void draw_story_icon(unsigned chapter, unsigned object, int x, int y) {
     else if (text_has(name, "lamp") || text_has(name, "lantern") || text_has(name, "torch") ||
              z_attr(object, ATTR_LIGHT)) {
         kind = LAMP;
-        accent = z_attr(object, ATTR_LIT) ? CREAM : BROWN;
+        accent = z_attr(object, ATTR_LIT) ? SCENE_CREAM : SCENE_BROWN;
     } else if (z_attr(object, ATTR_ACTOR)) kind = PERSON;
     else if (text_has(name, "key") && !text_has(name, "keyhole")) kind = KEY_ICON;
     else if (text_has(name, "door") || text_has(name, "window")) kind = DOOR_ICON;
@@ -1275,14 +1268,14 @@ static void draw_scene_focus_box(void) {
     int length = focus_box_length;
     if (length > width) length = width;
     if (length > height) length = height;
-    fill(x, y, length, 1, GOLD);
-    fill(x + width - length, y, length, 1, GOLD);
-    fill(x, y + height - 1, length, 1, GOLD);
-    fill(x + width - length, y + height - 1, length, 1, GOLD);
-    fill(x, y, 1, length, GOLD);
-    fill(x + width - 1, y, 1, length, GOLD);
-    fill(x, y + height - length, 1, length, GOLD);
-    fill(x + width - 1, y + height - length, 1, length, GOLD);
+    fill(x, y, length, 1, SCENE_GOLD);
+    fill(x + width - length, y, length, 1, SCENE_GOLD);
+    fill(x, y + height - 1, length, 1, SCENE_GOLD);
+    fill(x + width - length, y + height - 1, length, 1, SCENE_GOLD);
+    fill(x, y, 1, length, SCENE_GOLD);
+    fill(x + width - 1, y, 1, length, SCENE_GOLD);
+    fill(x, y + height - length, 1, length, SCENE_GOLD);
+    fill(x + width - 1, y + height - length, 1, length, SCENE_GOLD);
 }
 
 static void focus_feature_box(unsigned object, int x, int y, int width, int height, int length) {
@@ -1296,14 +1289,14 @@ void draw_target_focus_box(bool visible) {
     const int x = 2, y = 92, width = 236, height = 11, length = 4;
     // Scene-only concepts can be selectable without having a separate sprite
     // footprint. Frame the selected name row so every L/R target stays explicit.
-    fill(x, y, length, 1, GOLD);
-    fill(x + width - length, y, length, 1, GOLD);
-    fill(x, y + height - 1, length, 1, GOLD);
-    fill(x + width - length, y + height - 1, length, 1, GOLD);
-    fill(x, y, 1, length, GOLD);
-    fill(x + width - 1, y, 1, length, GOLD);
-    fill(x, y + height - length, 1, length, GOLD);
-    fill(x + width - 1, y + height - length, 1, length, GOLD);
+    fill(x, y, length, 1, SCENE_GOLD);
+    fill(x + width - length, y, length, 1, SCENE_GOLD);
+    fill(x, y + height - 1, length, 1, SCENE_GOLD);
+    fill(x + width - length, y + height - 1, length, 1, SCENE_GOLD);
+    fill(x, y, 1, length, SCENE_GOLD);
+    fill(x + width - 1, y, 1, length, SCENE_GOLD);
+    fill(x, y + height - length, 1, length, SCENE_GOLD);
+    fill(x + width - 1, y + height - length, 1, length, SCENE_GOLD);
 }
 
 static unsigned visual_frame, finale_age, finale_stage, animation_room;
@@ -1330,7 +1323,7 @@ static void draw_fuse_spark(int x, int y) {
     unsigned phase = (visual_frame >> 2) & 3;
     fill(x, y - 3, 2, 4, RGB(230, 124, 37));
     fill(x, y - 2, 1, 3, RGB(255, 225, 132));
-    pixel(x + (phase & 1), y - 4 - (int)(phase >> 1), CREAM);
+    pixel(x + (phase & 1), y - 4 - (int)(phase >> 1), SCENE_CREAM);
 }
 
 static bool in_scene(const Targets *targets, unsigned object) {
@@ -1764,7 +1757,7 @@ static void draw_zork2_item_contents(unsigned object, ItemBounds bounds,
                                     const Targets *targets, unsigned focused) {
     if (object == ZORK2_BRICK && z_parent(ZORK2_BLACK_STRING) == ZORK2_BRICK) {
         int x = bounds.x + bounds.width - 3, y = bounds.y + bounds.height / 2;
-        fill(x - 3, y, 4, 1, SHADOW);
+        fill(x - 3, y, 4, 1, SCENE_SHADOW);
         if (zork2_fuse_burning()) draw_fuse_spark(x, y);
         if (focused == ZORK2_BLACK_STRING) focus_feature_box(ZORK2_BLACK_STRING, x - 4, y - 6, 8, 10, 2);
         return;
@@ -1942,7 +1935,7 @@ static void draw_z3_parapet(void) {
     ScenePoint tip = {cx + dx[direction] * 3 / 4, cy + dy[direction] * 3 / 4};
     scene_segment((ScenePoint){start.x + 1, start.y + 1}, (ScenePoint){tip.x + 1, tip.y + 1},
                   RGB(77, 46, 24));
-    scene_segment(start, tip, GOLD);
+    scene_segment(start, tip, SCENE_GOLD);
     scene_segment((ScenePoint){tip.x, tip.y}, (ScenePoint){tip.x - dx[direction] / 8 - dy[direction] / 8,
                   tip.y - dy[direction] / 8 + dx[direction] / 8}, RGB(250, 210, 123));
     scene_segment((ScenePoint){tip.x, tip.y}, (ScenePoint){tip.x - dx[direction] / 8 + dy[direction] / 8,
@@ -1962,11 +1955,11 @@ static void draw_z3_mirror_cues(void) {
     unsigned direction = visual_state_mirror_arrow();
     int cx = 120, cy = 77;
     ScenePoint tip = {cx + dx[direction] * 8, cy + dy[direction] * 8};
-    scene_segment((ScenePoint){cx, cy}, tip, GOLD);
+    scene_segment((ScenePoint){cx, cy}, tip, SCENE_GOLD);
     scene_segment((ScenePoint){tip.x, tip.y}, (ScenePoint){tip.x - dx[direction] - dy[direction],
-                  tip.y - dy[direction] + dx[direction]}, GOLD);
+                  tip.y - dy[direction] + dx[direction]}, SCENE_GOLD);
     scene_segment((ScenePoint){tip.x, tip.y}, (ScenePoint){tip.x - dx[direction] + dy[direction],
-                  tip.y - dy[direction] - dx[direction]}, GOLD);
+                  tip.y - dy[direction] - dx[direction]}, SCENE_GOLD);
 
     // The short pole's hand grip rises above the rail when it is lifted.
     int pole_top = visual_state_mirror_pole_raised() ? 28 : 41;
@@ -2279,7 +2272,7 @@ static void draw_menhir(unsigned focused) {
     }
     draw_room_item(focused, art, bounds, position != 3, focused == ZORK2_MENHIR_84 || focused == ZORK2_MENHIR_166);
     if (position != 1)
-        label(at.x - 1, bounds.y + art->height / 3, "F", enchanted ? RGB(157, 207, 167) : EDGE);
+        label(at.x - 1, bounds.y + art->height / 3, "F", enchanted ? RGB(157, 207, 167) : SCENE_EDGE);
 }
 
 static void draw_grating(unsigned room, const Targets *targets, unsigned focused) {
@@ -2304,10 +2297,10 @@ static void draw_shaft_chain(unsigned room) {
     int x = room == ZORK1_SHAFT_ROOM ? 80 : 119;
     int end = room == ZORK1_SHAFT_ROOM ? (raised ? 56 : 81) : (raised ? 28 : 65);
     for (int y = room == ZORK1_SHAFT_ROOM ? 28 : 15; y < end; y += 4) {
-        pixel(x - 1, y, EDGE);
-        pixel(x, y + 1, STEEL);
-        pixel(x, y + 2, STEEL);
-        pixel(x - 1, y + 3, SHADOW);
+        pixel(x - 1, y, SCENE_EDGE);
+        pixel(x, y + 1, SCENE_STEEL);
+        pixel(x, y + 2, SCENE_STEEL);
+        pixel(x - 1, y + 3, SCENE_SHADOW);
     }
     if (room == ZORK1_SHAFT_ROOM) {
         // The winch at the right rim drives a crossarm over the basket.
@@ -2346,10 +2339,10 @@ static void draw_z3_cliff_rope(unsigned room, const Targets *targets) {
 static void draw_dam_indicator(unsigned focused) {
     bool enabled = z_global(ZORK1_DAM_BUTTON_ON) != 0;
     Color glass = enabled ? RGB(106, 213, 114) : RGB(63, 92, 58);
-    fill(116, 56, 8, 5, SHADOW);
-    fill(117, 56, 6, 1, STEEL);
+    fill(116, 56, 8, 5, SCENE_SHADOW);
+    fill(117, 56, 6, 1, SCENE_STEEL);
     fill(117, 57, 6, 3, glass);
-    pixel(118, 57, enabled ? RGB(223, 255, 191) : EDGE);
+    pixel(118, 57, enabled ? RGB(223, 255, 191) : SCENE_EDGE);
     if (focused == ZORK1_GREEN_BUBBLE) focus_feature_box(ZORK1_GREEN_BUBBLE, 114, 54, 12, 9, 3);
 }
 
@@ -2362,7 +2355,7 @@ static void draw_maintenance_buttons(unsigned focused) {
         int x = buttons[i].x;
         fill(x - 3, 35, 7, 4, buttons[i].color);
         fill(x - 2, 34, 5, 1, buttons[i].color);
-        fill(x - 2, 39, 5, 1, SHADOW);
+        fill(x - 2, 39, 5, 1, SCENE_SHADOW);
         pixel(x - 2, 35, RGB(235, 220, 177));
         if (focused == buttons[i].id) focus_feature_box(buttons[i].id, x - 6, 31, 13, 12, 3);
     }
@@ -2487,7 +2480,7 @@ static void scene_segment(ScenePoint a, ScenePoint b, Color color) {
     }
 }
 
-static void wire_segment(ScenePoint a, ScenePoint b) { scene_segment(a, b, STEEL); }
+static void wire_segment(ScenePoint a, ScenePoint b) { scene_segment(a, b, SCENE_STEEL); }
 
 static void draw_z2_well_etchings(unsigned focused) {
     int left = 23, top = 63;
@@ -2635,7 +2628,7 @@ static void draw_zork2_balloon(unsigned room, const Targets *targets, unsigned f
             int flame_y = burner_y - (aboard ? 18 : 9);
             fill(burner_x + 2, flame_y + 1, 3, 4, RGB(210, 114, 43));
             fill(burner_x + 3, flame_y - 1, 1, 5, RGB(242, 190, 92));
-            pixel(burner_x + 3, flame_y + 1, CREAM);
+            pixel(burner_x + 3, flame_y + 1, SCENE_CREAM);
         }
     }
     ScenePoint basket = aboard ? (ScenePoint){199, 78} : (ScenePoint){at.x + 9, 82};
@@ -2691,12 +2684,12 @@ static void draw_z2_oak_door_hardware(unsigned room, unsigned focused) {
     Color iron = RGB(123, 114, 94);
     if (lid_open || open) {
         fill(x - 2, y - 2, 5, 5, iron);
-        pixel(x, y, SHADOW);
-        pixel(x, y + 1, SHADOW);
-        scene_segment((ScenePoint){x + 3, y - 4}, (ScenePoint){x + 5, y - 2}, STEEL);
+        pixel(x, y, SCENE_SHADOW);
+        pixel(x, y + 1, SCENE_SHADOW);
+        scene_segment((ScenePoint){x + 3, y - 4}, (ScenePoint){x + 5, y - 2}, SCENE_STEEL);
     } else {
         fill(x - 2, y - 2, 5, 5, iron);
-        pixel(x + 1, y + 1, SHADOW);
+        pixel(x + 1, y + 1, SCENE_SHADOW);
     }
     if (focused == keyhole) focus_feature_box(keyhole, x - 3, y - 3, 7, 7, 2);
     if (focused == lid) {
@@ -2738,9 +2731,9 @@ static void draw_zork2_cues(unsigned room, const Targets *targets, unsigned focu
         in_scene(targets, ZORK2_HOOK_65))) {
         int x = room == ZORK2_NARROW_LEDGE ? 90 : 146, y = room == ZORK2_NARROW_LEDGE ? 43 : 78;
         fill(x - 2, y - 7, 4, 2, RGB(153, 120, 80));
-        scene_segment((ScenePoint){x + 1, y - 6}, (ScenePoint){x + 1, y - 1}, STEEL);
-        scene_segment((ScenePoint){x + 1, y - 1}, (ScenePoint){x - 2, y + 1}, STEEL);
-        pixel(x - 2, y, STEEL);
+        scene_segment((ScenePoint){x + 1, y - 6}, (ScenePoint){x + 1, y - 1}, SCENE_STEEL);
+        scene_segment((ScenePoint){x + 1, y - 1}, (ScenePoint){x - 2, y + 1}, SCENE_STEEL);
+        pixel(x - 2, y, SCENE_STEEL);
         if (focused == ZORK2_HOOK_88 || focused == ZORK2_HOOK_65)
             focus_feature_box(focused, x - 4, y - 9, 9, 13, 2);
     }
@@ -2780,9 +2773,9 @@ static void draw_zork2_cues(unsigned room, const Targets *targets, unsigned focu
             scene_segment((ScenePoint){right, bottom - 5}, (ScenePoint){right - 4, bottom}, wave);
         }
         int flicker = pulse & 1 ? 1 : 0;
-        pixel(116, 43, CREAM);
+        pixel(116, 43, SCENE_CREAM);
         pixel(121 + flicker, 44, glow);
-        pixel(126, 43 + flicker, CREAM);
+        pixel(126, 43 + flicker, SCENE_CREAM);
     }
     if (room == ZORK2_CERBERUS_ROOM && z_parent(ZORK2_DOG_COLLAR) == ZORK2_CERBERUS) {
         const SceneSprite *collar = &ArtCollarWorn;
@@ -3227,15 +3220,15 @@ static void map_tile(int x, int y, int size, PuzzleTile tile) {
         int cx = x + size / 2, cy = y + size / 2;
         for (int row = -3; row <= 3; row++) {
             int radius = 3 - (row < 0 ? -row : row);
-            fill(cx - radius, cy + row, radius * 2 + 1, 1, GOLD);
+            fill(cx - radius, cy + row, radius * 2 + 1, 1, SCENE_GOLD);
         }
     }
 }
 
 static void draw_puzzle_floor_items(const Targets *targets, unsigned focused) {
     fill(0, 75, SCREEN_W, 16, RGB(32, 45, 41));
-    fill(0, 75, SCREEN_W, 1, EDGE);
-    label(7, 80, "Floor", CREAM);
+    fill(0, 75, SCREEN_W, 1, SCENE_EDGE);
+    label(7, 80, "Floor", SCENE_CREAM);
 
     enum { FIRST_X = 44, SLOT_STEP = 17, MAX_VISIBLE = 10 };
     unsigned visible = 0;
@@ -3275,7 +3268,7 @@ static void draw_puzzle_floor_items(const Targets *targets, unsigned focused) {
             overflow[1] = (char)('0' + extra);
             overflow[2] = 0;
         }
-        label(220, 80, overflow, TEAL);
+        label(220, 80, overflow, SCENE_TEAL);
     }
 }
 
@@ -3286,12 +3279,12 @@ static void draw_puzzle_directions(unsigned focused) {
     static const int dy[] = {-19, 0, 19, 0};
     static const char *const labels[] = {"N", "E", "S", "W"};
     const int center_x = 54, center_y = 46;
-    box(center_x - 34, center_y - 27, 69, 55, RGB(32, 45, 41), EDGE);
+    box(center_x - 34, center_y - 27, 69, 55, RGB(32, 45, 41), SCENE_EDGE);
     box(center_x - 9, center_y - 6, 19, 13, RGB(51, 69, 60), RGB(103, 128, 107));
-    label(center_x - label_width("?") / 2, center_y - 3, "?", CREAM);
+    label(center_x - label_width("?") / 2, center_y - 3, "?", SCENE_CREAM);
     for (unsigned i = 0; i < 4; i++) {
         int x = center_x + dx[i], y = center_y + dy[i];
-        label(x - label_width(labels[i]) / 2, y - 3, labels[i], focused == ids[i] ? GOLD : TEAL);
+        label(x - label_width(labels[i]) / 2, y - 3, labels[i], focused == ids[i] ? SCENE_GOLD : SCENE_TEAL);
         if (focused == ids[i]) focus_feature_box(ids[i], x - 5, y - 5, 11, 11, 3);
     }
 }
@@ -3305,7 +3298,7 @@ static void draw_puzzle_special_targets(const Targets *targets, unsigned focused
         for (unsigned j = 0; j < targets->count; j++)
             if (targets->id[j] == features[i].id) available = true;
         if (!available) continue;
-        label(features[i].x, features[i].y, features[i].name, CREAM);
+        label(features[i].x, features[i].y, features[i].name, SCENE_CREAM);
         if (focused == features[i].id)
             focus_feature_box(features[i].id, features[i].x - 3, features[i].y - 3,
                               i ? 40 : 36, 14, 3);
@@ -3318,15 +3311,15 @@ void draw_puzzle_map(const PuzzleMap *map, const Targets *targets, unsigned focu
     fill(0, 15, SCREEN_W, 76, RGB(32, 45, 41));
     if (!map->valid) {
         draw_puzzle_directions(focused);
-        label(99, 35, "Press B to", CREAM);
-        label(99, 45, "survey puzzle.", CREAM);
+        label(99, 35, "Press B to", SCENE_CREAM);
+        label(99, 45, "survey puzzle.", SCENE_CREAM);
         draw_puzzle_special_targets(targets, focused);
         draw_puzzle_floor_items(targets, focused);
         draw_scene_focus_box();
         return;
     }
 
-    box(6, 17, 228, 57, INK, EDGE);
+    box(6, 17, 228, 57, SCENE_INK, SCENE_EDGE);
     const unsigned walls[] = {TARGET_NORTH_WALL, TARGET_EAST_WALL, TARGET_SOUTH_WALL, TARGET_WEST_WALL};
     const unsigned cells[] = {1, 5, 7, 3};
     unsigned selected = 9;
@@ -3334,13 +3327,13 @@ void draw_puzzle_map(const PuzzleMap *map, const Targets *targets, unsigned focu
         if (focused == walls[i]) selected = cells[i];
     }
     const int north_x = 76, legend_x = 166;
-    label(north_x, 23, "N", TEAL);
-    fill(north_x + 2, 32, 1, 7, TEAL);
-    fill(north_x + 1, 33, 3, 1, TEAL);
-    fill(north_x, 34, 5, 1, TEAL);
+    label(north_x, 23, "N", SCENE_TEAL);
+    fill(north_x + 2, 32, 1, 7, SCENE_TEAL);
+    fill(north_x + 1, 33, 3, 1, SCENE_TEAL);
+    fill(north_x, 34, 5, 1, SCENE_TEAL);
     const char *heading = "Royal Puzzle";
     int title_left = north_x + 5;
-    label(title_left + (legend_x - title_left - label_width(heading)) / 2, 38, heading, CREAM);
+    label(title_left + (legend_x - title_left - label_width(heading)) / 2, 38, heading, SCENE_CREAM);
     for (unsigned i = 0; i < 9; i++) {
         int x = 14 + (i % 3) * 18, y = 19 + (i / 3) * 18;
         map_tile(x, y, 16, map->tiles[i]);
@@ -3351,7 +3344,7 @@ void draw_puzzle_map(const PuzzleMap *map, const Targets *targets, unsigned focu
     for (unsigned i = 0; i < 5; i++) {
         int y = 21 + i * 10;
         map_tile(legend_x, y, 9, legend[i]);
-        label(legend_x + 14, y + 1, names[i], CREAM);
+        label(legend_x + 14, y + 1, names[i], SCENE_CREAM);
     }
     draw_puzzle_special_targets(targets, focused);
     draw_puzzle_floor_items(targets, focused);

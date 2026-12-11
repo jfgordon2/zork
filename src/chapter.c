@@ -56,30 +56,6 @@ const char *const path_names[12] = {"North", "East", "South", "West", "Northeast
 const char *const path_commands[12] = {"n", "e", "s", "w", "ne", "se", "sw", "nw", "up", "down", "in", "out"};
 const uint8_t path_properties[12] = {31, 30, 28, 29, 27, 25, 24, 26, 23, 22, 21, 20};
 
-static char lower(char ch) { return ch >= 'A' && ch <= 'Z' ? ch + ('a' - 'A') : ch; }
-
-bool text_has(const char *text, const char *part) {
-    for (; *text; text++) {
-        unsigned i = 0;
-        while (part[i] && text[i] && lower(part[i]) == lower(text[i])) i++;
-        if (!part[i]) return true;
-    }
-    return !*part;
-}
-
-bool text_equal(const char *a, const char *b) {
-    while (*a && lower(*a) == lower(*b)) { a++; b++; }
-    return lower(*a) == lower(*b);
-}
-
-bool append_text(char *out, unsigned capacity, const char *text) {
-    unsigned i = 0;
-    while (i < capacity && out[i]) i++;
-    while (i + 1 < capacity && *text) out[i++] = *text++;
-    if (i < capacity) out[i] = 0;
-    return !*text;
-}
-
 bool story_dark(unsigned chapter) {
     // LIT is at a different global index in each of the bundled releases.
     static const uint8_t globals[] = {51, 52, 62};
@@ -382,9 +358,9 @@ static bool has_word(const char *text, const char *word) {
     for (const char *p = text; *p; p++) {
         if (p != text && is_letter(p[-1])) continue;
         unsigned i = 0;
-        while (word[i] && p[i] && lower(word[i]) == lower(p[i])) i++;
+        while (word[i] && p[i] && text_lower(word[i]) == text_lower(p[i])) i++;
         if (word[i]) continue;
-        if (lower(p[i]) == 's') i++;
+        if (text_lower(p[i]) == 's') i++;
         if (!is_letter(p[i])) return true;
     }
     return false;
@@ -597,7 +573,7 @@ static bool dictionary_has(const char *token) {
         }
     }
     unsigned slot = 0;
-    for (const char *p = token; *p; p++) slot = (slot * 31u + (uint8_t)lower(*p)) & 15u;
+    for (const char *p = token; *p; p++) slot = (slot * 31u + (uint8_t)text_lower(*p)) & 15u;
     DictionaryToken *entry = &dictionary_tokens[slot];
     if (entry->token[0] && text_equal(entry->token, token)) return entry->known;
     bool known = z_dictionary_phrase_known(token);
