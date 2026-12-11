@@ -82,6 +82,36 @@ typedef struct {
 #define SWIMMING(obj, room, x, y, face, icon, color, pose) \
     {obj, room, {x, y}, face, ENCOUNTER_SWIMMING, 0, false, icon, color, pose}
 
+// An item's sprite, and the alternate it shows in another state.
+typedef enum {
+    ITEM_DEFAULT, ITEM_WHEN_LIT, ITEM_WHEN_OPEN,
+    ITEM_WHEN_STORY // the story's alternate_item hook decides
+} ItemState;
+
+typedef struct {
+    uint8_t object;
+    const SceneSprite *art, *alternate;
+    ItemState state;
+} RoomItem;
+
+#define ART(object, name) {object, &Art##name, NULL, ITEM_DEFAULT}
+#define VARIANT(object, name, alternate, state) \
+    {object, &Art##name, &Art##alternate, state}
+
+// Where an item sits in a room. Coordinates are contact points in the room's
+// visible crop. Parent keeps table, stand, or container placement separate from
+// an item dropped nearby.
+typedef struct {
+    uint8_t room, object, parent;
+    ScenePoint at;
+    bool shadow;
+    const SceneSprite *special_art;
+} ItemPlacement;
+
+// An item placed with this parent is drawn whichever object holds it, for an
+// item that more than one room shows (Hades' pile of bodies).
+#define ANY_PARENT 0
+
 // A fixed feature of a room's art that can take the focus: a door, a wall, a
 // stair. The box is in the room's visible crop.
 typedef struct {
@@ -141,6 +171,11 @@ typedef struct RoomArt {
     // The story's figures, drawn in this order.
     const Encounter *encounters;
     unsigned encounter_count;
+    // The story's item sprites, and where items sit in its rooms, checked in order.
+    const RoomItem *items;
+    unsigned item_count;
+    const ItemPlacement *placements;
+    unsigned placement_count;
 } RoomArt;
 
 bool in_scene(const Targets *targets, unsigned object);
