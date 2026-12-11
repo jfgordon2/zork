@@ -667,12 +667,12 @@ static void browse_room(unsigned *paths, unsigned *targets) {
     expect_screen(WORDS);
     tap_button('r');
     tap_button('l');
-    if (word_count) {
+    if (speech.word_count) {
         tap_button('a');
         expect_screen(LETTERS);
-        require(spoken_count == 1, "word picker did not append a word");
+        require(speech.spoken_count == 1, "word picker did not append a word");
         tap_button('s');
-        require(spoken_count == 0, "word picker did not erase the selected word");
+        require(speech.spoken_count == 0, "word picker did not erase the selected word");
         tap_button('a');
         expect_screen(WORDS);
     }
@@ -684,7 +684,7 @@ static void browse_room(unsigned *paths, unsigned *targets) {
     expect_screen(ROOM_ACTIONS);
     room_option("Choose command words...");
     expect_screen(LETTERS);
-    require(word_mode == WORDS_COMMAND && !spoken_count, "command word picker did not start empty");
+    require(speech.mode == WORDS_COMMAND && !speech.spoken_count, "command word picker did not start empty");
     tap_button('b');
     expect_screen(ROOM_ACTIONS);
     require(room_options[selected].destination == LETTERS, "Back did not restore the command words row");
@@ -1018,16 +1018,16 @@ static void choose_argument(const char *name) {
 
 static void append_picker_word(const char *word) {
     expect_screen(LETTERS);
-    while (letter_cursor != (unsigned)(word[0] - 'a')) tap_button('>');
+    while (speech.letter != (unsigned)(word[0] - 'a')) tap_button('>');
     tap_button('a');
     expect_screen(WORDS);
     unsigned row = 0;
-    for (; row < word_count; row++) {
+    for (; row < speech.word_count; row++) {
         char candidate[Z_WORD_MAX];
-        speech_word(words[row], candidate);
+        speech_word(speech.words[row], candidate);
         if (!strcmp(candidate, word)) break;
     }
-    require(row < word_count, "word is missing from the word picker");
+    require(row < speech.word_count, "word is missing from the word picker");
     for (unsigned i = 0; i < row; i++) tap_button('d');
     tap_button('a');
     expect_screen(LETTERS);
@@ -1052,9 +1052,9 @@ static void check_clue_word(const char *word, bool visible) {
     tap_button('a');
     expect_screen(WORDS);
     bool found = false;
-    for (unsigned row = 0; row < word_count; row++) {
+    for (unsigned row = 0; row < speech.word_count; row++) {
         char candidate[Z_WORD_MAX];
-        speech_word(words[row], candidate);
+        speech_word(speech.words[row], candidate);
         if (!strcmp(candidate, word)) found = true;
     }
     require(found == visible, "Cyclops name visibility did not match the clue state");
@@ -4748,10 +4748,10 @@ static void check_six_word_command(void) {
     for (unsigned i = 0; i < sizeof(phrase) / sizeof(*phrase); i++) append_picker_word(phrase[i]);
     tap_button('a');
     expect_screen(LETTERS);
-    require(spoken_count == 6, "a full command should keep all six words");
+    require(speech.spoken_count == 6, "a full command should keep all six words");
     audio_take_ui_cue();
     tap_button('s');
-    require(spoken_count == 5, "could not erase the last word");
+    require(speech.spoken_count == 5, "could not erase the last word");
     require(audio_take_ui_cue() == AUDIO_CUE_MOVE, "erasing a word did not play its tick");
     append_picker_word("stand");
     audio_take_ui_cue();
@@ -4775,9 +4775,9 @@ static void check_command_keyboard(void) {
     update(KEY_UP);
     require(audio_take_ui_cue() == AUDIO_CUE_NONE, "a blocked keyboard move played a cue");
     update(KEY_A);
-    require(!strcmp(command, "a"), "A did not type the selected key");
+    require(!strcmp(keyboard.text, "a"), "A did not type the selected key");
     update(KEY_SELECT);
-    require(!command[0], "Select did not clear the last key");
+    require(!keyboard.text[0], "Select did not clear the last key");
     require(audio_take_ui_cue() == AUDIO_CUE_MOVE, "clearing a character did not play its tick");
     update(KEY_SELECT);
     require(screen == COMMAND, "Select on an empty keyboard left the keyboard");
@@ -4786,9 +4786,9 @@ static void check_command_keyboard(void) {
     update(KEY_RIGHT);
     require(audio_take_ui_cue() == AUDIO_CUE_MOVE, "moving the keyboard cursor did not play its tick");
     update(KEY_A);
-    require(!strcmp(command, "ab"), "cursor movement typed the wrong key");
+    require(!strcmp(keyboard.text, "ab"), "cursor movement typed the wrong key");
     update(KEY_R);
-    require(!strcmp(command, "ab "), "R did not insert a space");
+    require(!strcmp(keyboard.text, "ab "), "R did not insert a space");
     update(KEY_START);
     require(busy && screen == EXPLORE, "Start did not send the typed command");
     require(audio_take_ui_cue() == AUDIO_CUE_SEND, "keyboard submission did not cue Send");
@@ -6215,15 +6215,15 @@ static void check_interaction_consistency(void) {
     expect_screen(LETTERS);
     tap_button('a');
     expect_screen(WORDS);
-    require(word_count > WORD_PAGE, "the A words fit on one page");
+    require(speech.word_count > WORD_PAGE, "the A words fit on one page");
     render();
     require(footer_has("Page", UI_PAPER) && footer_has("Delete", UI_DIM),
             "the word list footer did not show Page and a dimmed Delete");
     tap_button('a');
     expect_screen(LETTERS);
-    require(spoken_count == 1, "A did not add a word");
+    require(speech.spoken_count == 1, "A did not add a word");
     tap_button('s');
-    require(spoken_count == 0 && screen == LETTERS, "Select did not clear the last word");
+    require(speech.spoken_count == 0 && screen == LETTERS, "Select did not clear the last word");
     tap_button('b');
     expect_screen(ROOM_ACTIONS);
     tap_button('b');
@@ -7263,7 +7263,7 @@ static void check_achievement_persistence(void) {
     update(KEY_B);
     require(!(award_attempt & ATTEMPT_TYPED_COMMAND), "opening the keyboard spoiled the attempt");
     open_command(EXPLORE);
-    strcpy(command, "look");
+    strcpy(keyboard.text, "look");
     update(KEY_START);
     finish_turn();
     require(award_attempt & ATTEMPT_TYPED_COMMAND, "keyboard submission did not mark the attempt");

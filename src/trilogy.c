@@ -5,6 +5,8 @@
 #include "interaction.h"
 #include "room_visuals.h"
 #include "ui/theme.h"
+#include "ui/pickers.h"
+#include "ui/widgets.h"
 #include "save.h"
 #include "transcript_codec.h"
 #include "visual_state.h"
@@ -21,7 +23,6 @@ static unsigned angled_room_number(unsigned room);
 static bool dome_rope_available(void);
 
 enum {
-    ART_Y = 15, ART_HEIGHT = 76, TEXT_Y = 91, FOOT_Y = 145,
     STORY_LINES = 4, MENU_LINES = 4, DRAWER_ROW_HEIGHT = 10, LOG_SCREEN_LINES = 11,
     DPAD_REPEAT_DELAY = 20, DPAD_REPEAT_INTERVAL = 5,
     TRANSCRIPT_CAPACITY = 24576, TRANSCRIPT_ENTRY_CAPACITY = 8192,
@@ -156,13 +157,11 @@ typedef struct {
 } MenuProfile;
 static MenuProfile menu_profile;
 #endif
-static char room_name[Z_NAME_MAX], command[COMMAND_SIZE];
-static unsigned key_cursor, dial_digits, dial_cursor, category_row;
-static uint8_t digits[3];
-static WordMode word_mode;
-static unsigned letter_cursor, word_cursor, word_count, spoken_count;
-static bool word_delete_focused;
-static uint16_t words[1024], spoken[WORDS_PER_COMMAND];
+static char room_name[Z_NAME_MAX];
+static unsigned category_row;
+static Keyboard keyboard;
+static SpeechPicker speech;
+static Dial dial;
 static void collect_paths(void);
 static unsigned hint_browser_count(void);
 
@@ -202,10 +201,6 @@ static const struct { const char *name; WordMode mode; const char *command; } sp
 static const char *const wizard_spell_names[] = {
     "fall", "float", "freeze", "fence", "fierce", "ferment", "fear",
     "feeble", "fumble", "filch", "fantasize", "fireproof"
-};
-static const char *const word_titles[] = {
-    [WORDS_SAY] = "Say", [WORDS_ANSWER] = "Answer",
-    [WORDS_COMMAND] = "Command words", [WORDS_GREET] = "Greet"
 };
 static const char *const category_options[] = {"Inspect", "Handle", "Use", "Combine", "Use a tool", "Movement"};
 static const ActionGroup groups[] = {INSPECT, HANDLE, USE, COMBINE, TOOLS, MOVE};
@@ -253,29 +248,7 @@ static const char *const slot_options[] = {"Continue saved game", "New game"};
 static const char *const return_options[] = {"Keep playing", "Return to trilogy"};
 static const char *const restore_options[] = {"Keep playing", "Restore saved game"};
 static const char *const finished_options[] = {"Restart chapter", "Restore saved game", "Return to trilogy"};
-static const char keys[] = "abcdefghijklmnopqrstuvwxyz0123456789.,'\"-!?:/()&";
-enum { KEYBOARD_DELETE = sizeof keys - 1, KEYBOARD_KEY_COUNT = sizeof keys };
 
-static void number(char *out, int value) {
-    char reverse[6];
-    unsigned count = 0, n = value < 0 ? -value : value;
-    if (value < 0) *out++ = '-';
-    do {
-        reverse[count++] = '0' + n % 10;
-        n /= 10;
-    } while (n);
-    while (count) *out++ = reverse[--count];
-    *out = 0;
-}
-
-// Every page or position counter reads "n/total".
-static void counter_text(char out[16], unsigned position, unsigned total) {
-    char count[8];
-    number(out, (int)position);
-    append_text(out, 16, "/");
-    number(count, (int)total);
-    append_text(out, 16, count);
-}
 
 static int direction_label_width(unsigned direction, const char *const directions[12]) {
     if (direction >= 4 && direction <= 7) return label_width(directions[0]);
@@ -986,9 +959,7 @@ static int score_status(int right, bool draw) {
 // the right. Room screens put exits and score/moves there; other screens name their
 // parent menu (or another short piece of context) in `right`.
 static void draw_header(const char *name, const char *right, bool show_exits, bool show_score) {
-    fill(0, 0, SCREEN_W, ART_Y, UI_INK);
-    fill(0, ART_Y - 1, SCREEN_W, 1, UI_LINE);
-    fill(6, 4, 2, 7, UI_GOLD);
+    header_bar();
     static const char *const directions[12] = {
         "N", "E", "S", "W", "NE", "SE", "SW", "NW", "U", "D", "I", "O"
     };
@@ -1038,149 +1009,7 @@ static void draw_header(const char *name, const char *right, bool show_exits, bo
     paragraph(12, 4, available_name, 1, name, UI_PAPER);
 }
 
-static void header(const char *name, const char *right) {
-    draw_header(name, right, false, false);
-}
 
-static void footer(void) {
-    fill(0, FOOT_Y, SCREEN_W, SCREEN_H - FOOT_Y, UI_INK);
-    fill(0, FOOT_Y, SCREEN_W, 1, UI_LINE);
-}
-
-// Button hints in footers and the Controls reference share one renderer, so
-// every screen formats, orders, and spaces them the same way.
-#define DPAD_KEYS (KEY_UP | KEY_DOWN | KEY_LEFT | KEY_RIGHT)
-#define ARROW_KEYS(keys) ((keys) & DPAD_KEYS)
-typedef struct {
-    uint16_t keys;      // Buttons the hint describes.
-    const char *action;
-    uint16_t dim;       // Buttons that do nothing right now; the action dims when all do.
-} FootHint;
-enum { FOOT_HINTS_MAX = 6, FOOT_LEFT = 4, FOOT_RIGHT = 236, FOOT_GAP_MAX = 16, BADGE_SIZE = 11 };
-static bool footer_overflowed; // Set if a footer ever needed more than the screen width; tests check it.
-// Where the last footer drew each hint, so tests can find a button's badge.
-static struct { uint16_t keys; int x; } footer_drawn[FOOT_HINTS_MAX];
-static unsigned footer_drawn_count;
-
-static const char *button_text(uint16_t keys) {
-    if ((keys & (KEY_L | KEY_R)) == (KEY_L | KEY_R)) return "L/R";
-    if (keys & KEY_L) return "L";
-    if (keys & KEY_R) return "R";
-    if (keys & KEY_A) return "A";
-    if (keys & KEY_B) return "B";
-    if (keys & KEY_SELECT) return "SEL";
-    if (keys & KEY_START) return "START";
-    return "";
-}
-
-static void dpad_cross_badge(int x, int y, Color ink) {
-    box(x, y, BADGE_SIZE, BADGE_SIZE, UI_PANEL, UI_LINE);
-    fill(x + 5, y + 2, 1, 7, ink);
-    fill(x + 2, y + 5, 7, 1, ink);
-}
-
-// Draws (or, when draw is false, only measures) the badges for one hint. The full
-// D-pad is a single cross badge; one or two directions get a chevron badge each.
-static int key_badges(int x, int y, uint16_t keys, uint16_t dim, bool draw) {
-    int start = x;
-    uint16_t arrows = ARROW_KEYS(keys);
-    if (arrows == DPAD_KEYS) {
-        if (draw) dpad_cross_badge(x, y, ARROW_KEYS(dim) == DPAD_KEYS ? UI_DIM : UI_GOLD);
-        x += BADGE_SIZE + 2;
-    } else {
-        static const uint16_t order[] = {KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT};
-        for (unsigned i = 0; i < 4; i++) {
-            if (!(arrows & order[i])) continue;
-            if (draw) dpad_badge(x, y, BADGE_SIZE, order[i], UI_PANEL, UI_LINE, dim & order[i] ? UI_DIM : UI_GOLD);
-            x += BADGE_SIZE + 2;
-        }
-    }
-    uint16_t others = keys & ~DPAD_KEYS;
-    if (others) {
-        const char *text = button_text(others);
-        int width = label_width(text) + 6;
-        if (draw) {
-            box(x, y, width, BADGE_SIZE, UI_PANEL, UI_LINE);
-            label(x + 3, y + 2, text, (dim & others) == others ? UI_DIM : UI_GOLD);
-        }
-        x += width + 2;
-    }
-    return x - start - 2;
-}
-
-static unsigned hint_rank(uint16_t keys) {
-    if (ARROW_KEYS(keys)) return 0;
-    if (keys & (KEY_L | KEY_R)) return 1;
-    if (keys & KEY_A) return 2;
-    if (keys & KEY_SELECT) return 3;
-    if (keys & KEY_START) return 4;
-    return 5;
-}
-
-static int hint_width(const FootHint *hint, int badge_gap) {
-    int width = key_badges(0, 0, hint->keys, hint->dim, false);
-    return hint->action && *hint->action ? width + badge_gap + label_width(hint->action) : width;
-}
-
-static void draw_hint(int x, const FootHint *hint, int badge_gap) {
-    int badges = key_badges(x, 148, hint->keys, hint->dim, true);
-    if (hint->action && *hint->action)
-        label(x + badges + badge_gap, 150, hint->action,
-              (hint->dim & hint->keys) == hint->keys ? UI_DIM : UI_PAPER);
-}
-
-// Order is fixed: D-pad, L/R, A, Select, Start, then B in the bottom-right
-// corner. Hints before B share the space evenly, up to FOOT_GAP_MAX apart.
-static void footer_hints(const FootHint *hints, unsigned count) {
-    footer();
-    const FootHint *sorted[FOOT_HINTS_MAX];
-    if (count > FOOT_HINTS_MAX) count = FOOT_HINTS_MAX;
-    for (unsigned i = 0; i < count; i++) {
-        unsigned j = i;
-        while (j && hint_rank(sorted[j - 1]->keys) > hint_rank(hints[i].keys)) {
-            sorted[j] = sorted[j - 1];
-            j--;
-        }
-        sorted[j] = &hints[i];
-    }
-    bool back = count && hint_rank(sorted[count - 1]->keys) == 5;
-    int total = 0, badge_gap = 4;
-    for (unsigned i = 0; i < count; i++) total += hint_width(sorted[i], badge_gap);
-    // The widest gap up to FOOT_GAP_MAX that fits (the GBA has no divide instruction).
-    int gaps = (int)count - 1, gap = FOOT_GAP_MAX;
-    if (total + 2 * gaps > FOOT_RIGHT - FOOT_LEFT) {
-        badge_gap = 2;
-        total = 0;
-        for (unsigned i = 0; i < count; i++) total += hint_width(sorted[i], badge_gap);
-    }
-    while (gap > 2 && total + gap * gaps > FOOT_RIGHT - FOOT_LEFT) gap--;
-    if (total + gap * gaps > FOOT_RIGHT - FOOT_LEFT) footer_overflowed = true;
-    int x = FOOT_LEFT;
-    footer_drawn_count = count;
-    for (unsigned i = 0; i < count; i++) {
-        bool pinned = back && i == count - 1;
-        int width = hint_width(sorted[i], badge_gap);
-        int at = pinned ? FOOT_RIGHT - width : x;
-        draw_hint(at, sorted[i], badge_gap);
-        footer_drawn[i].keys = sorted[i]->keys;
-        footer_drawn[i].x = at;
-        x += width + gap;
-    }
-}
-
-#define FOOTER(...) do { \
-    const FootHint footer_list_[] = {__VA_ARGS__}; \
-    footer_hints(footer_list_, sizeof footer_list_ / sizeof footer_list_[0]); \
-} while (0)
-#define DIM_IF(condition, keys) ((condition) ? (uint16_t)(keys) : (uint16_t)0)
-
-// Matching chevrons beside a scrolling list's title: gold where more rows exist.
-static void scroll_arrows(int x, int y, bool above, bool below) {
-    for (int step = 0; step <= 2; step++) {
-        fill(x + 2 - step, y + step, 1 + step * 2, 1, above ? UI_GOLD : UI_DIM);
-        fill(x + 10 + step, y + step, 5 - step * 2, 1, below ? UI_GOLD : UI_DIM);
-    }
-}
 
 static void text_reset(void) {
     show_room_text = false;
@@ -3267,10 +3096,6 @@ static void draw_story_log(void) {
            {KEY_B, "Back", 0});
 }
 
-static void draw_selected_row(int x, int y, int width, int height) {
-    fill(x, y, width, height, UI_CURSOR_FILL);
-    fill(x, y + 2, 2, height - 4, UI_GOLD);
-}
 
 static void draw_finished_menu(void) {
     draw_header(finished_title(), NULL, false, true);
@@ -4318,13 +4143,6 @@ static void draw_hint_home(void) {
            {KEY_A, "Select", 0}, {KEY_B, "Back", 0});
 }
 
-// "1 hint", "3 hints", "16 topics".
-static void quantity_text(char out[16], unsigned count, const char *noun) {
-    number(out, (int)count);
-    append_text(out, 16, " ");
-    append_text(out, 16, noun);
-    if (count != 1) append_text(out, 16, "s");
-}
 
 // Hint lists and hint pages drop the art banner so questions have room to read.
 static void hint_section_line(const char *section, const char *position, bool above, bool below) {
@@ -4549,109 +4367,11 @@ static void draw_hints(void) {
            {KEY_B, "Back", 0});
 }
 
-static void draw_keyboard(void) {
-    header("Enter command", NULL);
-    fill(0, ART_Y, SCREEN_W, FOOT_Y - ART_Y, UI_PANEL);
-    box(5, 22, 230, 32, UI_INK, UI_LINE);
-    paragraph(10, 27, 218, 2, *command ? command : "Choose letters. Press Start to send.", *command ? UI_PAPER : UI_DIM);
-    for (unsigned i = 0; i < KEYBOARD_KEY_COUNT; i++) {
-        int x = 7 + (i % 10) * 23, y = 60 + (i / 10) * 16;
-        bool active = i == key_cursor;
-        bool erase = i == KEYBOARD_DELETE;
-        int width = erase ? 41 : 18;
-        box(x, y, width, 13, active ? UI_CURSOR_FILL : UI_INK, active ? UI_GOLD : UI_LINE);
-        char key[2] = {keys[i], 0};
-        const char *caption = erase ? "Delete" : key;
-        label(x + (width - label_width(caption)) / 2, y + 3, caption,
-              erase && !*command ? UI_DIM : active ? UI_FOCUS_TEXT : UI_PAPER);
-    }
-    FOOTER({KEY_R, "Space", 0}, {KEY_SELECT, "Delete", DIM_IF(!*command, KEY_SELECT)},
-           {KEY_START, "Send", DIM_IF(!*command, KEY_START)}, {KEY_B, "Back", 0});
-}
-
-static unsigned speech_word_limit(void) {
-    return word_mode == WORDS_COMMAND ? WORDS_PER_COMMAND : WORDS_PER_PHRASE;
-}
-
-static void phrase_text(char phrase[WORDS_PER_COMMAND * Z_WORD_MAX]) {
-    phrase[0] = 0;
-    for (unsigned i = 0; i < spoken_count; i++) {
-        char word[Z_WORD_MAX];
-        speech_word(spoken[i], word);
-        if (i) append_text(phrase, WORDS_PER_COMMAND * Z_WORD_MAX, " ");
-        append_text(phrase, WORDS_PER_COMMAND * Z_WORD_MAX, word);
-    }
-}
-
-enum { LETTER_COLUMNS = 9, WORD_ROWS = 6, WORD_PAGE = WORD_ROWS * 2 };
-
-static void draw_speech(void) {
-    char phrase[WORDS_PER_COMMAND * Z_WORD_MAX];
-    phrase_text(phrase);
-    header(word_titles[word_mode], NULL);
-    fill(0, ART_Y, SCREEN_W, FOOT_Y - ART_Y, UI_PANEL);
-    box(6, 22, 228, 23, UI_INK, UI_LINE);
-    paragraph(12, 26, 216, 2, *phrase ? phrase : "Choose words, then press Start.", *phrase ? UI_PAPER : UI_DIM);
-    box(181, 47, 47, 13, word_delete_focused ? UI_CURSOR_FILL : UI_INK, word_delete_focused ? UI_GOLD : UI_LINE);
-    label(181 + (47 - label_width("Delete")) / 2, 50, "Delete",
-          !spoken_count ? UI_DIM : word_delete_focused ? UI_FOCUS_TEXT : UI_PAPER);
-    if (screen == LETTERS) {
-        label(8, 54, spoken_count == speech_word_limit() ? "Phrase full. Send or erase a word." : "First letter", UI_DIM);
-        for (unsigned i = 0; i < 26; i++) {
-            int x = 8 + (i % LETTER_COLUMNS) * 25, y = 68 + (i / LETTER_COLUMNS) * 23;
-            bool active = !word_delete_focused && letter_cursor == i;
-            box(x, y, 20, 17, active ? UI_CURSOR_FILL : UI_INK, active ? UI_GOLD : UI_LINE);
-            char letter[] = {(char)('A' + i), 0};
-            label(x + 8, y + 5, letter, active ? UI_FOCUS_TEXT : UI_PAPER);
-        }
-    } else {
-        unsigned first = word_cursor - word_cursor % WORD_PAGE;
-        char letter[] = {(char)('A' + letter_cursor), 0};
-        label(8, 50, letter, UI_GOLD);
-        for (unsigned i = first; i < word_count && i < first + WORD_PAGE; i++) {
-            int x = 8 + ((i - first) / WORD_ROWS) * 113, y = 62 + ((i - first) % WORD_ROWS) * 13;
-            char word[Z_WORD_MAX];
-            speech_word(words[i], word);
-            bool active = !word_delete_focused && i == word_cursor;
-            if (active) draw_selected_row(x, y, 107, 12);
-            label(x + 5, y + 2, word, active ? UI_FOCUS_TEXT : UI_PAPER);
-        }
-        if (!word_count) label(8, 70, "No words under this letter.", UI_DIM);
-    }
-    bool full = spoken_count >= speech_word_limit();
-    FootHint hints[5] = {
-        {KEY_A, word_delete_focused ? "Delete" : screen == LETTERS ? "Choose" : "Add",
-         DIM_IF(word_delete_focused ? !spoken_count : full || (screen == WORDS && !word_count), KEY_A)},
-        {KEY_SELECT, "Delete", DIM_IF(!spoken_count, KEY_SELECT)},
-        {KEY_START, "Send", DIM_IF(!spoken_count, KEY_START)},
-        {KEY_B, "Back", 0},
-        {KEY_L | KEY_R, "Page", 0},
-    };
-    footer_hints(hints, screen == WORDS && word_count > WORD_PAGE ? 5 : 4);
-}
-
-static void draw_dial(void) {
-    header(pending_action.name, NULL);
-    fill(0, ART_Y, SCREEN_W, FOOT_Y - ART_Y, UI_PANEL);
-    bool year = dial_digits > 1;
-    label(12, 33, year ? "Choose a year" : "Choose a dial position", UI_PAPER);
-    label(12, 119, year ? "Up/down changes a digit. Left/right moves." : "Up/down changes the position.", UI_DIM);
-    for (unsigned i = 0; i < dial_digits; i++) {
-        bool active = i == dial_cursor;
-        int x = 106 - (year ? 36 : 0) + i * 36;
-        box(x, 62, 28, 40, active ? UI_CURSOR_FILL : UI_INK, active ? UI_GOLD : UI_LINE);
-        char digit[] = {(char)('0' + digits[i]), 0};
-        title(x + 10, 75, digit, active ? UI_FOCUS_TEXT : UI_PAPER, 2);
-    }
-    FOOTER({year ? DPAD_KEYS : KEY_UP | KEY_DOWN, "Adjust", 0}, {KEY_A, "Confirm", 0},
-           {KEY_B, "Back", 0});
-}
-
 static void render(void) {
     // A filter batch must never draw from speculative probe state.
     if (z_probe_menu_is_live()) z_probe_menu_flush();
     if (screen == LAUNCHER || screen == SLOT) draw_launcher();
-    else if (screen == COMMAND) draw_keyboard();
+    else if (screen == COMMAND) keyboard_draw(&keyboard);
     else if (screen == PAUSE) draw_pause();
     else if (screen == AUDIO_SETTINGS) draw_audio_settings();
     else if (screen == DESCRIPTION_SETTINGS) draw_description_settings();
@@ -4665,8 +4385,8 @@ static void render(void) {
     else if (screen == NEXT_STEPS) draw_next_steps();
     else if (screen == MAP) draw_map();
     else if (screen == STORY_LOG) draw_story_log();
-    else if (screen == LETTERS || screen == WORDS) draw_speech();
-    else if (screen == DIAL) draw_dial();
+    else if (screen == LETTERS || screen == WORDS) speech_draw(&speech, screen == WORDS);
+    else if (screen == DIAL) dial_draw(&dial, pending_action.name);
     else if (screen == FINISHED_MENU) draw_finished_menu();
     else {
         draw_explore(screen == TEXT_REVIEW);
@@ -4706,23 +4426,6 @@ bool visual_qa_render_focus_frame(unsigned chapter_id, unsigned room, unsigned o
 }
 #endif
 
-static void rotate(unsigned *index, unsigned count, bool forward) {
-    if (!count) return;
-    if (forward) *index = *index + 1 == count ? 0 : *index + 1;
-    else *index = *index ? *index - 1 : count - 1;
-}
-
-// Like rotate, but steps over rows that are shown dimmed and cannot be chosen.
-static void rotate_enabled(unsigned *index, unsigned count, bool forward, bool (*enabled)(unsigned)) {
-    unsigned next = *index;
-    for (unsigned tries = 0; tries < count; tries++) {
-        rotate(&next, count, forward);
-        if (enabled(next)) {
-            *index = next;
-            return;
-        }
-    }
-}
 
 static unsigned first_enabled(unsigned count, bool (*enabled)(unsigned)) {
     for (unsigned row = 0; row < count; row++)
@@ -4872,8 +4575,7 @@ static void pick_object(unsigned object) {
 
 static void open_command(Screen back) {
     command_back = back;
-    command[0] = 0;
-    key_cursor = 0;
+    keyboard_open(&keyboard);
     screen = COMMAND;
 }
 
@@ -4928,94 +4630,45 @@ static void handle_verb(void) {
                 open_menu(SECOND_OBJECT);
             } else if (action.kind == PICK_DIRECTION) open_menu(HEADING);
             else {
-                dial_digits = action.kind == PICK_YEAR ? sizeof(digits) : 1;
-                for (unsigned i = 0; i < sizeof(digits); i++) digits[i] = 0;
-                digits[0] = dial_digits == 1 ? 1 : 0;
-                dial_cursor = 0;
+                dial_open(&dial, action.kind == PICK_YEAR);
                 open_menu(DIAL);
             }
     }
 }
 
 static void open_word_picker(WordMode mode) {
-    word_mode = mode;
     speech_origin = (MenuCursor){screen, selected};
-    letter_cursor = spoken_count = 0;
-    word_delete_focused = false;
+    speech_open(&speech, mode);
     screen = LETTERS;
 }
 
-static void collect_words(void) {
-    word_cursor = word_count = 0;
-    unsigned size = z_dictionary_size();
-    for (unsigned i = 0; i < size && word_count < sizeof(words) / sizeof(words[0]); i++) {
-        char word[Z_WORD_MAX];
-        speech_word(i, word);
-        if (word[0] != 'a' + (int)letter_cursor) continue;
-        if (chapter == 0 && !visual_state_cyclops_clue_read() &&
-            (text_equal(word, "odysseus") || text_equal(word, "ulysses"))) continue;
-        words[word_count++] = i;
-    }
-    screen = WORDS;
+// The Cyclops answer stays hidden in Zork I until the player has read its clue.
+static bool speech_word_allowed(const char *word) {
+    return !(chapter == 0 && !visual_state_cyclops_clue_read() &&
+             (text_equal(word, "odysseus") || text_equal(word, "ulysses")));
 }
 
 static void speech_pressed(uint16_t pressed) {
-    if (pressed & KEY_START) {
-        char phrase[WORDS_PER_COMMAND * Z_WORD_MAX], line[COMMAND_SIZE];
-        phrase_text(phrase);
-        if (speech_command(word_mode, phrase, line)) send_command(line);
-    } else if (pressed & KEY_B) {
-        word_delete_focused = false;
-        if (screen == WORDS) screen = LETTERS;
-        else return_to(speech_origin);
-    } else if (pressed & KEY_SELECT) {
-        if (spoken_count) spoken_count--;
-    } else if (word_delete_focused) {
-        if (pressed & (KEY_DOWN | KEY_LEFT)) word_delete_focused = false;
-        else if ((pressed & KEY_A) && spoken_count) spoken_count--;
-    } else if (screen == LETTERS) {
-        if (pressed & KEY_LEFT) rotate(&letter_cursor, 26, false);
-        else if (pressed & KEY_RIGHT) rotate(&letter_cursor, 26, true);
-        else if (pressed & KEY_UP) {
-            if (letter_cursor >= LETTER_COLUMNS) letter_cursor -= LETTER_COLUMNS;
-            else word_delete_focused = true;
-        } else if ((pressed & KEY_DOWN) && letter_cursor + LETTER_COLUMNS < 26) letter_cursor += LETTER_COLUMNS;
-        else if ((pressed & KEY_A) && spoken_count < speech_word_limit()) collect_words();
-    } else if (word_count) {
-        if (pressed & KEY_UP) rotate(&word_cursor, word_count, false);
-        else if (pressed & KEY_DOWN) rotate(&word_cursor, word_count, true);
-        else if ((pressed & KEY_LEFT) && word_cursor >= WORD_ROWS) word_cursor -= WORD_ROWS;
-        else if (pressed & KEY_RIGHT) {
-            if (word_cursor + WORD_ROWS < word_count && (word_cursor / WORD_ROWS & 1u) == 0)
-                word_cursor += WORD_ROWS;
-            else word_delete_focused = true;
-        } else if (pressed & (KEY_L | KEY_R)) {
-            unsigned pages = (word_count + WORD_PAGE - 1) / WORD_PAGE;
-            unsigned current = word_cursor / WORD_PAGE;
-            rotate(&current, pages, pressed & KEY_R);
-            word_cursor = current * WORD_PAGE;
-        } else if (pressed & KEY_A) {
-            spoken[spoken_count++] = words[word_cursor];
-            screen = LETTERS;
+    switch (speech_press(&speech, pressed, screen == WORDS, speech_word_allowed)) {
+        case SPEECH_SEND: {
+            char phrase[WORDS_PER_COMMAND * Z_WORD_MAX], line[COMMAND_SIZE];
+            speech_phrase(&speech, phrase);
+            if (speech_command(speech.mode, phrase, line)) send_command(line);
+            break;
         }
-    } else if (pressed & KEY_RIGHT) word_delete_focused = true;
+        case SPEECH_BACK: return_to(speech_origin); break;
+        case SPEECH_SHOW_LETTERS: screen = LETTERS; break;
+        case SPEECH_SHOW_WORDS: screen = WORDS; break;
+        case SPEECH_STAY: break;
+    }
 }
 
 static void dial_pressed(uint16_t pressed) {
-    bool year = dial_digits > 1;
-    if (pressed & KEY_B) return_to(argument_origin);
-    else if (pressed & KEY_LEFT) rotate(&dial_cursor, dial_digits, false);
-    else if (pressed & KEY_RIGHT) rotate(&dial_cursor, dial_digits, true);
-    else if (pressed & (KEY_UP | KEY_DOWN)) {
-        unsigned minimum = year ? 0 : 1, count = year ? 10 : 8;
-        unsigned value = digits[dial_cursor] - minimum;
-        rotate(&value, count, pressed & KEY_UP);
-        digits[dial_cursor] = value + minimum;
-    } else if (pressed & KEY_A) {
-        unsigned value = 0;
-        for (unsigned i = 0; i < dial_digits; i++) value = value * 10 + digits[i];
+    DialResult result = dial_press(&dial, pressed);
+    if (result == DIAL_BACK) return_to(argument_origin);
+    else if (result == DIAL_CONFIRM) {
         char out[8];
-        number(out, value);
+        number(out, (int)dial_value(&dial));
         run_action(pending_action, out);
     }
 }
@@ -5126,27 +4779,9 @@ static void explore_pressed(uint16_t pressed) {
 }
 
 static void keyboard_pressed(uint16_t pressed) {
-    // B goes back. Select and the Delete key both erase the last character.
-    if (pressed & KEY_B) screen = command_back;
-    else if (pressed & KEY_START) send_command(command);
-    else if (pressed & KEY_LEFT) rotate(&key_cursor, KEYBOARD_KEY_COUNT, false);
-    else if (pressed & KEY_RIGHT) rotate(&key_cursor, KEYBOARD_KEY_COUNT, true);
-    else if (pressed & KEY_UP) key_cursor = key_cursor >= 10 ? key_cursor - 10 : key_cursor;
-    else if (pressed & KEY_DOWN) {
-        unsigned below = key_cursor + 10;
-        if (below < KEYBOARD_KEY_COUNT) key_cursor = below;
-        else if (below == KEYBOARD_KEY_COUNT) key_cursor = KEYBOARD_DELETE;
-    } else if ((pressed & KEY_SELECT) ||
-               ((pressed & (KEY_A | KEY_R)) == KEY_A && key_cursor == KEYBOARD_DELETE)) {
-        unsigned p = 0;
-        while (command[p]) p++;
-        if (p) command[p - 1] = 0;
-    } else if (pressed & (KEY_A | KEY_R)) {
-        char key[2] = {pressed & KEY_R ? ' ' : keys[key_cursor], 0};
-        unsigned capacity = z_input_limit() + 1;
-        if (capacity > sizeof(command)) capacity = sizeof(command);
-        append_text(command, capacity, key);
-    }
+    KeyboardResult result = keyboard_press(&keyboard, pressed);
+    if (result == KEYBOARD_BACK) screen = command_back;
+    else if (result == KEYBOARD_SEND) send_command(keyboard.text);
 }
 
 static void clamp_action_row(void) {
@@ -5572,13 +5207,13 @@ static bool update(uint16_t pressed) {
     unsigned row = selected, old_page = page, old_log_page = transcript_page;
     unsigned old_room_text_page = room_text_page;
     unsigned old_hint_step = hint_step, old_hint_offset = hint_offset;
-    unsigned old_key = key_cursor, old_letter = letter_cursor, old_word = word_cursor;
-    unsigned old_spoken_count = spoken_count;
-    bool old_word_delete = word_delete_focused;
+    unsigned old_key = keyboard.cursor, old_letter = speech.letter, old_word = speech.word;
+    unsigned old_spoken_count = speech.spoken_count;
+    bool old_word_delete = speech.delete_focused;
     unsigned old_focus = focus, old_map_node = world_selected;
-    unsigned old_dial_cursor = dial_cursor;
-    unsigned old_dial_digit = before == DIAL ? digits[dial_cursor] : 0;
-    bool command_had_text = before == COMMAND && command[0];
+    unsigned old_dial_cursor = dial.cursor;
+    unsigned old_dial_digit = before == DIAL ? dial.digits[dial.cursor] : 0;
+    bool command_had_text = before == COMMAND && keyboard.text[0];
     bool save_or_restore = (pressed & KEY_A) &&
         ((before == PAUSE && (row == 2 || (row == 3 && pause_has_save && has_progress))) ||
          (before == RESTORE_CONFIRM && row == 1) ||
@@ -5615,16 +5250,16 @@ static bool update(uint16_t pressed) {
         audio_play_ui_cue(AUDIO_CUE_MOVE);
         return true;
     }
-    if (screen == WORDS && (pressed & (KEY_L | KEY_R)) && old_word / WORD_PAGE != word_cursor / WORD_PAGE) {
+    if (screen == WORDS && (pressed & (KEY_L | KEY_R)) && old_word / WORD_PAGE != speech.word / WORD_PAGE) {
         audio_play_ui_cue(AUDIO_CUE_PAGE);
         return true;
     }
     bool picker_moved = (pressed & (KEY_UP | KEY_DOWN | KEY_LEFT | KEY_RIGHT)) &&
-        ((screen == COMMAND && key_cursor != old_key) ||
-         (screen == LETTERS && (letter_cursor != old_letter || old_word_delete != word_delete_focused)) ||
-         (screen == WORDS && (word_cursor != old_word || old_word_delete != word_delete_focused)) ||
-         (screen == DIAL && (dial_cursor != old_dial_cursor || digits[dial_cursor] != old_dial_digit)));
-    bool word_erased = (screen == LETTERS || screen == WORDS) && spoken_count < old_spoken_count;
+        ((screen == COMMAND && keyboard.cursor != old_key) ||
+         (screen == LETTERS && (speech.letter != old_letter || old_word_delete != speech.delete_focused)) ||
+         (screen == WORDS && (speech.word != old_word || old_word_delete != speech.delete_focused)) ||
+         (screen == DIAL && (dial.cursor != old_dial_cursor || dial.digits[dial.cursor] != old_dial_digit)));
+    bool word_erased = (screen == LETTERS || screen == WORDS) && speech.spoken_count < old_spoken_count;
     bool word_delete_pressed = (screen == LETTERS || screen == WORDS) && old_word_delete && (pressed & KEY_A);
     bool keyboard_erase = screen == COMMAND &&
         !(pressed & (KEY_START | KEY_B | DPAD_KEYS)) &&
