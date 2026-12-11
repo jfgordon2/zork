@@ -348,7 +348,7 @@ static void run_route(unsigned game, const char *route, unsigned seed,
             check_cyclops_arrival || check_cerberus_arrival)
             audio_take_story_cue();
         finish_turn();
-        if (bank_portal(origin, expected_room) || museum_time_jump(origin, expected_room))
+        if (bank_portal(chapter, origin, expected_room) || museum_time_jump(chapter, origin, expected_room))
             require(has_recorded_transfer(origin, expected_room),
                     "a portal or time jump was not recorded as a transfer");
         if (check_secret_reveal)
@@ -3497,7 +3497,7 @@ static void check_dome_rope_guidance(void) {
     const char *untied = "qa/mgba-room-gallery/route-data/zork-i-mine-audit/route-11-lit.sav";
     enum { ENGRAVINGS_CAVE = 69, TEMPLE = 2 };
     restore_checkpoint(0, untied);
-    require(room_object == ZORK1_DOME_ROOM && reachable_in_bag(ZORK1_ROPE) &&
+    require(room_object == ZORK1_DOME_ROOM && reachable_in_bag(chapter, ZORK1_ROPE) &&
             !available_travel_destination(ZORK1_DOME_ROOM, 9),
             "the untied carried rope was treated as ready to climb");
     // These rooms can have been discovered on an earlier trip, before the rope was untied.
@@ -3791,7 +3791,7 @@ static void check_low_room_and_crypt_guidance(void) {
     walk_to(3, ZORK2_LOW_ROOM);
     route_destination = ZORK2_MACHINE_ROOM;
     refresh_route_guidance();
-    require(carousel_stopped() && !world_route_len && !known_travel_destination(ZORK2_LOW_ROOM, 5),
+    require(carousel_stopped(chapter) && !world_route_len && !known_travel_destination(ZORK2_LOW_ROOM, 5),
             "the disorienting field left a predictable route active");
     tap_button('u');
     expect_screen(PATHS);
@@ -4302,14 +4302,14 @@ static void check_carousel_map_spokes(void) {
 
     enter_gallery_room(1, "qa/mgba-room-gallery/route-data/zork-ii-art/re-audit/machine-before.sav",
                        87, 87, "\n");
-    require(!carousel_stopped() && !known_travel_destination(ZORK2_CAROUSEL, 1),
+    require(!carousel_stopped(chapter) && !known_travel_destination(ZORK2_CAROUSEL, 1),
             "the spinning Carousel promised a compass destination");
     send_command("robot, push triangular button"); finish_turn();
-    require(carousel_stopped() && known_travel_destination(ZORK2_CAROUSEL, 1) == 218 &&
+    require(carousel_stopped(chapter) && known_travel_destination(ZORK2_CAROUSEL, 1) == 218 &&
             !known_travel_destination(ZORK2_CAROUSEL, 11),
             "stopping the Carousel did not enable just the predictable routes");
     send_command("robot, push triangular button"); finish_turn();
-    require(!carousel_stopped() && !known_travel_destination(ZORK2_CAROUSEL, 1),
+    require(!carousel_stopped(chapter) && !known_travel_destination(ZORK2_CAROUSEL, 1),
             "restarting the Carousel left a predictable compass route active");
 }
 
@@ -4476,9 +4476,9 @@ static void check_path_labels(void) {
             room_object = room;
             collect_paths();
             for (unsigned i = 0; i < path_count; i++) {
-                if (!always_refused(room, path_options[i])) continue;
+                if (!always_refused(chapter, room, path_options[i])) continue;
                 refused++;
-                require(refusal_worth_reading(room, path_options[i]),
+                require(refusal_worth_reading(chapter, room, path_options[i]),
                         "Paths offered an exit the story always refuses");
             }
         }
