@@ -117,7 +117,7 @@ STORY_RULES = src/story/chapter_rules.c $(foreach n,1 2 3,src/story/zork$(n)/nex
               src/story/zork1/turns.c src/story/zork2/turns.c src/story/zork3/puzzle_art.c $(STORY_CORE)
 STORY_RULES_HEADERS = src/story/actions.h src/story/chapter_rules.h src/story/screens.h src/story/sounds.h src/story/next_steps.h src/story/zork1/rules.h src/story/zork2/rules.h \
                       src/story/zork3/rules.h
-TEST_HEADERS = $(STORY_IDS) src/achievements.h src/hints.h src/zmachine.h src/save.h src/chapter.h src/text.h src/interaction.h src/action_probe_verbs.def src/puzzle_map.h src/video.h src/timers.h src/qa_hooks.h src/world_graph.h src/world_map.h src/visual_state.h src/transcript_codec.h
+TEST_HEADERS = $(STORY_IDS) src/achievements.h src/hints.h src/zmachine.h src/save.h src/chapter.h src/text.h src/interaction.h src/action_probe_verbs.def src/puzzle_map.h src/video.h src/framebuffer.h src/timers.h src/qa_hooks.h src/world_graph.h src/world_map.h src/visual_state.h src/transcript_codec.h
 TEST_HEADERS += src/room_art.h src/scene_art.h src/travel_rules.h src/iwram.h src/transcript.h src/story_pages.h src/ui/theme.h src/ui/widgets.h src/ui/pickers.h src/ui/map_view.h src/ui/settings.h src/ui/pause_menu.h src/ui/route_warnings.h src/ui/paths.h src/ui/room_view.h src/trilogy_internal.h src/ui/ui_state.h src/scenes.h $(SCENE_LIST) src/difficulty.h $(STORY_RULES_HEADERS)
 
 # Everything the cartridge links except trilogy.c (built on its own as
@@ -136,7 +136,7 @@ HOST_APP_INPUTS = $(TEST_HEADERS) src/room_visuals.h src/audio.h src/achievement
 build/world-graph-test: tests/world_graph_test.c src/world_graph.c src/world_graph.h | build
 	$(HOST_CC) -O2 -std=c11 -Wall -Wextra -Werror -Isrc tests/world_graph_test.c src/world_graph.c -o $@
 
-build/world-map-test: tests/world_map_test.c src/world_map.c src/world_map.h src/world_graph.c src/world_graph.h src/video.c src/font.c src/timers.c src/video.h src/timers.h src/qa_hooks.h | build
+build/world-map-test: tests/world_map_test.c src/world_map.c src/world_map.h src/world_graph.c src/world_graph.h src/video.c src/font.c src/timers.c src/video.h src/framebuffer.h src/timers.h src/qa_hooks.h | build
 	$(HOST_CC) -O2 -std=c11 -Wall -Wextra -Werror -Isrc tests/world_map_test.c src/world_map.c src/world_graph.c src/video.c src/font.c src/timers.c -o $@
 
 build/story-test: $(TEST_SOURCES) $(TEST_HEADERS) build/action_profiles.inc vendor/mojozork/mojozork.c | build

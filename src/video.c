@@ -1,18 +1,17 @@
 #include "video.h"
+#include "framebuffer.h"
 #include "qa_hooks.h"
 
 #define REG16(address) (*(volatile uint16_t *)(address))
 #define REG32(address) (*(volatile uint32_t *)(address))
 #define VRAM ((Color *)0x06000000)
 
-static Color framebuffer[SCREEN_W * SCREEN_H] __attribute__((aligned(4)));
-static bool drawing_suppressed;
+Color framebuffer[SCREEN_W * SCREEN_H] __attribute__((aligned(4)));
+bool drawing_suppressed;
 
 void video_suppress_drawing(bool suppress) {
     drawing_suppressed = suppress;
 }
-
-bool video_drawing_suppressed(void) { return drawing_suppressed; }
 
 static void copy_words(void *dst, const void *src, unsigned words) {
 #ifdef VISUAL_QA
@@ -127,10 +126,7 @@ void ground_shadow(int x, int y, int width) {
 
 void pixel(int x, int y, Color color) {
     if (drawing_suppressed) return;
-#ifdef VISUAL_QA
-    if ((unsigned)x >= SCREEN_W || (unsigned)y >= SCREEN_H) visual_qa_abort();
-#endif
-    framebuffer[y * SCREEN_W + x] = color;
+    set_pixel(x, y, color);
 }
 
 #ifdef VISUAL_QA

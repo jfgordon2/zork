@@ -22,7 +22,6 @@ enum {
 void scene(int y, const Color *pixels);
 void scene_rows(int y, const Color *pixels, int rows);
 void video_suppress_drawing(bool suppress);
-bool video_drawing_suppressed(void);
 void draw_masked_pixels(int x, int y, int width, int height, const Color *pixels, bool mirrored);
 void ground_shadow(int x, int y, int width);
 void tint_rect(int x, int y, int width, int height, Color color, unsigned opacity);
