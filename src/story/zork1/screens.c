@@ -116,10 +116,38 @@ static const char *zork1_hazard(unsigned room, unsigned *escape) {
     return NULL;
 }
 
+// Passages the map draws in a fixed direction, whichever way they were walked.
+static const MapPassage zork1_map_passages[] = {
+    {ZORK1_KITCHEN, ZORK1_BEHIND_HOUSE, 1}, // Kitchen to Behind House.
+    {ZORK1_CYCLOPS_ROOM, ZORK1_STRANGE_PASSAGE, 1},
+    {ZORK1_RAINBOW_END, ZORK1_RAINBOW, 1},
+    {ZORK1_FALLS, ZORK1_RAINBOW, 3},
+};
+
+// Small areas with steady geography, drawn the same way however they are explored.
+static const WorldPatternRoom zork1_map_patterns[] = {
+    // The house, with the Kitchen in the middle. West of House takes the spot
+    // directly left of it, so the Living Room goes up and left.
+    {0, ZORK1_KITCHEN, 0, 0}, {0, ZORK1_WEST_OF_HOUSE, -1, 0}, {0, ZORK1_NORTH_OF_HOUSE, 0, -1},
+    {0, ZORK1_BEHIND_HOUSE, 1, 0}, {0, ZORK1_SOUTH_OF_HOUSE, 0, 1},
+    {0, ZORK1_LIVING_ROOM, -1, -1},
+    // The forest: Forest Path (238) and the grating's clearing to the north, with
+    // Forests 2, 1, and 3 beside the path; Clearing 1 (128) to the east, then
+    // Canyon View (22) and Forest 4 (221).
+    {0, ZORK1_FOREST_PATH, 0, -2}, {0, ZORK1_GRATING_CLEARING, 0, -3}, {0, ZORK1_FOREST_87, -1, -2},
+    {0, ZORK1_FOREST_32, 1, -2},
+    {0, ZORK1_FOREST_167, 2, -2}, {0, ZORK1_CLEARING_128, 2, 0}, {0, ZORK1_CANYON_VIEW, 3, 1},
+    {0, ZORK1_FOREST_221, 2, 2},
+};
+
 const StoryScreens zork1_screens = {
     .won_title = "Zork I complete",
     .ending_scene = zork1_barrow_finished,
     .room_label = zork1_room_label,
+    .map_first_room = ZORK1_WEST_OF_HOUSE,
+    .map_patterns = {zork1_map_patterns, sizeof zork1_map_patterns / sizeof *zork1_map_patterns},
+    .map_passages = zork1_map_passages,
+    .map_passage_count = sizeof zork1_map_passages / sizeof *zork1_map_passages,
     .hidden_link = zork1_hidden_link,
     .stateful_vertical = zork1_stateful_vertical,
     .climb_above = zork1_climb_above,

@@ -49,6 +49,8 @@ typedef struct {
     bool (*award_hinted)(unsigned id, const uint8_t visited[VISITED_BYTES], unsigned room);
     // The music for a room on the story screen.
     AudioTrack (*music)(unsigned room, bool dark);
+    // The room puzzles Hints can help with on the spot.
+    const StoryHints *hints;
     const TravelRules *travel;
     const struct RoomArt *art; // room_art.h
     const struct StorySounds *sounds; // sounds.h

@@ -77,11 +77,34 @@ static const char *zork2_unsteady_ground(unsigned room) {
     return room == ZORK2_WIDE_LEDGE && z_wide_ledge_collapse_pending() ? wide_ledge_warning_text : NULL;
 }
 
+// Passages the map draws in a fixed direction, whichever way they were walked.
+static const MapPassage zork2_map_passages[] = {
+    {ZORK2_TINY_ROOM, ZORK2_DREARY_ROOM, 0},       // Tiny Room to Dreary Room.
+    {ZORK2_COBWEBBY_CORRIDOR, ZORK2_LAVA_TUBE, 0}, // Cobwebby Corridor to Lava Tube.
+    {ZORK2_LOW_ROOM, ZORK2_MACHINE_ROOM, 1},
+    {ZORK2_LOW_ROOM, ZORK2_TEA_ROOM, 5},
+    {ZORK2_DEPOSITORY, ZORK2_EAST_TELLER, 1},
+    {ZORK2_DEPOSITORY, ZORK2_WEST_TELLER, 3},
+};
+
+// Small areas with steady geography, drawn the same way however they are explored.
+static const WorldPatternRoom zork2_map_patterns[] = {
+    // The bank: viewing rooms above the tellers, the Chairman's Office (49) and
+    // Bank Entrance (92) below the Safety Depository.
+    {0, ZORK2_DEPOSITORY, 0, 0}, {0, ZORK2_WEST_TELLER, -1, 0}, {0, ZORK2_EAST_TELLER, 1, 0},
+    {0, ZORK2_WEST_VIEWING_ROOM, -1, -1}, {0, ZORK2_EAST_VIEWING_ROOM, 1, -1}, {0, ZORK2_CHAIRMANS_OFFICE, 0, 1},
+    {0, ZORK2_BANK_ENTRANCE, 0, 2},
+};
+
 const StoryScreens zork2_screens = {
     .won_title = "Zork II complete",
     .dark_scene = zork2_dark_scene,
     .animation_stage = zork2_animation_stage,
     .room_label = zork2_room_label,
+    .map_first_room = ZORK2_INSIDE_THE_BARROW,
+    .map_patterns = {zork2_map_patterns, sizeof zork2_map_patterns / sizeof *zork2_map_patterns},
+    .map_passages = zork2_map_passages,
+    .map_passage_count = sizeof zork2_map_passages / sizeof *zork2_map_passages,
     .scrambled_room = zork2_scrambled_room,
     .path_hidden = zork2_path_hidden,
     .path_hint = zork2_path_hint,

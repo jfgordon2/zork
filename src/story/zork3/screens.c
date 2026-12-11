@@ -108,6 +108,37 @@ static const char *zork3_hazard(unsigned room, unsigned *escape) {
     return low_air_warning;
 }
 
+// Passages the map draws in a fixed direction, whichever way they were walked.
+static const MapPassage zork3_map_passages[] = {
+    {ZORK3_MUSEUM_ENTRANCE_PRESENT, ZORK3_JEWEL_PRESENT, 1},
+    {ZORK3_MUSEUM_ENTRANCE_PRESENT, ZORK3_TECHNOLOGY_PRESENT, 0}, // Technology Museum.
+    // Both Museum Entrances have a compass alias for the same stairs.
+    {ZORK3_MUSEUM_ENTRANCE_ALT, ZORK3_PUZZLE_ENTRANCE, 9},
+    {ZORK3_MUSEUM_ENTRANCE_PRESENT, ZORK3_PUZZLE_ENTRANCE_ALT, 9},
+};
+
+// Small areas with steady geography, drawn the same way however they are explored.
+static const WorldPatternRoom zork3_map_patterns[] = {
+    // The lake. Lake Shore stays with the rooms beyond it.
+    {0, ZORK3_LAKE, 0, 0}, {0, ZORK3_WEST_SHORE, -1, 0}, {0, ZORK3_SOUTH_SHORE, 0, 1},
+    {0, ZORK3_SCENIC_VISTA, -1, 1},
+    // The prison: Parapet (36) down to the Dungeon Entrance, corridors around the cell.
+    {1, ZORK3_PRISON_CELL, 0, 0}, {1, ZORK3_NORTH_CORRIDOR, 0, -1}, {1, ZORK3_PARAPET, 0, -2},
+    {1, ZORK3_EAST_CORRIDOR, 1, 0}, {1, ZORK3_WEST_CORRIDOR, -1, 0}, {1, ZORK3_SOUTH_CORRIDOR, 0, 1},
+    {1, ZORK3_NARROW_CORRIDOR, 0, 2}, {1, ZORK3_DUNGEON_ENTRANCE, 0, 3},
+    // The Land of Shadow, all eight rooms of it.
+    {2, ZORK3_LAND_OF_SHADOW_170, -1, -1}, {2, ZORK3_LAND_OF_SHADOW_69, 0, -1},
+    {2, ZORK3_LAND_OF_SHADOW_123, -1, 0}, {2, ZORK3_LAND_OF_SHADOW_134, 0, 0}, {2, ZORK3_LAND_OF_SHADOW_30, 1, 0},
+    {2, ZORK3_LAND_OF_SHADOW_63, -1, 1}, {2, ZORK3_LAND_OF_SHADOW_186, 0, 1}, {2, ZORK3_LAND_OF_SHADOW_23, 0, 2},
+    // Around it: Cliff Base (73) and Flathead Ocean (181) to the west, Hairpin Loop
+    // (78), the Cliff, and Barren Area (112) above, and Junction (217), Creepy
+    // Crawl (55), and the Foggy Room (64) to the east.
+    {2, ZORK3_CLIFF_BASE, -2, -1}, {2, ZORK3_FLATHEAD_OCEAN_181, -2, 0}, {2, ZORK3_HAIRPIN_LOOP, 0, -3},
+    {2, ZORK3_CLIFF_TOP, 0, -2},
+    {2, ZORK3_BARREN_AREA, 1, -2}, {2, ZORK3_JUNCTION, 2, -2}, {2, ZORK3_CREEPY_CRAWL, 2, -1},
+    {2, ZORK3_FOGGY_ROOM, 2, 0},
+};
+
 const StoryScreens zork3_screens = {
     .won_title = "Zork III complete",
     .lost_title = "Timeline ended",
@@ -116,6 +147,10 @@ const StoryScreens zork3_screens = {
     .animation_stage = zork3_animation_stage,
     .focus_name = zork3_focus_name,
     .room_label = zork3_room_label,
+    .map_first_room = ZORK3_ENDLESS_STAIR,
+    .map_patterns = {zork3_map_patterns, sizeof zork3_map_patterns / sizeof *zork3_map_patterns},
+    .map_passages = zork3_map_passages,
+    .map_passage_count = sizeof zork3_map_passages / sizeof *zork3_map_passages,
     .puzzle_label = "Royal Puzzle",
     .climb_above = zork3_climb_above,
     .movement_cue = zork3_movement_cue,

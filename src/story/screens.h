@@ -5,6 +5,7 @@
 #include <stdint.h>
 #include "../save.h"
 #include "../world_graph.h"
+#include "../world_map.h"
 #include "../zmachine.h"
 
 // What one story's screens show that the others' don't: the story screen's
@@ -12,6 +13,11 @@
 // and cues, and the warnings about the player's room. The screens in ui/ ask
 // these hooks through chapter_rules[chapter].screens; any hook may be NULL
 // when the story has nothing of its kind.
+// A passage the map draws in a fixed direction, whichever way it was walked.
+typedef struct {
+    uint8_t from, to, direction;
+} MapPassage;
+
 typedef struct StoryScreens {
     // The story screen's title when the game is over: won, or else lost
     // (lost_title NULL: the story only ends by winning).
@@ -36,6 +42,12 @@ typedef struct StoryScreens {
     const char *(*room_label)(unsigned room, unsigned *index);
     // The map's name for the room whose grid it surveys (ChapterRules.puzzle_room).
     const char *puzzle_label;
+    // The room the map lays out from, small areas it always draws the same
+    // way, and passages it draws in a fixed direction.
+    uint8_t map_first_room;
+    WorldPatterns map_patterns;
+    const MapPassage *map_passages;
+    unsigned map_passage_count;
     // A recorded exit the map does not draw (the bat carries the player off).
     bool (*hidden_link)(unsigned from, unsigned direction, unsigned to);
     // A room whose exits are scrambled, so the map draws them by where they lead.

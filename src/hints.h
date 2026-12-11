@@ -13,9 +13,15 @@ enum { HINT_STEPS = 3 };
 
 // Three graded hints for one room puzzle.
 typedef struct {
-    uint8_t chapter, room;
+    uint8_t room;
     const char *steps[HINT_STEPS];
 } RoomHint;
+
+// A story's room puzzle hints, in story/zorkN/next_steps.c.
+typedef struct {
+    const RoomHint *rooms;
+    unsigned room_count;
+} StoryHints;
 
 // One InvisiClues entry. A question has clues; a section has none and lists
 // count entries starting at first. Entry 0 of each guide is its top menu.

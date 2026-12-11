@@ -56,28 +56,12 @@ unsigned available_travel_destination(unsigned room, unsigned direction) {
 }
 
 static unsigned map_passage_direction(unsigned from, unsigned to) {
-    static const struct { uint8_t chapter, from, to, direction; } passages[] = {
-        {0, ZORK1_KITCHEN, ZORK1_BEHIND_HOUSE, 1},                       // Kitchen to Behind House.
-        {0, ZORK1_CYCLOPS_ROOM, ZORK1_STRANGE_PASSAGE, 1},
-        {0, ZORK1_RAINBOW_END, ZORK1_RAINBOW, 1},
-        {0, ZORK1_FALLS, ZORK1_RAINBOW, 3},
-        {1, ZORK2_TINY_ROOM, ZORK2_DREARY_ROOM, 0},                      // Tiny Room to Dreary Room.
-        {1, ZORK2_COBWEBBY_CORRIDOR, ZORK2_LAVA_TUBE, 0},                // Cobwebby Corridor to Lava Tube.
-        {1, ZORK2_LOW_ROOM, ZORK2_MACHINE_ROOM, 1},
-        {1, ZORK2_LOW_ROOM, ZORK2_TEA_ROOM, 5},
-        {1, ZORK2_DEPOSITORY, ZORK2_EAST_TELLER, 1},
-        {1, ZORK2_DEPOSITORY, ZORK2_WEST_TELLER, 3},
-        {2, ZORK3_MUSEUM_ENTRANCE_PRESENT, ZORK3_JEWEL_PRESENT, 1},
-        {2, ZORK3_MUSEUM_ENTRANCE_PRESENT, ZORK3_TECHNOLOGY_PRESENT, 0}, // Technology Museum.
-        // Both Museum Entrances have a compass alias for the same stairs.
-        {2, ZORK3_MUSEUM_ENTRANCE_ALT, ZORK3_PUZZLE_ENTRANCE, 9},
-        {2, ZORK3_MUSEUM_ENTRANCE_PRESENT, ZORK3_PUZZLE_ENTRANCE_ALT, 9},
-    };
-    for (unsigned i = 0; i < sizeof(passages) / sizeof(*passages); i++) {
-        if (passages[i].chapter != here.chapter) continue;
-        if (passages[i].from == from && passages[i].to == to) return passages[i].direction;
-        if (passages[i].to == from && passages[i].from == to)
-            return world_graph_opposite(passages[i].direction);
+    const StoryScreens *story = screens();
+    for (unsigned i = 0; i < story->map_passage_count; i++) {
+        const MapPassage *passage = &story->map_passages[i];
+        if (passage->from == from && passage->to == to) return passage->direction;
+        if (passage->to == from && passage->from == to)
+            return world_graph_opposite(passage->direction);
     }
     return GRAPH_DIR_OTHER;
 }
@@ -195,52 +179,7 @@ static uint8_t map_frontier_exits[VISITED_BYTES];
 
 // Small areas with steady geography, drawn the same way however they are explored.
 WorldPatterns map_patterns(void) {
-    static const WorldPatternRoom zork1[] = {
-        // The house, with the Kitchen in the middle. West of House takes the spot
-        // directly left of it, so the Living Room goes up and left.
-        {0, ZORK1_KITCHEN, 0, 0}, {0, ZORK1_WEST_OF_HOUSE, -1, 0}, {0, ZORK1_NORTH_OF_HOUSE, 0, -1},
-        {0, ZORK1_BEHIND_HOUSE, 1, 0}, {0, ZORK1_SOUTH_OF_HOUSE, 0, 1},
-        {0, ZORK1_LIVING_ROOM, -1, -1},
-        // The forest: Forest Path (238) and the grating's clearing to the north, with
-        // Forests 2, 1, and 3 beside the path; Clearing 1 (128) to the east, then
-        // Canyon View (22) and Forest 4 (221).
-        {0, ZORK1_FOREST_PATH, 0, -2}, {0, ZORK1_GRATING_CLEARING, 0, -3}, {0, ZORK1_FOREST_87, -1, -2},
-        {0, ZORK1_FOREST_32, 1, -2},
-        {0, ZORK1_FOREST_167, 2, -2}, {0, ZORK1_CLEARING_128, 2, 0}, {0, ZORK1_CANYON_VIEW, 3, 1},
-        {0, ZORK1_FOREST_221, 2, 2},
-    };
-    static const WorldPatternRoom zork2[] = {
-        // The bank: viewing rooms above the tellers, the Chairman's Office (49) and
-        // Bank Entrance (92) below the Safety Depository.
-        {0, ZORK2_DEPOSITORY, 0, 0}, {0, ZORK2_WEST_TELLER, -1, 0}, {0, ZORK2_EAST_TELLER, 1, 0},
-        {0, ZORK2_WEST_VIEWING_ROOM, -1, -1}, {0, ZORK2_EAST_VIEWING_ROOM, 1, -1}, {0, ZORK2_CHAIRMANS_OFFICE, 0, 1},
-        {0, ZORK2_BANK_ENTRANCE, 0, 2},
-    };
-    static const WorldPatternRoom zork3[] = {
-        // The lake. Lake Shore stays with the rooms beyond it.
-        {0, ZORK3_LAKE, 0, 0}, {0, ZORK3_WEST_SHORE, -1, 0}, {0, ZORK3_SOUTH_SHORE, 0, 1},
-        {0, ZORK3_SCENIC_VISTA, -1, 1},
-        // The prison: Parapet (36) down to the Dungeon Entrance, corridors around the cell.
-        {1, ZORK3_PRISON_CELL, 0, 0}, {1, ZORK3_NORTH_CORRIDOR, 0, -1}, {1, ZORK3_PARAPET, 0, -2},
-        {1, ZORK3_EAST_CORRIDOR, 1, 0}, {1, ZORK3_WEST_CORRIDOR, -1, 0}, {1, ZORK3_SOUTH_CORRIDOR, 0, 1},
-        {1, ZORK3_NARROW_CORRIDOR, 0, 2}, {1, ZORK3_DUNGEON_ENTRANCE, 0, 3},
-        // The Land of Shadow, all eight rooms of it.
-        {2, ZORK3_LAND_OF_SHADOW_170, -1, -1}, {2, ZORK3_LAND_OF_SHADOW_69, 0, -1},
-        {2, ZORK3_LAND_OF_SHADOW_123, -1, 0}, {2, ZORK3_LAND_OF_SHADOW_134, 0, 0}, {2, ZORK3_LAND_OF_SHADOW_30, 1, 0},
-        {2, ZORK3_LAND_OF_SHADOW_63, -1, 1}, {2, ZORK3_LAND_OF_SHADOW_186, 0, 1}, {2, ZORK3_LAND_OF_SHADOW_23, 0, 2},
-        // Around it: Cliff Base (73) and Flathead Ocean (181) to the west, Hairpin Loop
-        // (78), the Cliff, and Barren Area (112) above, and Junction (217), Creepy
-        // Crawl (55), and the Foggy Room (64) to the east.
-        {2, ZORK3_CLIFF_BASE, -2, -1}, {2, ZORK3_FLATHEAD_OCEAN_181, -2, 0}, {2, ZORK3_HAIRPIN_LOOP, 0, -3},
-        {2, ZORK3_CLIFF_TOP, 0, -2},
-        {2, ZORK3_BARREN_AREA, 1, -2}, {2, ZORK3_JUNCTION, 2, -2}, {2, ZORK3_CREEPY_CRAWL, 2, -1},
-        {2, ZORK3_FOGGY_ROOM, 2, 0},
-    };
-    static const WorldPatterns patterns[CHAPTERS] = {
-        {zork1, sizeof zork1 / sizeof *zork1}, {zork2, sizeof zork2 / sizeof *zork2},
-        {zork3, sizeof zork3 / sizeof *zork3},
-    };
-    return patterns[here.chapter];
+    return screens()->map_patterns;
 }
 
 static void build_standard_map(void) {
@@ -248,9 +187,8 @@ static void build_standard_map(void) {
     // Always begin in the same room, whichever one is being viewed, so L and R move
     // the view without rearranging the map. The Carousel goes first once seen, since
     // its spokes have fixed bearings. Otherwise it starts where the story begins.
-    static const uint8_t first_rooms[CHAPTERS] = {ZORK1_WEST_OF_HOUSE, ZORK2_INSIDE_THE_BARROW, ZORK3_ENDLESS_STAIR};
     unsigned start = carousel_room(here.chapter, ZORK2_CAROUSEL) && room_seen(ZORK2_CAROUSEL)
-        ? ZORK2_CAROUSEL : first_rooms[here.chapter];
+        ? ZORK2_CAROUSEL : screens()->map_first_room;
     world_count = world_map_layout(&graph, start, patterns, world_nodes, WORLD_NODE_CAP,
                                    cached_map_edge_direction);
     if (map_room && world_node_index(map_room) == world_count) world_count = 0;
