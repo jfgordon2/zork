@@ -4648,10 +4648,10 @@ static void zork2_next_steps(NextStepList *list, unsigned player) {
             "Find a way through the locked door in the Tiny Room.", "How do I open the door in the Tiny Room?");
     suggest(list, room_seen(ZORK2_DRAGON_ROOM) && !z_global(ZORK2_GLACIER_MELTED), ZORK2_DRAGON_ROOM,
             "Find a way past the dragon in the Dragon Room.", "How do I kill the dragon?");
-    suggest(list, room_seen(ZORK2_DRAGONS_LAIR) && z_parent(ZORK2_BEAUTIFUL_PRINCESS_150) == ZORK2_DRAGONS_LAIR &&
+    suggest(list, room_seen(ZORK2_DRAGONS_LAIR) && z_parent(ZORK2_PRINCESS) == ZORK2_DRAGONS_LAIR &&
         !z_global(ZORK2_PRINCESS_AWAKE), ZORK2_DRAGONS_LAIR,
             "Help the princess in the Dragon's Lair.", "Can I kiss the Princess?");
-    suggest(list, z_global(ZORK2_PRINCESS_AWAKE) && z_parent(ZORK2_BEAUTIFUL_PRINCESS_150), 0,
+    suggest(list, z_global(ZORK2_PRINCESS_AWAKE) && z_parent(ZORK2_PRINCESS), 0,
             "Follow the princess.", "How do I catch the unicorn and get the golden key?");
     suggest(list, room_seen(ZORK2_DRAGONS_LAIR) &&
         z_parent(ZORK2_DRAGON_STATUETTE) == ZORK2_WOODEN_CHEST, ZORK2_DRAGONS_LAIR, "Search the Dragon's Lair.", NULL);

@@ -164,7 +164,7 @@ enum {
     ZORK3_BLACK_MACHINE = 132,          // black machine
     ZORK3_MANHOLE_COVER = 135,          // manhole cover
     ZORK3_ROPE_137 = 137,               // rope
-    ZORK3_MAN_139 = 139,                // man
+    ZORK3_CLIFF_TOP_MAN = 139,          // man
     ZORK3_PLANTS_AND_ALGAE = 144,       // plants and algae
     ZORK3_BROKEN_LANTERN = 145,         // broken lantern
     ZORK3_SWORD_ROCK = 146,             // great rock

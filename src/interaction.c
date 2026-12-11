@@ -226,7 +226,7 @@ bool story_action_reply_is_no_effect(unsigned chapter, unsigned id, const char *
         if ((id == ZORK2_BUCKET || id == ZORK2_BALLOON) && verb && text_equal(verb, "take") &&
             text_has(reply, "You're inside of it!")) return true;
         if (id == ZORK2_CERBERUS && text_has(reply, "The three-headed dog snaps at you viciously!")) return true;
-        if (id == ZORK2_BEAUTIFUL_PRINCESS_150 && text_has(reply, "She's in a trance!")) return true;
+        if (id == ZORK2_PRINCESS && text_has(reply, "She's in a trance!")) return true;
         if (id == ZORK2_UNICORN_154 && (text_has(reply, "Unicorn? What unicorn?") ||
                          text_has(reply, "The unicorn is way up at the north end of the garden.")))
             return true;

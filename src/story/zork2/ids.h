@@ -177,7 +177,7 @@ enum {
     ZORK2_GAUDY_CROWN = 146,            // gaudy crown
     ZORK2_RED_CAKE = 147,               // cake frosted with red letters
     ZORK2_LAMP = 149,                   // lamp
-    ZORK2_BEAUTIFUL_PRINCESS_150 = 150, // beautiful princess
+    ZORK2_PRINCESS = 150,               // beautiful princess
     ZORK2_CRYPT_SECRET_DOOR = 151,      // secret door
     ZORK2_UNICORN_154 = 154,            // unicorn
     ZORK2_OBLONG_TABLE = 155,           // large oblong table
