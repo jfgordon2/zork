@@ -29,7 +29,19 @@ static unsigned zork1_menu(unsigned id, const char *name, StoryActionSlot slot, 
     return count;
 }
 
+// The mine ladder and the stairs above the Gas Room have fixed directions, so
+// the menu needn't ask the parser which way they climb.
+static Action zork1_climb(unsigned id, unsigned room) {
+    if (id == ZORK1_MINE_LADDER && room == ZORK1_LADDER_TOP)
+        return (Action)OBJECT("Climb down", "climb down");
+    if ((id == ZORK1_MINE_LADDER && room == ZORK1_LADDER_BOTTOM) ||
+        (id == ZORK1_STAIRS && (room == ZORK1_LADDER_TOP || room == ZORK1_GAS_ROOM)))
+        return (Action)OBJECT("Climb up", "climb up");
+    return (Action){NULL, NULL, NULL, DO_OBJECT};
+}
+
 const StoryActions zork1_actions = {
     .refusal = zork1_refusal,
     .actions = zork1_menu,
+    .climb = zork1_climb,
 };

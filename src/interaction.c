@@ -551,15 +551,18 @@ static uint32_t find_action_candidate_mask(unsigned game, unsigned id, bool carr
 
 #define COPY(group) copy_actions(list, group, sizeof(group) / sizeof(group[0]))
 
-static Action climb_action(unsigned id) {
-    unsigned room = z_global(Z_GLOBAL_LOCATION);
-    // Keep the established ladder and mine-stair directions where the story
-    // has explicit route geometry; probe the story parser for other climbables.
-    if (id == ZORK1_MINE_LADDER && room == ZORK1_LADDER_TOP)
-        return (Action)OBJECT("Climb down", "climb down");
-    if ((id == ZORK1_MINE_LADDER && room == ZORK1_LADDER_BOTTOM) ||
-        (id == ZORK1_STAIRS && (room == ZORK1_LADDER_TOP || room == ZORK1_GAS_ROOM)))
-        return (Action)OBJECT("Climb up", "climb up");
+// The story's own direction for a climbable it maps by hand, if any.
+static bool story_climb(unsigned chapter, unsigned id, Action *action) {
+    if (!story_rules(chapter)->climb) return false;
+    *action = story_rules(chapter)->climb(id, z_global(Z_GLOBAL_LOCATION));
+    return action->verb != NULL;
+}
+
+static Action climb_action(unsigned chapter, unsigned id) {
+    // Keep the story's established ladder and stair directions; probe the
+    // story parser for other climbables.
+    Action fixed;
+    if (story_climb(chapter, id, &fixed)) return fixed;
 
     Action generic = travel[0];
     char noun[Z_NAME_MAX], reply[ACTION_REPLY_SIZE];
@@ -590,14 +593,9 @@ static Action climb_action(unsigned id) {
     return generic;
 }
 
-static Action climb_action_fast(unsigned id) {
-    unsigned room = z_global(Z_GLOBAL_LOCATION);
-    if (id == ZORK1_MINE_LADDER && room == ZORK1_LADDER_TOP)
-        return (Action)OBJECT("Climb down", "climb down");
-    if ((id == ZORK1_MINE_LADDER && room == ZORK1_LADDER_BOTTOM) ||
-        (id == ZORK1_STAIRS && (room == ZORK1_LADDER_TOP || room == ZORK1_GAS_ROOM)))
-        return (Action)OBJECT("Climb up", "climb up");
-    return travel[0];
+static Action climb_action_fast(unsigned chapter, unsigned id) {
+    Action fixed;
+    return story_climb(chapter, id, &fixed) ? fixed : travel[0];
 }
 
 static bool is_stair_or_ladder(unsigned id) {
@@ -668,7 +666,7 @@ static unsigned story_actions_internal(unsigned chapter, unsigned id, bool carri
                 return count;
             }
             count = COPY(travel);
-            Action suggested = probe_climb_direction ? climb_action(id) : climb_action_fast(id);
+            Action suggested = probe_climb_direction ? climb_action(chapter, id) : climb_action_fast(chapter, id);
             list[0] = suggested.verb ? suggested : travel[0];
             return count;
         }
@@ -737,7 +735,7 @@ static unsigned story_actions_internal(unsigned chapter, unsigned id, bool carri
         find_action_vertical_route_mask(chapter, id, carried, &profiled_directions);
     if (z_attr(id, ATTR_CLIMBABLE) && !vertical_routes && !vertical_profiled &&
         count < MAX_ACTIONS - 1) {
-        Action climb = probe_climb_direction ? climb_action(id) : climb_action_fast(id);
+        Action climb = probe_climb_direction ? climb_action(chapter, id) : climb_action_fast(chapter, id);
         if (climb.name) list[count++] = climb;
     }
     if (z_attr(id, ATTR_ACTOR)) {
