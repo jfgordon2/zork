@@ -4,19 +4,21 @@
 extern const uint8_t story_zork1[], story_zork1_end[], story_zork2[], story_zork2_end[], story_zork3[], story_zork3_end[];
 
 const Chapter chapters[3] = {
-    {"Zork I", "The Great Underground Empire", story_zork1, story_zork1_end, 44, 5, art_west},
-    {"Zork II", "The Wizard of Frobozz", story_zork2, story_zork2_end, 40, 12, art_barrow},
-    {"Zork III", "The Dungeon Master", story_zork3, story_zork3_end, 35, 10, art_stairway},
+    {"Zork I", "The Great Underground Empire", story_zork1, story_zork1_end, ZORK1_PLAYER, ZORK1_GLOBAL, art_west},
+    {"Zork II", "The Wizard of Frobozz", story_zork2, story_zork2_end, ZORK2_PLAYER, ZORK2_GLOBAL, art_barrow},
+    {"Zork III", "The Dungeon Master", story_zork3, story_zork3_end, ZORK3_PLAYER, ZORK3_GLOBAL, art_stairway},
 };
 
 const char *const path_names[12] = {"North", "East", "South", "West", "Northeast", "Southeast", "Southwest", "Northwest",
                                   "Up", "Down", "In", "Out"};
 const char *const path_commands[12] = {"n", "e", "s", "w", "ne", "se", "sw", "nw", "up", "down", "in", "out"};
-const uint8_t path_properties[12] = {31, 30, 28, 29, 27, 25, 24, 26, 23, 22, 21, 20};
+const uint8_t path_properties[12] = {PROP_NORTH,     PROP_EAST,      PROP_SOUTH,     PROP_WEST,
+                                      PROP_NORTHEAST, PROP_SOUTHEAST, PROP_SOUTHWEST, PROP_NORTHWEST,
+                                      PROP_UP,        PROP_DOWN,      PROP_IN,        PROP_OUT};
 
 bool story_dark(unsigned chapter) {
     // LIT is at a different global index in each of the bundled releases.
-    static const uint8_t globals[] = {51, 52, 62};
+    static const uint8_t globals[] = {ZORK1_LIT, ZORK2_LIT, ZORK3_LIT};
     return z_global(globals[chapter]) == 0;
 }
 
@@ -33,7 +35,7 @@ static unsigned item_tree_weight(unsigned object, unsigned size_property, unsign
 }
 
 unsigned story_item_weight(unsigned chapter, unsigned object) {
-    static const uint8_t size_properties[] = {15, 14, 13};
+    static const uint8_t size_properties[] = {ZORK1_SIZE, ZORK2_SIZE, ZORK3_SIZE};
     static const uint8_t worn_attributes[] = {0, ZORK2_ATTR_WORN, ZORK3_ATTR_WORN}; // Zork I has nothing to wear
     if (z_parent(object) == chapters[chapter].player && z_attr(object, worn_attributes[chapter]))
         return 1;
@@ -50,15 +52,15 @@ unsigned story_carried_weight(unsigned chapter) {
 
 bool story_drafty_squeeze_fits(void) {
     // The squeeze checks each item, including its contents, against SIZE 4.
-    enum { SIZE_PROPERTY = 15, ITEM_LIMIT = 4 };
+    enum { ITEM_LIMIT = 4 };
     for (unsigned item = z_child(chapters[0].player), remaining = z_object_count();
          item && remaining; item = z_sibling(item), remaining--)
-        if (item_tree_weight(item, SIZE_PROPERTY, 16) > ITEM_LIMIT) return false;
+        if (item_tree_weight(item, ZORK1_SIZE, 16) > ITEM_LIMIT) return false;
     return true;
 }
 
 unsigned story_carrying_capacity(unsigned chapter) {
-    static const uint8_t load_allowed_globals[] = {70, 67, 83};
+    static const uint8_t load_allowed_globals[] = {ZORK1_LOAD_ALLOWED, ZORK2_LOAD_ALLOWED, ZORK3_LOAD_ALLOWED};
     // The story includes the player's fixed SIZE in its limit. The Bag shows
     // only the portion available for carried items.
     enum { PLAYER_BASE_WEIGHT = 5 };

@@ -114,6 +114,7 @@ enum {
     ZORK3_PANEL_29 = 29,                // panel
     ZORK3_LEDGE = 31,                   // ledge
     ZORK3_RUNES = 32,                   // runes
+    ZORK3_PLAYER = 35,                  // the player
     ZORK3_MAHOGANY_PANEL = 37,          // mahogany panel
     ZORK3_ROYAL_SEAL = 38,              // Royal Seal of Dimwit Flathead
     ZORK3_EASTERN_WALL_42 = 42,         // eastern wall
@@ -217,12 +218,20 @@ enum {
     ZORK3_ACTIVE_MUSEUM_YEAR = 43,
     ZORK3_HOOD_ENCOUNTER_ROOM = 53,
     ZORK3_RING_HIDDEN = 60,
+    ZORK3_LIT = 62,                    // LIT: 0 when the player's room is dark
     ZORK3_AQUEDUCT_LINK_OPEN = 66,
     ZORK3_CLIFF_MAN_HERE = 79,         // MAN-FLAG
+    ZORK3_LOAD_ALLOWED = 83,           // LOAD-ALLOWED: how much the player can carry
     ZORK3_CLIFF_ROPE_LOWERED = 85,
     ZORK3_MIRROR_PANEL_OPEN = 107,     // the Hallway 169 panel
     ZORK3_OLD_MAN_AWAKE = 116,
     ZORK3_HOOD_BLOCKED_PROPERTY = 128,
+};
+
+// Properties.
+enum {
+    ZORK3_GLOBAL = 10, // GLOBAL: the shared scenery objects a room can see
+    ZORK3_SIZE = 13,   // SIZE: an object's weight
 };
 
 // Attributes numbered differently in each story. The shared ones are in story/attributes.h.
