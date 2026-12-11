@@ -294,6 +294,21 @@ bool zork2_volcano_escape_open(void) {
     return z_global(ZORK2_VOLCANO_ESCAPE_OPEN) != 0;
 }
 
+bool story_touched(unsigned chapter, unsigned object) {
+    static const uint8_t touched[] = {ZORK1_ATTR_TOUCHED, ZORK2_ATTR_TOUCHED, ZORK3_ATTR_TOUCHED};
+    return z_attr(object, touched[chapter]);
+}
+
+bool story_invisible(unsigned chapter, unsigned object) {
+    static const uint8_t invisible[] = {ZORK1_ATTR_INVISIBLE, ZORK2_ATTR_INVISIBLE, ZORK3_ATTR_INVISIBLE};
+    return z_attr(object, invisible[chapter]);
+}
+
+bool story_transparent(unsigned chapter, unsigned object) {
+    static const uint8_t transparent[] = {ZORK1_ATTR_TRANSPARENT, ZORK2_ATTR_TRANSPARENT, ZORK3_ATTR_TRANSPARENT};
+    return z_attr(object, transparent[chapter]);
+}
+
 static bool zork2_crypt_has_light(void) {
     // The Crypt keeps the story's LIT global set to expose its faint secret-door cue.
     // Actual carried/local light sources still determine which artwork is appropriate.
@@ -304,7 +319,7 @@ static bool zork2_crypt_has_light(void) {
         for (unsigned depth = 0; parent && depth < 16; depth++) {
             if (parent == ZORK2_CRYPT || parent == ZORK2_PLAYER) return true;
             if (z_attr(parent, ATTR_CONTAINER) && !z_attr(parent, ATTR_OPEN) &&
-                !z_attr(parent, ZORK1_ATTR_TRANSPARENT)) break;
+                !story_transparent(1, parent)) break;
             parent = z_parent(parent);
         }
     }
@@ -721,8 +736,7 @@ static bool add_object(Targets *list, unsigned id, unsigned chapter) {
     // machine but the story parser explicitly says no seat is visible there.
     if (chapter == 2 && id == ZORK3_MACHINE_SEAT && z_global(Z_GLOBAL_LOCATION) == ZORK3_JEWEL_PRESENT) return false;
     if (chapter == 0 && id == ZORK1_TROLL && visual_state_troll_disappeared()) return false;
-    if (z_attr(id, chapter == 1 ? ZORK2_ATTR_INVISIBLE : ZORK1_ATTR_INVISIBLE)) return false;
-    if (chapter == 2 && id == ZORK3_VIKING_SHIP && z_attr(id, ZORK3_ATTR_INVISIBLE)) return false;
+    if (story_invisible(chapter, id)) return false;
     if (chapter == 2 && id == ZORK3_CLIFF_MAN && !story_cliff_man_visible()) return false;
     if (chapter == 2 && id == ZORK3_DUNGEON_MASTER_11 && z_global(Z_GLOBAL_LOCATION) == ZORK3_DUNGEON_ENTRANCE)
         return false;
@@ -754,12 +768,11 @@ static bool add_object(Targets *list, unsigned id, unsigned chapter) {
 
 static void add_contents(Targets *list, unsigned parent, unsigned chapter, unsigned depth) {
     unsigned vessel = z_parent(chapters[chapter].player);
-    unsigned transparent = chapter == 1 ? ZORK2_ATTR_TRANSPARENT : ZORK1_ATTR_TRANSPARENT;
     unsigned item = z_child(parent);
     for (unsigned i = 0; item && i < z_object_count(); i++, item = z_sibling(item)) {
         bool visible = add_object(list, item, chapter);
         if (visible && depth &&
-            (z_attr(item, ATTR_OPEN) || z_attr(item, transparent) || item == vessel))
+            (z_attr(item, ATTR_OPEN) || story_transparent(chapter, item) || item == vessel))
             add_contents(list, item, chapter, depth - 1);
     }
 }

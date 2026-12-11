@@ -910,11 +910,10 @@ static const char *route_rope_hint(void) {
 }
 
 static bool portable_light_in(unsigned owner, unsigned depth) {
-    unsigned transparent = chapter == 1 ? ZORK2_ATTR_TRANSPARENT : ZORK1_ATTR_TRANSPARENT;
     for (unsigned item = z_child(owner), remaining = z_object_count();
          item && remaining; item = z_sibling(item), remaining--) {
         if (z_attr(item, ATTR_LIT)) return true;
-        if (depth && (z_attr(item, ATTR_OPEN) || z_attr(item, transparent)) &&
+        if (depth && (z_attr(item, ATTR_OPEN) || story_transparent(chapter, item)) &&
             portable_light_in(item, depth - 1)) return true;
     }
     return false;
