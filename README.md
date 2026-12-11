@@ -54,7 +54,9 @@ For a local build, install GNU Make, devkitARM, Python 3, and Pillow, then run `
 
 Run `make test` with a host C compiler. It covers story loading, parser behavior, saves, and controller-only routes through all three chapters, including alternate routes, recovery scenarios, and hints at puzzle milestones. Use `make test-buttons` for the controller replays on their own.
 
-Every push to `main` runs the tests, builds the trilogy ROM, and publishes a release with its SHA-256 checksum. [GitHub Releases](https://github.com/jfgordon2/zork/releases)
+`make test` also compares a golden trace of the six controller routes, `tests/golden/route-trace.tsv`: a checksum of every screen, story reply, transcript, music track, and save image along the way. A change that alters what the player sees or what a save holds fails `make test-golden`. When the change is intended, run `make golden-update` and commit the new trace with it.
+
+Every pull request runs the same tests and ROM checks, and compares the ROM's memory use with its base branch (`make rom-budget`). Every push to `main` runs the tests, builds the trilogy ROM, and publishes a release with its SHA-256 checksum. [GitHub Releases](https://github.com/jfgordon2/zork/releases)
 
 ## Project documentation
 
