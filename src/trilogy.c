@@ -5,6 +5,7 @@
 #include "interaction.h"
 #include "room_visuals.h"
 #include "ui/theme.h"
+#include "ui/widgets.h"
 #include "save.h"
 #include "transcript_codec.h"
 #include "visual_state.h"
@@ -21,7 +22,6 @@ static unsigned angled_room_number(unsigned room);
 static bool dome_rope_available(void);
 
 enum {
-    ART_Y = 15, ART_HEIGHT = 76, TEXT_Y = 91, FOOT_Y = 145,
     STORY_LINES = 4, MENU_LINES = 4, DRAWER_ROW_HEIGHT = 10, LOG_SCREEN_LINES = 11,
     DPAD_REPEAT_DELAY = 20, DPAD_REPEAT_INTERVAL = 5,
     TRANSCRIPT_CAPACITY = 24576, TRANSCRIPT_ENTRY_CAPACITY = 8192,
@@ -256,26 +256,6 @@ static const char *const finished_options[] = {"Restart chapter", "Restore saved
 static const char keys[] = "abcdefghijklmnopqrstuvwxyz0123456789.,'\"-!?:/()&";
 enum { KEYBOARD_DELETE = sizeof keys - 1, KEYBOARD_KEY_COUNT = sizeof keys };
 
-static void number(char *out, int value) {
-    char reverse[6];
-    unsigned count = 0, n = value < 0 ? -value : value;
-    if (value < 0) *out++ = '-';
-    do {
-        reverse[count++] = '0' + n % 10;
-        n /= 10;
-    } while (n);
-    while (count) *out++ = reverse[--count];
-    *out = 0;
-}
-
-// Every page or position counter reads "n/total".
-static void counter_text(char out[16], unsigned position, unsigned total) {
-    char count[8];
-    number(out, (int)position);
-    append_text(out, 16, "/");
-    number(count, (int)total);
-    append_text(out, 16, count);
-}
 
 static int direction_label_width(unsigned direction, const char *const directions[12]) {
     if (direction >= 4 && direction <= 7) return label_width(directions[0]);
@@ -986,9 +966,7 @@ static int score_status(int right, bool draw) {
 // the right. Room screens put exits and score/moves there; other screens name their
 // parent menu (or another short piece of context) in `right`.
 static void draw_header(const char *name, const char *right, bool show_exits, bool show_score) {
-    fill(0, 0, SCREEN_W, ART_Y, UI_INK);
-    fill(0, ART_Y - 1, SCREEN_W, 1, UI_LINE);
-    fill(6, 4, 2, 7, UI_GOLD);
+    header_bar();
     static const char *const directions[12] = {
         "N", "E", "S", "W", "NE", "SE", "SW", "NW", "U", "D", "I", "O"
     };
@@ -1038,149 +1016,7 @@ static void draw_header(const char *name, const char *right, bool show_exits, bo
     paragraph(12, 4, available_name, 1, name, UI_PAPER);
 }
 
-static void header(const char *name, const char *right) {
-    draw_header(name, right, false, false);
-}
 
-static void footer(void) {
-    fill(0, FOOT_Y, SCREEN_W, SCREEN_H - FOOT_Y, UI_INK);
-    fill(0, FOOT_Y, SCREEN_W, 1, UI_LINE);
-}
-
-// Button hints in footers and the Controls reference share one renderer, so
-// every screen formats, orders, and spaces them the same way.
-#define DPAD_KEYS (KEY_UP | KEY_DOWN | KEY_LEFT | KEY_RIGHT)
-#define ARROW_KEYS(keys) ((keys) & DPAD_KEYS)
-typedef struct {
-    uint16_t keys;      // Buttons the hint describes.
-    const char *action;
-    uint16_t dim;       // Buttons that do nothing right now; the action dims when all do.
-} FootHint;
-enum { FOOT_HINTS_MAX = 6, FOOT_LEFT = 4, FOOT_RIGHT = 236, FOOT_GAP_MAX = 16, BADGE_SIZE = 11 };
-static bool footer_overflowed; // Set if a footer ever needed more than the screen width; tests check it.
-// Where the last footer drew each hint, so tests can find a button's badge.
-static struct { uint16_t keys; int x; } footer_drawn[FOOT_HINTS_MAX];
-static unsigned footer_drawn_count;
-
-static const char *button_text(uint16_t keys) {
-    if ((keys & (KEY_L | KEY_R)) == (KEY_L | KEY_R)) return "L/R";
-    if (keys & KEY_L) return "L";
-    if (keys & KEY_R) return "R";
-    if (keys & KEY_A) return "A";
-    if (keys & KEY_B) return "B";
-    if (keys & KEY_SELECT) return "SEL";
-    if (keys & KEY_START) return "START";
-    return "";
-}
-
-static void dpad_cross_badge(int x, int y, Color ink) {
-    box(x, y, BADGE_SIZE, BADGE_SIZE, UI_PANEL, UI_LINE);
-    fill(x + 5, y + 2, 1, 7, ink);
-    fill(x + 2, y + 5, 7, 1, ink);
-}
-
-// Draws (or, when draw is false, only measures) the badges for one hint. The full
-// D-pad is a single cross badge; one or two directions get a chevron badge each.
-static int key_badges(int x, int y, uint16_t keys, uint16_t dim, bool draw) {
-    int start = x;
-    uint16_t arrows = ARROW_KEYS(keys);
-    if (arrows == DPAD_KEYS) {
-        if (draw) dpad_cross_badge(x, y, ARROW_KEYS(dim) == DPAD_KEYS ? UI_DIM : UI_GOLD);
-        x += BADGE_SIZE + 2;
-    } else {
-        static const uint16_t order[] = {KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT};
-        for (unsigned i = 0; i < 4; i++) {
-            if (!(arrows & order[i])) continue;
-            if (draw) dpad_badge(x, y, BADGE_SIZE, order[i], UI_PANEL, UI_LINE, dim & order[i] ? UI_DIM : UI_GOLD);
-            x += BADGE_SIZE + 2;
-        }
-    }
-    uint16_t others = keys & ~DPAD_KEYS;
-    if (others) {
-        const char *text = button_text(others);
-        int width = label_width(text) + 6;
-        if (draw) {
-            box(x, y, width, BADGE_SIZE, UI_PANEL, UI_LINE);
-            label(x + 3, y + 2, text, (dim & others) == others ? UI_DIM : UI_GOLD);
-        }
-        x += width + 2;
-    }
-    return x - start - 2;
-}
-
-static unsigned hint_rank(uint16_t keys) {
-    if (ARROW_KEYS(keys)) return 0;
-    if (keys & (KEY_L | KEY_R)) return 1;
-    if (keys & KEY_A) return 2;
-    if (keys & KEY_SELECT) return 3;
-    if (keys & KEY_START) return 4;
-    return 5;
-}
-
-static int hint_width(const FootHint *hint, int badge_gap) {
-    int width = key_badges(0, 0, hint->keys, hint->dim, false);
-    return hint->action && *hint->action ? width + badge_gap + label_width(hint->action) : width;
-}
-
-static void draw_hint(int x, const FootHint *hint, int badge_gap) {
-    int badges = key_badges(x, 148, hint->keys, hint->dim, true);
-    if (hint->action && *hint->action)
-        label(x + badges + badge_gap, 150, hint->action,
-              (hint->dim & hint->keys) == hint->keys ? UI_DIM : UI_PAPER);
-}
-
-// Order is fixed: D-pad, L/R, A, Select, Start, then B in the bottom-right
-// corner. Hints before B share the space evenly, up to FOOT_GAP_MAX apart.
-static void footer_hints(const FootHint *hints, unsigned count) {
-    footer();
-    const FootHint *sorted[FOOT_HINTS_MAX];
-    if (count > FOOT_HINTS_MAX) count = FOOT_HINTS_MAX;
-    for (unsigned i = 0; i < count; i++) {
-        unsigned j = i;
-        while (j && hint_rank(sorted[j - 1]->keys) > hint_rank(hints[i].keys)) {
-            sorted[j] = sorted[j - 1];
-            j--;
-        }
-        sorted[j] = &hints[i];
-    }
-    bool back = count && hint_rank(sorted[count - 1]->keys) == 5;
-    int total = 0, badge_gap = 4;
-    for (unsigned i = 0; i < count; i++) total += hint_width(sorted[i], badge_gap);
-    // The widest gap up to FOOT_GAP_MAX that fits (the GBA has no divide instruction).
-    int gaps = (int)count - 1, gap = FOOT_GAP_MAX;
-    if (total + 2 * gaps > FOOT_RIGHT - FOOT_LEFT) {
-        badge_gap = 2;
-        total = 0;
-        for (unsigned i = 0; i < count; i++) total += hint_width(sorted[i], badge_gap);
-    }
-    while (gap > 2 && total + gap * gaps > FOOT_RIGHT - FOOT_LEFT) gap--;
-    if (total + gap * gaps > FOOT_RIGHT - FOOT_LEFT) footer_overflowed = true;
-    int x = FOOT_LEFT;
-    footer_drawn_count = count;
-    for (unsigned i = 0; i < count; i++) {
-        bool pinned = back && i == count - 1;
-        int width = hint_width(sorted[i], badge_gap);
-        int at = pinned ? FOOT_RIGHT - width : x;
-        draw_hint(at, sorted[i], badge_gap);
-        footer_drawn[i].keys = sorted[i]->keys;
-        footer_drawn[i].x = at;
-        x += width + gap;
-    }
-}
-
-#define FOOTER(...) do { \
-    const FootHint footer_list_[] = {__VA_ARGS__}; \
-    footer_hints(footer_list_, sizeof footer_list_ / sizeof footer_list_[0]); \
-} while (0)
-#define DIM_IF(condition, keys) ((condition) ? (uint16_t)(keys) : (uint16_t)0)
-
-// Matching chevrons beside a scrolling list's title: gold where more rows exist.
-static void scroll_arrows(int x, int y, bool above, bool below) {
-    for (int step = 0; step <= 2; step++) {
-        fill(x + 2 - step, y + step, 1 + step * 2, 1, above ? UI_GOLD : UI_DIM);
-        fill(x + 10 + step, y + step, 5 - step * 2, 1, below ? UI_GOLD : UI_DIM);
-    }
-}
 
 static void text_reset(void) {
     show_room_text = false;
@@ -3267,10 +3103,6 @@ static void draw_story_log(void) {
            {KEY_B, "Back", 0});
 }
 
-static void draw_selected_row(int x, int y, int width, int height) {
-    fill(x, y, width, height, UI_CURSOR_FILL);
-    fill(x, y + 2, 2, height - 4, UI_GOLD);
-}
 
 static void draw_finished_menu(void) {
     draw_header(finished_title(), NULL, false, true);
@@ -4318,13 +4150,6 @@ static void draw_hint_home(void) {
            {KEY_A, "Select", 0}, {KEY_B, "Back", 0});
 }
 
-// "1 hint", "3 hints", "16 topics".
-static void quantity_text(char out[16], unsigned count, const char *noun) {
-    number(out, (int)count);
-    append_text(out, 16, " ");
-    append_text(out, 16, noun);
-    if (count != 1) append_text(out, 16, "s");
-}
 
 // Hint lists and hint pages drop the art banner so questions have room to read.
 static void hint_section_line(const char *section, const char *position, bool above, bool below) {
@@ -4706,23 +4531,6 @@ bool visual_qa_render_focus_frame(unsigned chapter_id, unsigned room, unsigned o
 }
 #endif
 
-static void rotate(unsigned *index, unsigned count, bool forward) {
-    if (!count) return;
-    if (forward) *index = *index + 1 == count ? 0 : *index + 1;
-    else *index = *index ? *index - 1 : count - 1;
-}
-
-// Like rotate, but steps over rows that are shown dimmed and cannot be chosen.
-static void rotate_enabled(unsigned *index, unsigned count, bool forward, bool (*enabled)(unsigned)) {
-    unsigned next = *index;
-    for (unsigned tries = 0; tries < count; tries++) {
-        rotate(&next, count, forward);
-        if (enabled(next)) {
-            *index = next;
-            return;
-        }
-    }
-}
 
 static unsigned first_enabled(unsigned count, bool (*enabled)(unsigned)) {
     for (unsigned row = 0; row < count; row++)
