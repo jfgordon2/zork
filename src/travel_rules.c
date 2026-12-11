@@ -51,6 +51,8 @@ unsigned swim_direction(unsigned chapter, unsigned room) {
     return rules->swim_direction ? rules->swim_direction(room) : GRAPH_DIR_OTHER;
 }
 
+const char *swim_command(unsigned chapter) { return travel(chapter)->swim_command; }
+
 bool instruction_exit(unsigned chapter, unsigned room, unsigned direction) {
     const TravelRules *rules = travel(chapter);
     return rules->instruction_exit && rules->instruction_exit(room, direction);

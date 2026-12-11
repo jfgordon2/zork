@@ -154,6 +154,7 @@ static const char *zork1_transfer_label(const GraphEdge *edge) {
 const StoryScreens zork1_screens = {
     .won_title = "Zork I complete",
     .ending_scene = zork1_barrow_finished,
+    .ending_title = "Inside the Barrow",
     .room_label = zork1_room_label,
     .map_first_room = ZORK1_WEST_OF_HOUSE,
     .map_patterns = {zork1_map_patterns, sizeof zork1_map_patterns / sizeof *zork1_map_patterns},

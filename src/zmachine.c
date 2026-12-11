@@ -820,6 +820,10 @@ unsigned z_dictionary_size(void) {
 
 unsigned z_story_generation(void) { return story_generation; }
 
+unsigned z_bundled_story(void) {
+    return difficulty_story ? (unsigned)(difficulty_story - story_difficulty) : Z_UNKNOWN_STORY;
+}
+
 bool z_dictionary_phrase_known(const char *phrase) {
     unsigned stride, entries;
     bool sorted;

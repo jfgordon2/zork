@@ -555,7 +555,7 @@ void draw_map(void) {
                    world_label, cached_map_edge_direction, cached_map_connection_style, (uint8_t)here.room_object,
                    world_route_rooms, world_route_directions,
                    preparation || (warning && escape == GRAPH_DIR_OTHER) ? 0 : world_route_len);
-    if (!warning) warning = wide_ledge_warning();
+    if (!warning) warning = unsteady_ground_warning();
     if (!warning && !preparation && world_route_len)
         warning = path_entry_warning(here.room_object, world_route_direction);
     header(angled_room_number(here.chapter, map_room) ? "Maze history" : "Explored rooms", "Story");

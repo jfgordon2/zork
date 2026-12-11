@@ -834,6 +834,12 @@ static const RoomAnchor zork3_anchors[] = {
     {ZORK3_PRISON_CELL_ALT, ZORK3_FLAMING_PIT, 177, 52, 50, 34},
 };
 
+static const ItemIcon zork3_icons[] = {
+    {ZORK3_VIAL, VIAL, SCENE_TEAL},
+    {ZORK3_HOOD, HOOD, SCENE_TEAL},
+    {ZORK3_CLOAK, CLOAK, SCENE_TEAL},
+};
+
 const RoomArt zork3_room_art = {
     .anchors = zork3_anchors,
     .anchor_count = sizeof(zork3_anchors) / sizeof(zork3_anchors[0]),
@@ -843,6 +849,8 @@ const RoomArt zork3_room_art = {
     .item_count = sizeof(zork3_items) / sizeof(zork3_items[0]),
     .placements = zork3_placements,
     .placement_count = sizeof(zork3_placements) / sizeof(zork3_placements[0]),
+    .icons = zork3_icons,
+    .icon_count = sizeof(zork3_icons) / sizeof(zork3_icons[0]),
     .scenery = zork3_scenery,
     .figure_view = zork3_figure_view,
     .figures = zork3_figures,

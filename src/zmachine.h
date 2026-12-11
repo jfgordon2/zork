@@ -77,6 +77,9 @@ bool z_wide_ledge_collapse_pending(void);
 void z_name(unsigned object, char *text, size_t capacity);
 unsigned z_dictionary_size(void);
 unsigned z_story_generation(void);
+// Which of the three bundled stories is loaded (0 for Zork I), or Z_UNKNOWN_STORY.
+enum { Z_UNKNOWN_STORY = 3 };
+unsigned z_bundled_story(void);
 bool z_dictionary_phrase_known(const char *phrase);
 void z_dictionary_word(unsigned index, char word[Z_WORD_MAX]);
 const uint8_t *z_dynamic(void);

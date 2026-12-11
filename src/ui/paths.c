@@ -159,7 +159,6 @@ static const char *path_uncertainty(unsigned direction) {
 }
 
 const char *path_movement_cue(unsigned direction) {
-    if (direction == swim_direction(here.chapter, here.room_object)) return "Enter lake";
     return screens()->movement_cue ? screens()->movement_cue(here.room_object, direction, here.dark) : NULL;
 }
 
@@ -185,5 +184,6 @@ void draw_path_marks(unsigned direction, int y, unsigned route_direction, unsign
 
 // The story command that takes an exit.
 const char *path_command(unsigned direction) {
-    return direction == swim_direction(here.chapter, here.room_object) ? "enter lake" : path_commands[direction];
+    return direction == swim_direction(here.chapter, here.room_object) ? swim_command(here.chapter)
+                                                                       : path_commands[direction];
 }

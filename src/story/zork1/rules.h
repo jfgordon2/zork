@@ -49,6 +49,9 @@ bool dome_rope_available(unsigned chapter);
 // Whether everything the player carries fits through the drafty squeeze.
 bool zork1_drafty_squeeze_fits(void);
 
+// The Paths warnings the story shows.
+extern const char flood_warning[];
+
 extern const TravelRules zork1_travel;
 extern const struct RoomArt zork1_room_art;
 

@@ -227,16 +227,16 @@ void draw_explore(bool reviewing) {
     bool room_text = show_room_text && !reviewing && nav.screen != FINISHED;
     unsigned shown_page = room_text ? room_text_page : page;
     unsigned shown_pages = room_text ? room_text_pages : page_count;
-    bool barrow_ending = ending_scene();
+    bool ending = ending_scene();
     char location[Z_NAME_MAX];
     const char *title = status.finished_prompt ? finished_title() :
-                        (barrow_ending ? "Inside the Barrow" : current_room_label(location));
-    bool show_exits = !barrow_ending && nav.screen != FINISHED;
+                        (ending ? screens()->ending_title : current_room_label(location));
+    bool show_exits = !ending && nav.screen != FINISHED;
     if (show_exits) collect_paths();
     draw_header(here.dark ? "Darkness" : title, NULL, show_exits, true);
 
     unsigned focused = 0;
-    if (!reviewing && !barrow_ending) {
+    if (!reviewing && !ending) {
         unsigned index = nav.screen == NEARBY ? nav.selected : focus;
         if (index < here.nearby.count) focused = here.nearby.id[index];
     }
@@ -253,7 +253,7 @@ void draw_explore(bool reviewing) {
         const Color *art = story_scene(here.chapter, here.room_name);
         scene_rows(ART_Y, art + 10 * SCREEN_W, ART_HEIGHT);
         if (screens()->scene_overlay) screens()->scene_overlay(here.room_object, response);
-        if (!barrow_ending) draw_room_details(here.chapter, here.room_object, art, &here.nearby, focused);
+        if (!ending) draw_room_details(here.chapter, here.room_object, art, &here.nearby, focused);
     }
     if (nav.screen == FINISHED && screens()->ending_art)
         screens()->ending_art(here.room_object, status.successful_ending, scene_animation_stage());
@@ -266,7 +266,7 @@ void draw_explore(bool reviewing) {
 
     fill(0, TEXT_Y, SCREEN_W, FOOT_Y - TEXT_Y, UI_PANEL);
     fill(0, TEXT_Y, SCREEN_W, 1, UI_LINE);
-    bool room_strip = reviewing || (!barrow_ending && nav.screen != FINISHED);
+    bool room_strip = reviewing || (!ending && nav.screen != FINISHED);
     bool page_control = !status.busy && shown_pages > 1;
     bool response_strip = room_strip || (nav.screen == FINISHED && page_control);
     if (response_strip) {

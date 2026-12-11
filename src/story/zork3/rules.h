@@ -41,6 +41,9 @@ bool prison_rotation(unsigned chapter, unsigned from, unsigned to);
 bool dungeon_admission(unsigned chapter, unsigned from, unsigned to);
 unsigned scenic_vista_turns_remaining(unsigned chapter, unsigned room);
 
+// The Paths warnings the story shows.
+extern const char low_air_warning[], vista_return_warning[];
+
 extern const TravelRules zork3_travel;
 extern const struct RoomArt zork3_room_art;
 

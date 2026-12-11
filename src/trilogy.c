@@ -452,6 +452,19 @@ static AudioCue first_book_cue(const SoundTurn *turn) {
 
 // The sound effect for a finished command. The story's own cues come first at
 // each phase (story/sounds.h); the rest are the same in every story.
+// The story's reply to switching its lantern: "The brass lantern is now on." in
+// Zork I, "The lamp is now off." in the others.
+static bool lantern_switched(const char *reply) {
+    if (!text_has(reply, " is now o")) return false;
+    char name[Z_NAME_MAX], on[Z_NAME_MAX + 20] = "The ", off[Z_NAME_MAX + 20] = "The ";
+    z_name(chapter_rules[here.chapter].lantern, name, sizeof(name));
+    append_text(on, sizeof(on), name);
+    append_text(off, sizeof(off), name);
+    append_text(on, sizeof(on), " is now on.");
+    append_text(off, sizeof(off), " is now off.");
+    return text_has(reply, on) || text_has(reply, off);
+}
+
 static AudioCue committed_story_cue(unsigned after, bool found_cyclops_clue, bool heard_spell) {
     if (!turn_room) return AUDIO_CUE_NONE; // Startup and restore have no submitted turn.
     const StorySounds *sounds = story_sounds();
@@ -464,10 +477,7 @@ static AudioCue committed_story_cue(unsigned after, bool found_cyclops_clue, boo
     if (text_has(response, "You have died")) return AUDIO_CUE_DEATH;
     if (sounds->cue(CUE_EVENTS, &turn, &cue)) return cue;
     if (text_has(response, "One of the matches starts to burn.")) return AUDIO_CUE_MATCH;
-    if (text_has(response, "The lamp is now on.") || text_has(response, "The lamp is now off.") ||
-        text_has(response, "The brass lantern is now on.") ||
-        text_has(response, "The brass lantern is now off."))
-        return AUDIO_CUE_LAMP;
+    if (lantern_switched(response)) return AUDIO_CUE_LAMP;
     if (sounds->cue(CUE_LATE, &turn, &cue)) return cue;
     if (found_cyclops_clue) return AUDIO_CUE_BOOK;
     if (heard_spell) return AUDIO_CUE_SPELL;
@@ -522,7 +532,7 @@ TRILOGY_INTERNAL void send_command(const char *line) {
     award_before_turn(here.chapter, parent);
     capture_sound_state(line);
     unsigned swim = swim_direction(here.chapter, here.room_object);
-    if (swim != GRAPH_DIR_OTHER && text_equal(line, "enter lake")) {
+    if (swim != GRAPH_DIR_OTHER && text_equal(line, swim_command(here.chapter))) {
         travel_room = here.room_object;
         travel_direction = swim;
     }

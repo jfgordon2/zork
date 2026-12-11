@@ -26,6 +26,11 @@ typedef enum {
     STORY_ACTIONS_LATE,  // after the shared verbs for named things
 } StoryActionSlot;
 
+// A story's short noun for an object whose full name the player wouldn't type.
+typedef struct {
+    const char *name, *noun;
+} NounAlias;
+
 typedef struct {
     // Whether a reply that reads like a result is the story declining the action.
     bool (*refusal)(unsigned id, const char *verb, const char *reply);
@@ -39,6 +44,9 @@ typedef struct {
     // The way a ladder or stair the story maps by hand climbs from room, or an
     // action with no verb to ask the parser instead.
     Action (*climb)(unsigned id, unsigned room);
+    // Short nouns for the story's own objects, used in menus and commands.
+    const NounAlias *nouns;
+    unsigned noun_count;
 } StoryActions;
 
 extern const StoryActions zork1_actions, zork2_actions, zork3_actions;

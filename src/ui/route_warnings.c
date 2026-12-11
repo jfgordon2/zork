@@ -43,23 +43,20 @@ const char *route_light_hint(void) {
     return "No usable light";
 }
 
-const char vista_return_warning[] = "Vista return next";
-
 static const StoryScreens *screens(void) { return chapter_rules[here.chapter].screens; }
 
 const char *room_hazard_warning(unsigned *escape) {
     if (escape) *escape = GRAPH_DIR_OTHER;
-    if (return_turns_remaining(here.chapter, here.room_object) == 1) return vista_return_warning;
     return screens()->hazard ? screens()->hazard(here.room_object, escape) : NULL;
 }
 
-const char *wide_ledge_warning(void) {
+const char *unsteady_ground_warning(void) {
     return screens()->unsteady_ground ? screens()->unsteady_ground(here.room_object) : NULL;
 }
 
 const char *room_warning(void) {
     const char *warning = room_hazard_warning(NULL);
-    return warning ? warning : wide_ledge_warning();
+    return warning ? warning : unsteady_ground_warning();
 }
 
 unsigned urgent_route_direction(void) {

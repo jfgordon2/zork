@@ -40,7 +40,15 @@ static Action zork1_climb(unsigned id, unsigned room) {
     return (Action){NULL, NULL, NULL, DO_OBJECT};
 }
 
+static const NounAlias zork1_nouns[] = {
+    {"pair of candles", "candles"}, {"pile of plastic", "plastic"}, {"hand-held air pump", "pump"},
+    {"red hot brass bell", "bell"}, {"jewel-encrusted egg", "egg"}, {"Entrance to Hades", "gate"},
+    {"number of ghosts", "ghosts"},
+};
+
 const StoryActions zork1_actions = {
+    .nouns = zork1_nouns,
+    .noun_count = sizeof(zork1_nouns) / sizeof(*zork1_nouns),
     .refusal = zork1_refusal,
     .actions = zork1_menu,
     .climb = zork1_climb,

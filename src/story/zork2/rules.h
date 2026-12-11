@@ -31,6 +31,9 @@ bool cage_transfer(unsigned chapter, unsigned from, unsigned to);
 bool bank_portal(unsigned chapter, unsigned from, unsigned to);
 bool banker_escort(unsigned chapter, unsigned from, unsigned to);
 
+// The Paths warnings the story shows.
+extern const char wide_ledge_warning_text[];
+
 extern const TravelRules zork2_travel;
 extern const struct RoomArt zork2_room_art;
 

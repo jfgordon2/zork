@@ -39,6 +39,7 @@ bool reachable_in_bag(unsigned chapter, unsigned object);
 
 // The story's answers to TravelRules' hooks, with a default where it has none.
 unsigned swim_direction(unsigned chapter, unsigned room);
+const char *swim_command(unsigned chapter);
 bool instruction_exit(unsigned chapter, unsigned room, unsigned direction);
 bool spinning_room(unsigned chapter, unsigned room);
 bool spin_stopped(unsigned chapter);

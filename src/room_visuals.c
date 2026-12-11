@@ -229,26 +229,16 @@ void draw_story_icon(unsigned chapter, unsigned object, int x, int y) {
         sprite(art->encounters[i].icon, x, y, 1, art->encounters[i].accent);
         return;
     }
+    for (unsigned i = 0; i < art->icon_count; i++) {
+        if (art->icons[i].object != object) continue;
+        sprite(art->icons[i].icon, x, y, 1, art->icons[i].accent);
+        return;
+    }
     char name[Z_NAME_MAX];
     story_noun(object, name);
     Icon kind = MARK;
     Color accent = SCENE_TEAL;
-    if (text_has(name, "garlic")) {
-        kind = GARLIC_ICON;
-        accent = RGB(225, 211, 170);
-    } else if (text_has(name, "cake")) {
-        kind = CAKE;
-        if (text_has(name, "red")) accent = RGB(201, 105, 88);
-        else if (text_has(name, "blue")) accent = RGB(96, 155, 198);
-        else if (text_has(name, "orange")) accent = RGB(218, 144, 89);
-    } else if (text_has(name, "teapot")) kind = POT;
-    else if (text_equal(name, "vial")) kind = VIAL;
-    else if (text_equal(name, "pot of gold")) kind = GOLD_POT;
-    else if (text_equal(name, "wand")) kind = WAND;
-    else if (text_equal(name, "bloody axe")) kind = AXE;
-    else if (text_equal(name, "hood")) kind = HOOD;
-    else if (text_equal(name, "cloak")) kind = CLOAK;
-    else if (text_equal(name, "match")) {
+    if (text_equal(name, "match")) {
         kind = MATCHBOOK;
         accent = RGB(161, 78, 60);
     }
@@ -259,10 +249,8 @@ void draw_story_icon(unsigned chapter, unsigned object, int x, int y) {
     } else if (z_attr(object, ATTR_ACTOR)) kind = PERSON;
     else if (text_has(name, "key") && !text_has(name, "keyhole")) kind = KEY_ICON;
     else if (text_has(name, "door") || text_has(name, "window")) kind = DOOR_ICON;
-    else if (text_has(name, "chalice")) kind = CHALICE;
-    else if (text_has(name, "trident")) kind = TRIDENT;
     else if (z_attr(object, ATTR_WEAPON)) kind = SWORD;
-    else if (text_has(name, "ring") || text_has(name, "jewel") || text_has(name, "sphere") || text_has(name, "gem")) kind = GEM;
+    else if (text_has(name, "ring") || text_has(name, "jewel") || text_has(name, "gem")) kind = GEM;
     else if (z_attr(object, ATTR_CONTAINER)) kind = BOX_ICON;
     else if (z_attr(object, ATTR_READABLE)) kind = PAPER_ICON;
     else if (z_attr(object, ATTR_PORTABLE)) kind = ITEM;
