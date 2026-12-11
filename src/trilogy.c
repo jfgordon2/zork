@@ -24,6 +24,8 @@
 #include "ui/map_view.h"
 #include "ui/ui_state.h"
 #include "visual_state.h"
+#include "qa_hooks.h"
+#include "timers.h"
 #include "world_map.h"
 
 TRILOGY_INTERNAL void reset_run_state(bool clear_text);
@@ -252,7 +254,6 @@ TRILOGY_INTERNAL void fatal_error(const char *message, unsigned pc, unsigned opc
     while (buttons() & KEY_A) wait_frame();
     while (!(buttons() & KEY_A)) wait_frame();
 #ifdef VISUAL_QA
-    extern void visual_qa_abort(void) __attribute__((noreturn));
     visual_qa_abort();
 #else
     extern void _start(void) __attribute__((noreturn));
@@ -2307,11 +2308,11 @@ static bool run_menu_filter(unsigned budget) {
     unsigned steps = 0;
     do {
 #ifdef PROFILE
-        video_profile_timer_start();
+        profile_timer_start();
 #endif
         done = story_menu_filter_step();
 #ifdef PROFILE
-        uint16_t step_ticks = video_profile_timer_read();
+        uint16_t step_ticks = profile_timer_read();
         menu_filter_ticks += step_ticks;
         if (step_ticks > menu_profile.peak_ticks) menu_profile.peak_ticks = step_ticks;
         menu_profile.ticks = menu_filter_ticks > 0xFFFFu ? 0xFFFFu : (uint16_t)menu_filter_ticks;

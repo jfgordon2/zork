@@ -1,4 +1,5 @@
 #include "video.h"
+#include "qa_hooks.h"
 
 #define REG16(address) (*(volatile uint16_t *)(address))
 #define REG32(address) (*(volatile uint32_t *)(address))
@@ -10,6 +11,8 @@ static bool drawing_suppressed;
 void video_suppress_drawing(bool suppress) {
     drawing_suppressed = suppress;
 }
+
+bool video_drawing_suppressed(void) { return drawing_suppressed; }
 
 static void copy_words(void *dst, const void *src, unsigned words) {
 #ifdef VISUAL_QA
@@ -31,39 +34,6 @@ static void copy_words(void *dst, const void *src, unsigned words) {
         words -= chunk;
     }
 #endif
-}
-
-// TM2, prescaler 1024 (~16.384 kHz). Used to bound menu-filter work per frame.
-#if defined(VISUAL_QA)
-static uint16_t qa_menu_timer_data, qa_menu_timer_control, qa_menu_ticks_per_poll;
-#define MENU_TIMER_DATA qa_menu_timer_data
-#define MENU_TIMER_CONTROL qa_menu_timer_control
-
-void visual_qa_menu_timer_set_ticks_per_poll(uint16_t ticks) {
-    qa_menu_ticks_per_poll = ticks;
-}
-#else
-#define MENU_TIMER_DATA REG16(0x04000108)
-#define MENU_TIMER_CONTROL REG16(0x0400010A)
-#endif
-
-enum { MENU_TIMER_ENABLE = 0x0080, MENU_TIMER_PRESCALER = 3 };
-
-void menu_budget_timer_start(void) {
-    MENU_TIMER_CONTROL = 0;
-    MENU_TIMER_DATA = 0;
-    MENU_TIMER_CONTROL = MENU_TIMER_ENABLE | MENU_TIMER_PRESCALER;
-}
-
-uint16_t menu_budget_timer_read(void) {
-#if defined(VISUAL_QA)
-    if (MENU_TIMER_CONTROL & MENU_TIMER_ENABLE) MENU_TIMER_DATA += qa_menu_ticks_per_poll;
-#endif
-    return MENU_TIMER_DATA;
-}
-
-void menu_budget_timer_stop(void) {
-    MENU_TIMER_CONTROL = 0;
 }
 
 void video_init(void) {
@@ -89,65 +59,6 @@ void present(void) {
 uint16_t buttons(void) {
     return ~REG16(0x04000130) & 0x03FF;
 }
-
-#if defined(PROFILE) && !defined(VISUAL_QA)
-// TM0, prescaler 1024 (~16.384 kHz). A menu build is far below the 4 s wrap.
-void video_profile_timer_start(void) {
-    REG16(0x04000100) = 0;      // TM0D
-    REG16(0x04000102) = 0x0083; // enable + 1024 prescaler
-}
-
-uint16_t video_profile_timer_read(void) {
-    uint16_t ticks = REG16(0x04000100);
-    REG16(0x04000102) = 0;
-    return ticks;
-}
-
-// TM1, same prescaler. Used to isolate input tokenization from story execution.
-void video_profile_token_timer_start(void) {
-    REG16(0x04000104) = 0;
-    REG16(0x04000106) = 0x0083;
-}
-
-uint16_t video_profile_token_timer_read(void) {
-    uint16_t ticks = REG16(0x04000104);
-    REG16(0x04000106) = 0;
-    return ticks;
-}
-
-void video_profile_trace_start(void) {
-    REG16(0x04000104) = 0;
-    REG16(0x04000106) = 0x0083;
-}
-
-uint16_t video_profile_trace_read(void) {
-    uint16_t ticks = REG16(0x04000104);
-    REG16(0x04000106) = 0;
-    return ticks;
-}
-
-// TM3, prescaler 256 (65.536 kHz, a one-second wrap). Times each story run.
-// PROFILE builds have no audio, so TM3 is free; TM2 bounds menu-filter work.
-void video_profile_vm_start(void) {
-    REG16(0x0400010c) = 0;
-    REG16(0x0400010e) = 0x0082;
-}
-
-uint16_t video_profile_vm_read(void) {
-    uint16_t ticks = REG16(0x0400010c);
-    REG16(0x0400010e) = 0;
-    return ticks;
-}
-#else
-void video_profile_vm_start(void) {}
-uint16_t video_profile_vm_read(void) { return 0; }
-void video_profile_timer_start(void) {}
-uint16_t video_profile_timer_read(void) { return 0; }
-void video_profile_token_timer_start(void) {}
-uint16_t video_profile_token_timer_read(void) { return 0; }
-void video_profile_trace_start(void) {}
-uint16_t video_profile_trace_read(void) { return 0; }
-#endif
 
 void scene(int y, const Color *pixels) {
     scene_rows(y, pixels, SCENE_H);
@@ -217,7 +128,6 @@ void ground_shadow(int x, int y, int width) {
 void pixel(int x, int y, Color color) {
     if (drawing_suppressed) return;
 #ifdef VISUAL_QA
-    extern void visual_qa_abort(void) __attribute__((noreturn));
     if ((unsigned)x >= SCREEN_W || (unsigned)y >= SCREEN_H) visual_qa_abort();
 #endif
     framebuffer[y * SCREEN_W + x] = color;
@@ -245,91 +155,6 @@ void box(int x, int y, int w, int h, Color background, Color edge) {
     fill(x + w - 1, y + 1, 1, h - 2, edge);
 }
 
-typedef struct { uint8_t width, row[7]; } Glyph;
-static const Glyph glyphs[128] = {
-    [' '] = {3, {0}},
-    ['!'] = {1, {1,1,1,1,1,0,1}},
-    ['"'] = {3, {5,5,0,0,0,0,0}},
-    ['#'] = {5, {10,31,10,10,31,10,0}},
-    ['\''] = {2, {2,2,1,0,0,0,0}},
-    ['('] = {3, {4,2,1,1,1,2,4}},
-    [')'] = {3, {1,2,4,4,4,2,1}},
-    ['*'] = {5, {0,21,14,31,14,21,0}},
-    ['+'] = {5, {0,4,4,31,4,4,0}},
-    [','] = {2, {0,0,0,0,0,2,1}},
-    ['-'] = {3, {0,0,0,7,0,0,0}},
-    ['.'] = {1, {0,0,0,0,0,0,1}},
-    ['/'] = {4, {8,8,4,4,2,2,1}},
-    ['0'] = {5, {14,17,19,21,25,17,14}},
-    ['1'] = {3, {2,3,2,2,2,2,7}},
-    ['2'] = {5, {14,17,16,8,4,2,31}},
-    ['3'] = {5, {15,16,16,14,16,16,15}},
-    ['4'] = {5, {8,12,10,9,31,8,8}},
-    ['5'] = {5, {31,1,1,15,16,16,15}},
-    ['6'] = {5, {14,1,1,15,17,17,14}},
-    ['7'] = {5, {31,16,8,4,2,2,2}},
-    ['8'] = {5, {14,17,17,14,17,17,14}},
-    ['9'] = {5, {14,17,17,30,16,16,14}},
-    [':'] = {1, {0,0,1,0,0,1,0}},
-    [';'] = {2, {0,0,2,0,0,2,1}},
-    ['<'] = {4, {0,8,4,2,4,8,0}},
-    ['='] = {5, {0,0,31,0,31,0,0}},
-    ['>'] = {4, {0,1,2,4,2,1,0}},
-    ['?'] = {5, {14,17,16,8,4,0,4}},
-    ['A'] = {5, {14,17,17,31,17,17,17}}, ['B'] = {5, {15,17,17,15,17,17,15}},
-    ['C'] = {5, {14,17,1,1,1,17,14}},    ['D'] = {5, {15,17,17,17,17,17,15}},
-    ['E'] = {5, {31,1,1,15,1,1,31}},    ['F'] = {5, {31,1,1,15,1,1,1}},
-    ['G'] = {5, {14,17,1,29,17,17,14}},  ['H'] = {5, {17,17,17,31,17,17,17}},
-    ['I'] = {3, {7,2,2,2,2,2,7}},       ['J'] = {5, {28,8,8,8,8,9,6}},
-    ['K'] = {5, {17,9,5,3,5,9,17}},     ['L'] = {5, {1,1,1,1,1,1,31}},
-    ['M'] = {5, {17,27,21,21,17,17,17}},['N'] = {5, {17,19,21,25,17,17,17}},
-    ['O'] = {5, {14,17,17,17,17,17,14}},['P'] = {5, {15,17,17,15,1,1,1}},
-    ['Q'] = {5, {14,17,17,17,21,9,22}},  ['R'] = {5, {15,17,17,15,5,9,17}},
-    ['S'] = {5, {30,1,1,14,16,16,15}},  ['T'] = {5, {31,4,4,4,4,4,4}},
-    ['U'] = {5, {17,17,17,17,17,17,14}},['V'] = {5, {17,17,17,17,17,10,4}},
-    ['W'] = {5, {17,17,17,21,21,27,17}},['X'] = {5, {17,17,10,4,10,17,17}},
-    ['Y'] = {5, {17,17,10,4,4,4,4}},    ['Z'] = {5, {31,16,8,4,2,1,31}},
-    ['['] = {3, {7,1,1,1,1,1,7}},       [']'] = {3, {7,4,4,4,4,4,7}},
-    ['^'] = {5, {4,10,17,0,0,0,0}},
-    ['&'] = {5, {6,9,5,2,21,9,22}},
-    ['_'] = {5, {0,0,0,0,0,0,31}},
-    ['a'] = {4, {0,0,6,8,14,9,14}},      ['b'] = {4, {1,1,7,9,9,9,7}},
-    ['c'] = {4, {0,0,14,1,1,1,14}},      ['d'] = {4, {8,8,14,9,9,9,14}},
-    ['e'] = {4, {0,0,6,9,15,1,14}},      ['f'] = {3, {4,2,7,2,2,2,2}},
-    ['g'] = {4, {0,0,14,9,14,8,7}},      ['h'] = {4, {1,1,7,9,9,9,9}},
-    ['i'] = {1, {1,0,1,1,1,1,1}},       ['j'] = {2, {2,0,2,2,2,3,1}},
-    ['k'] = {4, {1,1,9,5,3,5,9}},       ['l'] = {2, {1,1,1,1,1,1,2}},
-    ['m'] = {5, {0,0,11,21,21,21,21}},  ['n'] = {4, {0,0,7,9,9,9,9}},
-    ['o'] = {4, {0,0,6,9,9,9,6}},       ['p'] = {4, {0,0,7,9,7,1,1}},
-    ['q'] = {4, {0,0,14,9,14,8,8}},      ['r'] = {3, {0,0,5,3,1,1,1}},
-    ['s'] = {4, {0,0,14,1,6,8,7}},      ['t'] = {3, {0,2,7,2,2,2,4}},
-    ['u'] = {4, {0,0,9,9,9,9,14}},      ['v'] = {5, {0,0,17,17,17,10,4}},
-    ['w'] = {5, {0,0,17,21,21,21,10}},  ['x'] = {4, {0,0,9,9,6,9,9}},
-    ['y'] = {4, {0,0,9,9,14,8,7}},      ['z'] = {4, {0,0,15,8,6,1,15}},
-};
-
-static const Glyph *glyph(unsigned char ch) {
-    if (ch < 128 && glyphs[ch].width) return &glyphs[ch];
-    return &glyphs['?'];
-}
-
-static int advance(char ch) {
-    return glyph(ch)->width + 1;
-}
-
-static int letter(int x, int y, char ch, Color color, int scale) {
-    const Glyph *g = glyph(ch);
-    for (int row = 0; row < 7; row++) {
-        for (int col = 0; col < g->width; col++) {
-            if (g->row[row] & (1 << col)) {
-                if (scale == 1) pixel(x + col, y + row, color);
-                else fill(x + col * scale, y + row * scale, scale, scale, color);
-            }
-        }
-    }
-    return x + (g->width + 1) * scale;
-}
-
 void dpad_badge(int x, int y, int size, uint16_t direction, Color background, Color edge, Color ink) {
     box(x, y, size, size, background, edge);
     x += size / 2;
@@ -346,47 +171,5 @@ void dpad_badge(int x, int y, int size, uint16_t direction, Color background, Co
             pixel(x + depth, y - step, ink);
             pixel(x + depth, y + step, ink);
         }
-    }
-}
-
-void label(int x, int y, const char *text, Color color) {
-    if (drawing_suppressed) return;
-    while (*text) x = letter(x, y, *text++, color, 1);
-}
-
-void title(int x, int y, const char *text, Color color, int scale) {
-    while (*text) x = letter(x, y, *text++, color, scale);
-}
-
-int label_width(const char *text) {
-    int width = 0;
-    while (*text) width += advance(*text++);
-    return width ? width - 1 : 0;
-}
-
-const char *wrap_line(const char *text, int width, const char **line_end) {
-    const char *end = text;
-    const char *last_space = 0;
-    int used = 0;
-    while (*end && *end != '\n' && used + advance(*end) <= width) {
-        if (*end == ' ') last_space = end;
-        used += advance(*end++);
-    }
-    if (*end && *end != '\n' && *end != ' ' && last_space) end = last_space;
-    // Always make progress: a glyph wider than the line is placed on its own row.
-    if (end == text && *end && *end != '\n' && *end != ' ') end++;
-    *line_end = end;
-    if (*end == '\n') end++;
-    while (*end == ' ') end++;
-    return end;
-}
-
-void paragraph(int x, int y, int width, int lines, const char *text, Color color) {
-    for (int row = 0; *text && row < lines; row++, y += 10) {
-        const char *end;
-        const char *next = wrap_line(text, width, &end);
-        int px = x;
-        while (text < end) px = letter(px, y, *text++, color, 1);
-        text = next;
     }
 }

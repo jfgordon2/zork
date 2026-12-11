@@ -11,6 +11,7 @@
 #include "room_visuals.h"
 #include "save.h"
 #include "visual_state.h"
+#include "qa_hooks.h"
 
 enum {
     REPLAY_REPLY_SIZE = 512,
@@ -298,7 +299,6 @@ static unsigned qa_box_object, qa_visual_object, qa_visual_kind;
 static int qa_box_rect[4], qa_visual_rect[4];
 static bool qa_box_seen, qa_visual_seen;
 static unsigned qa_reported, qa_visual_reports, qa_sprite_visual_reports, qa_feature_visual_reports;
-extern Color visual_qa_pixel(int x, int y);
 
 typedef struct {
     unsigned chapter, room, object;
@@ -1161,7 +1161,6 @@ static void audit_scene_target_boxes(void) {
         qa_marker_count = qa_bad_marker_bounds = 0;
         qa_box_seen = qa_visual_seen = false;
         qa_box_object = qa_visual_object = 0;
-        extern bool visual_qa_render_focus_frame(unsigned chapter_id, unsigned room, unsigned object);
         assert(visual_qa_render_focus_frame(chapter, room_id, object));
         if (chapter == 0 && room_id == 2 && object == ZORK1_STAIRS) {
             assert(qa_box_rect[0] >= 180); // Temple stairs are on the right, beyond the entrance.
@@ -1171,7 +1170,6 @@ static void audit_scene_target_boxes(void) {
             assert(qa_box_rect[0] + qa_box_rect[2] <= 160); // keep the well box clear of the doorway
         if (chapter == 2 && room_id == 160 && object == 107)
             assert(qa_box_rect[1] >= 75); // stone channel is on the floor, below the pole
-        extern Color visual_qa_pixel(int x, int y);
         Color focus_gold = RGB(249, 192, 93);
         assert(visual_qa_pixel(2, 92) == focus_gold);
         assert(visual_qa_pixel(237, 92) == focus_gold);
@@ -1558,7 +1556,6 @@ static void audit_offroute_zork2_scenes(void) {
             if (i < 4) assert(art == art_z2_angled_northeast);
             audit_scene_target_boxes();
             // The floor window's centre pixel follows the story's six brightness states.
-            extern Color visual_qa_pixel(int x, int y);
             Targets targets, carried;
             story_targets(1, &targets, &carried);
             fill(0, 15, SCREEN_W, 76, 0);

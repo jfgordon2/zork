@@ -44,7 +44,7 @@ def read_palette():
 
 
 def read_glyphs():
-    source = (REPO / "src/video.c").read_text()
+    source = (REPO / "src/font.c").read_text()
     glyphs = {}
     pattern = r"\['((?:\\.|[^'])+)'\]\s*=\s*\{(\d+),\s*\{([\d,\s]*)\}\}"
     for match in re.finditer(pattern, source):
@@ -55,7 +55,7 @@ def read_glyphs():
         rows += [0] * max(0, 7 - len(rows))
         glyphs[char] = (int(match.group(2)), rows[:7])
     if not glyphs:
-        raise ValueError("could not find the cartridge glyph table in src/video.c")
+        raise ValueError("could not find the cartridge glyph table in src/font.c")
     return glyphs
 
 

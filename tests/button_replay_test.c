@@ -26,6 +26,8 @@
 #include "ui/ui_state.h"
 #include "ui/widgets.h"
 #include "visual_state.h"
+#include "qa_hooks.h"
+#include "timers.h"
 #include "world_map.h"
 
 #include <stdio.h>
@@ -38,7 +40,6 @@ static const char *fixture;
 static unsigned fixture_line;
 static bool award_coverage[AWARD_COUNT];
 
-extern Color visual_qa_pixel(int x, int y);
 
 static bool footer_has_color(int x, int width, Color color) {
     for (int row = 148; row < 159; row++)
@@ -5621,8 +5622,6 @@ static void check_story_restart_resets_port_state(void) {
 }
 
 static void check_content_clipping(void) {
-    extern void visual_qa_draw_contents_at(int x, int y);
-    extern void visual_qa_draw_boat_at(int x, int y);
     fixture = "content clipping";
     visual_qa_draw_contents_at(120, 255);
     visual_qa_draw_contents_at(-1, 80);
@@ -6368,7 +6367,6 @@ static void check_verified_primary_menu(void) {
     back_out();
 }
 
-extern void visual_qa_menu_timer_set_ticks_per_poll(uint16_t ticks);
 
 static unsigned prepare_every_menu(void) {
     unsigned batches = 0;
@@ -6527,7 +6525,6 @@ static void check_filter_finishes_while_picker_open(void) {
 }
 
 static void check_vertical_route_capacity(void) {
-    extern unsigned visual_qa_vertical_routes(unsigned chapter, unsigned id, unsigned count);
     fixture = "vertical route capacity";
     start_story(0, 7);
     send_command("south");

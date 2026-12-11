@@ -8,6 +8,7 @@
 #endif
 #ifdef PROFILE
 #include "video.h"
+#include "timers.h"
 uint16_t z_profile_tokenize_ticks;
 uint16_t z_profile_hash_ticks;
 uint16_t z_profile_restore_ticks;
@@ -622,15 +623,15 @@ void z_start(const uint8_t *story, size_t size, const ZPlatform *io) {
 static ZResult z_run_counted(unsigned budget, unsigned *used) {
     unsigned executed = 0;
 #if defined(PROFILE) && !defined(PROFILE_TRACE)
-    video_profile_vm_start();
+    profile_vm_start();
 #endif
     while (executed < budget && !vm.waiting_for_line && !vm.quit) {
         if ((size_t)(vm.pc - vm.rom) >= original_size) fatal("Program counter outside story");
 #ifdef PROFILE_TRACE
         uint16_t trace_pc = (uint16_t)(vm.pc - vm.rom);
-        video_profile_trace_start();
+        profile_trace_start();
         runInstruction();
-        uint16_t trace_ticks = video_profile_trace_read();
+        uint16_t trace_ticks = profile_trace_read();
         if (trace_ticks > z_profile_slow_ticks) {
             z_profile_slow_ticks = trace_ticks;
             z_profile_slow_pc = trace_pc;
@@ -654,7 +655,7 @@ static ZResult z_run_counted(unsigned budget, unsigned *used) {
         executed++;
     }
 #if defined(PROFILE) && !defined(PROFILE_TRACE)
-    z_profile_vm_ticks += video_profile_vm_read();
+    z_profile_vm_ticks += profile_vm_read();
     z_profile_vm_instructions += executed;
 #endif
     if (used) *used = executed;
@@ -684,11 +685,11 @@ bool z_submit(const char *line) {
     for (unsigned i = 0; i < size; i++) text[i] = line[i] >= 'A' && line[i] <= 'Z' ? line[i] + ('a' - 'A') : line[i];
     text[size] = 0;
 #ifdef PROFILE
-    video_profile_token_timer_start();
+    profile_token_timer_start();
 #endif
     tokenizeUserInput();
 #ifdef PROFILE
-    uint16_t token_ticks = video_profile_token_timer_read();
+    uint16_t token_ticks = profile_token_timer_read();
     if (token_ticks > z_profile_tokenize_ticks) z_profile_tokenize_ticks = token_ticks;
 #endif
     vm.waiting_for_line = vm.step_completed = 0;
@@ -1061,14 +1062,14 @@ static bool probe_submit_guarded(const char *line) {
 static void probe_session_restore(void) {
     probe_silent = false;
 #ifdef PROFILE
-    video_profile_token_timer_start();
+    profile_token_timer_start();
 #endif
     // A suspended slice already restored the live story state. Only a live
     // slice or an early failure before suspension needs to rewind it here.
     if (probe_live || !probe_session.working_valid)
         z_load(&probe_session.state, scratch_dynamic, scratch_stack);
 #ifdef PROFILE
-    uint16_t restore_ticks = video_profile_token_timer_read();
+    uint16_t restore_ticks = profile_token_timer_read();
     if (restore_ticks > z_profile_restore_ticks) z_profile_restore_ticks = restore_ticks;
 #endif
     probe_session.active = false;
@@ -1263,7 +1264,7 @@ ZProbeStep z_probe_menu_hash(ZProbeEffect *effect) {
         return Z_PROBE_FAILED;
     }
 #ifdef PROFILE
-    video_profile_token_timer_start();
+    profile_token_timer_start();
 #endif
     probe_session_activate();
     probe_session.effect = probe_effect_after_run(&probe_session.state);
@@ -1272,7 +1273,7 @@ ZProbeStep z_probe_menu_hash(ZProbeEffect *effect) {
     // batch flush handle suspension if the frame instead runs out of time.
     if (!probe_hot) probe_session_suspend();
 #ifdef PROFILE
-    uint16_t hash_ticks = video_profile_token_timer_read();
+    uint16_t hash_ticks = profile_token_timer_read();
     if (hash_ticks > z_profile_hash_ticks) z_profile_hash_ticks = hash_ticks;
 #endif
     if (effect) *effect = probe_session.effect;

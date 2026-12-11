@@ -3,7 +3,7 @@
 ## GBA UI mockups
 
 `ui_mockup.py` draws pixel-sharp 240×160 UI previews using the glyph table in
-`src/video.c` and the current UI palette in `src/ui/theme.h`. It includes reusable
+`src/font.c` and the current UI palette in `src/ui/theme.h`. It includes reusable
 screen, text, selection, badge, chevron, footer, and contact-sheet primitives.
 
 Render the current achievement concepts into a scratch directory:
