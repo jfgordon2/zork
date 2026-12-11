@@ -5,6 +5,7 @@
 #include "interaction.h"
 #include "room_visuals.h"
 #include "ui/theme.h"
+#include "ui/pause_menu.h"
 #include "ui/pickers.h"
 #include "ui/settings.h"
 #include "ui/widgets.h"
@@ -23,7 +24,7 @@ static void reset_run_state(bool clear_text);
 static AudioTrack current_audio_track(void);
 
 enum {
-    MENU_LINES = 4, DRAWER_ROW_HEIGHT = 10,
+    MENU_LINES = 4,
     DPAD_REPEAT_DELAY = 20, DPAD_REPEAT_INTERVAL = 5
 };
 #ifdef VISUAL_QA
@@ -49,7 +50,6 @@ static uint8_t path_options[12];
 static unsigned path_count;
 bool dark;
 static bool verb_is_bag, busy, has_progress;
-static bool pause_has_save;
 static bool restored_snapshot;
 // Which chapter's achievement list is open, and whether the launcher opened it.
 static unsigned award_chapter;
@@ -165,20 +165,6 @@ static const char *const wizard_spell_names[] = {
 };
 static const char *const category_options[] = {"Inspect", "Handle", "Use", "Combine", "Use a tool", "Movement"};
 static const ActionGroup groups[] = {INSPECT, HANDLE, USE, COMBINE, TOOLS, MOVE};
-static const char *const pause_options[] = {
-    "Resume", "Story so far", "Save game", "Restore saved game", "Map", "Last response",
-    "Enter command...", "Controls", "Return to trilogy", "Hints", "Audio", "Achievements",
-    "Description length", "Adjust difficulty"
-};
-enum { PAUSE_HINTS_ROW = 9, PAUSE_AUDIO_ROW = 10, PAUSE_AWARDS_ROW = 11,
-       PAUSE_DESCRIPTION_ROW = 12, PAUSE_DIFFICULTY_ROW = 13 };
-enum { GAME_TAB, STORY_TAB, TOOLS_TAB, PAUSE_TAB_COUNT };
-static const char *const pause_tabs[] = {"Game", "Story", "Tools"};
-static const unsigned pause_rows[][6] = {
-    {0, PAUSE_AWARDS_ROW, 2, PAUSE_DIFFICULTY_ROW, 3, 8}, {4, 1, 9, 5},
-    {PAUSE_AUDIO_ROW, 7, 6, PAUSE_DESCRIPTION_ROW}
-};
-static const unsigned pause_counts[] = {6, 4, 4};
 
 enum { ROOM_HINTS, NEXT_STEP_HINTS, ALL_HINTS, HINT_HOME_COUNT };
 enum { HINT_BROWSER_ROWS = 4 }; // Hint topics shown per page.
@@ -1740,7 +1726,7 @@ static unsigned list_count(void) {
         }
         case ROOM_ACTIONS: return sizeof(room_options) / sizeof(room_options[0]);
         case PATHS: return path_count;
-        case PAUSE: return sizeof(pause_options) / sizeof(pause_options[0]);
+        case PAUSE: return PAUSE_OPTION_COUNT;
         case AUDIO_SETTINGS: return 2;
         case DESCRIPTION_SETTINGS: return DESCRIPTION_COUNT;
         case DIFFICULTY_SETTINGS: return DIFFICULTY_COUNT;
@@ -1777,55 +1763,6 @@ static void draw_menu_profile(void) {
     label(3, ART_Y + 1, text, UI_GOLD);
 }
 #endif
-
-static bool pause_option_enabled(unsigned option) {
-    return option != 3 || pause_has_save;
-}
-
-static unsigned pause_tab_for(unsigned option) {
-    for (unsigned tab = 0; tab < PAUSE_TAB_COUNT; tab++)
-        for (unsigned row = 0; row < pause_counts[tab]; row++)
-            if (pause_rows[tab][row] == option) return tab;
-    return GAME_TAB;
-}
-
-static void settings_banner(const char *name, const char *section, int art_end, int art_top) {
-    const Color *art = dark ? NULL : story_scene(chapter, room_name) + art_top * SCREEN_W;
-    menu_banner(name, section, art_end, art);
-}
-
-static void draw_pause(void) {
-    enum { TAB_Y = TEXT_Y + 3, TAB_HEIGHT = 13, ROW_Y = TAB_Y + TAB_HEIGHT + 2 };
-    static const int tab_x[] = {32, 92, 151};
-    static const int tab_width[] = {57, 56, 57};
-    unsigned tab = pause_tab_for(selected);
-    char room_label[Z_NAME_MAX];
-    const char *location = current_room_label(room_label);
-    settings_banner("Paused", label_width(location) <= 174 ? location : chapters[chapter].title, TEXT_Y, ART_Y);
-    for (unsigned i = 0; i < PAUSE_TAB_COUNT; i++) {
-        bool active = i == tab;
-        Color face = active ? UI_GOLD : UI_PANEL;
-        box(tab_x[i], TAB_Y, tab_width[i], TAB_HEIGHT, face, active ? face : UI_LINE);
-        label(tab_x[i] + (tab_width[i] - label_width(pause_tabs[i])) / 2,
-              TAB_Y + 3, pause_tabs[i], active ? UI_INK : UI_PAPER);
-    }
-    // Gold triangles matching the scroll arrows mark that L/R switch tabs.
-    for (int step = 0; step <= 2; step++) {
-        fill(15 + step, TAB_Y + 6 - step, 1, 1 + step * 2, UI_GOLD);
-        fill(224 - step, TAB_Y + 6 - step, 1, 1 + step * 2, UI_GOLD);
-    }
-    for (unsigned row = 0; row < pause_counts[tab]; row++) {
-        unsigned option = pause_rows[tab][row];
-        int x = row % 2 ? 122 : 9;
-        int y = ROW_Y + (row / 2) * DRAWER_ROW_HEIGHT;
-        bool active = option == selected;
-        if (active) draw_selected_row(x, y, 109, DRAWER_ROW_HEIGHT);
-        label(x + 14, y + 1, pause_options[option],
-              !pause_option_enabled(option) ? UI_DIM : active ? UI_FOCUS_TEXT : UI_PAPER);
-    }
-    FOOTER({DPAD_KEYS, "Move", 0}, {KEY_L | KEY_R, "Tabs", 0}, {KEY_A, "Select", 0},
-           {KEY_B, "Resume", 0});
-}
 
 static bool title_achievement_screen(Screen s) {
     return s == TRILOGY_ACHIEVEMENTS || s == ACHIEVEMENT_RESET_CONFIRM ||
@@ -2531,30 +2468,6 @@ static void page_selection(unsigned count, unsigned page_rows, bool forward) {
     else selected = selected >= page_rows ? selected - page_rows : 0;
 }
 
-// Screens opened from the pause menu, where Start resumes the game.
-static bool pause_subscreen(Screen s) {
-    switch (s) {
-        case STORY_LOG: case MAP: case CONTROLS: case AUDIO_SETTINGS: case DESCRIPTION_SETTINGS:
-        case DIFFICULTY_SETTINGS: case HINT_HOME:
-        case HINT_BROWSER: case HINTS: case NEXT_STEPS: case TEXT_REVIEW:
-        case RETURN_CONFIRM: case RESTORE_CONFIRM: case ACHIEVEMENTS: case ACHIEVEMENT_DETAIL:
-            return true;
-        default:
-            return false;
-    }
-}
-
-static bool can_pause_from_room(Screen s) {
-    switch (s) {
-        case EXPLORE: case BAG: case NEARBY: case VERBS: case CATEGORIES: case GROUP:
-        case ORDERS_MENU: case SECOND_OBJECT: case HEADING: case DIAL: case ROOM_ACTIONS:
-        case SPEAK: case PATHS: case LEARNED_SPELLS:
-            return true;
-        default:
-            return false;
-    }
-}
-
 static void resume_from_pause(void) {
     return_to(pause_origin);
     pause_origin = (MenuCursor){EXPLORE, 0};
@@ -3168,28 +3081,9 @@ static void handle_input(uint16_t pressed) {
         return;
     }
     if (screen == PAUSE) {
-        unsigned tab = pause_tab_for(selected);
-        unsigned row = 0;
-        while (pause_rows[tab][row] != selected) row++;
-        if (pressed & KEY_START) resume_from_pause();
-        else if (pressed & (KEY_L | KEY_R)) {
-            rotate(&tab, PAUSE_TAB_COUNT, (pressed & KEY_R) != 0);
-            selected = pause_rows[tab][0];
-        } else if (pressed & (KEY_UP | KEY_DOWN | KEY_LEFT | KEY_RIGHT)) {
-            unsigned target = row ^ ((pressed & (KEY_UP | KEY_DOWN)) ? 2u : 1u);
-            if (pause_counts[tab] > 4 && (pressed & (KEY_UP | KEY_DOWN))) {
-                // Taller tabs stop at the column ends and step over disabled rows.
-                bool down = (pressed & KEY_DOWN) != 0;
-                for (target = row;;) {
-                    if (down ? target + 2 >= pause_counts[tab] : target < 2) { target = row; break; }
-                    target = down ? target + 2 : target - 2;
-                    if (pause_option_enabled(pause_rows[tab][target])) break;
-                }
-            }
-            // Disabled options stay visible but the cursor never lands on them.
-            if (target < pause_counts[tab] && pause_option_enabled(pause_rows[tab][target]))
-                selected = pause_rows[tab][target];
-        } else if ((pressed & KEY_A) && pause_option_enabled(selected)) handle_pause();
+        PausePress choice = pause_press(pressed);
+        if (choice == PAUSE_RESUME) resume_from_pause();
+        else if (choice == PAUSE_CHOOSE) handle_pause();
         return;
     }
     unsigned count = list_count();

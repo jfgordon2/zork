@@ -12,6 +12,8 @@
 // Screen bands: the header above ART_Y, the art or menu area, the story text,
 // and the footer from FOOT_Y down.
 enum { ART_Y = 15, ART_HEIGHT = 76, TEXT_Y = 91, FOOT_Y = 145 };
+// The height of one row in the pause menu and the room drawer.
+enum { DRAWER_ROW_HEIGHT = 10 };
 
 void number(char *out, int value);
 // Every page or position counter reads "n/total".
