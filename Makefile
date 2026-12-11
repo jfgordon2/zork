@@ -33,7 +33,7 @@ EXTRA_SCENES += $(MIRROR_SCENES)
 EXTRA_ART = $(EXTRA_SCENES:%=build/%.rgb555)
 ENCOUNTER_ART = assets/encounter-options/imagegen-sprites
 ITEM_ART = assets/items
-TRILOGY = build/start.o build/trilogy.o build/chapter.o build/interaction.o build/save.o build/zmachine.o \
+TRILOGY = build/start.o build/trilogy.o build/chapter.o build/text.o build/interaction.o build/save.o build/zmachine.o \
           build/video.o build/room_visuals.o build/puzzle_map.o build/world_graph.o build/world_map.o \
           build/trilogy-scenes.o build/stories.o build/visual_state.o build/transcript_codec.o \
           build/audio.o build/audio_samples.o
@@ -118,10 +118,10 @@ test-button-screens: build/button-replay-test build/trilogy.elf $(STORY_DUMP_STA
 	$< build/button-screen-plan.tsv build/button-examine-results.tsv \
 		build/button-object-action-results.tsv > build/button-screen-results.tsv
 
-TEST_SOURCES = tests/story_test.c src/zmachine.c src/save.c src/chapter.c src/interaction.c src/puzzle_map.c src/world_graph.c src/world_map.c src/video.c src/visual_state.c src/transcript_codec.c
+TEST_SOURCES = tests/story_test.c src/zmachine.c src/save.c src/chapter.c src/text.c src/interaction.c src/puzzle_map.c src/world_graph.c src/world_map.c src/video.c src/visual_state.c src/transcript_codec.c
 TEST_SOURCES += tests/scene_stubs.c tests/z3_scene_stubs.c
 STORY_IDS = src/story/attributes.h src/story/zork1/ids.h src/story/zork2/ids.h src/story/zork3/ids.h
-TEST_HEADERS = $(STORY_IDS) src/zmachine.h src/save.h src/chapter.h src/interaction.h src/action_probe_verbs.def src/puzzle_map.h src/video.h src/world_graph.h src/world_map.h src/visual_state.h src/transcript_codec.h
+TEST_HEADERS = $(STORY_IDS) src/zmachine.h src/save.h src/chapter.h src/text.h src/interaction.h src/action_probe_verbs.def src/puzzle_map.h src/video.h src/world_graph.h src/world_map.h src/visual_state.h src/transcript_codec.h
 TEST_HEADERS += src/zork1_scenes.h src/zork1_scenes.def src/zork2_scenes.h src/zork2_scenes.def src/difficulty.h
 
 build/world-graph-test: tests/world_graph_test.c src/world_graph.c src/world_graph.h | build
@@ -136,7 +136,7 @@ build/story-test: $(TEST_SOURCES) $(TEST_HEADERS) build/action_profiles.inc vend
 build/transcript-replay-test: tests/transcript_replay_test.c tests/fixtures/zork1-winning-route.tsv \
 	                             tests/fixtures/zork2-winning-route.tsv tests/fixtures/zork3-winning-route.tsv \
 	                             build/action_profiles.inc \
-	                             src/zmachine.c src/zmachine.h src/chapter.c src/chapter.h $(STORY_IDS) src/interaction.c src/interaction.h src/action_probe_verbs.def \
+	                             src/zmachine.c src/zmachine.h src/chapter.c src/chapter.h src/text.c src/text.h $(STORY_IDS) src/interaction.c src/interaction.h src/action_probe_verbs.def \
 	                             src/save.c src/difficulty.h src/puzzle_map.c src/world_graph.c src/world_map.c build/trilogy-qa.o \
 	                             src/room_visuals.c src/room_visuals.h src/visual_state.c src/visual_state.h \
 	                             src/video.c src/video.h src/transcript_codec.c src/transcript_codec.h \
@@ -144,7 +144,7 @@ build/transcript-replay-test: tests/transcript_replay_test.c tests/fixtures/zork
 	                             vendor/mojozork/mojozork.c \
 	                             stories/zork1.z3 stories/zork2.z3 stories/zork3.z3 | build
 	$(HOST_CC) -O2 -std=c11 -Wall -Wextra -Werror -fno-builtin -DVISUAL_QA -Isrc -Ibuild \
-		tests/transcript_replay_test.c src/zmachine.c src/chapter.c src/interaction.c src/room_visuals.c src/visual_state.c \
+		tests/transcript_replay_test.c src/zmachine.c src/chapter.c src/text.c src/interaction.c src/room_visuals.c src/visual_state.c \
 		src/save.c src/puzzle_map.c src/world_graph.c src/world_map.c src/video.c src/transcript_codec.c \
 		tests/story_stubs.c src/audio.c build/trilogy-scenes-host.o build/trilogy-qa.o -o $@
 
@@ -161,7 +161,7 @@ INVISICLUES_GUIDES = stories/hints/zork1.json stories/hints/zork2.json stories/h
 build/invisiclues.inc: tools/invisiclues.py stories/hints/context.tsv $(INVISICLUES_GUIDES) | build
 	$(PYTHON) tools/invisiclues.py $@ stories/hints/context.tsv $(INVISICLUES_GUIDES)
 
-BUTTON_TEST_SOURCES = tests/button_replay_test.c tests/story_stubs.c src/audio.c src/zmachine.c src/chapter.c \
+BUTTON_TEST_SOURCES = tests/button_replay_test.c tests/story_stubs.c src/audio.c src/zmachine.c src/chapter.c src/text.c \
                       src/interaction.c src/room_visuals.c src/visual_state.c src/save.c src/puzzle_map.c \
                       src/world_graph.c src/world_map.c src/video.c src/transcript_codec.c
 

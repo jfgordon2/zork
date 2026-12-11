@@ -41,20 +41,6 @@ static uint8_t qa_sram[SRAM_SIZE];
 #define SRAM ((volatile uint8_t *)0x0E000000)
 #endif
 
-static const char *find_substring(const char *text, const char *part) {
-    if (!*part) return text;
-    for (; *text; text++) {
-        const char *candidate = text;
-        const char *needle = part;
-        while (*candidate && *needle && *candidate == *needle) {
-            candidate++;
-            needle++;
-        }
-        if (!*needle) return text;
-    }
-    return 0;
-}
-
 typedef enum {
     LAUNCHER, SLOT, EXPLORE, BAG, NEARBY, VERBS, CATEGORIES, GROUP, ORDERS_MENU,
     SECOND_OBJECT, HEADING, DIAL, ROOM_ACTIONS, SPEAK, LETTERS, WORDS,
@@ -1554,7 +1540,7 @@ static unsigned transcript_page_count(void) {
 
 static void remove_finished_parser_prompt(void) {
     static const char prompt[] = "Would you like to restart the game from the beginning";
-    char *start = (char *)find_substring(response, prompt);
+    char *start = (char *)text_find(response, prompt);
     if (!start) return;
     response_size = (unsigned)(start - response);
     while (response_size && (response[response_size - 1] == '\n' || response[response_size - 1] == '\r' ||
@@ -2204,7 +2190,7 @@ static void learn_wizard_spells(void) {
     };
     uint16_t learned = visual_state_wizard_spells();
     for (unsigned i = 0; i < sizeof(introductions) / sizeof(introductions[0]); i++) {
-        const char *word = find_substring(response, introductions[i]);
+        const char *word = text_find(response, introductions[i]);
         if (!word) continue;
         while (*word != '"') word++;
         word++;
@@ -6045,8 +6031,8 @@ static bool update(uint16_t pressed) {
 
 static unsigned scene_animation_stage(void) {
     if (chapter == 2 && room_object == ZORK3_TREASURY && successful_ending) {
-        const char *twins = find_substring(response, "two identical mages");
-        const char *dissolve = find_substring(response, "your counterpart dissolves into a mist and disappears");
+        const char *twins = text_find(response, "two identical mages");
+        const char *dissolve = text_find(response, "your counterpart dissolves into a mist and disappears");
         unsigned first = page_offsets[page];
         unsigned end = page + 1 < page_count ? page_offsets[page + 1] : response_size;
         unsigned twin_at = twins ? (unsigned)(twins - response) : response_size;

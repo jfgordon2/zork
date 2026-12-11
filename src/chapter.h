@@ -3,6 +3,7 @@
 
 #include "video.h"
 #include "zmachine.h"
+#include "text.h"
 #include "story/attributes.h"
 #include "story/zork1/ids.h"
 #include "story/zork2/ids.h"
@@ -55,10 +56,7 @@ unsigned story_focus_dropped_item(const Targets *previous_bag, unsigned room, co
 void story_name(unsigned chapter, unsigned object, char buffer[Z_NAME_MAX]);
 void story_noun(unsigned object, char buffer[Z_NAME_MAX]);
 void story_parser_noun(unsigned object, char buffer[Z_NAME_MAX]);
-bool text_has(const char *text, const char *part);
-bool text_equal(const char *a, const char *b);
 // True when the story reply is a parser refusal rather than an action result.
 bool story_parser_rejected(const char *reply);
-bool append_text(char *out, unsigned capacity, const char *text);
 
 #endif

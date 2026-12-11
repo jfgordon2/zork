@@ -1,0 +1,39 @@
+#include "text.h"
+
+#include <stddef.h>
+
+const char *text_find(const char *text, const char *part) {
+    if (!*part) return text;
+    for (; *text; text++) {
+        const char *candidate = text;
+        const char *needle = part;
+        while (*candidate && *needle && *candidate == *needle) {
+            candidate++;
+            needle++;
+        }
+        if (!*needle) return text;
+    }
+    return NULL;
+}
+
+bool text_has(const char *text, const char *part) {
+    for (; *text; text++) {
+        unsigned i = 0;
+        while (part[i] && text[i] && text_lower(part[i]) == text_lower(text[i])) i++;
+        if (!part[i]) return true;
+    }
+    return !*part;
+}
+
+bool text_equal(const char *a, const char *b) {
+    while (*a && text_lower(*a) == text_lower(*b)) { a++; b++; }
+    return text_lower(*a) == text_lower(*b);
+}
+
+bool append_text(char *out, unsigned capacity, const char *text) {
+    unsigned i = 0;
+    while (i < capacity && out[i]) i++;
+    while (i + 1 < capacity && *text) out[i++] = *text++;
+    if (i < capacity) out[i] = 0;
+    return !*text;
+}
