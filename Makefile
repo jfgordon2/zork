@@ -18,7 +18,7 @@ include build/scenes.mk build/audio.mk
 endif
 ENCOUNTER_ART = assets/encounter-options/imagegen-sprites
 ITEM_ART = assets/items
-TRILOGY = build/start.o build/trilogy.o build/achievements.o build/hints.o build/ui/widgets.o build/ui/pickers.o build/ui/map_view.o build/ui/settings.o build/ui/pause_menu.o build/ui/route_warnings.o build/transcript.o build/story_pages.o build/travel_rules.o build/chapter.o build/text.o build/interaction.o build/save.o build/zmachine.o \
+TRILOGY = build/start.o build/trilogy.o build/achievements.o build/hints.o build/ui/widgets.o build/ui/pickers.o build/ui/map_view.o build/ui/settings.o build/ui/pause_menu.o build/ui/route_warnings.o build/ui/paths.o build/transcript.o build/story_pages.o build/travel_rules.o build/chapter.o build/text.o build/interaction.o build/save.o build/zmachine.o \
           build/video.o build/room_visuals.o build/puzzle_map.o build/world_graph.o build/world_map.o \
           build/trilogy-scenes.o build/stories.o build/visual_state.o build/transcript_codec.o \
           build/audio.o build/audio_samples.o
@@ -107,7 +107,7 @@ TEST_SOURCES = tests/story_test.c src/zmachine.c src/save.c src/chapter.c src/te
 TEST_SOURCES += tests/scene_stubs.c
 STORY_IDS = src/story/attributes.h src/story/zork1/ids.h src/story/zork2/ids.h src/story/zork3/ids.h
 TEST_HEADERS = $(STORY_IDS) src/achievements.h src/hints.h src/zmachine.h src/save.h src/chapter.h src/text.h src/interaction.h src/action_probe_verbs.def src/puzzle_map.h src/video.h src/world_graph.h src/world_map.h src/visual_state.h src/transcript_codec.h
-TEST_HEADERS += src/travel_rules.h src/iwram.h src/transcript.h src/story_pages.h src/ui/theme.h src/ui/widgets.h src/ui/pickers.h src/ui/map_view.h src/ui/settings.h src/ui/pause_menu.h src/ui/route_warnings.h src/ui/ui_state.h src/scenes.h $(SCENE_LIST) src/difficulty.h
+TEST_HEADERS += src/travel_rules.h src/iwram.h src/transcript.h src/story_pages.h src/ui/theme.h src/ui/widgets.h src/ui/pickers.h src/ui/map_view.h src/ui/settings.h src/ui/pause_menu.h src/ui/route_warnings.h src/ui/paths.h src/ui/ui_state.h src/scenes.h $(SCENE_LIST) src/difficulty.h
 
 build/world-graph-test: tests/world_graph_test.c src/world_graph.c src/world_graph.h | build
 	$(HOST_CC) -O2 -std=c11 -Wall -Wextra -Werror -Isrc tests/world_graph_test.c src/world_graph.c -o $@
@@ -124,19 +124,19 @@ build/transcript-replay-test: tests/transcript_replay_test.c tests/fixtures/zork
 	                             src/zmachine.c src/zmachine.h src/chapter.c src/chapter.h src/text.c src/text.h $(STORY_IDS) src/interaction.c src/interaction.h src/action_probe_verbs.def \
 	                             src/save.c src/difficulty.h src/puzzle_map.c src/world_graph.c src/world_map.c build/trilogy-qa.o \
 	                             src/achievements.c src/achievements.h src/achievement_catalog.def \
-	                             src/hints.c src/hints.h build/invisiclues.inc src/ui/widgets.c src/ui/widgets.h src/ui/pickers.c src/ui/pickers.h src/ui/map_view.c src/ui/map_view.h src/ui/settings.c src/ui/settings.h src/ui/pause_menu.c src/ui/pause_menu.h src/ui/route_warnings.c src/ui/route_warnings.h src/ui/ui_state.h src/transcript.c src/transcript.h src/iwram.h src/story_pages.c src/story_pages.h src/travel_rules.c src/travel_rules.h \
+	                             src/hints.c src/hints.h build/invisiclues.inc src/ui/widgets.c src/ui/widgets.h src/ui/pickers.c src/ui/pickers.h src/ui/map_view.c src/ui/map_view.h src/ui/settings.c src/ui/settings.h src/ui/pause_menu.c src/ui/pause_menu.h src/ui/route_warnings.c src/ui/route_warnings.h src/ui/paths.c src/ui/paths.h src/ui/ui_state.h src/transcript.c src/transcript.h src/iwram.h src/story_pages.c src/story_pages.h src/travel_rules.c src/travel_rules.h \
 	                             src/room_visuals.c src/room_visuals.h src/scenes.h $(SCENE_LIST) src/visual_state.c src/visual_state.h \
 	                             src/video.c src/video.h src/transcript_codec.c src/transcript_codec.h \
 	                             tests/story_stubs.c src/audio.c src/audio.h build/trilogy-scenes-host.o build/encounter_art.h build/item_art.h \
 	                             vendor/mojozork/mojozork.c \
 	                             stories/zork1.z3 stories/zork2.z3 stories/zork3.z3 | build
 	$(HOST_CC) -O2 -std=c11 -Wall -Wextra -Werror -fno-builtin -DVISUAL_QA -Isrc -Ibuild \
-		tests/transcript_replay_test.c src/zmachine.c src/chapter.c src/text.c src/achievements.c src/hints.c src/ui/widgets.c src/ui/pickers.c src/ui/map_view.c src/ui/settings.c src/ui/pause_menu.c src/ui/route_warnings.c src/transcript.c src/story_pages.c src/travel_rules.c src/interaction.c \
+		tests/transcript_replay_test.c src/zmachine.c src/chapter.c src/text.c src/achievements.c src/hints.c src/ui/widgets.c src/ui/pickers.c src/ui/map_view.c src/ui/settings.c src/ui/pause_menu.c src/ui/route_warnings.c src/ui/paths.c src/transcript.c src/story_pages.c src/travel_rules.c src/interaction.c \
 		src/room_visuals.c src/visual_state.c \
 		src/save.c src/puzzle_map.c src/world_graph.c src/world_map.c src/video.c src/transcript_codec.c \
 		tests/story_stubs.c src/audio.c build/trilogy-scenes-host.o build/trilogy-qa.o -o $@
 
-build/trilogy-qa.o: src/trilogy.c src/achievements.h src/hints.h src/text.h src/ui/theme.h src/ui/widgets.h src/ui/pickers.h src/ui/map_view.h src/ui/settings.h src/ui/pause_menu.h src/ui/route_warnings.h src/ui/ui_state.h src/transcript.h src/iwram.h src/story_pages.h src/travel_rules.h src/audio.h src/room_visuals.h src/chapter.h $(STORY_IDS) src/interaction.h src/video.h \
+build/trilogy-qa.o: src/trilogy.c src/achievements.h src/hints.h src/text.h src/ui/theme.h src/ui/widgets.h src/ui/pickers.h src/ui/map_view.h src/ui/settings.h src/ui/pause_menu.h src/ui/route_warnings.h src/ui/paths.h src/ui/ui_state.h src/transcript.h src/iwram.h src/story_pages.h src/travel_rules.h src/audio.h src/room_visuals.h src/chapter.h $(STORY_IDS) src/interaction.h src/video.h \
 	                  src/save.h src/world_graph.h src/world_map.h src/puzzle_map.h src/visual_state.h \
 	                  src/transcript_codec.h | build
 	$(HOST_CC) -O2 -std=c11 -Wall -Wextra -Werror -fno-builtin -DVISUAL_QA \
@@ -152,7 +152,7 @@ build/invisiclues.inc: tools/invisiclues.py stories/hints/context.tsv $(INVISICL
 	$(PYTHON) tools/invisiclues.py $@ stories/hints/context.tsv $(INVISICLUES_GUIDES)
 
 BUTTON_TEST_SOURCES = tests/button_replay_test.c tests/story_stubs.c src/audio.c src/zmachine.c src/chapter.c src/text.c \
-                      src/achievements.c src/hints.c src/ui/widgets.c src/ui/pickers.c src/ui/map_view.c src/ui/settings.c src/ui/pause_menu.c src/ui/route_warnings.c src/transcript.c src/story_pages.c src/travel_rules.c \
+                      src/achievements.c src/hints.c src/ui/widgets.c src/ui/pickers.c src/ui/map_view.c src/ui/settings.c src/ui/pause_menu.c src/ui/route_warnings.c src/ui/paths.c src/transcript.c src/story_pages.c src/travel_rules.c \
                       src/interaction.c src/room_visuals.c src/visual_state.c src/save.c src/puzzle_map.c \
                       src/world_graph.c src/world_map.c src/video.c src/transcript_codec.c
 
