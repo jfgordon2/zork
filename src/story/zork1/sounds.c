@@ -130,7 +130,7 @@ static AudioCue latch_cue(const SoundTurn *turn) {
 static AudioCue carried_cue(const SoundTurn *turn) {
     SOUND_TURN(turn);
     if (turn_room == ZORK1_LIVING_ROOM && after == ZORK1_LIVING_ROOM &&
-        z_global(Z_GLOBAL_SCORE) > turn->trophy_score_before) {
+        z_global(Z_GLOBAL_SCORE) > zork1_trophy_score_before()) {
         for (unsigned id = z_child(ZORK1_TROPHY_CASE); id; id = z_sibling(id))
             if (sound_marked(turn, id)) return AUDIO_CUE_TROPHY;
     }

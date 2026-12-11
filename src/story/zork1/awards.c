@@ -48,8 +48,13 @@ unsigned award_maze_rooms_seen(const uint8_t visited[VISITED_BYTES]) {
     return count;
 }
 
+static uint16_t trophy_score_before;
+
+uint16_t zork1_trophy_score_before(void) { return trophy_score_before; }
+
 void zork1_award_before_turn(unsigned player_parent) {
     (void)player_parent;
+    trophy_score_before = (uint16_t)z_global(Z_GLOBAL_SCORE);
     award_dam_before = z_global(ZORK1_RESERVOIR_DRAINED) != 0;
     award_state_before = z_attr(ZORK1_GRATING, ATTR_OPEN);
     // The troll can come round during the turn the player walks past him.
@@ -60,7 +65,6 @@ void zork1_award_turn(const AwardTurn *turn, uint8_t visited[VISITED_BYTES]) {
     unsigned before = turn->before;
     unsigned after = turn->after;
     const char *response = turn->response;
-    uint16_t trophy_score_before = turn->trophy_score_before;
     bool victory = turn->victory;
     bool latch_command = turn->latch_command;
     const uint8_t *sound_state_before = turn->carried_before;

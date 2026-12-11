@@ -16,7 +16,6 @@ typedef struct {
     const uint8_t *marked_before;
     const uint8_t *visited; // world.visited before this turn's rooms are marked.
     const Targets *nearby;
-    uint16_t trophy_score_before;
 } SoundTurn;
 
 // The names a story's cue code reads a turn by.

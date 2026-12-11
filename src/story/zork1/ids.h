@@ -280,4 +280,7 @@ enum {
     ZORK1_ROB_SACRED = 0x10ae6,        // ROB's SACREDBIT test
 };
 
+// How many turns a fresh pair of candles burns.
+enum { ZORK1_CANDLE_TURNS = 75 };
+
 #endif

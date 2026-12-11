@@ -57,6 +57,17 @@ unsigned trapdoor_direction(unsigned chapter, unsigned from, unsigned to) {
     return GRAPH_DIR_OTHER;
 }
 
+// Going down through the trapdoor shuts it behind the player unless it was
+// propped open; the way back up is then closed (8 is up).
+unsigned trapdoor_shut_behind(unsigned chapter, unsigned from, unsigned to) {
+    return chapter == 0 && from == ZORK1_LIVING_ROOM && to == ZORK1_CELLAR && !trapdoor_open() ? 8 : GRAPH_DIR_OTHER;
+}
+
+// The river's current carried the boat downstream rather than an exit.
+bool river_current(unsigned chapter, unsigned to, const char *response) {
+    return chapter == 0 && boat_occupied_at(to) && text_has(response, "flow of the river carries you downstream");
+}
+
 unsigned rainbow_exit(unsigned room, unsigned direction) {
     if (room == ZORK1_FALLS && (direction == 3 || direction == 8)) return ZORK1_RAINBOW;
     if (room == ZORK1_RAINBOW_END && (direction == 1 || direction == 4 || direction == 8))

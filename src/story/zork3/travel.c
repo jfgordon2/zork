@@ -93,6 +93,17 @@ bool scenic_vista_return_edge(unsigned chapter, const GraphEdge *edge) {
            fixed_exit_destination(edge->from, direction) != ZORK3_SCENIC_VISTA;
 }
 
+// The Scenic Vista's view ran out and returned the player to it.
+bool scenic_vista_return(unsigned chapter, unsigned to, const char *response) {
+    return chapter == 2 && to == ZORK3_SCENIC_VISTA &&
+           text_has(response, "suddenly find yourself back in the viewing room");
+}
+
+// Running out of air underwater pushes the player back up to the lake.
+bool forced_surface(unsigned chapter, unsigned from, unsigned to, const char *response) {
+    return chapter == 2 && from == ZORK3_UNDERWATER && to == ZORK3_LAKE && text_has(response, "run out of air");
+}
+
 bool cliff_rope_lift(unsigned chapter, unsigned from, unsigned to) {
     return chapter == 2 && from == ZORK3_CLIFF_LEDGE && to == ZORK3_CLIFF_TOP;
 }

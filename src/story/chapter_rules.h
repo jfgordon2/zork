@@ -52,6 +52,27 @@ typedef struct {
     const TravelRules *travel;
     const struct RoomArt *art; // room_art.h
     const struct StorySounds *sounds; // sounds.h
+    // What a finished command's reply teaches. clue_found notes a clue the
+    // first time the player reads it (Zork I's cyclops commandment) and says
+    // so; learn_spells notes the spells the player overheard. Either may be NULL.
+    bool (*clue_found)(const char *response);
+    void (*learn_spells)(const char *response);
+    // The spells a player can learn, in the order the saved spell bits use.
+    const char *const *spell_names;
+    unsigned spell_count;
+    // A word the speech keyboard keeps hidden until a clue reveals it, or NULL.
+    bool (*word_hidden)(const char *word);
+    // Objects in other rooms a command about object may name, like what Zork
+    // II's demon can fetch. Fills ids and returns how many (at most 4), or NULL.
+    unsigned (*distant_targets)(unsigned room, unsigned object, const uint8_t visited[VISITED_BYTES], uint16_t ids[4]);
+    // The room whose sliding-wall grid the map surveys, or 0.
+    unsigned puzzle_room;
+    // Candles the light meter shows besides the lantern and matches (0 if none).
+    unsigned candles, candle_turns;
+    // The story's sword glows when danger is near.
+    bool glowing_sword;
+    // Words in the closing reply that mean the whole trilogy was won, or NULL.
+    const char *trilogy_won;
 } ChapterRules;
 
 extern const ChapterRules chapter_rules[CHAPTERS];
