@@ -247,8 +247,8 @@ static void build_standard_map(void) {
     WorldPatterns patterns = map_patterns();
     // Always begin in the same room, whichever one is being viewed, so L and R move
     // the view without rearranging the map. The Carousel goes first once seen, since
-    // its spokes have fixed bearings.
-    static const uint8_t first_rooms[CHAPTERS] = {64, 51, 211}; // Where each story begins.
+    // its spokes have fixed bearings. Otherwise it starts where the story begins.
+    static const uint8_t first_rooms[CHAPTERS] = {ZORK1_WEST_OF_HOUSE, ZORK2_INSIDE_THE_BARROW, ZORK3_ENDLESS_STAIR};
     unsigned start = carousel_room(here.chapter, ZORK2_CAROUSEL) && room_seen(ZORK2_CAROUSEL)
         ? ZORK2_CAROUSEL : first_rooms[here.chapter];
     world_count = world_map_layout(&graph, start, patterns, world_nodes, WORLD_NODE_CAP,

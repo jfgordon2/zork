@@ -131,7 +131,9 @@ bool dome_rope_available(unsigned chapter) {
 
 // Story object order gives each maze room a stable label across exploration and saves.
 static const uint8_t zork1_maze_rooms[] = {
-    19, 34, 42, 50, 51, 54, 81, 104, 134, 152, 158, 161, 170, 193, 218
+    ZORK1_MAZE_19,        ZORK1_MAZE_34,        ZORK1_MAZE_42,        ZORK1_MAZE_50,        ZORK1_MAZE_51,
+    ZORK1_MAZE_54,        ZORK1_MAZE_81,        ZORK1_MAZE_ENTRANCE,  ZORK1_MAZE_134,       ZORK1_MAZE_152,
+    ZORK1_MAZE_158,       ZORK1_MAZE_161,       ZORK1_MAZE_170,       ZORK1_MAZE_193,       ZORK1_MAZE_218,
 };
 
 unsigned maze_room_index(unsigned chapter, unsigned room) {
