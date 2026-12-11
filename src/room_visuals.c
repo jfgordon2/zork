@@ -2108,23 +2108,25 @@ static void draw_room_items(unsigned chapter, unsigned room, const Color *backgr
             continue;
         }
         if (chapter == 1) {
-            if ((object == ZORK2_BANK_PORTRAIT || object == ZORK2_SAPPHIRE_SPHERE) && z_attr(object, 2)) continue;
-            if (room == ZORK2_TINY_ROOM && object == ZORK2_PLACE_MAT && !z_attr(object, 14)) continue;
+            if ((object == ZORK2_BANK_PORTRAIT || object == ZORK2_SAPPHIRE_SPHERE) &&
+                z_attr(object, ZORK2_ATTR_TOUCHED)) continue;
+            // The story marks the mat not-described only while it is slid under the door.
+            if (room == ZORK2_TINY_ROOM && object == ZORK2_PLACE_MAT && !z_attr(object, ATTR_NO_DESCRIPTION)) continue;
         }
-        if (chapter == 2 && object == ZORK3_TORCH && z_attr(object, ZORK1_TOUCHED)) continue;
+        if (chapter == 2 && object == ZORK3_TORCH && z_attr(object, ZORK1_ATTR_TOUCHED)) continue;
         // These story props initially sit on scenery but share the room as a parent with dropped items.
-        if (chapter == 0 && room == ZORK1_LIVING_ROOM && z_attr(object, ZORK1_TOUCHED)) continue;
-        if (chapter == 0 && room == ZORK1_STUDIO && object == ZORK1_OWNERS_MANUAL && z_attr(object, ZORK1_TOUCHED))
+        if (chapter == 0 && room == ZORK1_LIVING_ROOM && z_attr(object, ZORK1_ATTR_TOUCHED)) continue;
+        if (chapter == 0 && room == ZORK1_STUDIO && object == ZORK1_OWNERS_MANUAL && z_attr(object, ZORK1_ATTR_TOUCHED))
             continue;
         if (chapter == 0 && room == ZORK1_DOME_ROOM && object == ZORK1_ROPE && !z_global(ZORK1_DOME_ROPE_TIED))
             continue;
-        if (chapter == 2 && room == ZORK3_KEY_ROOM && object == ZORK3_STRANGE_KEY && z_attr(object, ZORK3_KEY_TAKEN))
+        if (chapter == 2 && room == ZORK3_KEY_ROOM && object == ZORK3_STRANGE_KEY && z_attr(object, ZORK3_ATTR_TOUCHED))
             continue;
         // In the Clearing's covered state, the leaf pile is part of the
         // background illustration. Keep it selectable without drawing the
         // small inventory sprite over the larger scene art.
         if (chapter == 0 && room == ZORK1_GRATING_CLEARING && object == ZORK1_PILE_OF_LEAVES &&
-            z_parent(object) == room && z_attr(ZORK1_GRATING, ATTR_INVISIBLE)) {
+            z_parent(object) == room && z_attr(ZORK1_GRATING, ZORK1_ATTR_INVISIBLE)) {
             occupied[count++] = (ItemBounds){94, 56, 52, 21};
             drawn[object] = true;
             continue;
@@ -2287,7 +2289,7 @@ static void draw_grating(unsigned room, const Targets *targets, unsigned focused
             corners(29, 102, 56, 36, 19, 3);
         }
         if (focused == ZORK1_PILE_OF_LEAVES && in_scene(targets, ZORK1_PILE_OF_LEAVES) &&
-            z_parent(ZORK1_PILE_OF_LEAVES) == room && z_attr(ZORK1_GRATING, ATTR_INVISIBLE)) {
+            z_parent(ZORK1_PILE_OF_LEAVES) == room && z_attr(ZORK1_GRATING, ZORK1_ATTR_INVISIBLE)) {
             report_focused_feature(ZORK1_PILE_OF_LEAVES, 94, 56, 52, 21);
             corners(157, 94, 56, 52, 21, 3);
         }
@@ -2879,7 +2881,7 @@ static void draw_room_target_anchor(unsigned chapter, unsigned room, const Targe
     if (chapter == 0 && room == ZORK1_TROLL_ROOM && focused == ZORK1_BLOODY_AXE && z_parent(ZORK1_BLOODY_AXE) == room)
         return; // The axe's floor sprite has its own focus box in this state.
     if (chapter == 0 && room == ZORK1_LIVING_ROOM && in_scene(targets, focused)) {
-        bool hatch_covered = z_attr(ZORK1_TRAP_DOOR, ATTR_INVISIBLE);
+        bool hatch_covered = z_attr(ZORK1_TRAP_DOOR, ZORK1_ATTR_INVISIBLE);
         if (focused == ZORK1_CARPET) {
             // The carpet lies flat or is rolled beside the chair. The shortcut
             // changes the wall behind it, leaving the floor art in place.

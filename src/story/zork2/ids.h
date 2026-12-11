@@ -252,8 +252,12 @@ enum {
     ZORK2_MARBLE_SHORTCUT_OPEN = 163,
 };
 
-// Attributes this story alone uses. The shared ones are in story/attributes.h.
+// Attributes numbered differently in each story. The shared ones are in story/attributes.h.
 enum {
+    ZORK2_ATTR_TOUCHED = 2,         // TOUCHBIT: taken or handled at least once
+    ZORK2_ATTR_WORN = 3,            // WEARBIT
+    ZORK2_ATTR_TRANSPARENT = 7,     // TRANSBIT: contents show through
+    ZORK2_ATTR_INVISIBLE = 9,       // INVISIBLE
     ZORK2_ATTR_ROOM_COLLAPSED = 24,
 };
 

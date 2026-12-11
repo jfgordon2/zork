@@ -225,10 +225,12 @@ enum {
     ZORK3_HOOD_BLOCKED_PROPERTY = 128,
 };
 
-// Attributes this story alone uses. The shared ones are in story/attributes.h.
+// Attributes numbered differently in each story. The shared ones are in story/attributes.h.
 enum {
-    ZORK3_KEY_TAKEN = 9,
-    ZORK3_SHIP_HIDDEN = 10,
+    ZORK3_ATTR_WORN = 3,         // WEARBIT
+    ZORK3_ATTR_TRANSPARENT = 6,  // TRANSBIT: contents show through
+    ZORK3_ATTR_TOUCHED = 9,      // TOUCHBIT: taken or handled at least once
+    ZORK3_ATTR_INVISIBLE = 10,   // INVISIBLE
 };
 
 #endif

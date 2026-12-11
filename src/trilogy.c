@@ -482,7 +482,7 @@ static unsigned reservoir_shore_destination(unsigned room, unsigned direction) {
 }
 
 static bool trapdoor_open(void) {
-    return z_attr(ZORK1_TRAP_DOOR, ATTR_OPEN) && !z_attr(ZORK1_TRAP_DOOR, ATTR_INVISIBLE);
+    return z_attr(ZORK1_TRAP_DOOR, ATTR_OPEN) && !z_attr(ZORK1_TRAP_DOOR, ZORK1_ATTR_INVISIBLE);
 }
 
 static unsigned trapdoor_direction(unsigned from, unsigned to) {
@@ -666,7 +666,7 @@ static unsigned stateful_passage_destination(unsigned room, unsigned direction) 
         if (squeeze && story_drafty_squeeze_fits()) return squeeze;
         if (((room == ZORK1_GRATING_CLEARING && direction == 9) ||
              (room == ZORK1_GRATING_ROOM && direction == 8)) &&
-            !z_attr(ZORK1_GRATING, ATTR_INVISIBLE) && z_attr(ZORK1_GRATING, ATTR_OPEN))
+            !z_attr(ZORK1_GRATING, ZORK1_ATTR_INVISIBLE) && z_attr(ZORK1_GRATING, ATTR_OPEN))
             return room == ZORK1_GRATING_CLEARING ? ZORK1_GRATING_ROOM : ZORK1_GRATING_CLEARING;
         if (room == ZORK1_LIVING_ROOM && direction == 9 && trapdoor_open()) return ZORK1_CELLAR;
         if (room == ZORK1_CELLAR && direction == 8 && trapdoor_open()) return ZORK1_LIVING_ROOM;
@@ -910,7 +910,7 @@ static const char *route_rope_hint(void) {
 }
 
 static bool portable_light_in(unsigned owner, unsigned depth) {
-    unsigned transparent = chapter == 1 ? 7 : ATTR_TRANSPARENT;
+    unsigned transparent = chapter == 1 ? ZORK2_ATTR_TRANSPARENT : ZORK1_ATTR_TRANSPARENT;
     for (unsigned item = z_child(owner), remaining = z_object_count();
          item && remaining; item = z_sibling(item), remaining--) {
         if (z_attr(item, ATTR_LIT)) return true;
@@ -3674,8 +3674,8 @@ static const char *path_movement_cue(unsigned direction) {
             !(cues[i].directions & (1u << direction))) continue;
         // Keep scenery concealed until the story uncovers or sets it up.
         if (chapter == 0 &&
-            ((room_object == ZORK1_LIVING_ROOM && z_attr(ZORK1_TRAP_DOOR, ATTR_INVISIBLE)) ||
-             (room_object == ZORK1_GRATING_CLEARING && z_attr(ZORK1_GRATING, ATTR_INVISIBLE)))) return 0;
+            ((room_object == ZORK1_LIVING_ROOM && z_attr(ZORK1_TRAP_DOOR, ZORK1_ATTR_INVISIBLE)) ||
+             (room_object == ZORK1_GRATING_CLEARING && z_attr(ZORK1_GRATING, ZORK1_ATTR_INVISIBLE)))) return 0;
         return cues[i].cue;
     }
     return 0;
@@ -4608,7 +4608,7 @@ static void zork1_next_steps(NextStepList *list, unsigned player) {
             "Board the boat at Dam Base.", "How do I control the boat?");
     suggest(list, z_parent(ZORK1_RED_BUOY) == player &&
         !z_attr(ZORK1_RED_BUOY, ATTR_OPEN), 0, "Open the red buoy.", NULL);
-    suggest(list, room_seen(ZORK1_SANDY_CAVE) && z_attr(ZORK1_SCARAB, ATTR_INVISIBLE), ZORK1_SANDY_CAVE,
+    suggest(list, room_seen(ZORK1_SANDY_CAVE) && z_attr(ZORK1_SCARAB, ZORK1_ATTR_INVISIBLE), ZORK1_SANDY_CAVE,
             "Search the sand in the Sandy Cave.", "Where can I use the shovel?");
     suggest(list, z_global(ZORK1_ALL_TREASURES_IN_CASE) &&
         z_parent(ZORK1_ANCIENT_MAP) == ZORK1_TROPHY_CASE, ZORK1_LIVING_ROOM,
@@ -6378,12 +6378,12 @@ static const uint8_t room_music[CHAPTERS][256] = {
 
 static bool zork1_encounter_active(unsigned room) {
     if (room == ZORK1_CYCLOPS_ROOM && z_parent(ZORK1_CYCLOPS) == room &&
-        !z_attr(ZORK1_CYCLOPS, ATTR_INVISIBLE) && !z_global(ZORK1_CYCLOPS_PASSABLE))
+        !z_attr(ZORK1_CYCLOPS, ZORK1_ATTR_INVISIBLE) && !z_global(ZORK1_CYCLOPS_PASSABLE))
         return true;
-    if (room == ZORK1_TROLL_ROOM && z_parent(ZORK1_TROLL) == room && !z_attr(ZORK1_TROLL, ATTR_INVISIBLE) &&
+    if (room == ZORK1_TROLL_ROOM && z_parent(ZORK1_TROLL) == room && !z_attr(ZORK1_TROLL, ZORK1_ATTR_INVISIBLE) &&
         !visual_state_troll_disappeared() && !zork1_villain_unconscious(ZORK1_TROLL)) return true;
     // The Thief moves between rooms and can be concealed even when present.
-    return z_parent(ZORK1_THIEF) == room && !z_attr(ZORK1_THIEF, ATTR_INVISIBLE) &&
+    return z_parent(ZORK1_THIEF) == room && !z_attr(ZORK1_THIEF, ZORK1_ATTR_INVISIBLE) &&
            !zork1_villain_unconscious(ZORK1_THIEF);
 }
 

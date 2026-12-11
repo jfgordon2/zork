@@ -267,9 +267,11 @@ enum {
     ZORK1_TAKE_VALUE = 13, // VALUE: points for first taking it
 };
 
-// Attributes this story alone uses. The shared ones are in story/attributes.h.
+// Attributes numbered differently in each story. The shared ones are in story/attributes.h.
 enum {
-    ZORK1_TOUCHED = 3,
+    ZORK1_ATTR_TOUCHED = 3,      // TOUCHBIT: taken or handled at least once
+    ZORK1_ATTR_INVISIBLE = 7,    // INVISIBLE
+    ZORK1_ATTR_TRANSPARENT = 12, // TRANSBIT: contents show through
 };
 
 // Addresses of instructions in the story code.

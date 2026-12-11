@@ -1185,7 +1185,7 @@ int main(void) {
     assert(z_global(0) == 211 && !save_exists(sram, 2));
     check_action_capacity(2);
     check_parser_nouns(2);
-    assert(z_attr(ZORK3_VIKING_SHIP, ZORK3_SHIP_HIDDEN));
+    assert(z_attr(ZORK3_VIKING_SHIP, ZORK3_ATTR_INVISIBLE));
     assert(!story_cliff_man_visible() && !story_figure_defenseless());
     check_action(ZORK3_OLD_MAN, PRIMARY, "Wake", NULL, "wake man");
     check_action(ZORK3_VIKING_SHIP, PRIMARY, "Hail sailor", NULL, "hello sailor");

@@ -100,7 +100,7 @@ static unsigned item_tree_weight(unsigned object, unsigned size_property, unsign
 
 unsigned story_item_weight(unsigned chapter, unsigned object) {
     static const uint8_t size_properties[] = {15, 14, 13};
-    static const uint8_t worn_attributes[] = {0, 3, 3};
+    static const uint8_t worn_attributes[] = {0, ZORK2_ATTR_WORN, ZORK3_ATTR_WORN}; // Zork I has nothing to wear
     if (z_parent(object) == chapters[chapter].player && z_attr(object, worn_attributes[chapter]))
         return 1;
     return item_tree_weight(object, size_properties[chapter], 16);
@@ -170,7 +170,7 @@ bool zork1_villain_unconscious(unsigned object) {
 
 static const Color *zork1_living_room(void) {
     bool shortcut = z_global(ZORK1_CYCLOPS_FLED) != 0;  // CYCLOPS-FLED
-    if (z_attr(ZORK1_TRAP_DOOR, ATTR_INVISIBLE)) return shortcut ? art_z1_living_shortcut : art_living;
+    if (z_attr(ZORK1_TRAP_DOOR, ZORK1_ATTR_INVISIBLE)) return shortcut ? art_z1_living_shortcut : art_living;
     if (z_attr(ZORK1_TRAP_DOOR, ATTR_OPEN)) return shortcut ? art_z1_hatch_open_shortcut : art_z1_hatch_open;
     return shortcut ? art_z1_living_moved_shortcut : art_living_moved;
 }
@@ -254,7 +254,7 @@ static const Color *zork1_location_art(void) {
         case ZORK1_DEAD_END_156: return art_z1_mine_dead_end;
         case ZORK1_GRATING_CLEARING:
             if (z_attr(ZORK1_GRATING, ATTR_OPEN)) return art_z1_grate_clearing_open;
-            if (z_attr(ZORK1_GRATING, ATTR_INVISIBLE) && z_parent(ZORK1_PILE_OF_LEAVES) == ZORK1_GRATING_CLEARING)
+            if (z_attr(ZORK1_GRATING, ZORK1_ATTR_INVISIBLE) && z_parent(ZORK1_PILE_OF_LEAVES) == ZORK1_GRATING_CLEARING)
                 return art_z1_grate_clearing_leaves;
             return art_z1_grate_clearing;
         case ZORK1_SQUEAKY_ROOM: return art_z1_squeaky_room;
@@ -297,14 +297,14 @@ bool zork2_volcano_escape_open(void) {
 static bool zork2_crypt_has_light(void) {
     // The Crypt keeps the story's LIT global set to expose its faint secret-door cue.
     // Actual carried/local light sources still determine which artwork is appropriate.
-    static const uint8_t sources[] = {23, 149, 181};
+    static const uint8_t sources[] = {ZORK2_MATCHBOOK, ZORK2_LAMP, ZORK2_NEWSPAPER};
     for (unsigned i = 0; i < sizeof(sources) / sizeof(*sources); i++) {
         if (!z_attr(sources[i], ATTR_LIT)) continue;
         unsigned parent = z_parent(sources[i]);
         for (unsigned depth = 0; parent && depth < 16; depth++) {
             if (parent == ZORK2_CRYPT || parent == ZORK2_PLAYER) return true;
             if (z_attr(parent, ATTR_CONTAINER) && !z_attr(parent, ATTR_OPEN) &&
-                !z_attr(parent, ATTR_TRANSPARENT)) break;
+                !z_attr(parent, ZORK1_ATTR_TRANSPARENT)) break;
             parent = z_parent(parent);
         }
     }
@@ -512,7 +512,7 @@ const Color *story_scene(unsigned chapter, const char *room) {
         if (text_equal(room, "Land of Shadow")) return art_land_of_shadow;
         if (text_equal(room, "Dungeon Entrance")) return art_dungeon_entrance;
         if (text_equal(room, "Flathead Ocean"))
-            return z_attr(ZORK3_VIKING_SHIP, ZORK3_SHIP_HIDDEN) ? art_flathead_ocean : art_flathead_ship;
+            return z_attr(ZORK3_VIKING_SHIP, ZORK3_ATTR_INVISIBLE) ? art_flathead_ocean : art_flathead_ship;
     }
     // Generic art for rooms without dedicated scenes, chosen by whole words in the room name
     // (an optional plural "s" allowed), so "Damp Cave" is a cave rather than a dam.
@@ -721,9 +721,8 @@ static bool add_object(Targets *list, unsigned id, unsigned chapter) {
     // machine but the story parser explicitly says no seat is visible there.
     if (chapter == 2 && id == ZORK3_MACHINE_SEAT && z_global(Z_GLOBAL_LOCATION) == ZORK3_JEWEL_PRESENT) return false;
     if (chapter == 0 && id == ZORK1_TROLL && visual_state_troll_disappeared()) return false;
-    // Zork II uses different INVISIBLE and TRANSBIT attributes.
-    if (z_attr(id, chapter == 1 ? 9 : ATTR_INVISIBLE)) return false;
-    if (chapter == 2 && id == ZORK3_VIKING_SHIP && z_attr(id, ZORK3_SHIP_HIDDEN)) return false;
+    if (z_attr(id, chapter == 1 ? ZORK2_ATTR_INVISIBLE : ZORK1_ATTR_INVISIBLE)) return false;
+    if (chapter == 2 && id == ZORK3_VIKING_SHIP && z_attr(id, ZORK3_ATTR_INVISIBLE)) return false;
     if (chapter == 2 && id == ZORK3_CLIFF_MAN && !story_cliff_man_visible()) return false;
     if (chapter == 2 && id == ZORK3_DUNGEON_MASTER_11 && z_global(Z_GLOBAL_LOCATION) == ZORK3_DUNGEON_ENTRANCE)
         return false;
@@ -755,7 +754,7 @@ static bool add_object(Targets *list, unsigned id, unsigned chapter) {
 
 static void add_contents(Targets *list, unsigned parent, unsigned chapter, unsigned depth) {
     unsigned vessel = z_parent(chapters[chapter].player);
-    unsigned transparent = chapter == 1 ? 7 : ATTR_TRANSPARENT;
+    unsigned transparent = chapter == 1 ? ZORK2_ATTR_TRANSPARENT : ZORK1_ATTR_TRANSPARENT;
     unsigned item = z_child(parent);
     for (unsigned i = 0; item && i < z_object_count(); i++, item = z_sibling(item)) {
         bool visible = add_object(list, item, chapter);
