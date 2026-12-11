@@ -1,4 +1,5 @@
 #include "video.h"
+#include "framebuffer.h"
 
 // The game's one pixel font, and text set in it.
 
@@ -76,19 +77,21 @@ static int advance(char ch) {
 
 static int letter(int x, int y, char ch, Color color, int scale) {
     const Glyph *g = glyph(ch);
+    int next = x + (g->width + 1) * scale;
+    if (drawing_suppressed) return next;
     for (int row = 0; row < 7; row++) {
         for (int col = 0; col < g->width; col++) {
             if (g->row[row] & (1 << col)) {
-                if (scale == 1) pixel(x + col, y + row, color);
+                if (scale == 1) set_pixel(x + col, y + row, color);
                 else fill(x + col * scale, y + row * scale, scale, scale, color);
             }
         }
     }
-    return x + (g->width + 1) * scale;
+    return next;
 }
 
 void label(int x, int y, const char *text, Color color) {
-    if (video_drawing_suppressed()) return;
+    if (drawing_suppressed) return;
     while (*text) x = letter(x, y, *text++, color, 1);
 }
 
