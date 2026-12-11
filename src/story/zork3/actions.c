@@ -63,15 +63,34 @@ static unsigned zork3_menu(unsigned id, const char *name, StoryActionSlot slot, 
             if (id == ZORK3_DUNGEON_DOOR && room == ZORK3_DUNGEON_ENTRANCE) STORY_ADD(OBJECT("Knock on", "knock on"));
             return count;
         case STORY_ACTIONS_LATE:
+            if (id == ZORK3_VIAL) STORY_ADD(OBJECT("Drink from", "drink from"));
             if (id == ZORK3_VIKING_SHIP) STORY_ADD(SENTENCE("Hail sailor", "hello sailor"));
             if (text_equal(name, "pedestal") && (room == ZORK3_JEWEL_PRESENT || room == ZORK3_JEWEL_947))
                 STORY_ADD(SENTENCE("Read plaque", "read plaque"));
             if (id == ZORK3_OLD_MAN) STORY_ADD(SENTENCE("Wake", "wake man"));
             if (id == ZORK3_HOODED_FIGURE && zork3_figure_defenseless() && z_parent(ZORK3_HOOD) == id)
                 STORY_ADD(SENTENCE("Remove hood", "take hood"));
+            if (id == ZORK3_SHORT_POLE || id == ZORK3_LONG_POLE) {
+                STORY_ADD(OBJECT("Lift", "lift"));
+                STORY_ADD(OBJECT("Lower", "lower"));
+            }
             return count;
     }
     return count;
+}
+
+static const Action master[] = {
+    DIRECTION("Go toward...", "master, go"), SENTENCE("Follow me", "master, follow me"),
+    SENTENCE("Stay here", "master, stay"),
+    SENTENCE("Open door", "master, open door"), SENTENCE("Close door", "master, close door"),
+    SENTENCE("Push button", "master, push button"),
+    {"Turn dial...", "master, turn dial to", NULL, PICK_DIGIT}
+};
+
+static unsigned zork3_orders(const char *name, Action list[MAX_ACTIONS]) {
+    if (!text_equal(name, "dungeon master")) return 0;
+    for (unsigned i = 0; i < sizeof(master) / sizeof(master[0]); i++) list[i] = master[i];
+    return sizeof(master) / sizeof(master[0]);
 }
 
 // TM-SEAT-F sends these three forms through the same branch as Look under,
@@ -88,7 +107,15 @@ static const NounAlias zork3_nouns[] = {
     {"Guardians of Zork", "guardians"}, {"rock structure", "crystal"},
 };
 
+static const char *const zork3_no_effect[] = {
+    "the stairs are endless", "the exit is too far above your head", "you can't grab the wall to pull it", NULL
+};
+static const char *const zork3_blocks_climb[] = {"the stairs are endless", NULL};
+
 const StoryActions zork3_actions = {
+    .orders = zork3_orders,
+    .no_effect = zork3_no_effect,
+    .blocks_climb = zork3_blocks_climb,
     .nouns = zork3_nouns,
     .noun_count = sizeof(zork3_nouns) / sizeof(*zork3_nouns),
     .refusal = zork3_refusal,

@@ -1050,11 +1050,13 @@ static void check_reply_classification(void) {
     assert(!strcmp(out, "frobbozz label"));
     assert(action_reply_is_no_effect("Pushing the brass lantern has no effect."));
     assert(action_reply_is_no_effect("You find nothing unusual."));
-    assert(action_reply_is_no_effect("I can't see how to get in from here."));
+    assert(story_action_reply_is_no_effect(0, 0, "enter", "I can't see how to get in from here."));
     assert(action_reply_is_no_effect("You should say whether you want to go up or down."));
-    assert(action_reply_is_no_effect("The stairs are endless."));
-    assert(action_reply_is_no_effect("The exit is too far above your head."));
-    assert(action_reply_is_no_effect("You can't grab the wall to pull it."));
+    assert(story_action_reply_is_no_effect(2, 0, "climb", "The stairs are endless."));
+    assert(!action_reply_is_no_effect("The stairs are endless."));
+    assert(!story_action_reply_is_no_effect(0, 0, "climb", "The stairs are endless."));
+    assert(story_action_reply_is_no_effect(2, 0, "climb", "The exit is too far above your head."));
+    assert(story_action_reply_is_no_effect(2, 0, "pull", "You can't grab the wall to pull it."));
     assert(story_action_reply_is_no_effect(2, 257, "move", "The wall doesn't budge."));
     assert(story_action_reply_is_no_effect(2, 260, "press", "kckhfb"));
     assert(!story_action_reply_is_no_effect(2, 257, "push", "The wall doesn't budge."));

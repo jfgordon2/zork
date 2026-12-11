@@ -182,14 +182,12 @@ static const char *const no_effect_patterns[] = {
     "already in", "you're already", "you are already", "hit your head",
     "makes no sound", "already on", "already off", "already lit",
     "you already have", "a valiant attempt", "isn't notably helpful",
-    "you can't move the", "securely anchored", "you can't turn that",
+    "you can't move the", "you can't turn that",
     "contortion", "accomplished enough juggler", "can't be done",
     "doesn't seem to work", "you can't open that", "not openable",
-    "can't see how to get in from here", "you should say whether you want to go up or down",
-    "the stairs are endless", "doesn't look like he'll let you past",
-    "climbing the walls is to no avail", "doesn't lead upward", "don't lead upward",
+    "you should say whether you want to go up or down", "climbing the walls is to no avail",
+    "doesn't lead upward", "don't lead upward",
     "does not lead upward", "doesn't lead downward", "don't lead downward",
-    "the exit is too far above your head", "you can't grab the wall to pull it",
     "does not lead downward", "you can't go that way", "you cannot go that way",
     "what a concept", "you can't be serious", "you can't even do that",
     "such an action is beyond your capabilities", "it is impossible to read in the dark"
@@ -203,9 +201,23 @@ bool action_reply_is_no_effect(const char *reply) {
     return false;
 }
 
+static bool reply_has_any(const char *normalized, const char *const *phrases) {
+    for (; phrases && *phrases; phrases++)
+        if (text_has(normalized, *phrases)) return true;
+    return false;
+}
+
+// A generic no-effect reply, or one only this story prints.
+static bool reply_is_no_effect(unsigned chapter, const char *reply) {
+    if (action_reply_is_no_effect(reply)) return true;
+    char normalized[ACTION_REPLY_SIZE];
+    action_reply_normalized(reply, normalized, sizeof(normalized));
+    return reply_has_any(normalized, story_rules(chapter)->no_effect);
+}
+
 bool story_action_reply_is_no_effect(unsigned chapter, unsigned id, const char *verb,
                                      const char *reply) {
-    if (action_reply_is_no_effect(reply)) return true;
+    if (reply_is_no_effect(chapter, reply)) return true;
     // These story handlers return prose for declined actions, sometimes
     // followed by unrelated turn events. Each story keeps its refusals scoped to targets.
     return story_rules(chapter)->refusal(id, verb, reply);
@@ -351,7 +363,7 @@ static bool reply_says_climb_direction_fails(const char *reply, bool upward) {
            (text_has(reply, "does not go") && text_has(reply, short_word));
 }
 
-static bool reply_blocks_vertical_route(const char *reply) {
+static bool reply_blocks_vertical_route(unsigned chapter, const char *reply) {
     char normalized[ACTION_REPLY_SIZE];
     action_reply_normalized(reply, normalized, sizeof(normalized));
     return text_has(normalized, "you can't go that way") ||
@@ -359,9 +371,7 @@ static bool reply_blocks_vertical_route(const char *reply) {
            text_has(normalized, "you can't reach") ||
            text_has(normalized, "you cannot reach") ||
            text_has(normalized, "is closed") ||
-           text_has(normalized, "the stairs are endless") ||
-           text_has(normalized, "only santa claus climbs down chimneys") ||
-           text_has(normalized, "doesn't look like he'll let you past") ||
+           reply_has_any(normalized, story_rules(chapter)->blocks_climb) ||
            text_has(normalized, "climbing the walls is to no avail");
 }
 
@@ -410,19 +420,6 @@ static const Action travel[] = {
     OBJECT("Walk through", "walk through"), OBJECT("Cross", "cross"), OBJECT("Get out of", "get out of"),
     SENTENCE("Stand up", "stand"), SENTENCE("Land", "land"),
     DIRECTION("Push toward...", "push")
-};
-static const Action master[] = {
-    DIRECTION("Go toward...", "master, go"), SENTENCE("Follow me", "master, follow me"),
-    SENTENCE("Stay here", "master, stay"),
-    SENTENCE("Open door", "master, open door"), SENTENCE("Close door", "master, close door"),
-    SENTENCE("Push button", "master, push button"),
-    {"Turn dial...", "master, turn dial to", NULL, PICK_DIGIT}
-};
-static const Action demon[] = {
-    {"Give me...", "demon, give me", NULL, PICK_TARGET},
-    {"Move...", "demon, move", NULL, PICK_TARGET},
-    {"Take...", "demon, take", NULL, PICK_TARGET},
-    {"Attack...", "demon, attack", NULL, PICK_TARGET}
 };
 
 static unsigned copy_actions(Action list[MAX_ACTIONS], const Action *from, unsigned count) {
@@ -578,9 +575,9 @@ static Action climb_action(unsigned chapter, unsigned id) {
     bool up_known = resolve_action_noun(up, id, NULL, noun, up_reply);
     bool down_known = resolve_action_noun(down, id, NULL, noun, down_reply);
     bool up_blocked = !up_known || reply_says_climb_direction_fails(up_reply, true) ||
-                      action_reply_is_no_effect(up_reply);
+                      reply_is_no_effect(chapter, up_reply);
     bool down_blocked = !down_known || reply_says_climb_direction_fails(down_reply, false) ||
-                        action_reply_is_no_effect(down_reply);
+                        reply_is_no_effect(chapter, down_reply);
     // Prefer the direction the generic reply points at, but never when that
     // direction is actually blocked (Zork III's endless stair is the known case).
     bool hint_down = reply_says_climb_direction_fails(reply, true);
@@ -671,13 +668,7 @@ static unsigned story_actions_internal(unsigned chapter, unsigned id, bool carri
             return count;
         }
         case ORDERS:
-            if (story_rules(chapter)->orders) {
-                unsigned count = story_rules(chapter)->orders(name, list);
-                if (count) return count;
-            }
-            if (text_equal(name, "dungeon master")) return COPY(master);
-            if (text_equal(name, "demon")) return COPY(demon);
-            return 0;
+            return story_rules(chapter)->orders ? story_rules(chapter)->orders(name, list) : 0;
         default: break;
     }
 
@@ -688,15 +679,10 @@ static unsigned story_actions_internal(unsigned chapter, unsigned id, bool carri
     unsigned vertical_routes = append_vertical_route_actions(chapter, id, carried, list, count);
     count += vertical_routes;
     count = story_rules(chapter)->actions(id, name, STORY_ACTIONS_EARLY, list, count);
-    if (text_has(name, "boat")) {
-        if (z_parent(chapters[chapter].player) == id) ADD(OBJECT("Get out", "get out of"));
-        else ADD(OBJECT("Enter", "enter"));
-    }
-    if (text_has(name, "bucket") || text_has(name, "basket")) {
+    if (text_has(name, "basket")) {
         if (z_parent(chapters[chapter].player) == id) ADD(SENTENCE("Stand up", "stand"));
         else ADD(OBJECT("Enter", "enter"));
     }
-    if (text_equal(name, "teapot")) ADD(OBJECT("Fill", "fill"));
     if (text_has(name, "panel") || text_has(name, "button")) ADD(OBJECT("Push", "push"));
     if (id >= TARGET_NORTH_WALL && id <= TARGET_WEST_WALL) ADD(OBJECT("Push", "push"));
     // A story can replace Open and Close (Zork III's dungeon door takes a knock).
@@ -709,15 +695,10 @@ static unsigned story_actions_internal(unsigned chapter, unsigned id, bool carri
             if (z_attr(id, ATTR_DOOR) || text_has(name, "window"))
                 ADD(OBJECT("Enter", "enter"));
         } else ADD(OBJECT("Open", "open"));
-        if (text_equal(name, "trap door")) ADD(SENTENCE("Descend", "down"));
     }
     if (text_has(name, "match")) ADD(OBJECT("Light", "light"));
-    if (text_equal(name, "vial")) ADD(OBJECT("Drink from", "drink from"));
-    if (text_equal(name, "rainbow")) ADD(OBJECT("Cross", "cross"));
-    if (text_equal(name, "punctured boat")) ADD(TARGET("Patch with...", "plug", "with"));
     count = story_rules(chapter)->actions(id, name, STORY_ACTIONS_LATE, list, count);
-    if (text_has(name, "candles")) ADD(TARGET("Light with...", "light", "with"));
-    if (text_has(name, "pole") || text_has(name, "basket")) {
+    if (text_has(name, "basket")) {
         ADD(OBJECT("Lift", "lift"));
         ADD(OBJECT("Lower", "lower"));
     }
@@ -725,10 +706,6 @@ static unsigned story_actions_internal(unsigned chapter, unsigned id, bool carri
     if (z_attr(id, ATTR_LIGHT)) {
         if (z_attr(id, ATTR_LIT)) ADD(OBJECT("Switch off", "turn off"));
         else ADD(OBJECT("Switch on", "turn on"));
-    }
-    if (text_has(name, "carpet") || text_has(name, "rug")) {
-        ADD(OBJECT("Look under", "look under"));
-        ADD(OBJECT("Move", "move"));
     }
     uint8_t profiled_directions = 0;
     bool vertical_profiled = !carried && is_stair_or_ladder(id) &&
@@ -921,7 +898,7 @@ static bool resolve_probe_candidate(unsigned chapter, Action action, unsigned id
         reply_says_climb_direction_fails(reply, true)) return false;
     if (action.verb && text_equal(action.verb, "climb down") &&
         reply_says_climb_direction_fails(reply, false)) return false;
-    if (is_vertical_route_action(action) && reply_blocks_vertical_route(reply)) return false;
+    if (is_vertical_route_action(action) && reply_blocks_vertical_route(chapter, reply)) return false;
     return resolved && reply[0] && !reply_disallows_action(action, reply) &&
            !story_action_reply_is_no_effect(chapter, id, action.verb, reply);
 }
@@ -989,7 +966,7 @@ static unsigned story_filter_defaults_internal(unsigned game, unsigned id, bool 
         } else if (action.kind == DO_LITERAL) {
             accepted = probe_action_form(action, NULL, NULL, reply);
             if (accepted && reply_disallows_action(action, reply)) accepted = false;
-            if (accepted && is_vertical_route_action(action) && reply_blocks_vertical_route(reply))
+            if (accepted && is_vertical_route_action(action) && reply_blocks_vertical_route(game, reply))
                 accepted = false;
         }
         if (!accepted) continue;
@@ -1269,7 +1246,7 @@ static bool candidate_check(void) {
     } else if (j->literal) {
         if (reply_disallows_action(j->action, j->reply)) j->accepted = false;
         if (j->accepted && is_vertical_route_action(j->action) &&
-            reply_blocks_vertical_route(j->reply)) j->accepted = false;
+            reply_blocks_vertical_route(menu_filter.chapter, j->reply)) j->accepted = false;
     } else if (!j->examine) {
         if (reply_disallows_action(j->action, j->reply) ||
             story_action_reply_is_no_effect(menu_filter.chapter, menu_filter.id,
@@ -1802,6 +1779,7 @@ bool speech_command(WordMode mode, const char *phrase, char line[COMMAND_SIZE]) 
 
 void speech_word(unsigned index, char word[Z_WORD_MAX]) {
     z_dictionary_word(index, word);
+    // All three dictionaries keep the Cyclops's names to six letters.
     if (text_equal(word, "ulysse")) append_text(word, Z_WORD_MAX, "s");
     else if (text_equal(word, "odysse")) append_text(word, Z_WORD_MAX, "us");
 }

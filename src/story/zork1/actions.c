@@ -17,7 +17,14 @@ static bool zork1_refusal(unsigned id, const char *verb, const char *reply) {
 static unsigned zork1_menu(unsigned id, const char *name, StoryActionSlot slot, Action list[MAX_ACTIONS],
                            unsigned count) {
     (void)name;
+    if (slot == STORY_ACTIONS_EARLY && (id == ZORK1_MAGIC_BOAT || id == ZORK1_PUNCTURED_BOAT)) {
+        if (z_parent(chapters[0].player) == id) STORY_ADD(OBJECT("Get out", "get out of"));
+        else STORY_ADD(OBJECT("Enter", "enter"));
+    }
     if (slot != STORY_ACTIONS_LATE) return count;
+    if (id == ZORK1_TRAP_DOOR) STORY_ADD(SENTENCE("Descend", "down"));
+    if (id == ZORK1_RAINBOW_59) STORY_ADD(OBJECT("Cross", "cross"));
+    if (id == ZORK1_PUNCTURED_BOAT) STORY_ADD(TARGET("Patch with...", "plug", "with"));
     if (id == ZORK1_PILE_OF_LEAVES) STORY_ADD(OBJECT("Move", "move"));
     if (id == ZORK1_GRATING) {
         if (z_attr(id, ATTR_OPEN)) {
@@ -26,6 +33,11 @@ static unsigned zork1_menu(unsigned id, const char *name, StoryActionSlot slot, 
         } else STORY_ADD(TARGET("Unlock with...", "unlock", "with"));
     }
     if (id == ZORK1_TROLL) STORY_ADD(OFFER("Throw item...", "throw", "at"));
+    if (id == ZORK1_CANDLES) STORY_ADD(TARGET("Light with...", "light", "with"));
+    if (id == ZORK1_CARPET) {
+        STORY_ADD(OBJECT("Look under", "look under"));
+        STORY_ADD(OBJECT("Move", "move"));
+    }
     return count;
 }
 
@@ -46,7 +58,16 @@ static const NounAlias zork1_nouns[] = {
     {"number of ghosts", "ghosts"},
 };
 
+static const char *const zork1_no_effect[] = {
+    "can't see how to get in from here", "doesn't look like he'll let you past", "securely anchored", NULL
+};
+static const char *const zork1_blocks_climb[] = {
+    "only santa claus climbs down chimneys", "doesn't look like he'll let you past", NULL
+};
+
 const StoryActions zork1_actions = {
+    .no_effect = zork1_no_effect,
+    .blocks_climb = zork1_blocks_climb,
     .nouns = zork1_nouns,
     .noun_count = sizeof(zork1_nouns) / sizeof(*zork1_nouns),
     .refusal = zork1_refusal,

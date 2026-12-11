@@ -40,6 +40,11 @@ static unsigned zork2_menu(unsigned id, const char *name, StoryActionSlot slot, 
                            unsigned count) {
     if (slot == STORY_ACTIONS_EARLY && (text_equal(name, "robot") || text_equal(name, "demon")))
         STORY_ADD(MENU("Give orders...", SHOW_ORDERS));
+    if (slot == STORY_ACTIONS_EARLY && id == ZORK2_BUCKET) {
+        if (z_parent(chapters[1].player) == id) STORY_ADD(SENTENCE("Stand up", "stand"));
+        else STORY_ADD(OBJECT("Enter", "enter"));
+    }
+    if (slot == STORY_ACTIONS_EARLY && id == ZORK2_TEAPOT) STORY_ADD(OBJECT("Fill", "fill"));
     if (slot == STORY_ACTIONS_LATE && id == ZORK2_DRAGON) STORY_ADD(OBJECT("Kick", "kick"));
     return count;
 }
@@ -51,8 +56,19 @@ static const Action robot[] = {
     SENTENCE("Push triangle button", "robot, push triangular button")
 };
 
+static const Action demon[] = {
+    {"Give me...", "demon, give me", NULL, PICK_TARGET},
+    {"Move...", "demon, move", NULL, PICK_TARGET},
+    {"Take...", "demon, take", NULL, PICK_TARGET},
+    {"Attack...", "demon, attack", NULL, PICK_TARGET}
+};
+
 // The robot only lifts the cage from inside it, and only the Machine Room has buttons.
 static unsigned zork2_orders(const char *name, Action list[MAX_ACTIONS]) {
+    if (text_equal(name, "demon")) {
+        for (unsigned i = 0; i < sizeof(demon) / sizeof(demon[0]); i++) list[i] = demon[i];
+        return sizeof(demon) / sizeof(demon[0]);
+    }
     if (!text_equal(name, "robot")) return 0;
     unsigned room = z_global(Z_GLOBAL_LOCATION), count = 0;
     if (room == ZORK2_GAS_CAGE) {
