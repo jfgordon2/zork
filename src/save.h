@@ -10,6 +10,12 @@
 enum { CHAPTERS = 3, VISITED_BYTES = 32, SRAM_SIZE = 32768, ACHIEVEMENT_LEDGER_BYTES = 8,
        ITEM_ROOM_COUNT = 256, ROOM_ATTENTION_BYTES = ITEM_ROOM_COUNT / 4 };
 
+// The saved visited map has one bit per story object below 256. Rooms set
+// their bit when seen lit; a few non-room objects are used as extra flags.
+static inline bool visited_has(const uint8_t visited[VISITED_BYTES], unsigned id) {
+    return id && id < VISITED_BYTES * 8 && (visited[id >> 3] & (1u << (id & 7)));
+}
+
 bool save_read_audio(const volatile uint8_t *sram, AudioLevel *music, AudioLevel *effects);
 void save_write_audio(volatile uint8_t *sram, AudioLevel music, AudioLevel effects);
 unsigned save_read_difficulty(const volatile uint8_t *sram);

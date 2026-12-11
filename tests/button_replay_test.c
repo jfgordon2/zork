@@ -7069,7 +7069,7 @@ static void check_achievement_routes(void) {
     award_command("west");
     require(award_maze(room_object), "west from the Troll Room did not enter the maze");
     award_command("east");
-    require(room_object == ZORK1_TROLL_ROOM && award_maze_rooms_seen() < MAZE_ROOMS_TO_ESCAPE &&
+    require(room_object == ZORK1_TROLL_ROOM && award_maze_rooms_seen(visited) < MAZE_ROOMS_TO_ESCAPE &&
             !award_earned(Z1_OUT_OF_THE_MAZE), "leaving after one maze room awarded Out of the Maze");
 
     // Sound Investment also accepts the dam solution: drain the reservoir, close the
