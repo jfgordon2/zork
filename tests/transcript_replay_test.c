@@ -1262,7 +1262,7 @@ static void audit_dropped_item_box(const Targets *previous_carried) {
     qa_box_seen = qa_visual_seen = false;
     qa_box_object = qa_visual_object = 0;
     fill(0, 15, SCREEN_W, 76, RGB(20, 25, 24));
-    if (chapter == 2 && room_id == ROYAL_PUZZLE_ROOM) {
+    if (chapter == 2 && room_id == ZORK3_ROYAL_PUZZLE_ROOM) {
         PuzzleMap map = {0};
         draw_puzzle_map(&map, &targets, targets.id[selected]);
     } else {

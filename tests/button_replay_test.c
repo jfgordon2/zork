@@ -337,7 +337,7 @@ static void run_route(unsigned game, const char *route, unsigned seed,
         bool check_vial = game == 2 && !strcmp(expected_command, "take vial");
         bool check_cloak = game == 2 && !strcmp(expected_command, "take cloak");
         bool check_fill = game == 1 && expected_room == 53 && !strcmp(expected_command, "fill teapot");
-        bool check_ladder_exit = game == 2 && room_object == ROYAL_PUZZLE_ROOM &&
+        bool check_ladder_exit = game == 2 && room_object == ZORK3_ROYAL_PUZZLE_ROOM &&
                                  expected_room == 143 && !strcmp(expected_command, "up");
         bool check_cyclops_arrival = game == 0 && expected_room == 78 && room_object != 78 && !room_seen(78);
         bool check_cerberus_arrival = game == 1 && expected_room == 162 && room_object != 162 && !room_seen(162);
@@ -369,7 +369,7 @@ static void run_route(unsigned game, const char *route, unsigned seed,
             require(audio_take_story_cue() == AUDIO_CUE_FILL, "filling the teapot did not play its cue");
         if (check_ladder_exit) {
             require(audio_take_story_cue() == AUDIO_CUE_PUZZLE_LADDER, "the ladder exit did not play its cue");
-            require(world_graph_destination(&graph, ROYAL_PUZZLE_ROOM, 8) == expected_room,
+            require(world_graph_destination(&graph, ZORK3_ROYAL_PUZZLE_ROOM, 8) == expected_room,
                     "the actual ladder exit did not update the world map");
         }
         if (check_cyclops_arrival)
@@ -595,7 +595,7 @@ static void browse_room(unsigned *paths, unsigned *targets) {
     }
     unsigned original_focus = focus;
     uint8_t order[TARGET_LIMIT];
-    const PuzzleMap *map = !dark && chapter == 2 && room_object == ROYAL_PUZZLE_ROOM
+    const PuzzleMap *map = !dark && chapter == 2 && room_object == ZORK3_ROYAL_PUZZLE_ROOM
         ? &puzzle_map : NULL;
     const Color *art = !map && (!dark || (chapter == 1 && room_object == 125))
         ? story_scene(chapter, room_name) : NULL;
@@ -2490,12 +2490,12 @@ static void check_puzzle_wall(void) {
     fixture = "Zork III Royal Puzzle wall";
     fixture_line = 0;
     restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/puzzle-initial.sav");
-    require(room_object == ROYAL_PUZZLE_ROOM, "expected the Royal Puzzle");
+    require(room_object == ZORK3_ROYAL_PUZZLE_ROOM, "expected the Royal Puzzle");
     look_around();
     require(puzzle_map.valid, "Look did not survey the puzzle");
     PuzzleMap original_map = puzzle_map;
     unsigned graph_count = graph.count;
-    walk_to(8, ROYAL_PUZZLE_ROOM);
+    walk_to(8, ZORK3_ROYAL_PUZZLE_ROOM);
     require(graph.count == graph_count, "a ladder attempt inside the puzzle edited the world graph");
     unsigned score = z_global(1);
     tap_button('t');
@@ -2515,7 +2515,7 @@ static void check_puzzle_wall(void) {
     require(audio_take_story_cue() == AUDIO_CUE_WALL, "moving the wall did not cue the stone sound");
     require(room_entry == transcript_count && !strncmp(room_entry_text(), room_name, strlen(room_name)),
             "the puzzle push did not pin the new square description");
-    walk_to(2, ROYAL_PUZZLE_ROOM);
+    walk_to(2, ZORK3_ROYAL_PUZZLE_ROOM);
     require(puzzle_map.valid && memcmp(original_map.tiles, puzzle_map.tiles, sizeof(puzzle_map.tiles)),
             "wall push and movement did not change the surveyed map");
     require(graph.count == graph_count, "a successful grid step edited the world graph");
@@ -2529,7 +2529,7 @@ static void check_puzzle_wall(void) {
     tap_button('a');
     require(busy, "Restore did not load the surveyed puzzle");
     finish_turn();
-    require(room_object == ROYAL_PUZZLE_ROOM && z_global(1) == score && puzzle_map.valid &&
+    require(room_object == ZORK3_ROYAL_PUZZLE_ROOM && z_global(1) == score && puzzle_map.valid &&
             !memcmp(original_map.tiles, puzzle_map.tiles, sizeof(puzzle_map.tiles)),
             "Restore did not recover the original Royal Puzzle map and score");
     puts("Zork III button replay passed the Royal Puzzle wall push, movement, and map Restore.");
@@ -4018,7 +4018,7 @@ static void check_royal_puzzle_world_map(void) {
     char name[Z_NAME_MAX];
     world_label(room_object, name);
     require(!strcmp(name, "Puzzle Entrance 948"), "the entrance tile did not identify its museum era");
-    walk_to(9, ROYAL_PUZZLE_ROOM);
+    walk_to(9, ZORK3_ROYAL_PUZZLE_ROOM);
     world_label(room_object, name);
     require(!strcmp(name, "Royal Puzzle"), "the interior tile did not identify the puzzle");
     open_pause_row(4);

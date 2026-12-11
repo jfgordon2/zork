@@ -1,4 +1,7 @@
 #include "visual_state.h"
+#include "story/zork1/ids.h"
+#include "story/zork2/ids.h"
+#include "story/zork3/ids.h"
 #include <stdbool.h>
 
 static uint8_t quarters;
@@ -76,12 +79,12 @@ static uint8_t direction_after(const char *text, const char *marker) {
 }
 
 void visual_state_observe(unsigned chapter, unsigned room, const char *text, size_t size) {
-    bool quarters_line = chapter == 1 && room == 69;
-    bool mist_line = chapter == 1 && room == 224;
-    bool troll_line = chapter == 0 && room == 127;
-    bool vista_line = chapter == 2 && room == 124;
-    bool mirror_line = chapter == 2 && room == 160;
-    bool parapet_line = chapter == 2 && room == 36;
+    bool quarters_line = chapter == 1 && room == ZORK2_WIZARDS_QUARTERS;
+    bool mist_line = chapter == 1 && room == ZORK2_ROOM_OF_RED_MIST;
+    bool troll_line = chapter == 0 && room == ZORK1_TROLL_ROOM;
+    bool vista_line = chapter == 2 && room == ZORK3_SCENIC_VISTA;
+    bool mirror_line = chapter == 2 && room == ZORK3_MIRROR_INTERIOR;
+    bool parapet_line = chapter == 2 && room == ZORK3_PARAPET;
     if (!quarters_line && !mist_line && !troll_line && !vista_line && !mirror_line && !parapet_line) {
         used = 0;
         line[0] = 0;

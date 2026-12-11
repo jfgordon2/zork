@@ -100,7 +100,7 @@ static unsigned item_tree_weight(unsigned object, unsigned size_property, unsign
 
 unsigned story_item_weight(unsigned chapter, unsigned object) {
     static const uint8_t size_properties[] = {15, 14, 13};
-    static const uint8_t worn_attributes[] = {0, 3, 3};
+    static const uint8_t worn_attributes[] = {0, ZORK2_ATTR_WORN, ZORK3_ATTR_WORN}; // Zork I has nothing to wear
     if (z_parent(object) == chapters[chapter].player && z_attr(object, worn_attributes[chapter]))
         return 1;
     return item_tree_weight(object, size_properties[chapter], 16);
@@ -136,28 +136,28 @@ bool zork3_mirror_panel_open(void) {
     // In the bundled Zork III story, global 107 tracks the Hallway 169
     // mirror panel. The panel is not a Z-machine OPEN object, so ATTR_OPEN
     // remains clear even while the story says it has swung outward.
-    return z_global(107) != 0;
+    return z_global(ZORK3_MIRROR_PANEL_OPEN) != 0;
 }
 
 bool zork3_great_door_cleft_open(void) {
-    return z_global(5) != 0; // The earthquake opens the passage to the museum.
+    return z_global(ZORK3_EARTHQUAKE_DONE) != 0; // The earthquake opens the passage to the museum.
 }
 
 bool story_figure_defenseless(void) {
-    return z_global(16) == 1; // S-STRENGTH in the bundled Zork III release.
+    return z_global(ZORK3_FIGURE_STRENGTH) == 1; // S-STRENGTH in the bundled Zork III release.
 }
 
 bool story_cliff_man_visible(void) {
-    return z_global(0) == ZORK3_CLIFF_LEDGE && z_global(79) != 0; // MAN-FLAG
+    return z_global(Z_GLOBAL_LOCATION) == ZORK3_CLIFF_LEDGE && z_global(ZORK3_CLIFF_MAN_HERE) != 0; // MAN-FLAG
 }
 
 bool story_cliff_rope_lowered(void) {
-    return z_global(85) != 0;
+    return z_global(ZORK3_CLIFF_ROPE_LOWERED) != 0;
 }
 
 bool zork1_barrow_finished(void) {
     // Release 119 enters a separate end-of-game prompt without changing HERE.
-    if (z_global(0) != 244) return false;
+    if (z_global(Z_GLOBAL_LOCATION) != ZORK1_STONE_BARROW_244) return false;
     unsigned pc = z_resume().pc;
     return pc == 0x74ba || pc == 0x74f6;
 }
@@ -165,108 +165,113 @@ bool zork1_barrow_finished(void) {
 bool zork1_villain_unconscious(unsigned object) {
     const uint8_t *strength;
     // Release 119 stores STRENGTH as a signed word in property 7.
-    return z_property(object, 7, &strength) == 2 && (strength[0] & 0x80);
+    return z_property(object, ZORK1_STRENGTH, &strength) == 2 && (strength[0] & 0x80);
 }
 
 static const Color *zork1_living_room(void) {
-    bool shortcut = z_global(87) != 0;  // CYCLOPS-FLED
-    if (z_attr(ZORK1_TRAP_DOOR, ATTR_INVISIBLE)) return shortcut ? art_z1_living_shortcut : art_living;
+    bool shortcut = z_global(ZORK1_CYCLOPS_FLED) != 0;  // CYCLOPS-FLED
+    if (z_attr(ZORK1_TRAP_DOOR, ZORK1_ATTR_INVISIBLE)) return shortcut ? art_z1_living_shortcut : art_living;
     if (z_attr(ZORK1_TRAP_DOOR, ATTR_OPEN)) return shortcut ? art_z1_hatch_open_shortcut : art_z1_hatch_open;
     return shortcut ? art_z1_living_moved_shortcut : art_living_moved;
 }
 
 static const Color *zork1_dam_scene(unsigned room) {
-    bool low = z_global(14) != 0;
-    bool sluices = z_global(56) != 0;
-    if (room == 178) {
+    bool low = z_global(ZORK1_RESERVOIR_DRAINED) != 0;
+    bool sluices = z_global(ZORK1_SLUICES_OPEN) != 0;
+    if (room == ZORK1_DAM) {
         if (low) return sluices ? art_z1_dam_low : art_z1_dam_refill;
         return sluices ? art_z1_dam_open : art_dam;
     }
-    if (room == 123) return low ? art_z1_reservoir_south_dry : art_z1_reservoir_south;
+    if (room == ZORK1_RESERVOIR_SOUTH) return low ? art_z1_reservoir_south_dry : art_z1_reservoir_south;
     return low ? art_z1_reservoir_drained : art_z1_reservoir_north;
 }
 
 static const Color *zork1_location_art(void) {
-    unsigned room = z_global(0);
+    unsigned room = z_global(Z_GLOBAL_LOCATION);
     switch (room) {
-        case 3: case 90: case 112: case 173: return art_z1_coal_mine;
-        case 21: return art_z1_rocky_ledge;
-        case 25: return art_z1_damp_cave;
-        case 19: case 34: case 42: case 50: case 51: case 54: case 81: case 104: case 134:
-        case 152: case 158: case 161: case 170: case 193: case 218: return art_z1_maze;
-        case 141: case 143: case 147: case 153: return art_z1_maze_dead_end;
-        case 62: case 176: return art_z1_tiny_cave;
-        case 69: return art_z1_engraving_cave;
-        case 74: return art_z1_canyon_bottom;
-        case 106: return art_z1_chasm_south;
-        case 130: return art_z1_east_west_passage;
-        case 139: return art_z1_cold_passage;
-        case 155: return art_z1_sandy_cave;
-        case 175: return art_z1_north_south_passage;
-        case 188: return art_z1_mine_entrance;
-        case 228: return art_z1_narrow_passage;
-        case 235: return art_z1_bat_room;
-        case 247: return art_z1_chasm_east;
-        case 2: return art_z1_temple;
-        case 8: return art_z3_timber_room;
-        case 5: return art_z1_tree_canopy;
-        case 11: return art_z1_dome;
+        case ZORK1_COAL_MINE_3: case ZORK1_COAL_MINE_90: case ZORK1_COAL_MINE_112: case ZORK1_COAL_MINE_173:
+            return art_z1_coal_mine;
+        case ZORK1_ROCKY_LEDGE: return art_z1_rocky_ledge;
+        case ZORK1_DAMP_CAVE: return art_z1_damp_cave;
+        case ZORK1_MAZE_19: case ZORK1_MAZE_34: case ZORK1_MAZE_42: case ZORK1_MAZE_50: case ZORK1_MAZE_51:
+        case ZORK1_MAZE_54: case ZORK1_MAZE_81: case ZORK1_MAZE_ENTRANCE: case ZORK1_MAZE_134:
+        case ZORK1_MAZE_152: case ZORK1_MAZE_158: case ZORK1_MAZE_161: case ZORK1_MAZE_170: case ZORK1_MAZE_193:
+        case ZORK1_MAZE_218: return art_z1_maze;
+        case ZORK1_DEAD_END_141: case ZORK1_DEAD_END_143: case ZORK1_DEAD_END_147: case ZORK1_DEAD_END_153:
+            return art_z1_maze_dead_end;
+        case ZORK1_TINY_CAVE: case ZORK1_CAVE_BELOW_ALTAR: return art_z1_tiny_cave;
+        case ZORK1_ENGRAVINGS_CAVE: return art_z1_engraving_cave;
+        case ZORK1_CANYON_BOTTOM: return art_z1_canyon_bottom;
+        case ZORK1_CHASM: return art_z1_chasm_south;
+        case ZORK1_EAST_WEST_PASSAGE: return art_z1_east_west_passage;
+        case ZORK1_COLD_PASSAGE: return art_z1_cold_passage;
+        case ZORK1_SANDY_CAVE: return art_z1_sandy_cave;
+        case ZORK1_NORTH_SOUTH_PASSAGE: return art_z1_north_south_passage;
+        case ZORK1_MINE_ENTRANCE: return art_z1_mine_entrance;
+        case ZORK1_NARROW_PASSAGE: return art_z1_narrow_passage;
+        case ZORK1_BAT_ROOM: return art_z1_bat_room;
+        case ZORK1_EAST_OF_CHASM: return art_z1_chasm_east;
+        case ZORK1_TEMPLE: return art_z1_temple;
+        case ZORK1_TIMBER_ROOM: return art_z3_timber_room;
+        case ZORK1_UP_A_TREE: return art_z1_tree_canopy;
+        case ZORK1_DOME_ROOM: return art_z1_dome;
         case ZORK1_LADDER_TOP: return art_z1_ladder_top;
-        case 18: return art_z1_torch_room;
-        case 15: return art_z1_round_room;
-        case 31: return art_z1_slide_room;
-        case 27: return z_attr(243, ATTR_OPEN) ? art_kitchen : art_z1_kitchen_shut;
-        case 30: return art_z1_sandy_beach;
-        case 33: return z_attr(240, ATTR_OPEN) ? art_z1_cellar_hatch_open : art_z1_cellar_hatch;
-        case 37:
-        case 111: return art_z1_dam_base;
-        case 40: return art_z1_shore;
-        case 45: return art_z1_river_valley;
-        case 67: return art_z1_stream_view;
-        case 86: return art_z1_stream;
+        case ZORK1_TORCH_ROOM: return art_z1_torch_room;
+        case ZORK1_ROUND_ROOM: return art_z1_round_room;
+        case ZORK1_SLIDE_ROOM: return art_z1_slide_room;
+        case ZORK1_KITCHEN: return z_attr(ZORK1_KITCHEN_WINDOW, ATTR_OPEN) ? art_kitchen : art_z1_kitchen_shut;
+        case ZORK1_SANDY_BEACH: return art_z1_sandy_beach;
+        case ZORK1_CELLAR: return z_attr(ZORK1_TRAP_DOOR, ATTR_OPEN) ? art_z1_cellar_hatch_open : art_z1_cellar_hatch;
+        case ZORK1_FRIGID_RIVER_37:
+        case ZORK1_DAM_BASE: return art_z1_dam_base;
+        case ZORK1_SHORE: return art_z1_shore;
+        case ZORK1_FRIGID_RIVER_45: return art_z1_river_valley;
+        case ZORK1_STREAM_VIEW: return art_z1_stream_view;
+        case ZORK1_STREAM: return art_z1_stream;
         case ZORK1_GAS_ROOM: return art_z1_gas_room;
-        case 52: return art_z1_mirror_north;
-        case 53: return art_z1_river_rapids;
+        case ZORK1_MIRROR_NORTH: return art_z1_mirror_north;
+        case ZORK1_FRIGID_RIVER_53: return art_z1_river_rapids;
         case ZORK1_LADDER_BOTTOM: return art_z1_ladder_bottom;
-        case 75: return zork1_living_room();
-        case 85: return z_attr(243, ATTR_OPEN) ? art_z1_rear_open : art_rear;
-        case 89: return art_z1_machine_room;
-        case 93: return art_z1_smelly_room;
-        case 95:
-        case 123:
-        case 178:
-        case 191: return zork1_dam_scene(room);
+        case ZORK1_LIVING_ROOM: return zork1_living_room();
+        case ZORK1_BEHIND_HOUSE: return z_attr(ZORK1_KITCHEN_WINDOW, ATTR_OPEN) ? art_z1_rear_open : art_rear;
+        case ZORK1_MACHINE_ROOM: return art_z1_machine_room;
+        case ZORK1_SMELLY_ROOM: return art_z1_smelly_room;
+        case ZORK1_RESERVOIR:
+        case ZORK1_RESERVOIR_SOUTH:
+        case ZORK1_DAM:
+        case ZORK1_RESERVOIR_NORTH: return zork1_dam_scene(room);
         // Both Mirror Room descriptions are identical and place the same
         // enormous mirror on the south wall. Reuse one construction so the
         // duplicated route rooms do not change stone/palette between visits.
-        case 110: return art_z1_mirror_north;
-        case 117: return art_z1_strange_passage;
-        case 120: return art_z1_dam_lobby;
-        case 122: return art_z1_gallery;
-        case 162: return art_z1_deep_canyon;
-        case 167: return art_z1_forest167;
-        case 220: return art_z1_studio;
-        case 129: return art_z1_altar;
-        case 156: return art_z1_mine_dead_end;
-        case 160:
-            if (z_attr(29, ATTR_OPEN)) return art_z1_grate_clearing_open;
-            if (z_attr(29, ATTR_INVISIBLE) && z_parent(157) == 160)
+        case ZORK1_MIRROR_SOUTH: return art_z1_mirror_north;
+        case ZORK1_STRANGE_PASSAGE: return art_z1_strange_passage;
+        case ZORK1_DAM_LOBBY: return art_z1_dam_lobby;
+        case ZORK1_GALLERY: return art_z1_gallery;
+        case ZORK1_DEEP_CANYON: return art_z1_deep_canyon;
+        case ZORK1_FOREST_167: return art_z1_forest167;
+        case ZORK1_STUDIO: return art_z1_studio;
+        case ZORK1_ALTAR: return art_z1_altar;
+        case ZORK1_DEAD_END_156: return art_z1_mine_dead_end;
+        case ZORK1_GRATING_CLEARING:
+            if (z_attr(ZORK1_GRATING, ATTR_OPEN)) return art_z1_grate_clearing_open;
+            if (z_attr(ZORK1_GRATING, ZORK1_ATTR_INVISIBLE) && z_parent(ZORK1_PILE_OF_LEAVES) == ZORK1_GRATING_CLEARING)
                 return art_z1_grate_clearing_leaves;
             return art_z1_grate_clearing;
-        case 171: return art_z1_squeaky_room;
-        case 166: return art_z1_white_cliffs_south;
-        case 184: return art_z1_white_cliffs;
-        case 174: return art_z1_river_bend;
-        case 182: return art_z1_river_beach;
-        case 238: return art_z1_forest_path;
-        case 187: return art_z1_attic;
-        case 202: return art_z1_rainbow_top;
-        case 205: return art_z1_loud_room;
-        case 216: return z_attr(29, ATTR_OPEN) ? art_z1_grate_cellar_open : art_z1_grate_cellar;
-        case 224: return art_z1_maintenance;
-        case 244: return zork1_barrow_finished() ? art_z1_barrow_inside : art_z1_barrow_outside;
-        case 245: return art_z1_shaft;
-        case 249: return art_z1_shaft_bottom;
+        case ZORK1_SQUEAKY_ROOM: return art_z1_squeaky_room;
+        case ZORK1_WHITE_CLIFFS_SHORE: return art_z1_white_cliffs_south;
+        case ZORK1_WHITE_CLIFFS_BEACH: return art_z1_white_cliffs;
+        case ZORK1_FRIGID_RIVER_174: return art_z1_river_bend;
+        case ZORK1_FRIGID_RIVER_182: return art_z1_river_beach;
+        case ZORK1_FOREST_PATH: return art_z1_forest_path;
+        case ZORK1_ATTIC: return art_z1_attic;
+        case ZORK1_RAINBOW: return art_z1_rainbow_top;
+        case ZORK1_LOUD_ROOM: return art_z1_loud_room;
+        case ZORK1_GRATING_ROOM:
+            return z_attr(ZORK1_GRATING, ATTR_OPEN) ? art_z1_grate_cellar_open : art_z1_grate_cellar;
+        case ZORK1_MAINTENANCE_ROOM: return art_z1_maintenance;
+        case ZORK1_STONE_BARROW_244: return zork1_barrow_finished() ? art_z1_barrow_inside : art_z1_barrow_outside;
+        case ZORK1_SHAFT_ROOM: return art_z1_shaft;
+        case ZORK1_DRAFTY_ROOM: return art_z1_shaft_bottom;
         default: return NULL;
     }
 }
@@ -275,7 +280,7 @@ bool zork2_fuse_burning(void) {
     // Release 63: C-TABLE is global27, forty 6-byte clock records.
     // I-FUSE is packed routine21855. Countdown zero means already fired.
     const uint8_t *data = z_dynamic();
-    unsigned base = z_global(27), size = z_dynamic_size();
+    unsigned base = z_global(ZORK2_CLOCK_TABLE), size = z_dynamic_size();
     if (base + 240 > size) return false;
     for (unsigned offset = 0; offset < 240; offset += 6) {
         const uint8_t *p = data + base + offset;
@@ -286,20 +291,20 @@ bool zork2_fuse_burning(void) {
 }
 
 bool zork2_volcano_escape_open(void) {
-    return z_global(72) != 0;
+    return z_global(ZORK2_VOLCANO_ESCAPE_OPEN) != 0;
 }
 
 static bool zork2_crypt_has_light(void) {
     // The Crypt keeps the story's LIT global set to expose its faint secret-door cue.
     // Actual carried/local light sources still determine which artwork is appropriate.
-    static const uint8_t sources[] = {23, 149, 181};
+    static const uint8_t sources[] = {ZORK2_MATCHBOOK, ZORK2_LAMP, ZORK2_NEWSPAPER};
     for (unsigned i = 0; i < sizeof(sources) / sizeof(*sources); i++) {
         if (!z_attr(sources[i], ATTR_LIT)) continue;
         unsigned parent = z_parent(sources[i]);
         for (unsigned depth = 0; parent && depth < 16; depth++) {
-            if (parent == 125 || parent == 40) return true;
+            if (parent == ZORK2_CRYPT || parent == ZORK2_PLAYER) return true;
             if (z_attr(parent, ATTR_CONTAINER) && !z_attr(parent, ATTR_OPEN) &&
-                !z_attr(parent, ATTR_TRANSPARENT)) break;
+                !z_attr(parent, ZORK1_ATTR_TRANSPARENT)) break;
             parent = z_parent(parent);
         }
     }
@@ -307,38 +312,42 @@ static bool zork2_crypt_has_light(void) {
 }
 
 static const Color *zork2_location_art(void) {
-    unsigned room = z_global(0);
+    unsigned room = z_global(Z_GLOBAL_LOCATION);
     switch (room) {
-        case 224:
+        case ZORK2_ROOM_OF_RED_MIST:
             // The Red Mist has a separate illustration for the story's
             // "You see only darkness" state; the normal view shows the room.
             return visual_state_mist_view_dark() ? art_z2_mist_red_dark : art_z2_mist_red;
-        case 238: return z_attr(7, ATTR_OPEN) ? art_z2_riddle_room_238_open : art_z2_riddle_room_238;
-        case 8: return art_z2_well_top;
-        case 13: return zork2_volcano_escape_open() ? art_z2_narrow_ledge_escape : art_z2_narrow_ledge;
-        case 19: return z_global(13) ? art_z2_angled_entry_open : art_z2_angled_entry;
+        case ZORK2_RIDDLE_ROOM:
+            return z_attr(ZORK2_RIDDLE_DOOR, ATTR_OPEN) ? art_z2_riddle_room_238_open : art_z2_riddle_room_238;
+        case ZORK2_TOP_OF_WELL: return art_z2_well_top;
+        case ZORK2_NARROW_LEDGE: return zork2_volcano_escape_open() ? art_z2_narrow_ledge_escape : art_z2_narrow_ledge;
+        case ZORK2_ANGLED_ENTRY: return z_global(ZORK2_DIAMOND_SOLVED) ? art_z2_angled_entry_open : art_z2_angled_entry;
         // Same glassy room as 242; the floor window is drawn by room_visuals.c.
-        case 95: case 142: case 185: case 226: return art_z2_angled_northeast;
-        case 28: return z_attr(43, ATTR_OPEN) ? art_z2_guarded_open : art_z2_guarded_room;
-        case 30: return z_global(163) ? art_z2_marble_open : art_z2_marble_hall;
-        case 45: return z_attr(43, ATTR_OPEN) ? art_z2_workshop_open : art_z2_workshop;
-        case 46: return z_attr(137, ATTR_OPEN) ? art_z2_tiny_open : art_z2_tiny_room;
-        case 59: return z_attr(137, ATTR_OPEN) ? art_z2_dreary_open : art_z2_dreary_room;
-        case 69: {
+        case ZORK2_ODDLY_ANGLED_ROOM_95: case ZORK2_ODDLY_ANGLED_ROOM_142: case ZORK2_ODDLY_ANGLED_ROOM_185:
+        case ZORK2_ODDLY_ANGLED_ROOM_226: return art_z2_angled_northeast;
+        case ZORK2_GUARDED_ROOM:
+            return z_attr(ZORK2_COBWEB_DOOR, ATTR_OPEN) ? art_z2_guarded_open : art_z2_guarded_room;
+        case ZORK2_MARBLE_HALL: return z_global(ZORK2_MARBLE_SHORTCUT_OPEN) ? art_z2_marble_open : art_z2_marble_hall;
+        case ZORK2_WORKSHOP: return z_attr(ZORK2_COBWEB_DOOR, ATTR_OPEN) ? art_z2_workshop_open : art_z2_workshop;
+        case ZORK2_TINY_ROOM: return z_attr(ZORK2_OAK_DOOR, ATTR_OPEN) ? art_z2_tiny_open : art_z2_tiny_room;
+        case ZORK2_DREARY_ROOM: return z_attr(ZORK2_OAK_DOOR, ATTR_OPEN) ? art_z2_dreary_open : art_z2_dreary_room;
+        case ZORK2_WIZARDS_QUARTERS: {
             static const Color *const looks[] = {art_z2_quarters_cave, art_z2_quarters_cave,
                 art_z2_quarters_louis, art_z2_quarters_bunks, art_z2_quarters_hammock,
                 art_z2_quarters_austere, art_z2_quarters_arabian, art_z2_quarters_spaceship,
                 art_z2_quarters_clouds};
             return looks[visual_state_quarters()];
         }
-        case 82: return z_parent(39) == 82 ? art_z2_pool : art_z2_pool_dry;
-        case 106: return art_z2_closet;
-        case 125:
+        case ZORK2_POOL_ROOM: return z_parent(ZORK2_POOL_OF_TEARS) == ZORK2_POOL_ROOM ? art_z2_pool : art_z2_pool_dry;
+        case ZORK2_GAS_CAGE: return art_z2_closet;
+        case ZORK2_CRYPT:
             if (zork2_crypt_has_light())
                 return z_attr(ZORK2_CRYPT_SECRET_DOOR, ATTR_OPEN) ? art_z2_crypt_open : art_z2_crypt;
             return z_attr(ZORK2_CRYPT_SECRET_DOOR, ATTR_OPEN) ? art_z2_crypt_secret_open : art_z2_crypt_dark;
-        case 161: return z_parent(111) == 161 ? art_z2_ice_room : art_z2_ice_melted;
-        case 182: return z_parent(101) == 182 ? art_z2_safe_blast : art_z2_dusty_room;
+        case ZORK2_ICE_ROOM: return z_parent(ZORK2_GLACIER) == ZORK2_ICE_ROOM ? art_z2_ice_room : art_z2_ice_melted;
+        case ZORK2_DUSTY_ROOM:
+            return z_parent(ZORK2_EXPLOSION_DEBRIS) == ZORK2_DUSTY_ROOM ? art_z2_safe_blast : art_z2_dusty_room;
         default: break;
     }
     static const struct { unsigned room; const Color *art; } scenes[] = {
@@ -390,17 +399,18 @@ const Color *story_scene(unsigned chapter, const char *room) {
     } else if (chapter == 1) {
         const Color *art = zork2_location_art();
         if (art) return art;
-        if (z_global(0) == ZORK2_AQUARIUM_ROOM)
+        if (z_global(Z_GLOBAL_LOCATION) == ZORK2_AQUARIUM_ROOM)
             return z_parent(ZORK2_SERPENT) == ZORK2_AQUARIUM ? art_aquarium : art_aquarium_broken;
         if (text_equal(room, "Inside the Barrow")) return art_barrow;
-        if (text_equal(room, "Riddle Room")) return z_attr(7, ATTR_OPEN) ? art_riddle_room_open : art_riddle_room;
+        if (text_equal(room, "Riddle Room"))
+            return z_attr(ZORK2_RIDDLE_DOOR, ATTR_OPEN) ? art_riddle_room_open : art_riddle_room;
         if (text_equal(room, "Carousel Room")) return art_carousel;
         if (text_equal(room, "Tea Room")) return art_tea;
         if (text_equal(room, "Great Cavern")) return art_great_cavern;
         if (text_equal(room, "Wizard's Workroom")) return art_workroom;
         if (text_equal(room, "Pentagram Room")) return art_pentagram_room;
         if (text_equal(room, "Vault")) return art_bank_vault;
-        if (z_global(0) == ZORK2_BANK_SMALL_ROOM) return art_bank_small_room;
+        if (z_global(Z_GLOBAL_LOCATION) == ZORK2_BANK_SMALL_ROOM) return art_bank_small_room;
         if (text_equal(room, "Safety Depository")) return art_bank_depository;
         if (text_equal(room, "Cerberus Room")) return art_cerberus_room;
         if (text_equal(room, "Crypt Anteroom"))
@@ -409,28 +419,29 @@ const Color *story_scene(unsigned chapter, const char *room) {
         if (text_equal(room, "Dragon Room")) return art_dragon_room;
         if (text_equal(room, "Machine Room")) return art_robot_machine;
     } else if (chapter == 2) {
-        unsigned here = z_global(0);
-        if (here == 30) return art_z3_land_of_shadow_30;
-        if (here == 63) return art_z3_land_of_shadow_63;
-        if (here == 123) return art_z3_land_of_shadow_123;
+        unsigned here = z_global(Z_GLOBAL_LOCATION);
+        if (here == ZORK3_LAND_OF_SHADOW_30) return art_z3_land_of_shadow_30;
+        if (here == ZORK3_LAND_OF_SHADOW_63) return art_z3_land_of_shadow_63;
+        if (here == ZORK3_LAND_OF_SHADOW_123) return art_z3_land_of_shadow_123;
         // The museum's other present-day room (173) still has an intact wall.
-        if (here == 227) return art_z3_museum_cleft;
-        if (here == 55) return art_z3_creepy_crawl;
+        if (here == ZORK3_MUSEUM_ENTRANCE_PRESENT) return art_z3_museum_cleft;
+        if (here == ZORK3_CREEPY_CRAWL) return art_z3_creepy_crawl;
         if (here == ZORK3_LAND_OF_SHADOW_69) return art_z3_land_of_shadow_69;
-        if (here == 170) return art_z3_shadow_cliff;   // clifftop over the ocean, ruined wall to the north
-        if (here == 39) return art_z3_key_room;
-        if (here == 40) return art_z3_tight_squeeze;
-        if (here == 43) return art_z3_east_corridor;
-        if (here == 78) return art_z3_hairpin_loop;
-        if (here == 86) return art_z3_dead_end;
-        if (here == 112) return art_z3_barren_area;
-        if (here == 113 || here == ZORK3_GUARDIANS_HALL || here == ZORK3_GUARDIANS_NORTH)
+        // clifftop over the ocean, ruined wall to the north
+        if (here == ZORK3_LAND_OF_SHADOW_170) return art_z3_shadow_cliff;
+        if (here == ZORK3_KEY_ROOM) return art_z3_key_room;
+        if (here == ZORK3_TIGHT_SQUEEZE) return art_z3_tight_squeeze;
+        if (here == ZORK3_EAST_CORRIDOR) return art_z3_east_corridor;
+        if (here == ZORK3_HAIRPIN_LOOP) return art_z3_hairpin_loop;
+        if (here == ZORK3_DEAD_END_86) return art_z3_dead_end;
+        if (here == ZORK3_BARREN_AREA) return art_z3_barren_area;
+        if (here == ZORK3_HALLWAY_113 || here == ZORK3_GUARDIANS_HALL || here == ZORK3_GUARDIANS_NORTH)
             return art_z3_guardian_hallway_v3;
         if (here == ZORK3_GUARDIANS_SOUTH) return art_z3_mirror_hall_closed;
-        if (here == 159) return art_z3_narrow_corridor;
-        if (here == 162) return art_z3_west_corridor;
-        if (here == 190) return art_z3_south_corridor;
-        if (here == 194) return art_z3_puzzle_room;
+        if (here == ZORK3_NARROW_CORRIDOR) return art_z3_narrow_corridor;
+        if (here == ZORK3_WEST_CORRIDOR) return art_z3_west_corridor;
+        if (here == ZORK3_SOUTH_CORRIDOR) return art_z3_south_corridor;
+        if (here == ZORK3_ROYAL_PUZZLE_ROOM) return art_z3_puzzle_room;
         if (here == ZORK3_LADDER_TOP) return art_z3_ladder_top;
         if (here == ZORK3_LADDER_BOTTOM) return art_z3_ladder_bottom;
         if (here == ZORK3_MINE_DEAD_END) return art_z3_mine_dead_end;
@@ -454,17 +465,18 @@ const Color *story_scene(unsigned chapter, const char *room) {
         if (here == ZORK3_GREAT_DOOR) return art_z3_great_door;
         if (here == ZORK3_ENDLESS_STAIR) return art_z3_endless_stair;
         if (here == ZORK3_NORTH_CORRIDOR)
-            return z_attr(183, ATTR_OPEN) ? art_z3_marble_hall_prison_open : art_z3_marble_hall;
+            return z_attr(ZORK3_CELL_DOOR, ATTR_OPEN) ? art_z3_marble_hall_prison_open : art_z3_marble_hall;
         if (here == ZORK3_BEAM_ROOM) return art_z3_beam_room;
         if (here == ZORK3_BUTTON_ROOM) return art_z3_button_room;
         if (here == ZORK3_TIMBER_ROOM) return art_z3_timber_room;
         if (here == ZORK3_PARAPET) return art_z3_parapet;
-        if (here == 169)
+        if (here == ZORK3_HALLWAY_169)
             return zork3_mirror_panel_open() ? art_z3_mirror_hall_open : art_z3_mirror_hall_closed;
-        if (here == 45) return z_attr(183, ATTR_OPEN) ? art_z3_prison_cell_open : art_z3_prison_cell_closed;
-        if (here == 204) return art_z3_prison_cell_bronze;   // "On the south wall is a bronze door"
-        if (here == 225) return art_z3_prison_cell_closed;
-        if (here == 84 || here == 143) return art_z3_royal_puzzle_entrance;
+        if (here == ZORK3_PRISON_CELL)
+            return z_attr(ZORK3_CELL_DOOR, ATTR_OPEN) ? art_z3_prison_cell_open : art_z3_prison_cell_closed;
+        if (here == ZORK3_PRISON_CELL_ALT) return art_z3_prison_cell_bronze;   // "On the south wall is a bronze door"
+        if (here == ZORK3_PRISON_CELL_ISOLATED) return art_z3_prison_cell_closed;
+        if (here == ZORK3_PUZZLE_ENTRANCE || here == ZORK3_PUZZLE_ENTRANCE_ALT) return art_z3_royal_puzzle_entrance;
         if (here == ZORK3_ROYAL_HALL) return art_z3_royal_hall;
         if (text_equal(room, "Royal Hall")) return art_z3_royal_hall;
         if (text_equal(room, "Prison Cell")) return art_z3_prison_cell_closed;
@@ -474,7 +486,8 @@ const Color *story_scene(unsigned chapter, const char *room) {
                 narrow = art_z3_narrow_mirror_guardians;
             else if (here == ZORK3_NARROW_STATUES_EAST || here == ZORK3_NARROW_STATUES_WEST)
                 narrow = art_z3_narrow_mirror_guardians_north;
-            if (here == 51 || here == 151 || here == 161 || here == 221) {
+            if (here == ZORK3_NARROW_ROOM_51 || here == ZORK3_NARROW_GUARDIANS_WEST ||
+                here == ZORK3_NARROW_STATUES_WEST || here == ZORK3_NARROW_ROOM_221) {
                 if (narrow == art_z3_narrow_mirror_guardians)
                     return art_z3_narrow_mirror_guardians_west;
                 if (narrow == art_z3_narrow_mirror_guardians_north)
@@ -487,7 +500,7 @@ const Color *story_scene(unsigned chapter, const char *room) {
         if (text_equal(room, "Junction")) return art_junction;
         if (text_equal(room, "Technology Museum")) return art_technology_museum;
         if (text_equal(room, "Museum Entrance"))
-            return z_attr(205, ATTR_OPEN) ? art_museum_entrance_open : art_museum_entrance;
+            return z_attr(ZORK3_STONE_DOOR, ATTR_OPEN) ? art_museum_entrance_open : art_museum_entrance;
         if (text_equal(room, "Inside Mirror")) return art_mirror_room_v2;
         if (text_equal(room, "Parapet")) return art_z3_parapet;
         if (text_equal(room, "Lake Shore")) return art_lake_shore;
@@ -499,7 +512,7 @@ const Color *story_scene(unsigned chapter, const char *room) {
         if (text_equal(room, "Land of Shadow")) return art_land_of_shadow;
         if (text_equal(room, "Dungeon Entrance")) return art_dungeon_entrance;
         if (text_equal(room, "Flathead Ocean"))
-            return z_attr(ZORK3_VIKING_SHIP, ZORK3_SHIP_HIDDEN) ? art_flathead_ocean : art_flathead_ship;
+            return z_attr(ZORK3_VIKING_SHIP, ZORK3_ATTR_INVISIBLE) ? art_flathead_ocean : art_flathead_ship;
     }
     // Generic art for rooms without dedicated scenes, chosen by whole words in the room name
     // (an optional plural "s" allowed), so "Damp Cave" is a cave rather than a dam.
@@ -677,54 +690,59 @@ static bool add_object(Targets *list, unsigned id, unsigned chapter) {
     // Don't offer the hedge proxy in the Gazebo, central garden, or North End
     // where no such topiary is drawn; the live actor is selectable in the
     // North End when the story state places it there.
-    if (chapter == 1 && id == 154 &&
-        (z_global(0) == 16 || z_global(0) == 157 || z_global(0) == 234)) return false;
+    if (chapter == 1 && id == ZORK2_UNICORN_154 &&
+        (z_global(Z_GLOBAL_LOCATION) == ZORK2_GAZEBO_16 || z_global(Z_GLOBAL_LOCATION) == ZORK2_FORMAL_GARDEN ||
+            z_global(Z_GLOBAL_LOCATION) == ZORK2_NORTH_END_OF_GARDEN)) return false;
     // The Kennel's local list cites the Menhir Room's stone; the Kennel text
     // and art show only bones and the dog collar.
-    if (chapter == 1 && id == 84 && z_global(0) == 128) return false;
+    if (chapter == 1 && id == ZORK2_MENHIR_84 && z_global(Z_GLOBAL_LOCATION) == ZORK2_KENNEL) return false;
     // These remote demon-order targets are elsewhere in the dungeon.
-    if (chapter == 1 && z_global(0) == 91 && (id == 166 || id == 208 || id == 222)) return false;
+    if (chapter == 1 && z_global(Z_GLOBAL_LOCATION) == ZORK2_PENTAGRAM_ROOM && (id == ZORK2_MENHIR_166 ||
+        id == ZORK2_CERBERUS_208 || id == ZORK2_TROPHY_CABINET_222))
+        return false;
     // The Zork I staircase is only exposed after the living-room trap door is
     // opened. Before that, the rug or closed hatch covers the stairs entirely.
-    if (chapter == 0 && id == ZORK1_STAIRS && z_global(0) == ZORK1_LIVING_ROOM &&
+    if (chapter == 0 && id == ZORK1_STAIRS && z_global(Z_GLOBAL_LOCATION) == ZORK1_LIVING_ROOM &&
         !z_attr(ZORK1_TRAP_DOOR, ATTR_OPEN)) return false;
     // The Chasm description has a crack and paths, but no stairs. Reservoir
     // North's view faces south across the basin while its stairs leave north,
     // behind the camera. Keep both routes in Paths without a false scene target.
     if (chapter == 0 && id == ZORK1_STAIRS &&
-        (z_global(0) == ZORK1_CHASM || z_global(0) == ZORK1_RESERVOIR_NORTH)) return false;
+        (z_global(Z_GLOBAL_LOCATION) == ZORK1_CHASM ||
+            z_global(Z_GLOBAL_LOCATION) == ZORK1_RESERVOIR_NORTH)) return false;
     // In the Engravings Room, the staircase exists only after the secret door
     // opens; before that, the target belongs to the carved wall and is misleading.
-    if (chapter == 2 && id == 154 && z_global(0) == ZORK3_ENGRAVINGS_ROOM &&
+    if (chapter == 2 && id == ZORK3_STAIRS && z_global(Z_GLOBAL_LOCATION) == ZORK3_ENGRAVINGS_ROOM &&
         !z_attr(ZORK3_ENGRAVINGS_SECRET_DOOR, ATTR_OPEN)) return false;
     // From the Button Room, the secret door is out of view at the top of the stairs.
-    if (chapter == 2 && id == ZORK3_ENGRAVINGS_SECRET_DOOR && z_global(0) == ZORK3_BUTTON_ROOM)
+    if (chapter == 2 && id == ZORK3_ENGRAVINGS_SECRET_DOOR && z_global(Z_GLOBAL_LOCATION) == ZORK3_BUTTON_ROOM)
         return false;
     // In the Jewel Room, the time machine's seat is visually part of the
     // machine but the story parser explicitly says no seat is visible there.
-    if (chapter == 2 && id == ZORK3_MACHINE_SEAT && z_global(0) == ZORK3_JEWEL_PRESENT) return false;
+    if (chapter == 2 && id == ZORK3_MACHINE_SEAT && z_global(Z_GLOBAL_LOCATION) == ZORK3_JEWEL_PRESENT) return false;
     if (chapter == 0 && id == ZORK1_TROLL && visual_state_troll_disappeared()) return false;
-    // Zork II uses different INVISIBLE and TRANSBIT attributes.
-    if (z_attr(id, chapter == 1 ? 9 : ATTR_INVISIBLE)) return false;
-    if (chapter == 2 && id == ZORK3_VIKING_SHIP && z_attr(id, ZORK3_SHIP_HIDDEN)) return false;
+    if (z_attr(id, chapter == 1 ? ZORK2_ATTR_INVISIBLE : ZORK1_ATTR_INVISIBLE)) return false;
+    if (chapter == 2 && id == ZORK3_VIKING_SHIP && z_attr(id, ZORK3_ATTR_INVISIBLE)) return false;
     if (chapter == 2 && id == ZORK3_CLIFF_MAN && !story_cliff_man_visible()) return false;
-    if (chapter == 2 && id == 11 && z_global(0) == ZORK3_DUNGEON_ENTRANCE) return false;
+    if (chapter == 2 && id == ZORK3_DUNGEON_MASTER_11 && z_global(Z_GLOBAL_LOCATION) == ZORK3_DUNGEON_ENTRANCE)
+        return false;
     // The Inside Mirror view lists the guardians locally but does not show them.
-    if (chapter == 2 && id == 152 && z_global(0) == 160) return false;
+    if (chapter == 2 && id == ZORK3_GUARDIANS && z_global(Z_GLOBAL_LOCATION) == ZORK3_MIRROR_INTERIOR) return false;
     // The North Corridor and Parapet local lists mention the prison-cell Master,
     // but the actor (object 1) is the only real presence there. When the actor is
     // absent the proxy is a stale mention, so don't offer "Dungeon Master" at all.
     // The cell views keep the proxy because he is outside the shut door there.
-    if (chapter == 2 && id == 11 &&
-        (z_global(0) == ZORK3_NORTH_CORRIDOR || z_global(0) == ZORK3_PARAPET) &&
-        z_parent(1) != z_global(0)) return false;
+    if (chapter == 2 && id == ZORK3_DUNGEON_MASTER_11 &&
+        (z_global(Z_GLOBAL_LOCATION) == ZORK3_NORTH_CORRIDOR || z_global(Z_GLOBAL_LOCATION) == ZORK3_PARAPET) &&
+        z_parent(ZORK3_DUNGEON_MASTER_1) != z_global(Z_GLOBAL_LOCATION)) return false;
     char name[Z_NAME_MAX];
     z_name(id, name, sizeof(name));
     if (!*name) return false;
     for (unsigned i = 0; i < list->count; i++) {
         if (list->id[i] == id) return false;
         // Zork III has both an actor and a room-local proxy for the Dungeon Master.
-        if (chapter == 2 && ((id == 1 && list->id[i] == 11) || (id == 11 && list->id[i] == 1))) return false;
+        if (chapter == 2 && ((id == 1 && list->id[i] == 11) || (id == ZORK3_DUNGEON_MASTER_11 && list->id[i] == 1)))
+            return false;
     }
     char noun[Z_NAME_MAX];
     story_parser_noun(id, noun);
@@ -736,7 +754,7 @@ static bool add_object(Targets *list, unsigned id, unsigned chapter) {
 
 static void add_contents(Targets *list, unsigned parent, unsigned chapter, unsigned depth) {
     unsigned vessel = z_parent(chapters[chapter].player);
-    unsigned transparent = chapter == 1 ? 7 : ATTR_TRANSPARENT;
+    unsigned transparent = chapter == 1 ? ZORK2_ATTR_TRANSPARENT : ZORK1_ATTR_TRANSPARENT;
     unsigned item = z_child(parent);
     for (unsigned i = 0; item && i < z_object_count(); i++, item = z_sibling(item)) {
         bool visible = add_object(list, item, chapter);
@@ -759,21 +777,23 @@ static bool story_rejects(unsigned id) {
 }
 
 void story_targets(unsigned chapter, Targets *room, Targets *bag) {
-    unsigned here = z_global(0), player = chapters[chapter].player;
+    unsigned here = z_global(Z_GLOBAL_LOCATION), player = chapters[chapter].player;
     room->count = bag->count = 0;
     add_contents(bag, player, chapter, 4);
     if (story_dark(chapter)) {
         // The outline of the crypt door is visible by its glow.
-        if (chapter == 1 && here == 125) add_object(room, 151, chapter);
+        if (chapter == 1 && here == ZORK2_CRYPT) add_object(room, 151, chapter);
         return;
     }
     add_contents(room, here, chapter, 4);
     const uint8_t *locals;
     unsigned n = z_property(here, chapters[chapter].local_prop, &locals);
-    bool puzzle = chapter == 2 && here == ROYAL_PUZZLE_ROOM;
+    bool puzzle = chapter == 2 && here == ZORK3_ROYAL_PUZZLE_ROOM;
     for (unsigned i = 0; i < n; i++) {
         unsigned id = locals[i];
-        if (puzzle && (id == 42 || id == 104 || id == 115 || id == 187)) continue;
+        if (puzzle && (id == ZORK3_EASTERN_WALL_42 || id == ZORK3_WESTERN_WALL_104 || id == ZORK3_SOUTHERN_WALL_115 ||
+            id == ZORK3_NORTHERN_WALL_187))
+            continue;
         unsigned before = room->count;
         add_object(room, id, chapter);
         if (room->count != before && story_rejects(id)) room->count--;

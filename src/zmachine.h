@@ -7,6 +7,9 @@
 
 enum { Z_DYNAMIC_MAX = 12800, Z_STACK_WORDS = 2048, Z_NAME_MAX = 48, Z_WORD_MAX = 10 };
 enum { Z_EXTRA_CARRYING_CAPACITY = 25 };
+// Version 3 stories keep the player's location, the score and the move count
+// in their first three globals, where the status line reads them.
+enum { Z_GLOBAL_LOCATION = 0, Z_GLOBAL_SCORE = 1, Z_GLOBAL_MOVES = 2 };
 typedef enum { Z_BUSY, Z_PROMPT, Z_ENDED, Z_RECOVERED } ZResult;
 
 typedef struct {

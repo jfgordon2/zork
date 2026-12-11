@@ -166,7 +166,7 @@ static PrimaryMenuCache *cached_primary_menu(unsigned object, bool is_carried) {
         PrimaryMenuCache *entry = &primary_menu_cache[i];
         if (entry->valid && entry->generation == primary_menu_generation &&
             entry->chapter == chapter && entry->carried == is_carried &&
-            entry->room == z_global(0) && entry->object == object)
+            entry->room == z_global(Z_GLOBAL_LOCATION) && entry->object == object)
             return entry;
     }
     return NULL;
@@ -273,33 +273,33 @@ typedef struct {
     const char *steps[HINT_STEPS];
 } RoomHint;
 static const RoomHint room_hints[] = {
-    {0, 78, {"The Cyclops pays attention to what you carry.",
+    {0, ZORK1_CYCLOPS_ROOM, {"The Cyclops pays attention to what you carry.",
              "Offer him lunch, then think about what he asks for.",
              "Give him lunch and then the open bottle of water. He will fall asleep and leave the stairs unguarded."}},
-    {0, 129, {"The book on the altar is worth reading closely.",
+    {0, ZORK1_ALTAR, {"The book on the altar is worth reading closely.",
               "Pay attention to where the original lines of the commandment begin.",
               "Read the first letters of the commandment's lines. They spell a name that frightens the Cyclops."}},
-    {0, 205, {"Try a harmless command and notice what comes back to you.",
+    {0, ZORK1_LOUD_ROOM, {"Try a harmless command and notice what comes back to you.",
               "The sound in this room is part of the puzzle.",
               "Send ECHO from Choose command words, then take the platinum bar."}},
-    {1, 238, {"The door expects a spoken answer.",
+    {1, ZORK2_RIDDLE_ROOM, {"The door expects a spoken answer.",
               "Think of a place where people draw up water.",
               "Use Speak, then Answer, and select WELL."}},
-    {1, 119, {"Look at the bucket, and consider what you can put in it.",
+    {1, ZORK2_CIRCULAR_ROOM, {"Look at the bucket, and consider what you can put in it.",
               "The bucket follows the weight of the water.",
               "Enter the bucket and pour water into it. Recover the water with the teapot to come back down."}},
-    {1, 159, {"The stone can be moved with help from magic.",
+    {1, ZORK2_MENHIR_ROOM, {"The stone can be moved with help from magic.",
               "The white book explains how to direct the Wizard's wand.",
               "Aim or wave the wand at the menhir. Then use Say to cast FLOAT."}},
-    {2, 181, {"Watch the water for someone who might hear you.",
+    {2, ZORK3_FLATHEAD_OCEAN_181, {"Watch the water for someone who might hear you.",
               "When the ship comes in sight, try getting the sailor's attention.",
               "Use Hail sailor while the ship is visible. Take what the sailor throws you."}},
     {2, ZORK3_BEAM_ROOM, {"The light beam is part of a mechanism.",
                           "Leave something solid in the beam, then try the controls nearby.",
                           "Use the sword to interrupt the beam. Press the red button in the Button Room, then go north into the mirror."}},
-    {2, ROYAL_PUZZLE_ROOM, {"Look to survey the square around you.",
-                            "Sandstone walls can slide. Marble walls stay put.",
-                            "At the starting square, push the east wall, then use Paths to move south."}}
+    {2, ZORK3_ROYAL_PUZZLE_ROOM, {"Look to survey the square around you.",
+                                  "Sandstone walls can slide. Marble walls stay put.",
+                                  "At the starting square, push the east wall, then use Paths to move south."}}
 };
 typedef struct {
     const char *title;
@@ -391,30 +391,30 @@ static bool always_refused(unsigned room, unsigned direction) {
 // Refusals worth reading: a joke, a clue, or a piece of the story. Paths keeps these.
 static bool refusal_worth_reading(unsigned room, unsigned direction) {
     static const struct { uint8_t chapter, room, direction; } kept[] = {
-        {0, 18, 8},   // Torch Room: the rope is out of reach.
-        {0, 25, 2},   // Damp Cave: too narrow for most insects.
-        {0, 33, 3},   // Cellar: the ramp.
-        {0, 47, 9},   // Aragain Falls: a long way down.
-        {0, 64, 1},   // West of House: the boarded door.
-        {0, 87, 3},   // Forest: needs a machete.
-        {0, 106, 9},  // Chasm: are you out of your mind?
-        {0, 174, 3},  // Frigid River: steering off the rocks.
-        {0, 245, 9},  // Shaft Room: you wouldn't fit.
-        {0, 247, 9},  // East of Chasm: the infernal regions.
-        {1, 51, 11},  // Inside the Barrow: the door shut behind you.
-        {1, 168, 9},  // Narrow Tunnel: nearly a fatal fall.
-        {1, 190, 1},  // Tea Room: the mouse hole.
-        {1, 200, 0},  // Safety Depository: the curtain of light.
-        {1, 231, 1},  // Deep Ford: nearly drowning.
-        {1, 231, 3},  // Deep Ford: a drier route.
-        {2, 28, 3},   // Museum Entrance, 776: the guards locked the door.
-        {2, 36, 0},   // Parapet: the fire pit.
-        {2, 173, 3},  // Museum Entrance, 947: the door is rusted shut.
-        {2, 181, 3},  // Flathead Ocean: you wouldn't last a minute.
-        {2, 192, 1},  // Room 8: a fierce wind.
-        {2, 203, 8},  // Aqueduct: no way back up the manhole.
-        {2, 211, 8},  // Endless Stair: the stairs are endless.
-        {2, ZORK3_CLIFF_LEDGE, 8}, // Cliff Ledge: no climbing back up the rope.
+        {0, ZORK1_TORCH_ROOM, 8},          // Torch Room: the rope is out of reach.
+        {0, ZORK1_DAMP_CAVE, 2},           // Damp Cave: too narrow for most insects.
+        {0, ZORK1_CELLAR, 3},              // Cellar: the ramp.
+        {0, ZORK1_FALLS, 9},               // Aragain Falls: a long way down.
+        {0, ZORK1_WEST_OF_HOUSE, 1},       // West of House: the boarded door.
+        {0, ZORK1_FOREST_87, 3},           // Forest: needs a machete.
+        {0, ZORK1_CHASM, 9},               // Chasm: are you out of your mind?
+        {0, ZORK1_FRIGID_RIVER_174, 3},    // Frigid River: steering off the rocks.
+        {0, ZORK1_SHAFT_ROOM, 9},          // Shaft Room: you wouldn't fit.
+        {0, ZORK1_EAST_OF_CHASM, 9},       // East of Chasm: the infernal regions.
+        {1, ZORK2_INSIDE_THE_BARROW, 11},  // Inside the Barrow: the door shut behind you.
+        {1, ZORK2_NARROW_TUNNEL, 9},       // Narrow Tunnel: nearly a fatal fall.
+        {1, ZORK2_TEA_ROOM, 1},            // Tea Room: the mouse hole.
+        {1, ZORK2_DEPOSITORY, 0},          // Safety Depository: the curtain of light.
+        {1, ZORK2_DEEP_FORD, 1},           // Deep Ford: nearly drowning.
+        {1, ZORK2_DEEP_FORD, 3},           // Deep Ford: a drier route.
+        {2, ZORK3_MUSEUM_ENTRANCE, 3},     // Museum Entrance, 776: the guards locked the door.
+        {2, ZORK3_PARAPET, 0},             // Parapet: the fire pit.
+        {2, ZORK3_MUSEUM_ENTRANCE_ALT, 3}, // Museum Entrance, 947: the door is rusted shut.
+        {2, ZORK3_FLATHEAD_OCEAN_181, 3},  // Flathead Ocean: you wouldn't last a minute.
+        {2, ZORK3_ROOM_8, 1},              // Room 8: a fierce wind.
+        {2, ZORK3_AQUEDUCT, 8},            // Aqueduct: no way back up the manhole.
+        {2, ZORK3_ENDLESS_STAIR, 8},       // Endless Stair: the stairs are endless.
+        {2, ZORK3_CLIFF_LEDGE, 8},         // Cliff Ledge: no climbing back up the rope.
     };
     for (unsigned i = 0; i < sizeof(kept) / sizeof(*kept); i++)
         if (kept[i].chapter == chapter && kept[i].room == room && kept[i].direction == direction) return true;
@@ -422,59 +422,8 @@ static bool refusal_worth_reading(unsigned room, unsigned direction) {
 }
 
 static bool stream_boat_instruction(unsigned room, unsigned direction) {
-    return chapter == 0 && room == 86 && direction == 9;
+    return chapter == 0 && room == ZORK1_STREAM && direction == 9;
 }
-
-enum {
-    ZORK1_GARLIC = 217, ZORK1_BAT_ROOM = 235,
-    ZORK1_CELLAR = 33, ZORK1_FALLS = 47, ZORK1_RAINBOW_END = 125,
-    ZORK1_HADES_GATE = 38, ZORK1_LAND_OF_THE_DEAD = 13, ZORK1_MAINTENANCE_ROOM = 224,
-    ZORK1_ALTAR = 129, ZORK1_CAVE_BELOW_ALTAR = 176, ZORK1_COFFIN = 179,
-    ZORK1_DAMP_CAVE = 25, ZORK1_WHITE_CLIFFS_BEACH = 184,
-    ZORK1_WHITE_CLIFFS_SHORE = 166,
-    ZORK1_DRAFTY_ROOM = 249, ZORK1_TIMBER_ROOM = 8,
-    ZORK1_MIRROR_NORTH = 52, ZORK1_MIRROR_SOUTH = 110,
-    ZORK1_RESERVOIR = 95, ZORK1_RESERVOIR_SOUTH = 123,
-    ZORK1_STREAM = 86, ZORK1_DAM_BASE = 111, ZORK1_DAM = 178,
-    ZORK1_RAINBOW = 202, ZORK1_MAGIC_BOAT = 208,
-    ZORK1_GRATING = 29, ZORK1_GRATING_CLEARING = 160, ZORK1_GRATING_ROOM = 216,
-    ZORK1_TROLL_ROOM = 127, ZORK1_EAST_WEST_PASSAGE = 130, ZORK1_MAZE_ENTRANCE = 104,
-    ZORK1_CYCLOPS_ROOM = 78, ZORK1_TREASURE_ROOM = 82, ZORK1_STRANGE_PASSAGE = 117,
-    ZORK1_DOME_ROOM = 11, ZORK1_TORCH_ROOM = 18, ZORK1_ROPE = 58,
-    ZORK2_BUCKET = 52, ZORK2_CAROUSEL = 144, ZORK2_BALLOON = 169,
-    ZORK2_RIDDLE_ROOM = 238, ZORK2_PEARL_ROOM = 38, ZORK2_RIDDLE_DOOR = 7,
-    ZORK2_ICE_ROOM = 161, ZORK2_LAVA_ROOM = 15, ZORK2_CRYPT_ANTEROOM = 194, ZORK2_CRYPT = 125,
-    ZORK2_STONE_BRIDGE = 80,
-    ZORK2_GUARDED_ROOM = 28, ZORK2_WORKSHOP = 45, ZORK2_COBWEB_DOOR = 43,
-    ZORK2_CERBERUS_ROOM = 162, ZORK2_MARBLE_HALL = 30, ZORK2_PATH_NEAR_STREAM = 212,
-    ZORK2_MENHIR_ROOM = 159, ZORK2_KENNEL = 128, ZORK2_ANGLED_ENTRY = 19,
-    ZORK2_MACHINE_ROOM = 87, ZORK2_LOW_ROOM = 187, ZORK2_TEA_ROOM = 190,
-    ZORK2_DEPOSITORY = 200, ZORK2_EAST_TELLER = 243, ZORK2_WEST_TELLER = 152,
-    ZORK2_BANK_BILLS = 179, ZORK2_BANK_PORTRAIT = 56,
-    ZORK2_NARROW_LEDGE = 13, ZORK2_VOLCANO_BOTTOM = 176,
-    ZORK2_BANK_ENTRANCE = 92, ZORK2_DUSTY_ROOM = 182, ZORK2_WIDE_LEDGE = 143,
-    ZORK2_DINGY_CLOSET = 54, ZORK2_GAS_CAGE = 106, ZORK2_ROBOT = 98,
-    ZORK3_MIRROR_INTERIOR = 160, ZORK3_GOLD_MACHINE = 122,
-    ZORK3_PRISON_CELL = 45, ZORK3_PRISON_CELL_ISOLATED = 225, ZORK3_CELL_DOOR = 183,
-};
-
-enum {
-    ZORK1_RESERVOIR_DRAINED = 14,
-    ZORK1_MAINTENANCE_WATER_LEVEL = 94,
-    ZORK1_HADES_CLEARED = 111,
-    ZORK1_FLOOD_CHEST_HIGH = 11,
-    ZORK1_TROLL_PASSAGE_CLEAR = 21,
-    ZORK1_CYCLOPS_PASSABLE = 10, // CYCLOPS-FLAG is set when asleep or fled.
-    ZORK1_CYCLOPS_FLED = 87,    // MAGIC-FLAG opens both ends of the shortcut.
-    ZORK1_DOME_ROPE_TIED = 99,
-    ZORK2_GLACIER_MELTED = 90,
-    ZORK2_CERBERUS_COLLARED = 118, ZORK2_MARBLE_SHORTCUT_OPEN = 163,
-    ZORK2_MENHIR_POSITION = 45, ZORK2_DIAMOND_SOLVED = 13,
-    ZORK3_HOOD_ENCOUNTER_ROOM = 53, ZORK3_HOOD_BLOCKED_PROPERTY = 128,
-    ZORK3_ACTIVE_MUSEUM_YEAR = 43,
-    ZORK3_AQUEDUCT_LINK_OPEN = 66,
-    ZORK2_ATTR_ROOM_COLLAPSED = 24,
-};
 
 static const struct {
     uint16_t year;
@@ -490,7 +439,7 @@ static const struct {
 static bool carousel_room(unsigned room) { return chapter == 1 && room == ZORK2_CAROUSEL; }
 
 static bool carousel_stopped(void) {
-    return chapter == 1 && z_global(6); // The Machine Room's field switch.
+    return chapter == 1 && z_global(ZORK2_CAROUSEL_STOPPED); // The Machine Room's field switch.
 }
 
 static unsigned fixed_exit_destination(unsigned room, unsigned direction) {
@@ -503,7 +452,8 @@ static bool bat_protected(void) {
 }
 
 static bool frigid_river(unsigned room) {
-    return room == 37 || room == 174 || room == 45 || room == 182 || room == 53;
+    return room == ZORK1_FRIGID_RIVER_37 || room == ZORK1_FRIGID_RIVER_174 || room == ZORK1_FRIGID_RIVER_45 ||
+        room == ZORK1_FRIGID_RIVER_182 || room == ZORK1_FRIGID_RIVER_53;
 }
 
 static bool river_drift(unsigned from, unsigned to) {
@@ -532,7 +482,7 @@ static unsigned reservoir_shore_destination(unsigned room, unsigned direction) {
 }
 
 static bool trapdoor_open(void) {
-    return z_attr(ZORK1_TRAP_DOOR, ATTR_OPEN) && !z_attr(ZORK1_TRAP_DOOR, ATTR_INVISIBLE);
+    return z_attr(ZORK1_TRAP_DOOR, ATTR_OPEN) && !z_attr(ZORK1_TRAP_DOOR, ZORK1_ATTR_INVISIBLE);
 }
 
 static unsigned trapdoor_direction(unsigned from, unsigned to) {
@@ -570,7 +520,7 @@ static unsigned protected_guardian_destination(unsigned room, unsigned direction
     unsigned destination = guardian_passage_destination(room, direction);
     if (!destination) return 0;
     unsigned turns = z_guardian_protection_turns_remaining();
-    unsigned current = z_global(0);
+    unsigned current = z_global(Z_GLOBAL_LOCATION);
     if (room == current && turns) return destination;
     // A two-step crossing must enter the middle room immediately. Replan
     // after every turn instead of spending today's protection on a future leg.
@@ -589,10 +539,10 @@ static unsigned museum_door_destination(unsigned room, unsigned direction) {
         unsigned jewel = museum_eras[i].jewel;
         if ((room == entrance && direction == 0) ||
             (room == technology && (direction == 2 || direction == 11)))
-            return z_attr(82, ATTR_OPEN) ? (room == entrance ? technology : entrance) : 0;
+            return z_attr(ZORK3_WOODEN_DOOR_82, ATTR_OPEN) ? (room == entrance ? technology : entrance) : 0;
         if ((room == entrance && direction == 1) ||
             (room == jewel && (direction == 3 || direction == 11)))
-            return z_attr(205, ATTR_OPEN) ? (room == entrance ? jewel : entrance) : 0;
+            return z_attr(ZORK3_STONE_DOOR, ATTR_OPEN) ? (room == entrance ? jewel : entrance) : 0;
         break;
     }
     return 0;
@@ -692,10 +642,10 @@ static unsigned zork1_maze_descent(unsigned room, unsigned direction) {
     if (chapter != 0 || direction != 9) return 0;
     // Release 119's MAZE-DIODES routine has four fixed, one-way descents.
     switch (room) {
-        case 19: return 193;
-        case 42: return 218;
-        case 81: return 152;
-        case 158: return 147;
+        case ZORK1_MAZE_19: return ZORK1_MAZE_193;
+        case ZORK1_MAZE_42: return ZORK1_MAZE_218;
+        case ZORK1_MAZE_81: return ZORK1_MAZE_152;
+        case ZORK1_MAZE_158: return ZORK1_DEAD_END_147;
         default: return 0;
     }
 }
@@ -716,7 +666,7 @@ static unsigned stateful_passage_destination(unsigned room, unsigned direction) 
         if (squeeze && story_drafty_squeeze_fits()) return squeeze;
         if (((room == ZORK1_GRATING_CLEARING && direction == 9) ||
              (room == ZORK1_GRATING_ROOM && direction == 8)) &&
-            !z_attr(ZORK1_GRATING, ATTR_INVISIBLE) && z_attr(ZORK1_GRATING, ATTR_OPEN))
+            !z_attr(ZORK1_GRATING, ZORK1_ATTR_INVISIBLE) && z_attr(ZORK1_GRATING, ATTR_OPEN))
             return room == ZORK1_GRATING_CLEARING ? ZORK1_GRATING_ROOM : ZORK1_GRATING_CLEARING;
         if (room == ZORK1_LIVING_ROOM && direction == 9 && trapdoor_open()) return ZORK1_CELLAR;
         if (room == ZORK1_CELLAR && direction == 8 && trapdoor_open()) return ZORK1_LIVING_ROOM;
@@ -730,7 +680,7 @@ static unsigned stateful_passage_destination(unsigned room, unsigned direction) 
         unsigned shore = reservoir_shore_destination(room, direction);
         if (shore && z_global(ZORK1_RESERVOIR_DRAINED)) return shore;
         unsigned rainbow = rainbow_exit(room, direction);
-        if (rainbow && z_global(108)) return rainbow; // The sceptre can toggle solidity.
+        if (rainbow && z_global(ZORK1_RAINBOW_SOLID)) return rainbow; // The sceptre can toggle solidity.
         unsigned fixed = fixed_exit_destination(room, direction);
         // The Dome Room pulls ghosts over the railing on entry.
         if (fixed == ZORK1_DOME_ROOM && z_zork1_player_is_ghost()) return ZORK1_TORCH_ROOM;
@@ -741,8 +691,10 @@ static unsigned stateful_passage_destination(unsigned room, unsigned direction) 
         if (requires_boat(room, fixed) && !(direction == 9 && frigid_river(room)) &&
             boat_occupied_at(room))
             return fixed;
-        if (room == 85 && direction == 10 && z_attr(243, ATTR_OPEN)) return 27;
-        if (room == 27 && direction == 11 && z_attr(243, ATTR_OPEN)) return 85;
+        if (room == ZORK1_BEHIND_HOUSE && direction == 10 && z_attr(ZORK1_KITCHEN_WINDOW, ATTR_OPEN))
+            return ZORK1_KITCHEN;
+        if (room == ZORK1_KITCHEN && direction == 11 && z_attr(ZORK1_KITCHEN_WINDOW, ATTR_OPEN))
+            return ZORK1_BEHIND_HOUSE;
         if (room == ZORK1_CYCLOPS_ROOM && direction == 8 && z_global(ZORK1_CYCLOPS_PASSABLE))
             return ZORK1_TREASURE_ROOM;
         if (((room == ZORK1_CYCLOPS_ROOM && direction == 1) ||
@@ -791,8 +743,8 @@ static unsigned stateful_passage_destination(unsigned room, unsigned direction) 
                 return ZORK2_CRYPT;
             if (room == ZORK2_CRYPT && direction == 0) return ZORK2_CRYPT_ANTEROOM;
         }
-        if (room == 46 && direction == 10 && z_attr(137, ATTR_OPEN)) return 59;
-        if (room == 59 && direction == 11 && z_attr(137, ATTR_OPEN)) return 46;
+        if (room == ZORK2_TINY_ROOM && direction == 10 && z_attr(ZORK2_OAK_DOOR, ATTR_OPEN)) return ZORK2_DREARY_ROOM;
+        if (room == ZORK2_DREARY_ROOM && direction == 11 && z_attr(ZORK2_OAK_DOOR, ATTR_OPEN)) return ZORK2_TINY_ROOM;
         if (carousel_room(room) && carousel_stopped() && direction < 8)
             return fixed_exit_destination(room, direction);
     } else if (chapter == 2) {
@@ -835,7 +787,8 @@ static bool movable_container(unsigned container) {
 }
 
 static bool balloon_flight_room(unsigned room) {
-    return room == 34 || room == 86 || room == 113 || room == 177;
+    return room == ZORK2_VOLCANO_CORE || room == ZORK2_VOLCANO_BY_VIEWING_LEDGE ||
+        room == ZORK2_VOLCANO_NEAR_SMALL_LEDGE || room == ZORK2_VOLCANO_NEAR_WIDE_LEDGE;
 }
 
 static bool mirror_interior(unsigned room) { return chapter == 2 && room == ZORK3_MIRROR_INTERIOR; }
@@ -957,7 +910,7 @@ static const char *route_rope_hint(void) {
 }
 
 static bool portable_light_in(unsigned owner, unsigned depth) {
-    unsigned transparent = chapter == 1 ? 7 : ATTR_TRANSPARENT;
+    unsigned transparent = chapter == 1 ? ZORK2_ATTR_TRANSPARENT : ZORK1_ATTR_TRANSPARENT;
     for (unsigned item = z_child(owner), remaining = z_object_count();
          item && remaining; item = z_sibling(item), remaining--) {
         if (z_attr(item, ATTR_LIT)) return true;
@@ -1082,8 +1035,8 @@ static int draw_icon(int x, int y, const char *const rows[7], Color color, bool 
 // Measures (or draws, right-aligned to `right`) the score and moves status.
 static int score_status(int right, bool draw) {
     char score[8], moves[8];
-    number(score, (int16_t)z_global(1));
-    number(moves, z_global(2));
+    number(score, (int16_t)z_global(Z_GLOBAL_SCORE));
+    number(moves, z_global(Z_GLOBAL_MOVES));
     int width = draw_icon(0, 0, score_icon, DIM, false) + 2 + label_width(score) + 6 +
                 draw_icon(0, 0, moves_icon, DIM, false) + 2 + label_width(moves);
     if (draw) {
@@ -1308,7 +1261,7 @@ static void text_reset(void) {
 static void story_text(const char *s, size_t size) {
     // Applying a description mode acknowledges the change in its own menu.
     if (screen == DESCRIPTION_SETTINGS && busy) return;
-    visual_state_observe(chapter, z_global(0), s, size);
+    visual_state_observe(chapter, z_global(Z_GLOBAL_LOCATION), s, size);
     for (size_t i = 0; i < size; i++) {
         char ch = s[i];
         if (ch == '\r') ch = '\n';
@@ -1733,7 +1686,7 @@ static void remember_room_items(unsigned room, const Targets *previous_carried, 
 
 static void refresh_scope(void) {
     focus_order_valid = false;
-    unsigned room = z_global(0);
+    unsigned room = z_global(Z_GLOBAL_LOCATION);
     bool moved = room != room_object;
     room_object = room;
     dark = story_dark(chapter);
@@ -1743,7 +1696,7 @@ static void refresh_scope(void) {
     // the VM state. Only discard the cache after ordinary travel between rooms.
     if (moved && !restored_snapshot) puzzle_map.valid = false;
     restored_snapshot = false;
-    if (chapter == 2 && room == ROYAL_PUZZLE_ROOM) puzzle_map_update(&puzzle_map, response, &response_size);
+    if (chapter == 2 && room == ZORK3_ROYAL_PUZZLE_ROOM) puzzle_map_update(&puzzle_map, response, &response_size);
     if (!dark && room && room < 256) visited[room >> 3] |= 1u << (room & 7);
     update_hint_nudge();
     unsigned old = focus < nearby.count ? nearby.id[focus] : 0;
@@ -1802,15 +1755,15 @@ static void capture_sound_state(const char *line) {
     latch_command = text_equal(verb, "open") || text_equal(verb, "close") ||
                     text_equal(verb, "unlock") || text_equal(verb, "lock") ||
                     text_equal(verb, "shut");
-    if (chapter == 0 && room_object == 216) grate_unlocked_before = z_global(26) != 0;
-    if (chapter == 2 && room_object == 45) cell_door_open_before = z_attr(183, ATTR_OPEN);
+    if (chapter == 0 && room_object == ZORK1_GRATING_ROOM) grate_unlocked_before = z_global(ZORK1_GRATE_UNLOCKED) != 0;
+    if (chapter == 2 && room_object == ZORK3_PRISON_CELL) cell_door_open_before = z_attr(ZORK3_CELL_DOOR, ATTR_OPEN);
     if (chapter == 2 && room_object == ZORK3_PARAPET)
         parapet_dial_before = visual_state_parapet_dial();
     if (chapter == 0 && room_object == ZORK1_DOME_ROOM)
         dome_rope_tied_before = z_global(ZORK1_DOME_ROPE_TIED) != 0;
-    if (chapter == 1) teapot_full_before = z_parent(186) == 107;
-    if (chapter == 0 && room_object == ZORK1_LIVING_ROOM) trophy_score_before = z_global(1);
-    if (chapter == 1 && room_object == 94)
+    if (chapter == 1) teapot_full_before = z_parent(ZORK2_WATER_186) == ZORK2_TEAPOT;
+    if (chapter == 0 && room_object == ZORK1_LIVING_ROOM) trophy_score_before = z_global(Z_GLOBAL_SCORE);
+    if (chapter == 1 && room_object == ZORK2_WORKROOM)
         for (unsigned i = 0; i < sizeof(sphere_ids); i++)
             sphere_parent_before[i] = z_parent(sphere_ids[i]);
     for (unsigned i = 0; i < sizeof(sound_state_before); i++) sound_state_before[i] = 0;
@@ -1842,8 +1795,8 @@ static AudioCue first_book_cue(void) {
                 green |= nearby.id[i] == 41;
                 blue |= nearby.id[i] == 61;
             }
-            green |= z_parent(41) == chapters[1].player;
-            blue |= z_parent(61) == chapters[1].player;
+            green |= z_parent(ZORK2_GREEN_BOOK) == chapters[1].player;
+            blue |= z_parent(ZORK2_BLUE_BOOK) == chapters[1].player;
             if (green == blue) return AUDIO_CUE_NONE;
             id = blue ? 61 : 41;
         }
@@ -1864,7 +1817,7 @@ static AudioCue first_book_cue(void) {
 static AudioCue committed_story_cue(unsigned after, bool found_cyclops_clue, bool heard_spell) {
     if (!turn_room) return AUDIO_CUE_NONE; // Startup and restore have no submitted turn.
     if ((chapter == 0 && zork1_barrow_finished() && text_has(response, "mastered the first part")) ||
-        (chapter == 1 && after == 230 && text_has(response, "conquered the Wizard of Frobozz")) ||
+        (chapter == 1 && after == ZORK2_LANDING && text_has(response, "conquered the Wizard of Frobozz")) ||
         (chapter == 2 && after == ZORK3_TREASURY && text_has(response, "Your potential is")))
         return AUDIO_CUE_VICTORY;
     if (chapter == 1 &&
@@ -1878,41 +1831,43 @@ static AudioCue committed_story_cue(unsigned after, bool found_cyclops_clue, boo
         return AUDIO_CUE_DEATH;
     }
     if (chapter == 1 && turn_room != after) {
-        if (z_parent(chapters[chapter].player) == 169) {
+        if (z_parent(chapters[chapter].player) == ZORK2_BALLOON) {
             if (text_has(response, "The balloon rises slowly from the ground.") ||
                 text_has(response, "The balloon leaves the ledge."))
                 return AUDIO_CUE_BALLOON_LIFT;
             if (text_has(response, "The balloon lands."))
                 return AUDIO_CUE_BALLOON_LAND;
         }
-        if ((after == 144 && text_has(response, "A loud whirring sound comes from all around")) ||
-            (turn_room == 144 && text_has(response, "This room is very disorienting.")))
+        if ((after == ZORK2_CAROUSEL && text_has(response, "A loud whirring sound comes from all around")) ||
+            (turn_room == ZORK2_CAROUSEL && text_has(response, "This room is very disorienting.")))
             return AUDIO_CUE_CAROUSEL;
     }
-    if (chapter == 0 && turn_room == 127 && after == 127) {
+    if (chapter == 0 && turn_room == ZORK1_TROLL_ROOM && after == ZORK1_TROLL_ROOM) {
         if (!z_parent(ZORK1_TROLL) && text_has(response, "the troll breathes his last breath"))
             return AUDIO_CUE_TROLL_DEFEAT;
         if (text_has(response, "troll is staggered") || text_has(response, "knocks out the troll"))
             return AUDIO_CUE_TROLL_HIT;
     }
-    if (chapter == 0 && turn_room != 127 && after == 127 && !room_seen(127) &&
+    if (chapter == 0 && turn_room != ZORK1_TROLL_ROOM && after == ZORK1_TROLL_ROOM && !room_seen(ZORK1_TROLL_ROOM) &&
         text_has(response, "brandishing a bloody axe, blocks all passages"))
         return AUDIO_CUE_TROLL_ARRIVAL;
-    if (chapter == 0 && turn_room != 78 && after == 78 && !room_seen(78) &&
-        z_parent(199) == after && text_has(response, "blocks the staircase"))
+    if (chapter == 0 && turn_room != ZORK1_CYCLOPS_ROOM && after == ZORK1_CYCLOPS_ROOM &&
+        !room_seen(ZORK1_CYCLOPS_ROOM) &&
+        z_parent(ZORK1_CYCLOPS) == after && text_has(response, "blocks the staircase"))
         return AUDIO_CUE_CYCLOPS_ARRIVAL;
-    if (chapter == 1 && turn_room != 162 && after == 162 && !room_seen(162) &&
-        z_parent(58) == after && z_parent(72) != 58 &&
+    if (chapter == 1 && turn_room != ZORK2_CERBERUS_ROOM && after == ZORK2_CERBERUS_ROOM &&
+        !room_seen(ZORK2_CERBERUS_ROOM) &&
+        z_parent(ZORK2_CERBERUS) == after && z_parent(ZORK2_DOG_COLLAR) != ZORK2_CERBERUS &&
         text_has(response, "vicious-looking dog guarding the entrance"))
         return AUDIO_CUE_CERBERUS_ARRIVAL;
-    if (chapter == 0 && !z_parent(164) && text_has(response, "the thief breathes his last breath"))
+    if (chapter == 0 && !z_parent(ZORK1_THIEF) && text_has(response, "the thief breathes his last breath"))
         return AUDIO_CUE_THIEF_DEFEAT;
-    if (chapter == 0 && turn_room == after && z_parent(164) == after &&
+    if (chapter == 0 && turn_room == after && z_parent(ZORK1_THIEF) == after &&
         (text_has(response, "The thief is staggered") ||
          text_has(response, "The thief is struck on the arm") ||
          text_has(response, "knocks out the thief")))
         return AUDIO_CUE_THIEF_HIT;
-    if (chapter == 0 && z_parent(164) == after &&
+    if (chapter == 0 && z_parent(ZORK1_THIEF) == after &&
         (text_has(response, "The thief stabs a deep cut in your upper arm") ||
          text_has(response, "The stiletto touches your forehead, and the blood obscures your vision")))
         return AUDIO_CUE_THIEF_INJURY;
@@ -1922,19 +1877,21 @@ static AudioCue committed_story_cue(unsigned after, bool found_cyclops_clue, boo
          text_has(response, "robbed you blind first") ||
          text_has(response, "appropriated the valuables in the room")))
         return AUDIO_CUE_THIEF_ARRIVAL;
-    if (chapter == 1 && turn_room == ZORK2_DRAGON_ROOM && after == 80 &&
+    if (chapter == 1 && turn_room == ZORK2_DRAGON_ROOM && after == ZORK2_STONE_BRIDGE &&
         z_parent(ZORK2_DRAGON) == after && text_has(response, "The dragon follows you"))
         return AUDIO_CUE_DRAGON_PURSUIT;
-    if (chapter == 1 && after == 161 && text_has(response, "He roars a challenge!") &&
+    if (chapter == 1 && after == ZORK2_ICE_ROOM && text_has(response, "He roars a challenge!") &&
         text_has(response, "melting of the ice has revealed a passage"))
         return AUDIO_CUE_DRAGON;
-    if (chapter == 1 && turn_room == 238 && after == 238 && z_attr(7, ATTR_OPEN) &&
+    if (chapter == 1 && turn_room == ZORK2_RIDDLE_ROOM && after == ZORK2_RIDDLE_ROOM &&
+        z_attr(ZORK2_RIDDLE_DOOR, ATTR_OPEN) &&
         text_has(response, "a deafening clap of thunder and the stone door quietly swings open"))
         return AUDIO_CUE_RIDDLE;
-    if (chapter == 1 && turn_room == 82 && after == 82 && z_parent(39) != 82 &&
+    if (chapter == 1 && turn_room == ZORK2_POOL_ROOM && after == ZORK2_POOL_ROOM &&
+        z_parent(ZORK2_POOL_OF_TEARS) != ZORK2_POOL_ROOM &&
         text_has(response, "Most of the pool evaporates"))
         return AUDIO_CUE_POOL_HISS;
-    if (chapter == 1 && turn_room == 87 && after == 87 &&
+    if (chapter == 1 && turn_room == ZORK2_MACHINE_ROOM && after == ZORK2_MACHINE_ROOM &&
         (text_has(response, "A dull thump is heard in the distance.") ||
          text_has(response, "The whirring increases in intensity.")))
         return AUDIO_CUE_ROBOT_MACHINE;
@@ -1953,49 +1910,49 @@ static AudioCue committed_story_cue(unsigned after, bool found_cyclops_clue, boo
         if (text_has(response, "The button depresses with a slight click, and pops back."))
             return AUDIO_CUE_PARAPET_BUTTON;
     }
-    if (chapter == 2 && turn_room == 45 && after == 45 &&
-        z_attr(183, ATTR_OPEN) != cell_door_open_before &&
+    if (chapter == 2 && turn_room == ZORK3_PRISON_CELL && after == ZORK3_PRISON_CELL &&
+        z_attr(ZORK3_CELL_DOOR, ATTR_OPEN) != cell_door_open_before &&
         (text_has(response, "The cell door is now closed.") ||
          text_has(response, "The cell door is now open.")))
         return AUDIO_CUE_CELL_DOOR;
-    if (chapter == 0 && turn_room == 89 && after == 89 &&
+    if (chapter == 0 && turn_room == ZORK1_MACHINE_ROOM && after == ZORK1_MACHINE_ROOM &&
         text_has(response, "The machine comes to life (figuratively)"))
         return AUDIO_CUE_DIAMOND_MACHINE;
     if (chapter == 2 && turn_room == ZORK3_LAKE && after == ZORK3_UNDERWATER)
         return AUDIO_CUE_DIVE;
     if (chapter == 2 && turn_room == ZORK3_UNDERWATER && after == ZORK3_LAKE)
         return AUDIO_CUE_SURFACE;
-    if (chapter == 0 && turn_room == 245 && after == 245 &&
+    if (chapter == 0 && turn_room == ZORK1_SHAFT_ROOM && after == ZORK1_SHAFT_ROOM &&
         (text_has(response, "The basket is lowered to the bottom of the shaft.") ||
          text_has(response, "The basket is raised to the top of the shaft.")))
         return AUDIO_CUE_MINE_BASKET;
     if ((chapter == 1 || chapter == 2) &&
         text_has(response, "The spray smells like a mixture of old socks and burning rubber."))
         return AUDIO_CUE_REPELLENT;
-    if (chapter == 2 && turn_room == ROYAL_PUZZLE_ROOM && after == 143 &&
+    if (chapter == 2 && turn_room == ZORK3_ROYAL_PUZZLE_ROOM && after == ZORK3_PUZZLE_ENTRANCE_ALT &&
         text_has(response, "With the help of the ladder, you exit the puzzle."))
         return AUDIO_CUE_PUZZLE_LADDER;
-    if (chapter == 0 && turn_room == 178 && after == 178 &&
-        ((z_global(56) && text_has(response, "sluice gates open and water pours")) ||
-         (!z_global(56) && text_has(response, "sluice gates close and water starts to collect"))))
+    if (chapter == 0 && turn_room == ZORK1_DAM && after == ZORK1_DAM &&
+        ((z_global(ZORK1_SLUICES_OPEN) && text_has(response, "sluice gates open and water pours")) ||
+         (!z_global(ZORK1_SLUICES_OPEN) && text_has(response, "sluice gates close and water starts to collect"))))
         return AUDIO_CUE_DAM;
-    if (chapter == 0 && turn_room == 224 &&
+    if (chapter == 0 && turn_room == ZORK1_MAINTENANCE_ROOM &&
         text_has(response, "a stream of water appears to burst from the east wall"))
         return AUDIO_CUE_LEAK;
-    if (chapter == 1 && turn_room == 159 && after == 159 &&
+    if (chapter == 1 && turn_room == ZORK2_MENHIR_ROOM && after == ZORK2_MENHIR_ROOM &&
         text_has(response, "The menhir floats majestically into the air"))
         return AUDIO_CUE_SPELL;
-    if (chapter == 1 && turn_room == 182 && after != 182 &&
+    if (chapter == 1 && turn_room == ZORK2_DUSTY_ROOM && after != ZORK2_DUSTY_ROOM &&
         text_has(response, "explosion nearby"))
         return AUDIO_CUE_BLAST;
-    if (chapter == 1 && z_parent(chapters[chapter].player) == 52 &&
-        ((turn_room == 119 && after == 8 && text_has(response, "bucket rises")) ||
-         (turn_room == 8 && after == 119 && text_has(response, "bucket descends"))))
+    if (chapter == 1 && z_parent(chapters[chapter].player) == ZORK2_BUCKET &&
+        ((turn_room == ZORK2_CIRCULAR_ROOM && after == ZORK2_TOP_OF_WELL && text_has(response, "bucket rises")) ||
+         (turn_room == ZORK2_TOP_OF_WELL && after == ZORK2_CIRCULAR_ROOM && text_has(response, "bucket descends"))))
         return AUDIO_CUE_WELL;
-    if (chapter == 1 && !teapot_full_before && z_parent(186) == 107 &&
+    if (chapter == 1 && !teapot_full_before && z_parent(ZORK2_WATER_186) == ZORK2_TEAPOT &&
         text_has(response, "The teapot is now full of water."))
         return AUDIO_CUE_FILL;
-    if (chapter == 2 && !z_parent(201) && text_has(response, "the contents in one gulp"))
+    if (chapter == 2 && !z_parent(ZORK3_INVISIBLE_LIQUID) && text_has(response, "the contents in one gulp"))
         return AUDIO_CUE_DRINK;
     if (chapter == 2 && turn_room == ZORK3_BEAM_ROOM && after == ZORK3_BEAM_ROOM &&
         text_has(response, "The beam is now interrupted"))
@@ -2003,59 +1960,63 @@ static AudioCue committed_story_cue(unsigned after, bool found_cyclops_clue, boo
     if (chapter == 2 && turn_room == ZORK3_BUTTON_ROOM && after == ZORK3_BUTTON_ROOM &&
         zork3_mirror_panel_open() && text_has(response, "Click. Snap!"))
         return AUDIO_CUE_LATCH;
-    if (chapter == 2 && turn_room == 160 && after == 160 &&
+    if (chapter == 2 && turn_room == ZORK3_MIRROR_INTERIOR && after == ZORK3_MIRROR_INTERIOR &&
         (text_has(response, "The structure rotates clockwise") ||
          text_has(response, "The structure rotates counterclockwise")))
         return AUDIO_CUE_MIRROR;
-    if (chapter == 1 && turn_room == 91 && after == 91 &&
+    if (chapter == 1 && turn_room == ZORK2_PENTAGRAM_ROOM && after == ZORK2_PENTAGRAM_ROOM &&
         text_has(response, "resolves into a large and somewhat formidable looking demon"))
         return AUDIO_CUE_DEMON;
-    if (chapter == 1 && turn_room == 91 && after == 91 && text_has(pending_command, "menhir") &&
+    if (chapter == 1 && turn_room == ZORK2_PENTAGRAM_ROOM && after == ZORK2_PENTAGRAM_ROOM &&
+        text_has(pending_command, "menhir") &&
         text_has(response, "My little finger alone was enough") &&
         text_has(response, "his agreement fulfilled"))
         return AUDIO_CUE_MENHIR;
-    if (chapter == 1 && (turn_room == 13 || turn_room == 143) &&
+    if (chapter == 1 && (turn_room == ZORK2_NARROW_LEDGE || turn_room == ZORK2_WIDE_LEDGE) &&
         (text_has(response, "balloon is fastened to the hook") ||
          text_has(response, "wire falls off of the hook")))
         return AUDIO_CUE_TETHER;
-    if (chapter == 1 && turn_room == 162 && z_parent(72) == 58 &&
+    if (chapter == 1 && turn_room == ZORK2_CERBERUS_ROOM && z_parent(ZORK2_DOG_COLLAR) == ZORK2_CERBERUS &&
         text_has(response, "The creature whines happily"))
         return AUDIO_CUE_COLLAR;
-    if (chapter == 1 && turn_room == 94 &&
+    if (chapter == 1 && turn_room == ZORK2_WORKROOM &&
         text_has(response, "The three spheres begin to vibrate") &&
         text_has(response, "rests a strange black sphere"))
         return AUDIO_CUE_FUSION;
-    if (chapter == 1 && turn_room == 94 && after == 94) {
+    if (chapter == 1 && turn_room == ZORK2_WORKROOM && after == ZORK2_WORKROOM) {
         for (unsigned i = 0; i < sizeof(sphere_ids); i++) {
             unsigned parent = z_parent(sphere_ids[i]);
-            if (parent != sphere_parent_before[i] && (parent == 89 || parent == 99 || parent == 219))
+            if (parent != sphere_parent_before[i] && (parent == ZORK2_RUBY_STAND || parent == ZORK2_DIAMOND_STAND ||
+                parent == ZORK2_SAPPHIRE_STAND))
                 return AUDIO_CUE_STAND;
         }
     }
-    if (chapter == 0 && turn_room == 111 && after == 37 && z_parent(chapters[0].player) == 208)
+    if (chapter == 0 && turn_room == ZORK1_DAM_BASE && after == ZORK1_FRIGID_RIVER_37 &&
+        z_parent(chapters[0].player) == ZORK1_MAGIC_BOAT)
         return AUDIO_CUE_LAKE;
-    if (chapter == 0 && turn_room == 38 &&
+    if (chapter == 0 && turn_room == ZORK1_HADES_GATE &&
         text_has(response, "the spirits, sensing a greater power, flee through the walls"))
         return AUDIO_CUE_BANISH;
-    if (chapter == 0 && turn_room == 38 && after == 38 && z_parent(168) == 38 &&
+    if (chapter == 0 && turn_room == ZORK1_HADES_GATE && after == ZORK1_HADES_GATE &&
+        z_parent(ZORK1_HOT_BELL) == ZORK1_HADES_GATE &&
         text_has(response, "The bell suddenly becomes red hot and falls to the ground"))
         return AUDIO_CUE_HADES_BELL;
-    if (chapter == 0 && turn_room == 38 && text_has(response, "The candles are lit.") &&
+    if (chapter == 0 && turn_room == ZORK1_HADES_GATE && text_has(response, "The candles are lit.") &&
         text_has(response, "The spirits cower"))
         return AUDIO_CUE_CANDLES;
     if (cage_transfer(turn_room, after) &&
         (text_has(response, "a solid steel cage falls") || text_has(response, "cage shakes and is hurled")))
         return AUDIO_CUE_CAGE;
     if (chapter == 1 &&
-        ((turn_room == 13 && after == 13 &&
+        ((turn_room == ZORK2_NARROW_LEDGE && after == ZORK2_NARROW_LEDGE &&
           text_has(response, "Thank you very much for the priceless zorkmid") &&
           text_has(response, "a door appears on the west end of the ledge")) ||
          (banker_escort(turn_room, after) &&
           text_has(response, "The gnome carefully places") && text_has(response, "in the deposit box"))))
         return AUDIO_CUE_GNOME;
-    if (chapter == 0 && turn_room == 216 && after == 216) {
+    if (chapter == 0 && turn_room == ZORK1_GRATING_ROOM && after == ZORK1_GRATING_ROOM) {
         // GRUNLOCK is separate from the grating's OPEN attribute.
-        bool unlocked = z_global(26) != 0;
+        bool unlocked = z_global(ZORK1_GRATE_UNLOCKED) != 0;
         if (unlocked != grate_unlocked_before) {
             if (unlocked && text_has(response, "The grate is unlocked.")) return AUDIO_CUE_LATCH;
             if (!unlocked && text_has(response, "The grate is locked.")) return AUDIO_CUE_LOCK;
@@ -2064,7 +2025,7 @@ static AudioCue committed_story_cue(unsigned after, bool found_cyclops_clue, boo
     if (chapter == 2 && turn_room == ZORK3_PRISON_CELL_ALT &&
         text_has(response, "the massive bolt gives way"))
         return AUDIO_CUE_LATCH;
-    if (chapter == 1 && turn_room == 182 && text_has(response, "The string starts to burn.") &&
+    if (chapter == 1 && turn_room == ZORK2_DUSTY_ROOM && text_has(response, "The string starts to burn.") &&
         zork2_fuse_burning())
         return AUDIO_CUE_FUSE;
     if (text_has(response, "One of the matches starts to burn.")) return AUDIO_CUE_MATCH;
@@ -2095,7 +2056,7 @@ static AudioCue committed_story_cue(unsigned after, bool found_cyclops_clue, boo
         text_has(response, "The knock reverberates along the hall") &&
         text_has(response, "I am the Master of the Dungeon"))
         return AUDIO_CUE_KNOCK;
-    if (chapter == 2 && turn_room == 30 && after == 30) {
+    if (chapter == 2 && turn_room == ZORK3_LAND_OF_SHADOW_30 && after == ZORK3_LAND_OF_SHADOW_30) {
         if (text_has(response, "recoil in horror at the sight of your own face"))
             return AUDIO_CUE_HOOD_REVEAL;
         if (text_has(response, "hooded figure is hit with a quick slash") ||
@@ -2105,22 +2066,22 @@ static AudioCue committed_story_cue(unsigned after, bool found_cyclops_clue, boo
             return AUDIO_CUE_HOOD_HIT;
     }
     if (chapter == 0 && turn_room == ZORK1_LOUD_ROOM && after == ZORK1_LOUD_ROOM &&
-        z_global(93) && text_has(response, "The acoustics of the room change subtly."))
+        z_global(ZORK1_LOUD_ROOM_QUIET) && text_has(response, "The acoustics of the room change subtly."))
         return AUDIO_CUE_ECHO;
     if (chapter == 1 && text_has(response, "rusty iron key falls from it")) return AUDIO_CUE_MAT;
-    if (chapter == 2 && turn_room == ROYAL_PUZZLE_ROOM && text_has(response, "wall slides forward"))
+    if (chapter == 2 && turn_room == ZORK3_ROYAL_PUZZLE_ROOM && text_has(response, "wall slides forward"))
         return AUDIO_CUE_WALL;
     if (chapter == 1 && text_has(response, "cloth bag inflates as it fills with hot air"))
         return AUDIO_CUE_IGNITION;
-    if (chapter == 0 && turn_room == 78) {
-        if (z_global(87) && text_has(response, "flees the room by knocking down the wall"))
+    if (chapter == 0 && turn_room == ZORK1_CYCLOPS_ROOM) {
+        if (z_global(ZORK1_CYCLOPS_FLED) && text_has(response, "flees the room by knocking down the wall"))
             return AUDIO_CUE_CYCLOPS_FLEE;
         if (text_has(response, "falls fast asleep")) return AUDIO_CUE_CYCLOPS_SLEEP;
     }
     if (chapter == 0 && after != turn_room && text_has(response, "bat grabs you by the scruff"))
         return AUDIO_CUE_BAT;
     if (chapter == 1 && turn_room == ZORK2_AQUARIUM_ROOM &&
-        z_parent(17) == ZORK2_AQUARIUM_ROOM && text_has(response, "shatters the glass"))
+        z_parent(ZORK2_DEAD_SERPENT) == ZORK2_AQUARIUM_ROOM && text_has(response, "shatters the glass"))
         return AUDIO_CUE_GLASS;
     if (found_cyclops_clue) return AUDIO_CUE_BOOK;
     if (heard_spell) return AUDIO_CUE_SPELL;
@@ -2131,12 +2092,13 @@ static AudioCue committed_story_cue(unsigned after, bool found_cyclops_clue, boo
         if (chapter == 2 && after == ZORK3_ENGRAVINGS_ROOM &&
             text_has(response, "The massive stone door opens noiselessly"))
             return AUDIO_CUE_NONE;
-        if (chapter == 0 && (after == ZORK1_LIVING_ROOM || after == 33) &&
+        if (chapter == 0 && (after == ZORK1_LIVING_ROOM || after == ZORK1_CELLAR) &&
             z_attr(ZORK1_TRAP_DOOR, ATTR_OPEN) !=
                 !!(sound_state_before[ZORK1_TRAP_DOOR >> 3] & (1u << (ZORK1_TRAP_DOOR & 7))))
             return AUDIO_CUE_TRAP_DOOR;
-        if (chapter == 0 && after == 64 &&
-            z_attr(230, ATTR_OPEN) != !!(sound_state_before[230 >> 3] & (1u << (230 & 7))))
+        if (chapter == 0 && after == ZORK1_WEST_OF_HOUSE &&
+            z_attr(ZORK1_MAILBOX, ATTR_OPEN) !=
+                !!(sound_state_before[ZORK1_MAILBOX >> 3] & (1u << (ZORK1_MAILBOX & 7))))
             return AUDIO_CUE_MAILBOX;
         for (unsigned id = 1, count = z_object_count(); id <= count && id < 256; id++)
             if (z_attr(id, ATTR_OPEN) != !!(sound_state_before[id >> 3] & (1u << (id & 7))))
@@ -2145,25 +2107,28 @@ static AudioCue committed_story_cue(unsigned after, bool found_cyclops_clue, boo
     }
     unsigned player = chapters[chapter].player;
     if (chapter == 0 && turn_room == ZORK1_LIVING_ROOM && after == ZORK1_LIVING_ROOM &&
-        z_global(1) > trophy_score_before) {
-        for (unsigned id = z_child(197); id; id = z_sibling(id)) {
+        z_global(Z_GLOBAL_SCORE) > trophy_score_before) {
+        for (unsigned id = z_child(ZORK1_TROPHY_CASE); id; id = z_sibling(id)) {
             if (sound_state_before[id >> 3] & (1u << (id & 7))) return AUDIO_CUE_TROPHY;
         }
     }
     AudioCue pickup = AUDIO_CUE_NONE;
     for (unsigned id = z_child(player); id; id = z_sibling(id)) {
         if (sound_state_before[id >> 3] & (1u << (id & 7))) continue;
-        if (chapter == 1 && (id == 29 || id == 31 || id == 33)) return AUDIO_CUE_GEM;
-        if ((chapter == 0 && id == 97) || (chapter == 1 && id == 246)) return AUDIO_CUE_COINS;
-        if (chapter == 0 && id == 105) return AUDIO_CUE_EGG;
-        if (chapter == 0 && (id == 114 || id == 236)) return AUDIO_CUE_TOOL;
-        if (chapter == 1 && id == 140) return AUDIO_CUE_VIOLIN;
-        if ((chapter == 0 && id == 138) || (chapter == 1 && id == 107))
+        if (chapter == 1 && (id == ZORK2_RUBY_SPHERE || id == ZORK2_DIAMOND_SPHERE || id == ZORK2_SAPPHIRE_SPHERE))
+            return AUDIO_CUE_GEM;
+        if ((chapter == 0 && id == ZORK1_BAG_OF_COINS) || (chapter == 1 && id == ZORK2_ZORKMID_COIN))
+            return AUDIO_CUE_COINS;
+        if (chapter == 0 && id == ZORK1_EGG) return AUDIO_CUE_EGG;
+        if (chapter == 0 && (id == ZORK1_SCREWDRIVER || id == ZORK1_WRENCH)) return AUDIO_CUE_TOOL;
+        if (chapter == 1 && id == ZORK2_VIOLIN) return AUDIO_CUE_VIOLIN;
+        if ((chapter == 0 && id == ZORK1_BOTTLE) || (chapter == 1 && id == ZORK2_TEAPOT))
             return AUDIO_CUE_CONTAINER;
-        if (chapter == 2 && id == 22) return AUDIO_CUE_VIAL;
-        if (chapter == 2 && id == 59) return AUDIO_CUE_CLOTH;
+        if (chapter == 2 && id == ZORK3_VIAL) return AUDIO_CUE_VIAL;
+        if (chapter == 2 && id == ZORK3_CLOAK) return AUDIO_CUE_CLOTH;
         if (chapter == 2 && (turn_room == ZORK3_JEWEL_947 || turn_room == ZORK3_JEWEL_PAST ||
-                             turn_room == ZORK3_JEWEL_PRESENT) && (id == 111 || id == 174 || id == 180))
+                             turn_room == ZORK3_JEWEL_PRESENT) && (id == ZORK3_GOLDEN_RING || id == ZORK3_KNIFE ||
+                                 id == ZORK3_SCEPTRE))
             return AUDIO_CUE_JEWEL;
         pickup = AUDIO_CUE_PICKUP;
     }
@@ -2201,12 +2166,12 @@ static void send_command(const char *line) {
     unsigned parent = z_parent(chapters[chapter].player);
     turn_container = (uint8_t)parent;
     if (chapter == 0) {
-        award_dam_before = z_global(14) != 0;
+        award_dam_before = z_global(ZORK1_RESERVOIR_DRAINED) != 0;
         award_state_before = z_attr(ZORK1_GRATING, ATTR_OPEN);
         // The troll can come round during the turn the player walks past him.
         award_troll_down_before = !z_parent(ZORK1_TROLL) || zork1_villain_unconscious(ZORK1_TROLL);
-    } else if (chapter == 1) award_state_before = parent == 169;
-    else award_state_before = z_parent(195) == chapters[2].player;
+    } else if (chapter == 1) award_state_before = parent == ZORK2_BALLOON;
+    else award_state_before = z_parent(ZORK3_GRUE_REPELLENT) == chapters[2].player;
     capture_sound_state(line);
     unsigned swim = shore_swim_direction(room_object);
     if (swim != GRAPH_DIR_OTHER && text_equal(line, "enter lake")) {
@@ -2341,7 +2306,7 @@ static void complete_turn(void) {
         visual_state_mark_cyclops_clue_read();
     uint16_t known_spells = visual_state_wizard_spells();
     if (chapter == 1) learn_wizard_spells();
-    unsigned after = z_global(0);
+    unsigned after = z_global(Z_GLOBAL_LOCATION);
     bool restore_completed = restored_snapshot;
     bool arrived = !restore_completed && after != room_object;
     bool looked = result == Z_PROMPT && turn_room && turn_room_look && !restore_completed;
@@ -2357,7 +2322,7 @@ static void complete_turn(void) {
     // Only an actual arrival can establish an edge into or out of that room.
     if (turn_room && after != turn_room) {
         record_room_arrival(after, cue);
-    } else if (travel_room && !(chapter == 2 && travel_room == ROYAL_PUZZLE_ROOM) &&
+    } else if (travel_room && !(chapter == 2 && travel_room == ZORK3_ROYAL_PUZZLE_ROOM) &&
                !mirror_interior(travel_room) && !movable_container(turn_container)) {
         world_graph_blocked(&graph, travel_room, travel_direction);
     }
@@ -2427,7 +2392,8 @@ static unsigned carousel_spoke(unsigned destination) {
 
 static unsigned known_travel_destination(unsigned room, unsigned direction) {
     if (direction >= GRAPH_DIR_OTHER || stream_boat_instruction(room, direction) ||
-        (chapter != 0 && room == z_global(0) && movable_container(z_parent(chapters[chapter].player))) ||
+        (chapter != 0 && room == z_global(Z_GLOBAL_LOCATION) &&
+            movable_container(z_parent(chapters[chapter].player))) ||
         mirror_interior(room) || (carousel_room(room) && !carousel_stopped()))
         return 0;
     unsigned destination = fixed_exit_destination(room, direction);
@@ -2454,18 +2420,18 @@ static unsigned available_travel_destination(unsigned room, unsigned direction) 
 
 static unsigned map_passage_direction(unsigned from, unsigned to) {
     static const struct { uint8_t chapter, from, to, direction; } passages[] = {
-        {0, 27, 85, 1},   // Kitchen to Behind House.
+        {0, ZORK1_KITCHEN, ZORK1_BEHIND_HOUSE, 1},                       // Kitchen to Behind House.
         {0, ZORK1_CYCLOPS_ROOM, ZORK1_STRANGE_PASSAGE, 1},
         {0, ZORK1_RAINBOW_END, ZORK1_RAINBOW, 1},
         {0, ZORK1_FALLS, ZORK1_RAINBOW, 3},
-        {1, 46, 59, 0},   // Tiny Room to Dreary Room.
-        {1, 206, 184, 0}, // Cobwebby Corridor to Lava Tube.
+        {1, ZORK2_TINY_ROOM, ZORK2_DREARY_ROOM, 0},                      // Tiny Room to Dreary Room.
+        {1, ZORK2_COBWEBBY_CORRIDOR, ZORK2_LAVA_TUBE, 0},                // Cobwebby Corridor to Lava Tube.
         {1, ZORK2_LOW_ROOM, ZORK2_MACHINE_ROOM, 1},
         {1, ZORK2_LOW_ROOM, ZORK2_TEA_ROOM, 5},
         {1, ZORK2_DEPOSITORY, ZORK2_EAST_TELLER, 1},
         {1, ZORK2_DEPOSITORY, ZORK2_WEST_TELLER, 3},
         {2, ZORK3_MUSEUM_ENTRANCE_PRESENT, ZORK3_JEWEL_PRESENT, 1},
-        {2, ZORK3_MUSEUM_ENTRANCE_PRESENT, 176, 0}, // Technology Museum.
+        {2, ZORK3_MUSEUM_ENTRANCE_PRESENT, ZORK3_TECHNOLOGY_PRESENT, 0}, // Technology Museum.
         // Both Museum Entrances have a compass alias for the same stairs.
         {2, ZORK3_MUSEUM_ENTRANCE_ALT, ZORK3_PUZZLE_ENTRANCE, 9},
         {2, ZORK3_MUSEUM_ENTRANCE_PRESENT, ZORK3_PUZZLE_ENTRANCE_ALT, 9},
@@ -2598,34 +2564,43 @@ static WorldPatterns map_patterns(void) {
     static const WorldPatternRoom zork1[] = {
         // The house, with the Kitchen in the middle. West of House takes the spot
         // directly left of it, so the Living Room goes up and left.
-        {0, 27, 0, 0}, {0, 64, -1, 0}, {0, 137, 0, -1}, {0, 85, 1, 0}, {0, 209, 0, 1},
+        {0, ZORK1_KITCHEN, 0, 0}, {0, ZORK1_WEST_OF_HOUSE, -1, 0}, {0, ZORK1_NORTH_OF_HOUSE, 0, -1},
+        {0, ZORK1_BEHIND_HOUSE, 1, 0}, {0, ZORK1_SOUTH_OF_HOUSE, 0, 1},
         {0, ZORK1_LIVING_ROOM, -1, -1},
         // The forest: Forest Path (238) and the grating's clearing to the north, with
         // Forests 2, 1, and 3 beside the path; Clearing 1 (128) to the east, then
         // Canyon View (22) and Forest 4 (221).
-        {0, 238, 0, -2}, {0, ZORK1_GRATING_CLEARING, 0, -3}, {0, 87, -1, -2}, {0, 32, 1, -2},
-        {0, 167, 2, -2}, {0, 128, 2, 0}, {0, 22, 3, 1}, {0, 221, 2, 2},
+        {0, ZORK1_FOREST_PATH, 0, -2}, {0, ZORK1_GRATING_CLEARING, 0, -3}, {0, ZORK1_FOREST_87, -1, -2},
+        {0, ZORK1_FOREST_32, 1, -2},
+        {0, ZORK1_FOREST_167, 2, -2}, {0, ZORK1_CLEARING_128, 2, 0}, {0, ZORK1_CANYON_VIEW, 3, 1},
+        {0, ZORK1_FOREST_221, 2, 2},
     };
     static const WorldPatternRoom zork2[] = {
         // The bank: viewing rooms above the tellers, the Chairman's Office (49) and
         // Bank Entrance (92) below the Safety Depository.
         {0, ZORK2_DEPOSITORY, 0, 0}, {0, ZORK2_WEST_TELLER, -1, 0}, {0, ZORK2_EAST_TELLER, 1, 0},
-        {0, 204, -1, -1}, {0, 102, 1, -1}, {0, 49, 0, 1}, {0, 92, 0, 2},
+        {0, ZORK2_WEST_VIEWING_ROOM, -1, -1}, {0, ZORK2_EAST_VIEWING_ROOM, 1, -1}, {0, ZORK2_CHAIRMANS_OFFICE, 0, 1},
+        {0, ZORK2_BANK_ENTRANCE, 0, 2},
     };
     static const WorldPatternRoom zork3[] = {
         // The lake. Lake Shore stays with the rooms beyond it.
-        {0, ZORK3_LAKE, 0, 0}, {0, 140, -1, 0}, {0, 216, 0, 1}, {0, ZORK3_SCENIC_VISTA, -1, 1},
+        {0, ZORK3_LAKE, 0, 0}, {0, ZORK3_WEST_SHORE, -1, 0}, {0, ZORK3_SOUTH_SHORE, 0, 1},
+        {0, ZORK3_SCENIC_VISTA, -1, 1},
         // The prison: Parapet (36) down to the Dungeon Entrance, corridors around the cell.
-        {1, ZORK3_PRISON_CELL, 0, 0}, {1, ZORK3_NORTH_CORRIDOR, 0, -1}, {1, 36, 0, -2},
-        {1, 43, 1, 0}, {1, 162, -1, 0}, {1, 190, 0, 1}, {1, 159, 0, 2}, {1, ZORK3_DUNGEON_ENTRANCE, 0, 3},
+        {1, ZORK3_PRISON_CELL, 0, 0}, {1, ZORK3_NORTH_CORRIDOR, 0, -1}, {1, ZORK3_PARAPET, 0, -2},
+        {1, ZORK3_EAST_CORRIDOR, 1, 0}, {1, ZORK3_WEST_CORRIDOR, -1, 0}, {1, ZORK3_SOUTH_CORRIDOR, 0, 1},
+        {1, ZORK3_NARROW_CORRIDOR, 0, 2}, {1, ZORK3_DUNGEON_ENTRANCE, 0, 3},
         // The Land of Shadow, all eight rooms of it.
-        {2, 170, -1, -1}, {2, 69, 0, -1}, {2, 123, -1, 0}, {2, 134, 0, 0}, {2, 30, 1, 0},
-        {2, 63, -1, 1}, {2, 186, 0, 1}, {2, 23, 0, 2},
+        {2, ZORK3_LAND_OF_SHADOW_170, -1, -1}, {2, ZORK3_LAND_OF_SHADOW_69, 0, -1},
+        {2, ZORK3_LAND_OF_SHADOW_123, -1, 0}, {2, ZORK3_LAND_OF_SHADOW_134, 0, 0}, {2, ZORK3_LAND_OF_SHADOW_30, 1, 0},
+        {2, ZORK3_LAND_OF_SHADOW_63, -1, 1}, {2, ZORK3_LAND_OF_SHADOW_186, 0, 1}, {2, ZORK3_LAND_OF_SHADOW_23, 0, 2},
         // Around it: Cliff Base (73) and Flathead Ocean (181) to the west, Hairpin Loop
         // (78), the Cliff, and Barren Area (112) above, and Junction (217), Creepy
         // Crawl (55), and the Foggy Room (64) to the east.
-        {2, 73, -2, -1}, {2, 181, -2, 0}, {2, 78, 0, -3}, {2, ZORK3_CLIFF_TOP, 0, -2},
-        {2, 112, 1, -2}, {2, 217, 2, -2}, {2, 55, 2, -1}, {2, 64, 2, 0},
+        {2, ZORK3_CLIFF_BASE, -2, -1}, {2, ZORK3_FLATHEAD_OCEAN_181, -2, 0}, {2, ZORK3_HAIRPIN_LOOP, 0, -3},
+        {2, ZORK3_CLIFF_TOP, 0, -2},
+        {2, ZORK3_BARREN_AREA, 1, -2}, {2, ZORK3_JUNCTION, 2, -2}, {2, ZORK3_CREEPY_CRAWL, 2, -1},
+        {2, ZORK3_FOGGY_ROOM, 2, 0},
     };
     static const WorldPatterns patterns[CHAPTERS] = {
         {zork1, sizeof zork1 / sizeof *zork1}, {zork2, sizeof zork2 / sizeof *zork2},
@@ -2764,18 +2739,26 @@ static bool distinct_room_label(uint8_t room, char out[Z_NAME_MAX]) {
         const char *prefix;
         uint8_t rooms[10];
     } repeated_names[] = {
-        {0, "Forest ", {32, 87, 167, 221}},
-        {0, "Coal Mine ", {3, 90, 112, 173}},
-        {0, "Frigid River ", {37, 45, 53, 174, 182}},
-        {0, "Cave ", {62, 176}},
-        {0, "Clearing ", {128, 160}},
-        {0, "Dead End ", {141, 143, 147, 153, 156}},
-        {2, "Hallway ", {44, 54, 113, 169, 224}},
-        {2, "Narrow Room ", {8, 48, 51, 58, 100, 119, 151, 161, 178, 221}},
-        {2, "Land of Shadow ", {23, 30, 63, 69, 123, 134, 170, 186}},
+        {0, "Forest ", {ZORK1_FOREST_32, ZORK1_FOREST_87, ZORK1_FOREST_167, ZORK1_FOREST_221}},
+        {0, "Coal Mine ", {ZORK1_COAL_MINE_3, ZORK1_COAL_MINE_90, ZORK1_COAL_MINE_112, ZORK1_COAL_MINE_173}},
+        {0, "Frigid River ", {ZORK1_FRIGID_RIVER_37, ZORK1_FRIGID_RIVER_45, ZORK1_FRIGID_RIVER_53,
+                              ZORK1_FRIGID_RIVER_174, ZORK1_FRIGID_RIVER_182}},
+        {0, "Cave ", {ZORK1_TINY_CAVE, ZORK1_CAVE_BELOW_ALTAR}},
+        {0, "Clearing ", {ZORK1_CLEARING_128, ZORK1_GRATING_CLEARING}},
+        {0, "Dead End ", {ZORK1_DEAD_END_141, ZORK1_DEAD_END_143, ZORK1_DEAD_END_147, ZORK1_DEAD_END_153,
+                          ZORK1_DEAD_END_156}},
+        {2, "Hallway ", {ZORK3_GUARDIANS_HALL, ZORK3_GUARDIANS_SOUTH, ZORK3_HALLWAY_113, ZORK3_HALLWAY_169,
+                         ZORK3_GUARDIANS_NORTH}},
+        {2, "Narrow Room ", {ZORK3_NARROW_ROOM_8, ZORK3_NARROW_GUARDIANS_EAST, ZORK3_NARROW_ROOM_51,
+                             ZORK3_NARROW_STATUES_EAST, ZORK3_NARROW_ROOM_100, ZORK3_NARROW_ROOM_119,
+                             ZORK3_NARROW_GUARDIANS_WEST, ZORK3_NARROW_STATUES_WEST, ZORK3_NARROW_ROOM_178,
+                             ZORK3_NARROW_ROOM_221}},
+        {2, "Land of Shadow ", {ZORK3_LAND_OF_SHADOW_23, ZORK3_LAND_OF_SHADOW_30, ZORK3_LAND_OF_SHADOW_63,
+                                ZORK3_LAND_OF_SHADOW_69, ZORK3_LAND_OF_SHADOW_123, ZORK3_LAND_OF_SHADOW_134,
+                                ZORK3_LAND_OF_SHADOW_170, ZORK3_LAND_OF_SHADOW_186}},
         {2, "Prison Cell ", {ZORK3_PRISON_CELL, ZORK3_PRISON_CELL_ALT, ZORK3_PRISON_CELL_ISOLATED}},
-        {2, "Dead End ", {86, 138}},
-        {2, "Dark Place ", {155, 177}},
+        {2, "Dead End ", {ZORK3_DEAD_END_86, ZORK3_MINE_DEAD_END}},
+        {2, "Dark Place ", {ZORK3_DARK_PLACE_155, ZORK3_DARK_PLACE_177}},
     };
     for (unsigned i = 0; i < sizeof(repeated_names) / sizeof(*repeated_names); i++) {
         if (repeated_names[i].chapter != chapter) continue;
@@ -2817,7 +2800,7 @@ static bool distinct_room_label(uint8_t room, char out[Z_NAME_MAX]) {
 
 static void world_label(uint8_t room, char out[Z_NAME_MAX]) {
     if (distinct_room_label(room, out)) return;
-    if (chapter == 2 && room == ROYAL_PUZZLE_ROOM) {
+    if (chapter == 2 && room == ZORK3_ROYAL_PUZZLE_ROOM) {
         out[0] = 0;
         append_text(out, Z_NAME_MAX, "Royal Puzzle");
     } else {
@@ -2887,7 +2870,7 @@ static const char *map_above_label(unsigned destination) {
     unsigned focus = world_selected ? world_selected : map_room;
     if ((chapter == 0 && ((focus == ZORK1_TORCH_ROOM && destination == ZORK1_DOME_ROOM) ||
                           (focus == ZORK1_CAVE_BELOW_ALTAR && destination == ZORK1_ALTAR))) ||
-        (chapter == 2 && ((focus == ZORK3_AQUEDUCT && destination == 39) ||
+        (chapter == 2 && ((focus == ZORK3_AQUEDUCT && destination == ZORK3_KEY_ROOM) ||
                           (focus == ZORK3_CLIFF_LEDGE && destination == ZORK3_CLIFF_TOP))))
         return "Above";
     return "Up";
@@ -3182,15 +3165,15 @@ static void draw_explore(bool reviewing) {
 
     if (dark) {
         fill(0, ART_Y, SCREEN_W, ART_HEIGHT, BLACK);
-        if (chapter == 1 && room_object == 125)
+        if (chapter == 1 && room_object == ZORK2_CRYPT)
             draw_room_details(chapter, room_object, story_scene(chapter, room_name), &nearby, focused);
     }
-    else if (chapter == 2 && room_object == ROYAL_PUZZLE_ROOM)
+    else if (chapter == 2 && room_object == ZORK3_ROYAL_PUZZLE_ROOM)
         draw_puzzle_map(&puzzle_map, &nearby, focused);
     else {
         const Color *art = story_scene(chapter, room_name);
         scene_rows(ART_Y, art + 10 * SCREEN_W, ART_HEIGHT);
-        if (chapter == 2 && room_object == 143 &&
+        if (chapter == 2 && room_object == ZORK3_PUZZLE_ENTRANCE_ALT &&
             text_has(response, "With the help of the ladder, you exit the puzzle."))
             draw_puzzle_exit_ladder();
         if (!barrow_ending) draw_room_details(chapter, room_object, art, &nearby, focused);
@@ -3247,7 +3230,8 @@ static void draw_explore(bool reviewing) {
             if (focused) {
                 draw_story_icon(chapter, focused, 8, TEXT_Y + 2);
                 story_name(chapter, focused, item);
-                if (chapter == 2 && room_object == 45 && focused == 11 && !z_attr(183, ATTR_OPEN)) {
+                if (chapter == 2 && room_object == ZORK3_PRISON_CELL && focused == ZORK3_DUNGEON_MASTER_11 &&
+                    !z_attr(ZORK3_CELL_DOOR, ATTR_OPEN)) {
                     item[0] = 0;
                     append_text(item, sizeof(item), "Dungeon Master (outside)");
                 }
@@ -3422,9 +3406,9 @@ static unsigned path_exit_rank(unsigned room, unsigned direction, unsigned desti
 static bool fixed_path_alias_allowed(unsigned room, unsigned destination) {
     // These cases shared a listed destination but did not produce successful
     // equivalent moves in the audit. Preserve both story choices.
-    return !(chapter == 0 && room == 95 && destination == 86) &&
-           !(chapter == 2 && ((room == 177 && destination == 155) ||
-                             (room == 228 && destination == ZORK3_TIMBER_ROOM)));
+    return !(chapter == 0 && room == ZORK1_RESERVOIR && destination == ZORK1_STREAM) &&
+           !(chapter == 2 && ((room == ZORK3_DARK_PLACE_177 && destination == ZORK3_DARK_PLACE_155) ||
+                             (room == ZORK3_DRAFTY_ROOM && destination == ZORK3_TIMBER_ROOM)));
 }
 
 static unsigned canonical_fixed_path(unsigned room, unsigned direction, unsigned destination) {
@@ -3450,34 +3434,34 @@ static unsigned canonical_routine_path(unsigned room, unsigned direction) {
         uint8_t chapter, room, primary;
         uint16_t aliases;
     } groups[] = {
-        {0, 27, 11, 1 << 1},              // Kitchen window: Out.
-        {0, ZORK1_HADES_GATE, 2, 1 << 10}, // Gate: South.
-        {0, 47, 8, 1 << 3},               // Aragain Falls: Up onto the rainbow.
+        {0, ZORK1_KITCHEN, 11, 1 << 1},               // Kitchen window: Out.
+        {0, ZORK1_HADES_GATE, 2, 1 << 10},            // Gate: South.
+        {0, ZORK1_FALLS, 8, 1 << 3},                  // Aragain Falls: Up onto the rainbow.
         {0, ZORK1_RAINBOW_END, 8, (1 << 1) | (1 << 4)},
-        {0, 85, 10, 1 << 3},              // Behind House window: In.
-        {0, 249, 1, 1 << 11},             // Drafty Room: East.
-        {1, ZORK2_GUARDED_ROOM, 2, 1 << 10}, // Cobwebbed door: South.
-        {1, ZORK2_WORKSHOP, 0, 1 << 11},  // Wizard's Workshop: North.
-        {1, 46, 10, 1 << 0},              // Tiny Room door: In.
-        {1, 59, 11, 1 << 2},              // Dreary Room door: Out.
-        {1, ZORK2_KENNEL, 4, 1 << 11},      // Kennel: Northeast.
-        {1, ZORK2_CRYPT_ANTEROOM, 2, 1 << 10}, // Crypt door: South.
-        {1, ZORK2_CERBERUS_ROOM, 1, 1 << 10},   // Crypt Anteroom entrance: East.
-        {1, ZORK2_LOW_ROOM, 5, 1 << 11},        // Tea Room exit: Southeast.
+        {0, ZORK1_BEHIND_HOUSE, 10, 1 << 3},          // Behind House window: In.
+        {0, ZORK1_DRAFTY_ROOM, 1, 1 << 11},           // Drafty Room: East.
+        {1, ZORK2_GUARDED_ROOM, 2, 1 << 10},          // Cobwebbed door: South.
+        {1, ZORK2_WORKSHOP, 0, 1 << 11},              // Wizard's Workshop: North.
+        {1, ZORK2_TINY_ROOM, 10, 1 << 0},             // Tiny Room door: In.
+        {1, ZORK2_DREARY_ROOM, 11, 1 << 2},           // Dreary Room door: Out.
+        {1, ZORK2_KENNEL, 4, 1 << 11},                // Kennel: Northeast.
+        {1, ZORK2_CRYPT_ANTEROOM, 2, 1 << 10},        // Crypt door: South.
+        {1, ZORK2_CERBERUS_ROOM, 1, 1 << 10},         // Crypt Anteroom entrance: East.
+        {1, ZORK2_LOW_ROOM, 5, 1 << 11},              // Tea Room exit: Southeast.
         {2, ZORK3_GUARDIANS_SOUTH, 0, (1 << 4) | (1 << 7)},
         {2, ZORK3_GUARDIANS_HALL, 0, (1 << 4) | (1 << 7)},
         {2, ZORK3_GUARDIANS_HALL, 2, (1 << 5) | (1 << 6)},
         {2, ZORK3_GUARDIANS_NORTH, 2, (1 << 5) | (1 << 6)},
-        {2, 6, 0, (1 << 4) | (1 << 7)},   // Beam Room: North.
-        {2, ZORK3_PRISON_CELL, 0, 1 << 11}, // Prison Cell: North.
+        {2, ZORK3_BEAM_ROOM, 0, (1 << 4) | (1 << 7)}, // Beam Room: North.
+        {2, ZORK3_PRISON_CELL, 0, 1 << 11},           // Prison Cell: North.
         {2, ZORK3_TECHNOLOGY_PAST, 2, 1 << 11},
         {2, ZORK3_TECHNOLOGY_947, 2, 1 << 11},
         {2, ZORK3_JEWEL_PAST, 3, 1 << 11},
         {2, ZORK3_JEWEL_947, 3, 1 << 11},
-        {2, ZORK3_BUTTON_ROOM, 8, 1 << 2}, // Button Room: Up.
-        {2, ZORK3_ENGRAVINGS_ROOM, 9, 1 << 0}, // Engravings Room: Down.
-        {2, 103, 11, 1 << 3},             // Jewel Room: Out.
-        {2, 176, 11, 1 << 2},             // Technology Museum: Out.
+        {2, ZORK3_BUTTON_ROOM, 8, 1 << 2},            // Button Room: Up.
+        {2, ZORK3_ENGRAVINGS_ROOM, 9, 1 << 0},        // Engravings Room: Down.
+        {2, ZORK3_JEWEL_PRESENT, 11, 1 << 3},         // Jewel Room: Out.
+        {2, ZORK3_TECHNOLOGY_PRESENT, 11, 1 << 2},    // Technology Museum: Out.
     };
     if (chapter == 2 && room == ZORK3_ENGRAVINGS_ROOM &&
         !z_attr(ZORK3_ENGRAVINGS_SECRET_DOOR, ATTR_OPEN))
@@ -3499,7 +3483,7 @@ static unsigned canonical_routine_path(unsigned room, unsigned direction) {
 
 static unsigned canonical_traversal_direction(unsigned room, unsigned direction, unsigned destination) {
     if (direction >= GRAPH_DIR_OTHER || !destination || angled_room_number(room) ||
-        carousel_room(room) || (chapter == 2 && room == ROYAL_PUZZLE_ROOM))
+        carousel_room(room) || (chapter == 2 && room == ZORK3_ROYAL_PUZZLE_ROOM))
         return direction;
     if (chapter == 1 && room == ZORK2_LOW_ROOM) {
         if (destination == ZORK2_MACHINE_ROOM) return 1;
@@ -3527,7 +3511,7 @@ static void collect_paths(void) {
     }
 
     static const uint8_t puzzle_neighbor[8] = {1, 5, 7, 3, 2, 8, 6, 0};
-    bool royal_puzzle = chapter == 2 && room_object == ROYAL_PUZZLE_ROOM;
+    bool royal_puzzle = chapter == 2 && room_object == ZORK3_ROYAL_PUZZLE_ROOM;
     unsigned available = 0;
     for (unsigned direction = 0; direction < 12; direction++) {
         if (stream_boat_instruction(room_object, direction)) {
@@ -3607,7 +3591,7 @@ static void draw_path_destination(void) {
     }
     if (selected >= path_count || dark ||
         (carousel_room(room_object) && !carousel_stopped()) ||
-        (chapter == 2 && room_object == ROYAL_PUZZLE_ROOM))
+        (chapter == 2 && room_object == ZORK3_ROYAL_PUZZLE_ROOM))
         return;
 
     unsigned direction = path_options[selected];
@@ -3637,7 +3621,7 @@ static const char *path_uncertainty(unsigned direction) {
         return carousel_stopped() && direction < 8 ? NULL : "Random";
     // These have no condition to meet, or explain themselves on screen.
     if (angled_room_number(room_object) || (chapter == 1 && room_object == ZORK2_LOW_ROOM) ||
-        (chapter == 2 && room_object == ROYAL_PUZZLE_ROOM)) return NULL;
+        (chapter == 2 && room_object == ZORK3_ROYAL_PUZZLE_ROOM)) return NULL;
     if (always_refused(room_object, direction)) return "No way";
     const uint8_t *exit;
     size_t size = z_property(room_object, path_properties[direction], &exit);
@@ -3666,20 +3650,20 @@ static const char *path_movement_cue(unsigned direction) {
         uint16_t directions;
         const char *cue;
     } cues[] = {
-        {0, 85, IN, "Window"},                // Behind House
-        {0, 27, OUT, "Window"},               // Kitchen
+        {0, ZORK1_BEHIND_HOUSE, IN, "Window"},
+        {0, ZORK1_KITCHEN, OUT, "Window"},
         {0, ZORK1_LIVING_ROOM, DOWN, "Trap door"},
-        {0, 33, UP, "Trap door"},             // Cellar
-        {0, 160, DOWN, "Grating"},            // Clearing
-        {0, 216, UP, "Grating"},              // Grating Room
+        {0, ZORK1_CELLAR, UP, "Trap door"},
+        {0, ZORK1_GRATING_CLEARING, DOWN, "Grating"},
+        {0, ZORK1_GRATING_ROOM, UP, "Grating"},
         {0, ZORK1_DOME_ROOM, DOWN, "Climb rope"},
         {0, ZORK1_LADDER_TOP, DOWN, "Ladder"},
         {0, ZORK1_LADDER_BOTTOM, UP, "Ladder"},
-        {0, 238, UP, "Climb tree"},            // Forest Path
-        {0, 5, DOWN, "Climb down"},           // Up a Tree
-        {1, 46, DOWN, "Climb down"},          // Tiny Room
-        {1, 124, UP, "Climb up"},             // Ledge in Ravine
-        {2, 39, DOWN, "Manhole"},             // Key Room
+        {0, ZORK1_FOREST_PATH, UP, "Climb tree"},
+        {0, ZORK1_UP_A_TREE, DOWN, "Climb down"},
+        {1, ZORK2_TINY_ROOM, DOWN, "Climb down"},
+        {1, ZORK2_LEDGE_IN_RAVINE, UP, "Climb up"},
+        {2, ZORK3_KEY_ROOM, DOWN, "Manhole"},
         {2, ZORK3_WATER_SLIDE, DOWN, "Slide down"},
         {2, ZORK3_LAKE, DOWN, "Dive"},
         {2, ZORK3_UNDERWATER, UP, "Surface"},
@@ -3690,8 +3674,8 @@ static const char *path_movement_cue(unsigned direction) {
             !(cues[i].directions & (1u << direction))) continue;
         // Keep scenery concealed until the story uncovers or sets it up.
         if (chapter == 0 &&
-            ((room_object == ZORK1_LIVING_ROOM && z_attr(ZORK1_TRAP_DOOR, ATTR_INVISIBLE)) ||
-             (room_object == 160 && z_attr(29, ATTR_INVISIBLE)))) return 0;
+            ((room_object == ZORK1_LIVING_ROOM && z_attr(ZORK1_TRAP_DOOR, ZORK1_ATTR_INVISIBLE)) ||
+             (room_object == ZORK1_GRATING_CLEARING && z_attr(ZORK1_GRATING, ZORK1_ATTR_INVISIBLE)))) return 0;
         return cues[i].cue;
     }
     return 0;
@@ -3967,45 +3951,46 @@ static bool award_revealed(unsigned id) {
     if (award_earned(id) || awards[id].visible) return true;
     if (award_from_launcher || award_chapter != chapter) return false;
     switch (id) {
-        case Z1_THE_RAINBOW_ROAD: return room_seen(47) || room_seen(125);
+        case Z1_THE_RAINBOW_ROAD: return room_seen(ZORK1_FALLS) || room_seen(ZORK1_RAINBOW_END);
         case Z1_SOUND_INVESTMENT: return room_seen(ZORK1_LOUD_ROOM);
         case Z1_BELL_BOOK_AND_CANDLE: return room_seen(ZORK1_HADES_GATE);
         case Z1_THE_FULL_COLLECTION: return award_case_treasures() >= ZORK1_FULL_COLLECTION_HINT;
         case Z1_CANARY_IN_A_COAL_MINE: return (award_attempt & Z1_SAW_CANARY) != 0;
-        case Z1_A_SHINY_DISTRACTION: case Z1_THE_THIEF_S_CACHE: return room_seen(82);
-        case Z1_BACK_FROM_THE_UNDERWORLD: return room_seen(13);
+        case Z1_A_SHINY_DISTRACTION: case Z1_THE_THIEF_S_CACHE: return room_seen(ZORK1_TREASURE_ROOM);
+        case Z1_BACK_FROM_THE_UNDERWORLD: return room_seen(ZORK1_LAND_OF_THE_DEAD);
         case Z1_THE_ALTARS_LESSON: return visual_state_cyclops_clue_read();
         case Z2_SPELL_LEARNER: return visual_state_wizard_spells() != 0;
-        case Z2_SPELLBOOK_IN_PRACTICE: return visual_state_wizard_spells() != 0 || room_seen(232);
-        case Z2_SWEET_TALK: return room_seen(28);
-        case Z2_ROBOT_WRANGLER: return room_seen(187);
-        case Z2_A_MATTER_OF_SCALE: return room_seen(122) || room_seen(82);
-        case Z2_THE_RIGHT_ANSWER: return room_seen(238);
-        case Z2_WELL_TRAVELED: return room_seen(119);
-        case Z2_THE_BANK_JOB: return room_seen(92);
+        case Z2_SPELLBOOK_IN_PRACTICE: return visual_state_wizard_spells() != 0 || room_seen(ZORK2_WHITE_BOOK);
+        case Z2_SWEET_TALK: return room_seen(ZORK2_GUARDED_ROOM);
+        case Z2_ROBOT_WRANGLER: return room_seen(ZORK2_LOW_ROOM);
+        case Z2_A_MATTER_OF_SCALE: return room_seen(ZORK2_POSTS_ROOM) || room_seen(ZORK2_POOL_ROOM);
+        case Z2_THE_RIGHT_ANSWER: return room_seen(ZORK2_RIDDLE_ROOM);
+        case Z2_WELL_TRAVELED: return room_seen(ZORK2_CIRCULAR_ROOM);
+        case Z2_THE_BANK_JOB: return room_seen(ZORK2_BANK_ENTRANCE);
         case Z2_SAFE_DEPOSIT: return award_earned(Z2_THE_BANK_JOB);
-        case Z2_HOT_AIR: return room_seen(176);
+        case Z2_HOT_AIR: return room_seen(ZORK2_VOLCANO_BOTTOM);
         case Z2_A_SAFE_LANDING: return award_earned(Z2_HOT_AIR);
         case Z2_THE_DRAGON_OUTWITTED: return room_seen(ZORK2_DRAGON_ROOM);
         case Z2_A_ROYAL_AUDIENCE: return room_seen(ZORK2_DRAGONS_LAIR);
-        case Z2_FRIEND_OF_THE_WATCHDOG: return room_seen(162);
+        case Z2_FRIEND_OF_THE_WATCHDOG: return room_seen(ZORK2_CERBERUS_ROOM);
         case Z2_THE_SECRET_DOOR: return room_seen(ZORK2_CRYPT) || room_seen(ZORK2_MARBLE_HALL);
         case Z2_A_DEMON_S_BARGAIN: return (award_attempt & Z2_MET_DEMON) != 0;
         case Z3_A_HELPING_HAND:
             return room_seen(ZORK3_OLD_MAN) ||
                    (room_object == ZORK3_ENGRAVINGS_ROOM && z_parent(ZORK3_OLD_MAN) == room_object);
         case Z3_LAKE_DIVER: return room_seen(ZORK3_LAKE);
-        case Z3_A_CAN_DO_ATTITUDE: return room_seen(ZORK3_UNDERWATER) && z_parent(195) == ZORK3_UNDERWATER;
+        case Z3_A_CAN_DO_ATTITUDE:
+            return room_seen(ZORK3_UNDERWATER) && z_parent(ZORK3_GRUE_REPELLENT) == ZORK3_UNDERWATER;
         case Z3_TIME_TRAVELER: case Z3_THREE_TIMES_THE_VIEW: return award_earned(Z3_MUSEUM_MEMBER);
         case Z3_MUSEUM_S_MESSAGE: case Z3_A_RING_THROUGH_TIME: return award_earned(Z3_MUSEUM_MEMBER);
-        case Z3_A_ROYAL_MOVE: return room_seen(ROYAL_PUZZLE_ROOM);
-        case Z3_SIDE_ROOM_TOURIST: return room_seen(ZORK3_PUZZLE_ENTRANCE) || room_seen(143);
+        case Z3_A_ROYAL_MOVE: return room_seen(ZORK3_ROYAL_PUZZLE_ROOM);
+        case Z3_SIDE_ROOM_TOURIST: return room_seen(ZORK3_PUZZLE_ENTRANCE) || room_seen(ZORK3_PUZZLE_ENTRANCE_ALT);
         case Z3_THROUGH_THE_LOOKING_GLASS: case Z3_SHORT_POLE_LONG_WAY: case Z3_A_NARROW_ESCAPE:
-            return room_seen(160);
+            return room_seen(ZORK3_MIRROR_INTERIOR);
         case Z3_THE_GUARDIANS_SECRET:
             return room_seen(ZORK3_GUARDIANS_SOUTH) || room_seen(ZORK3_GUARDIANS_NORTH);
         case Z3_THE_HIDDEN_WAY: return award_earned(Z3_A_HELPING_HAND);
-        case Z3_PRISON_BREAK: return room_seen(45) || room_seen(ZORK3_PRISON_CELL_ALT);
+        case Z3_PRISON_BREAK: return room_seen(ZORK3_PRISON_CELL) || room_seen(ZORK3_PRISON_CELL_ALT);
         case Z3_THE_FINAL_DOOR: return room_seen(ZORK3_PRISON_CELL_ALT);
         default: return false;
     }
@@ -4159,7 +4144,7 @@ static void draw_trilogy_achievements(void) {
 enum { LIGHT_METER_RIGHT = 212, LIGHT_METER_SEGMENTS = 5 };
 static const uint8_t lantern_ids[] = {146, 149, 126};
 static const uint16_t lantern_full_turns[] = {385, 650, 650};
-enum { ZORK1_CANDLES = 26, ZORK1_CANDLE_TURNS = 75 };
+enum { ZORK1_CANDLE_TURNS = 75 };
 static const uint8_t matchbook_ids[] = {17, 23, 0};
 
 // Segments to fill, rounding up so any light left shows at least one.
@@ -4563,165 +4548,196 @@ static const uint8_t zork1_treasures[] = {
 static void zork1_next_steps(NextStepList *list, unsigned player) {
     // A spirit can do nothing else until it returns to life.
     if (z_zork1_player_is_ghost()) {
-        suggest(list, true, 129, "Find a way to resurrect yourself.", "What happens when you die in Zork I?");
+        suggest(list, true, ZORK1_ALTAR, "Find a way to resurrect yourself.", "What happens when you die in Zork I?");
         return;
     }
     bool carrying_treasure = false;
     for (unsigned i = 0; i < sizeof zork1_treasures; i++)
         if (carried_by(zork1_treasures[i], player)) carrying_treasure = true;
-    unsigned book = z_parent(196);
-    bool book_unread = room_seen(129) && !visual_state_cyclops_clue_read();
+    unsigned book = z_parent(ZORK1_BLACK_BOOK);
+    bool book_unread = room_seen(ZORK1_ALTAR) && !visual_state_cyclops_clue_read();
 
-    suggest(list, !room_seen(27) && !room_seen(75), 0,
+    suggest(list, !room_seen(ZORK1_KITCHEN) && !room_seen(ZORK1_LIVING_ROOM), 0,
             "Find a way into the white house.", "How do I get into the house?");
-    suggest(list, room_seen(75) && !room_seen(33), 75,
+    suggest(list, room_seen(ZORK1_LIVING_ROOM) && !room_seen(ZORK1_CELLAR), ZORK1_LIVING_ROOM,
             "Search the Living Room for a way down.", "How do I get into the dungeons?");
-    suggest(list, carrying_treasure && room_seen(75), 75,
+    suggest(list, carrying_treasure && room_seen(ZORK1_LIVING_ROOM), ZORK1_LIVING_ROOM,
             "Bring your treasures to the trophy case in the Living Room.", NULL);
-    suggest(list, room_seen(127) && z_parent(150) == 127, 127,
+    suggest(list, room_seen(ZORK1_TROLL_ROOM) && z_parent(ZORK1_TROLL) == ZORK1_TROLL_ROOM, ZORK1_TROLL_ROOM,
             "Get past the troll in the Troll Room.", "How do I negotiate with the Troll?");
-    suggest(list, room_seen(11) && !z_global(99) && !room_seen(18), 11,
+    suggest(list, room_seen(ZORK1_DOME_ROOM) && !z_global(ZORK1_DOME_ROPE_TIED) &&
+        !room_seen(ZORK1_TORCH_ROOM), ZORK1_DOME_ROOM,
             "Find a way down from the Dome Room.", "Can I get anywhere from the Dome Room?");
     suggest(list, book_unread && book == player, 0,
             "Read the black book in your bag.", "How do I get past the Cyclops?");
-    suggest(list, book_unread && (book == 129 || (book == 35 && z_parent(35) == 129)), 129,
+    suggest(list, book_unread && (book == ZORK1_ALTAR || (book == ZORK1_TEMPLE_ALTAR &&
+        z_parent(ZORK1_TEMPLE_ALTAR) == ZORK1_ALTAR)), ZORK1_ALTAR,
             "Read the black book at the Altar.", "How do I get past the Cyclops?");
-    suggest(list, room_seen(78) && z_parent(199) == 78 && !room_seen(82) && !room_seen(117), 78,
+    suggest(list, room_seen(ZORK1_CYCLOPS_ROOM) && z_parent(ZORK1_CYCLOPS) == ZORK1_CYCLOPS_ROOM &&
+        !room_seen(ZORK1_TREASURE_ROOM) && !room_seen(ZORK1_STRANGE_PASSAGE), ZORK1_CYCLOPS_ROOM,
             "Get past the cyclops in the Cyclops Room.", "How do I get past the Cyclops?");
-    suggest(list, z_parent(105) == player && !z_attr(105, ATTR_OPEN) && z_parent(164), 0,
+    suggest(list, z_parent(ZORK1_EGG) == player && !z_attr(ZORK1_EGG, ATTR_OPEN) && z_parent(ZORK1_THIEF), 0,
             "Find someone skilled enough to open the jeweled egg.", "How do I open the egg without damaging it?");
-    suggest(list, room_seen(82) && z_parent(164), 82,
+    suggest(list, room_seen(ZORK1_TREASURE_ROOM) && z_parent(ZORK1_THIEF), ZORK1_TREASURE_ROOM,
             "Defeat the thief in the Treasure Room when you're ready.", "How do I kill the Thief?");
-    suggest(list, room_seen(216) && z_parent(96) == player && !z_attr(29, ATTR_OPEN), 216,
+    suggest(list, room_seen(ZORK1_GRATING_ROOM) && z_parent(ZORK1_SKELETON_KEY) == player &&
+        !z_attr(ZORK1_GRATING, ATTR_OPEN), ZORK1_GRATING_ROOM,
             "Revisit the Grating Room with the skeleton key.", "How do I open the grating?");
-    suggest(list, room_seen(178) && !z_global(56), 178,
+    suggest(list, room_seen(ZORK1_DAM) && !z_global(ZORK1_SLUICES_OPEN), ZORK1_DAM,
             "Find a way to open the gates of the dam.", "How is the control panel operated?");
-    suggest(list, room_seen(205) && z_parent(201) == 205 && !z_global(93), 205,
+    suggest(list, room_seen(ZORK1_LOUD_ROOM) && z_parent(ZORK1_PLATINUM_BAR) == ZORK1_LOUD_ROOM &&
+        !z_global(ZORK1_LOUD_ROOM_QUIET), ZORK1_LOUD_ROOM,
             "Quiet the Loud Room to claim the platinum bar.", "How do I get the platinum bar?");
-    suggest(list, z_parent(80) == player && !z_parent(133), 0,
+    suggest(list, z_parent(ZORK1_CANARY) == player && !z_parent(ZORK1_BAUBLE), 0,
             "Wind the golden canary somewhere in the forest.",
             "Once I have the canary in an undamaged state, what do I do with it?");
-    suggest(list, room_seen(38) && !z_global(111), 38,
+    suggest(list, room_seen(ZORK1_HADES_GATE) && !z_global(ZORK1_HADES_CLEARED), ZORK1_HADES_GATE,
             "Find a way past the spirits at the Entrance to Hades.", "How do I enter Hades?");
-    suggest(list, (room_seen(125) || room_seen(47)) && !z_global(108), 125,
+    suggest(list, (room_seen(ZORK1_RAINBOW_END) || room_seen(ZORK1_FALLS)) &&
+        !z_global(ZORK1_RAINBOW_SOLID), ZORK1_RAINBOW_END,
             "Find a way to make the rainbow solid.", "What is the significance of the rainbow?");
-    suggest(list, room_seen(8) && !room_seen(249), 8,
+    suggest(list, room_seen(ZORK1_TIMBER_ROOM) && !room_seen(ZORK1_DRAFTY_ROOM), ZORK1_TIMBER_ROOM,
             "Find a way through the narrow passage in the Timber Room.",
             "How do I get through the narrow passage from the Timber Room?");
-    suggest(list, room_seen(89) && !z_parent(192), 89,
+    suggest(list, room_seen(ZORK1_MACHINE_ROOM) && !z_parent(ZORK1_DIAMOND), ZORK1_MACHINE_ROOM,
             "Figure out the machine in the Machine Room.", "How do I use the machine?");
-    suggest(list, room_seen(111) && z_parent(219) == 111, 111,
+    suggest(list, room_seen(ZORK1_DAM_BASE) && z_parent(ZORK1_PILE_OF_PLASTIC) == ZORK1_DAM_BASE, ZORK1_DAM_BASE,
             "Find a way to inflate the pile of plastic at Dam Base.", "What is the pile of plastic good for?");
-    suggest(list, room_seen(111) && z_parent(208) == 111 && z_parent(player) != 208, 111,
+    suggest(list, room_seen(ZORK1_DAM_BASE) && z_parent(ZORK1_MAGIC_BOAT) == ZORK1_DAM_BASE &&
+        z_parent(player) != ZORK1_MAGIC_BOAT, ZORK1_DAM_BASE,
             "Board the boat at Dam Base.", "How do I control the boat?");
-    suggest(list, z_parent(185) == player && !z_attr(185, ATTR_OPEN), 0, "Open the red buoy.", NULL);
-    suggest(list, room_seen(155) && z_attr(126, ATTR_INVISIBLE), 155,
+    suggest(list, z_parent(ZORK1_RED_BUOY) == player &&
+        !z_attr(ZORK1_RED_BUOY, ATTR_OPEN), 0, "Open the red buoy.", NULL);
+    suggest(list, room_seen(ZORK1_SANDY_CAVE) && z_attr(ZORK1_SCARAB, ZORK1_ATTR_INVISIBLE), ZORK1_SANDY_CAVE,
             "Search the sand in the Sandy Cave.", "Where can I use the shovel?");
-    suggest(list, z_global(107) && z_parent(24) == 197, 75,
+    suggest(list, z_global(ZORK1_ALL_TREASURES_IN_CASE) &&
+        z_parent(ZORK1_ANCIENT_MAP) == ZORK1_TROPHY_CASE, ZORK1_LIVING_ROOM,
             "Take the ancient map from the trophy case.", "How do I get into the Stone Barrow?");
-    suggest(list, z_global(107) && z_parent(24) == player && !room_seen(244), 0,
+    suggest(list, z_global(ZORK1_ALL_TREASURES_IN_CASE) && z_parent(ZORK1_ANCIENT_MAP) == player &&
+        !room_seen(ZORK1_STONE_BARROW_244), 0,
             "Follow the ancient map.", "How do I get into the Stone Barrow?");
 }
 
 static void zork2_next_steps(NextStepList *list, unsigned player) {
-    bool full_teapot = z_parent(186) == 107 && z_parent(107) == player;
-    bool holding_sphere = z_parent(29) == player || z_parent(31) == player || z_parent(33) == player;
+    bool full_teapot = z_parent(ZORK2_WATER_186) == ZORK2_TEAPOT && z_parent(ZORK2_TEAPOT) == player;
+    bool holding_sphere = z_parent(ZORK2_RUBY_SPHERE) == player || z_parent(ZORK2_DIAMOND_SPHERE) == player ||
+        z_parent(ZORK2_SAPPHIRE_SPHERE) == player;
 
-    suggest(list, room_seen(238) && !z_attr(7, ATTR_OPEN), 238,
+    suggest(list, room_seen(ZORK2_RIDDLE_ROOM) && !z_attr(ZORK2_RIDDLE_DOOR, ATTR_OPEN), ZORK2_RIDDLE_ROOM,
             "Try an answer to the riddle in the Riddle Room.", "What is the solution to the riddle?");
-    suggest(list, room_seen(119) && z_parent(52) == 119 && full_teapot, 119,
+    suggest(list, room_seen(ZORK2_CIRCULAR_ROOM) && z_parent(ZORK2_BUCKET) == ZORK2_CIRCULAR_ROOM &&
+        full_teapot, ZORK2_CIRCULAR_ROOM,
             "Return to the Circular Room with the full teapot.", "Can I get up the well, and if so, how?");
-    suggest(list, room_seen(119) && !room_seen(8) && !full_teapot, 119,
+    suggest(list, room_seen(ZORK2_CIRCULAR_ROOM) && !room_seen(ZORK2_TOP_OF_WELL) && !full_teapot, ZORK2_CIRCULAR_ROOM,
             "Find a way up the well in the Circular Room.", "Can I get up the well, and if so, how?");
-    suggest(list, room_seen(190) && !room_seen(122), 190,
+    suggest(list, room_seen(ZORK2_TEA_ROOM) && !room_seen(ZORK2_POSTS_ROOM), ZORK2_TEA_ROOM,
             "Sample the cakes in the Tea Room.", "What do the cakes do?");
-    suggest(list, room_seen(82) && z_parent(39) == 82, 82,
+    suggest(list, room_seen(ZORK2_POOL_ROOM) && z_parent(ZORK2_POOL_OF_TEARS) == ZORK2_POOL_ROOM, ZORK2_POOL_ROOM,
             "Find a way to deal with the pool in the Pool Room.", "How can I get the object under the water?");
-    suggest(list, room_object == 106, 106, "Get someone to lift the cage.", "How can I take the red sphere?");
-    suggest(list, room_seen(54) && z_parent(29) == 54 && room_object != 106, 54,
+    suggest(list, room_object == ZORK2_GAS_CAGE, ZORK2_GAS_CAGE, "Get someone to lift the cage.",
+        "How can I take the red sphere?");
+    suggest(list, room_seen(ZORK2_DINGY_CLOSET) && z_parent(ZORK2_RUBY_SPHERE) == ZORK2_DINGY_CLOSET &&
+        room_object != ZORK2_GAS_CAGE, ZORK2_DINGY_CLOSET,
             "Find a safe way to take the red sphere in the Dingy Closet.", "How can I take the red sphere?");
-    suggest(list, room_seen(144) && !z_global(6), 144,
+    suggest(list, room_seen(ZORK2_CAROUSEL) && !z_global(ZORK2_CAROUSEL_STOPPED), ZORK2_CAROUSEL,
             "Find a way to stop the Carousel Room from spinning.",
             "I'm getting tired of the carousel; can it be stopped?");
-    suggest(list, z_global(6) && z_parent(140) == 22, 144, "Open the steel box in the Carousel Room.", NULL);
-    suggest(list, room_seen(46) && !z_global(19), 46,
+    suggest(list, z_global(ZORK2_CAROUSEL_STOPPED) &&
+        z_parent(ZORK2_VIOLIN) == ZORK2_STEEL_BOX, ZORK2_CAROUSEL, "Open the steel box in the Carousel Room.", NULL);
+    suggest(list, room_seen(ZORK2_TINY_ROOM) && !z_global(ZORK2_OAK_DOOR_UNLOCKED), ZORK2_TINY_ROOM,
             "Find a way through the locked door in the Tiny Room.", "How do I open the door in the Tiny Room?");
-    suggest(list, room_seen(248) && !z_global(90), 248,
+    suggest(list, room_seen(ZORK2_DRAGON_ROOM) && !z_global(ZORK2_GLACIER_MELTED), ZORK2_DRAGON_ROOM,
             "Find a way past the dragon in the Dragon Room.", "How do I kill the dragon?");
-    suggest(list, room_seen(201) && z_parent(150) == 201 && !z_global(82), 201,
+    suggest(list, room_seen(ZORK2_DRAGONS_LAIR) && z_parent(ZORK2_PRINCESS) == ZORK2_DRAGONS_LAIR &&
+        !z_global(ZORK2_PRINCESS_AWAKE), ZORK2_DRAGONS_LAIR,
             "Help the princess in the Dragon's Lair.", "Can I kiss the Princess?");
-    suggest(list, z_global(82) && z_parent(150), 0,
+    suggest(list, z_global(ZORK2_PRINCESS_AWAKE) && z_parent(ZORK2_PRINCESS), 0,
             "Follow the princess.", "How do I catch the unicorn and get the golden key?");
-    suggest(list, room_seen(201) && z_parent(3) == 81, 201, "Search the Dragon's Lair.", NULL);
-    suggest(list, room_seen(28) && !z_global(142) && !z_attr(43, ATTR_OPEN), 28,
+    suggest(list, room_seen(ZORK2_DRAGONS_LAIR) &&
+        z_parent(ZORK2_DRAGON_STATUETTE) == ZORK2_WOODEN_CHEST, ZORK2_DRAGONS_LAIR, "Search the Dragon's Lair.", NULL);
+    suggest(list, room_seen(ZORK2_GUARDED_ROOM) && !z_global(ZORK2_LIZARD_ASLEEP) &&
+        !z_attr(ZORK2_COBWEB_DOOR, ATTR_OPEN), ZORK2_GUARDED_ROOM,
             "Get past the lizard in the Guarded Room.", "What do I do about the lizard doorkeeper?");
-    suggest(list, room_seen(28) && z_parent(127) == player && !z_attr(43, ATTR_OPEN), 28,
+    suggest(list, room_seen(ZORK2_GUARDED_ROOM) && z_parent(ZORK2_GOLD_KEY) == player &&
+        !z_attr(ZORK2_COBWEB_DOOR, ATTR_OPEN), ZORK2_GUARDED_ROOM,
             "Try the delicate gold key on the door in the Guarded Room.",
             "How do I open the door in the Guarded Room?");
     if (room_seen(ZORK2_AQUARIUM_ROOM)) {
-        suggest(list, z_parent(ZORK2_SERPENT) == ZORK2_AQUARIUM && z_parent(223) == player, ZORK2_AQUARIUM_ROOM,
+        suggest(list, z_parent(ZORK2_SERPENT) == ZORK2_AQUARIUM && z_parent(ZORK2_SWORD) == player, ZORK2_AQUARIUM_ROOM,
                 "Bring the sword to the Aquarium Room.", "How do I kill the serpent?");
-        suggest(list, z_parent(31) == ZORK2_AQUARIUM_ROOM, ZORK2_AQUARIUM_ROOM,
+        suggest(list, z_parent(ZORK2_DIAMOND_SPHERE) == ZORK2_AQUARIUM_ROOM, ZORK2_AQUARIUM_ROOM,
                 "Collect the exposed sphere in the Aquarium Room.", NULL);
     }
-    suggest(list, room_seen(94) && !z_parent(197) && holding_sphere, 94,
+    suggest(list, room_seen(ZORK2_WORKROOM) && !z_parent(ZORK2_OBSIDIAN_STAND) && holding_sphere, ZORK2_WORKROOM,
             "Set the crystal spheres on the stands in the Wizard's Workroom.", "What are the stands for?");
-    suggest(list, z_parent(36) == player && !z_parent(229) && room_seen(91), 91,
+    suggest(list, z_parent(ZORK2_OBSIDIAN_SPHERE) == player && !z_parent(ZORK2_DEMON) &&
+        room_seen(ZORK2_PENTAGRAM_ROOM), ZORK2_PENTAGRAM_ROOM,
             "Try the black sphere in the Pentagram Room.", "What do I do with the black sphere?");
-    suggest(list, z_parent(229) == 91 && z_parent(24) == 18, 91,
+    suggest(list, z_parent(ZORK2_DEMON) == ZORK2_PENTAGRAM_ROOM &&
+        z_parent(ZORK2_WAND) == ZORK2_WIZARD, ZORK2_PENTAGRAM_ROOM,
             "Win the demon's help in the Pentagram Room.", "How do I satisfy the demon?");
-    suggest(list, z_parent(24) == player && room_seen(159) && !room_seen(128), 159,
+    suggest(list, z_parent(ZORK2_WAND) == player && room_seen(ZORK2_MENHIR_ROOM) &&
+        !room_seen(ZORK2_KENNEL), ZORK2_MENHIR_ROOM,
             "Use the wand on the menhir in the Menhir Room.", "How do I move the menhir?");
-    suggest(list, room_seen(162) && z_parent(72) != 58, 162,
+    suggest(list, room_seen(ZORK2_CERBERUS_ROOM) && z_parent(ZORK2_DOG_COLLAR) != ZORK2_CERBERUS, ZORK2_CERBERUS_ROOM,
             "Calm the three-headed dog in the Cerberus Room.", "How do I get past Cerberus?");
-    suggest(list, room_seen(ZORK2_CRYPT) && !z_attr(151, ATTR_OPEN), ZORK2_CRYPT,
+    suggest(list, room_seen(ZORK2_CRYPT) && !z_attr(ZORK2_CRYPT_SECRET_DOOR, ATTR_OPEN), ZORK2_CRYPT,
             "Search the Crypt for a way onward.",
             "I have all the points but somehow don't feel finished.  What do I do?");
-    suggest(list, room_seen(176) && !room_seen(13) && !room_seen(143), 176,
+    suggest(list, room_seen(ZORK2_VOLCANO_BOTTOM) && !room_seen(ZORK2_NARROW_LEDGE) &&
+        !room_seen(ZORK2_WIDE_LEDGE), ZORK2_VOLCANO_BOTTOM,
             "Find a way up the volcano.", "What are the basket and canvas for?");
-    suggest(list, room_seen(182) && z_parent(146) == 132, 182,
+    suggest(list, room_seen(ZORK2_DUSTY_ROOM) && z_parent(ZORK2_GAUDY_CROWN) == ZORK2_BOX, ZORK2_DUSTY_ROOM,
             "Find a way to open the box in the Dusty Room.", "How can I open or remove the rusty old box?");
-    suggest(list, (room_seen(200) || room_seen(64)) && z_parent(179) == 2, 0,
+    suggest(list, (room_seen(ZORK2_DEPOSITORY) || room_seen(ZORK2_BANK_SMALL_ROOM)) &&
+        z_parent(ZORK2_BANK_BILLS) == ZORK2_VAULT, 0,
             "Find a way into the bank's vault.", "How do I get into the vault?");
 }
 
 static void zork3_next_steps(NextStepList *list, unsigned player) {
-    bool mirror_reached = room_seen(160);
-    suggest(list, room_seen(102) && !z_parent(90), 102,
+    bool mirror_reached = room_seen(ZORK3_MIRROR_INTERIOR);
+    suggest(list, room_seen(ZORK3_LAKE_SHORE) && !z_parent(ZORK3_GOLDEN_AMULET), ZORK3_LAKE_SHORE,
             "Search beneath the surface of the lake.", "How can I get the shiny object?");
-    suggest(list, room_seen(218) && z_parent(65) == 218, 218,
+    suggest(list, room_seen(ZORK3_CLIFF_LEDGE) && z_parent(ZORK3_CHEST) == ZORK3_CLIFF_LEDGE, ZORK3_CLIFF_LEDGE,
             "Find a way to get the chest off the Cliff Ledge.", "How do I open the chest?");
-    suggest(list, room_seen(103) && z_parent(111) == 61, 103,
+    suggest(list, room_seen(ZORK3_JEWEL_PRESENT) && z_parent(ZORK3_GOLDEN_RING) == ZORK3_PEDESTAL, ZORK3_JEWEL_PRESENT,
             "Recover the treasure stolen from the Jewel Room.", "How do I take the royal jewels?");
-    suggest(list, z_parent(111) == player && z_global(43) == 776, 0,
+    suggest(list, z_parent(ZORK3_GOLDEN_RING) == player && z_global(ZORK3_ACTIVE_MUSEUM_YEAR) == 776, 0,
             "Bring the golden ring back to your own time.", "How do I take the royal jewels?");
-    suggest(list, !z_parent(111) && z_global(60) && z_global(43) == 948, 176,
+    suggest(list, !z_parent(ZORK3_GOLDEN_RING) && z_global(ZORK3_RING_HIDDEN) &&
+        z_global(ZORK3_ACTIVE_MUSEUM_YEAR) == 948, ZORK3_TECHNOLOGY_PRESENT,
             "Retrieve the golden ring from where you hid it.", "How do I take the royal jewels?");
-    suggest(list, room_seen(ROYAL_PUZZLE_ROOM) && (!z_parent(77) || z_parent(77) == ROYAL_PUZZLE_ROOM),
-            ROYAL_PUZZLE_ROOM, "Find the book hidden in the Royal Puzzle.",
+    suggest(list, room_seen(ZORK3_ROYAL_PUZZLE_ROOM) && (!z_parent(ZORK3_ANCIENT_BOOK) ||
+        z_parent(ZORK3_ANCIENT_BOOK) == ZORK3_ROYAL_PUZZLE_ROOM),
+            ZORK3_ROYAL_PUZZLE_ROOM, "Find the book hidden in the Royal Puzzle.",
             "Is there anything I can do when I'm trapped in the small square room with marble and sandstone walls?");
-    suggest(list, z_parent(77) == player && room_object == ROYAL_PUZZLE_ROOM, ROYAL_PUZZLE_ROOM,
+    suggest(list, z_parent(ZORK3_ANCIENT_BOOK) == player &&
+        room_object == ZORK3_ROYAL_PUZZLE_ROOM, ZORK3_ROYAL_PUZZLE_ROOM,
             "Find your way out of the Royal Puzzle.", "I'm lost in the puzzle. How do I get out?");
-    suggest(list, room_seen(30) && z_parent(59) == 110, 30,
+    suggest(list, room_seen(ZORK3_LAND_OF_SHADOW_30) &&
+        z_parent(ZORK3_CLOAK) == ZORK3_HOODED_FIGURE, ZORK3_LAND_OF_SHADOW_30,
             "Unmask the hooded figure in the Land of Shadow.", "What do I do about the hooded figure?");
-    suggest(list, z_parent(59) == 30, 30, "Take the cloak in the Land of Shadow.", NULL);
-    suggest(list, room_seen(ZORK3_ENGRAVINGS_ROOM) && !z_attr(222, ATTR_OPEN), ZORK3_ENGRAVINGS_ROOM,
+    suggest(list, z_parent(ZORK3_CLOAK) == ZORK3_LAND_OF_SHADOW_30, ZORK3_LAND_OF_SHADOW_30,
+        "Take the cloak in the Land of Shadow.", NULL);
+    suggest(list, room_seen(ZORK3_ENGRAVINGS_ROOM) &&
+        !z_attr(ZORK3_ENGRAVINGS_SECRET_DOOR, ATTR_OPEN), ZORK3_ENGRAVINGS_ROOM,
             "Uncover the secret of the Engravings Room.", "What do I do about the old and wizened man?");
-    suggest(list, !mirror_reached && room_seen(ZORK3_BEAM_ROOM) && z_parent(202) == player, ZORK3_BEAM_ROOM,
+    suggest(list, !mirror_reached && room_seen(ZORK3_BEAM_ROOM) && z_parent(ZORK3_SWORD) == player, ZORK3_BEAM_ROOM,
             "Bring the sword to the Beam Room.", "What do I do about the red beam of light?");
-    suggest(list, !mirror_reached && room_seen(ZORK3_BUTTON_ROOM) && z_parent(202) == ZORK3_BEAM_ROOM &&
+    suggest(list, !mirror_reached && room_seen(ZORK3_BUTTON_ROOM) && z_parent(ZORK3_SWORD) == ZORK3_BEAM_ROOM &&
             !zork3_mirror_panel_open(), ZORK3_BUTTON_ROOM,
             "Check the controls in the Button Room.", "What does the red button do?");
-    suggest(list, mirror_reached && !room_seen(105), 160,
+    suggest(list, mirror_reached && !room_seen(ZORK3_DUNGEON_ENTRANCE), ZORK3_MIRROR_INTERIOR,
             "Work the controls to move the mirror.", "What is the significance of the different colored walls?");
-    suggest(list, room_seen(105) && !room_seen(159), 105,
+    suggest(list, room_seen(ZORK3_DUNGEON_ENTRANCE) && !room_seen(ZORK3_NARROW_CORRIDOR), ZORK3_DUNGEON_ENTRANCE,
             "Find a way through the door at the Dungeon Entrance.",
             "How do I open the large wooden door with the barred panel?");
-    suggest(list, room_seen(36) && !room_seen(45), 36,
+    suggest(list, room_seen(ZORK3_PARAPET) && !room_seen(ZORK3_PRISON_CELL), ZORK3_PARAPET,
             "Work out the dial and button on the Parapet.", "What are the sundial and button for?");
-    suggest(list, room_seen(45) && !room_seen(ZORK3_PRISON_CELL_ALT), 45,
+    suggest(list, room_seen(ZORK3_PRISON_CELL) && !room_seen(ZORK3_PRISON_CELL_ALT), ZORK3_PRISON_CELL,
             "Find a way out of the Prison Cell.", "How do I get out of the cell?");
-    suggest(list, room_seen(ZORK3_PRISON_CELL_ALT) && z_parent(13) == player && !z_attr(209, ATTR_OPEN),
+    suggest(list, room_seen(ZORK3_PRISON_CELL_ALT) && z_parent(ZORK3_STRANGE_KEY) == player &&
+        !z_attr(ZORK3_BRONZE_DOOR, ATTR_OPEN),
             ZORK3_PRISON_CELL_ALT,
             "Revisit the bronze door in the Prison Cell with the strange key.", "How do I unlock the bronze door?");
 }
@@ -5055,7 +5071,7 @@ static void render(void) {
 // Host replay hook: exercise the real render() -> draw_explore() path for one
 // currently available target, including the target name row and its focus box.
 bool visual_qa_render_focus_frame(unsigned chapter_id, unsigned room, unsigned object) {
-    if (chapter_id >= sizeof(chapters) / sizeof(chapters[0]) || z_global(0) != room) return false;
+    if (chapter_id >= sizeof(chapters) / sizeof(chapters[0]) || z_global(Z_GLOBAL_LOCATION) != room) return false;
     chapter = chapter_id;
     screen = EXPLORE;
     room_object = room;
@@ -5185,7 +5201,7 @@ static unsigned begin_menu_filter(unsigned object, bool is_carried, Action list[
     menu_filter_key.chapter = chapter;
     menu_filter_key.id = object;
     menu_filter_key.carried = is_carried;
-    menu_filter_key.room = (uint16_t)z_global(0);
+    menu_filter_key.room = (uint16_t)z_global(Z_GLOBAL_LOCATION);
     menu_filter_running = true;
     menu_filter_armed = false;
     menu_filter_ticks = 0;
@@ -5221,7 +5237,7 @@ static void choose_action_list(Screen next, ActionGroup group) {
         // filtered: keep the probe batch and show its current rows.
         if (story_menu_filter_active() && menu_filter_key.chapter == chapter &&
             menu_filter_key.id == action_object && menu_filter_key.carried == verb_is_bag &&
-            menu_filter_key.room == z_global(0)) {
+            menu_filter_key.room == z_global(Z_GLOBAL_LOCATION)) {
             action_count = story_menu_filter_display(action_list, MAX_ACTIONS);
             menu_filter_running = true;
             menu_filter_armed = false;
@@ -5276,11 +5292,11 @@ static void collect_second(Action action) {
     const Targets *first = tools_first ? &carried : &nearby;
     const Targets *last = tools_first ? &nearby : &carried;
     for (unsigned i = 0; i < first->count; i++) add_target(first->id[i]);
-    if (chapter == 1 && room_object == 91 && action_object == 229) {
+    if (chapter == 1 && room_object == ZORK2_PENTAGRAM_ROOM && action_object == ZORK2_DEMON) {
         // The saved exploration map records rooms the player has seen in light.
-        if (room_seen(159)) add_target(166); // Menhir Room
-        if (room_seen(162)) add_target(208); // Cerberus Room
-        if (room_seen(63)) add_target(222);  // Trophy Room
+        if (room_seen(ZORK2_MENHIR_ROOM)) add_target(ZORK2_MENHIR_166); // Menhir Room
+        if (room_seen(ZORK2_CERBERUS_ROOM)) add_target(ZORK2_CERBERUS_208); // Cerberus Room
+        if (room_seen(ZORK2_TROPHY_ROOM)) add_target(ZORK2_TROPHY_CABINET_222);  // Trophy Room
     }
     for (unsigned i = 0; i < last->count; i++) add_target(last->id[i]);
 }
@@ -5450,9 +5466,9 @@ static void cycle_room_focus(bool forward) {
         return;
     }
     if (!focus_order_valid) {
-        const PuzzleMap *map = !dark && chapter == 2 && room_object == ROYAL_PUZZLE_ROOM
+        const PuzzleMap *map = !dark && chapter == 2 && room_object == ZORK3_ROYAL_PUZZLE_ROOM
             ? &puzzle_map : NULL;
-        const Color *art = !map && (!dark || (chapter == 1 && room_object == 125))
+        const Color *art = !map && (!dark || (chapter == 1 && room_object == ZORK2_CRYPT))
             ? story_scene(chapter, room_name) : NULL;
         room_focus_order(chapter, room_object, art, map, &nearby, focus_order);
         focus_order_valid = true;
@@ -6042,7 +6058,7 @@ static unsigned scene_animation_stage(void) {
         if (dissolve && dissolve_at < end) return 2;
         return 0;
     }
-    if (chapter != 1 || room_object != 230) return 0;
+    if (chapter != 1 || room_object != ZORK2_LANDING) return 0;
     const char *cue = "flare and disappear";
     unsigned end = page + 1 < page_count ? page_offsets[page + 1] : response_size;
     for (unsigned i = 0; i < response_size; i++) {
@@ -6327,7 +6343,7 @@ static const uint8_t room_music[CHAPTERS][256] = {
         [ZORK3_BEAM_ROOM] = AUDIO_MIRROR, [ZORK3_BUTTON_ROOM] = AUDIO_MIRROR,
         [ZORK3_GREAT_DOOR] = AUDIO_MIRROR, [ZORK3_ENGRAVINGS_ROOM] = AUDIO_MIRROR,
         [ZORK3_PUZZLE_ENTRANCE] = AUDIO_PUZZLE, [143] = AUDIO_PUZZLE,
-        [ROYAL_PUZZLE_ROOM] = AUDIO_PUZZLE,
+        [ZORK3_ROYAL_PUZZLE_ROOM] = AUDIO_PUZZLE,
         [ZORK3_CRYSTAL_GROTTO] = AUDIO_ROYAL, [ZORK3_ROYAL_HALL] = AUDIO_ROYAL,
         [ZORK3_JEWEL_947] = AUDIO_ROYAL, [ZORK3_JEWEL_PAST] = AUDIO_ROYAL,
         [ZORK3_JEWEL_PRESENT] = AUDIO_ROYAL, [ZORK3_ENDLESS_STAIR] = AUDIO_STAIR,
@@ -6362,12 +6378,12 @@ static const uint8_t room_music[CHAPTERS][256] = {
 
 static bool zork1_encounter_active(unsigned room) {
     if (room == ZORK1_CYCLOPS_ROOM && z_parent(ZORK1_CYCLOPS) == room &&
-        !z_attr(ZORK1_CYCLOPS, ATTR_INVISIBLE) && !z_global(ZORK1_CYCLOPS_PASSABLE))
+        !z_attr(ZORK1_CYCLOPS, ZORK1_ATTR_INVISIBLE) && !z_global(ZORK1_CYCLOPS_PASSABLE))
         return true;
-    if (room == 127 && z_parent(ZORK1_TROLL) == room && !z_attr(ZORK1_TROLL, ATTR_INVISIBLE) &&
+    if (room == ZORK1_TROLL_ROOM && z_parent(ZORK1_TROLL) == room && !z_attr(ZORK1_TROLL, ZORK1_ATTR_INVISIBLE) &&
         !visual_state_troll_disappeared() && !zork1_villain_unconscious(ZORK1_TROLL)) return true;
     // The Thief moves between rooms and can be concealed even when present.
-    return z_parent(ZORK1_THIEF) == room && !z_attr(ZORK1_THIEF, ATTR_INVISIBLE) &&
+    return z_parent(ZORK1_THIEF) == room && !z_attr(ZORK1_THIEF, ZORK1_ATTR_INVISIBLE) &&
            !zork1_villain_unconscious(ZORK1_THIEF);
 }
 
@@ -6377,15 +6393,17 @@ static AudioTrack current_audio_track(void) {
     if (chapter == 0 && zork1_barrow_finished()) return AUDIO_SILENCE;
     if (chapter == 0 && room_object == ZORK1_LOUD_ROOM) {
         // Zork I LOUD-FLAG, GATES-OPEN, and LOW-TIDE match LOUD-ROOM-FCN.
-        bool quiet = z_global(93) || (!z_global(56) && z_global(14));
+        bool quiet = z_global(ZORK1_LOUD_ROOM_QUIET) || (!z_global(ZORK1_SLUICES_OPEN) &&
+            z_global(ZORK1_RESERVOIR_DRAINED));
         return quiet ? AUDIO_SILENCE : AUDIO_LOUD_ROOM_ROAR;
     }
     if (dark) return AUDIO_OMINOUS;
-    if (chapter == 0 && (room_object == 95 || room_object == 123 || room_object == 191) &&
-        z_global(14)) return AUDIO_CAVE; // The reservoir is drained.
+    if (chapter == 0 && (room_object == ZORK1_RESERVOIR || room_object == ZORK1_RESERVOIR_SOUTH ||
+        room_object == ZORK1_RESERVOIR_NORTH) &&
+        z_global(ZORK1_RESERVOIR_DRAINED)) return AUDIO_CAVE; // The reservoir is drained.
     if (chapter >= CHAPTERS || !room_object || room_object >= 256) return AUDIO_SILENCE;
     if (chapter == 0 && zork1_encounter_active(room_object)) return AUDIO_ENCOUNTER;
-    if (chapter == 1 && ((room_object == 82 && z_parent(39) != 82) ||
+    if (chapter == 1 && ((room_object == ZORK2_POOL_ROOM && z_parent(ZORK2_POOL_OF_TEARS) != ZORK2_POOL_ROOM) ||
         (room_object == ZORK2_AQUARIUM_ROOM && z_parent(ZORK2_SERPENT) != ZORK2_AQUARIUM)))
         return AUDIO_CAVE; // Both rooms can lose their visible water.
     // The balloon can share a room with the player while grounded or moored.

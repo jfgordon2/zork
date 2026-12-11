@@ -179,7 +179,7 @@ static unsigned encode_graph_for_space(const WorldGraph *graph, unsigned capacit
     graph_trim.last_to = graph->last_to;
     for (unsigned i = 0; i < graph->count; i++) graph_trim.edges[i] = graph->edges[i];
     while (graph_trim.count) {
-        world_graph_evict_one(&graph_trim, z_global(0));
+        world_graph_evict_one(&graph_trim, z_global(Z_GLOBAL_LOCATION));
         size = world_graph_encode(&graph_trim, graph_bytes, sizeof(graph_bytes));
         if (size && size <= capacity) return size;
     }
@@ -528,7 +528,7 @@ bool save_read_run(const volatile uint8_t *sram, unsigned chapter, uint8_t seen[
     if (route_destination) {
         unsigned mark = slot[ROUTE_MARK_OFFSET];
         // A saved final destination can still be unexplored or temporarily blocked.
-        *route_destination = mark != z_global(0) ? (uint8_t)mark : 0;
+        *route_destination = mark != z_global(Z_GLOBAL_LOCATION) ? (uint8_t)mark : 0;
     }
     if (item_rooms) {
         const volatile uint8_t *item_map = sram + ITEM_MAP_OFFSET + (chapter * 2 + index) * ITEM_MAP_SIZE;
