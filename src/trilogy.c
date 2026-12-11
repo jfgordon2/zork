@@ -118,7 +118,6 @@ static unsigned category_row;
 TRILOGY_INTERNAL Keyboard keyboard;
 TRILOGY_INTERNAL SpeechPicker speech;
 static Dial dial;
-TRILOGY_INTERNAL unsigned hint_browser_count(void);
 
 TRILOGY_INTERNAL unsigned page_before_review;
 TRILOGY_INTERNAL char pending_command[COMMAND_SIZE];
