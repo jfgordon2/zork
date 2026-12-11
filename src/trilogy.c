@@ -18,23 +18,17 @@
 #include "transcript.h"
 #include "transcript_codec.h"
 #include "travel_rules.h"
+#include "trilogy_internal.h"
 #include "ui/map_view.h"
 #include "ui/ui_state.h"
 #include "visual_state.h"
 #include "world_map.h"
 
-static void reset_run_state(bool clear_text);
-static AudioTrack current_audio_track(void);
+TRILOGY_INTERNAL void reset_run_state(bool clear_text);
+TRILOGY_INTERNAL AudioTrack current_audio_track(void);
 
-enum {
-    MENU_LINES = 4,
-    DPAD_REPEAT_DELAY = 20, DPAD_REPEAT_INTERVAL = 5
-};
 #ifdef VISUAL_QA
-static uint8_t qa_sram[SRAM_SIZE];
-#define SRAM qa_sram
-#else
-#define SRAM ((volatile uint8_t *)0x0E000000)
+uint8_t qa_sram[SRAM_SIZE];
 #endif
 
 typedef struct { Screen screen; unsigned row; } MenuCursor;
@@ -47,62 +41,53 @@ static MenuCursor pause_origin;
 static MenuCursor object_origin, room_menu_origin, category_origin, argument_origin, speech_origin;
 unsigned chapter, selected, room_object;
 bool dark;
-static bool verb_is_bag, has_progress;
+static bool verb_is_bag;
+TRILOGY_INTERNAL bool has_progress;
 bool busy;
 static bool restored_snapshot;
 // Which chapter's achievement list is open, and whether the launcher opened it.
-static unsigned award_chapter;
-static bool award_from_launcher;
-static enum { AWARD_RESET_NONE, AWARD_RESET_DONE, AWARD_RESET_FAILED } award_reset_status;
+TRILOGY_INTERNAL unsigned award_chapter;
+TRILOGY_INTERNAL bool award_from_launcher;
+TRILOGY_INTERNAL AwardResetStatus award_reset_status;
 bool finished_prompt, successful_ending;
-static unsigned entropy_state;
+TRILOGY_INTERNAL unsigned entropy_state;
 uint8_t visited[VISITED_BYTES];
 uint8_t last_seen_item_room[ITEM_ROOM_COUNT];
-// Hint nudges: two bits per room count the attention it has had. Each arrival
-// adds one, and so does every HINT_NUDGE_TURNS turns spent there in one visit.
-enum { ROOM_ATTENTION_FULL = 3, HINT_NUDGE_TURNS = 5 };
+// Hint nudges: two bits per room count the attention it has had (see
+// ROOM_ATTENTION_FULL and HINT_NUDGE_TURNS in trilogy_internal.h).
 static unsigned room_attention_turns;
 bool hint_nudge; // The current room has had full attention and an open, hinted goal.
 static void update_hint_nudge(void);
 #define GRAPH_STATE_SECTION IWRAM_DATA
 WorldGraph graph GRAPH_STATE_SECTION;
 // EWRAM is full; IWRAM had exactly this much room left above the stack reserve.
-static uint8_t room_attention[ROOM_ATTENTION_BYTES] GRAPH_STATE_SECTION;
-static uint8_t travel_room, travel_direction, turn_room, turn_container;
+TRILOGY_INTERNAL uint8_t room_attention[ROOM_ATTENTION_BYTES] GRAPH_STATE_SECTION;
+TRILOGY_INTERNAL uint8_t travel_room, travel_direction;
+static uint8_t turn_room, turn_container;
 static bool turn_room_look;
 Targets nearby;
-static Targets carried, second;
-static Action action_list[MAX_ACTIONS], pending_action;
-static unsigned action_count, action_object;
-typedef struct {
-    bool valid, carried;
-    uint8_t chapter, count;
-    uint16_t room, object;
-    uint32_t generation;
-    Action actions[MAX_ACTIONS];
-} PrimaryMenuCache;
+TRILOGY_INTERNAL Targets carried, second;
+TRILOGY_INTERNAL Action action_list[MAX_ACTIONS];
+static Action pending_action;
+TRILOGY_INTERNAL unsigned action_count, action_object;
 enum { PRIMARY_MENU_CACHE = 16 };
 static PrimaryMenuCache primary_menu_cache[PRIMARY_MENU_CACHE];
 static unsigned primary_menu_recent;
 static uint32_t primary_menu_generation;
-static bool menu_filter_running, menu_filter_armed;
+TRILOGY_INTERNAL bool menu_filter_running, menu_filter_armed;
 // The running filter was started ahead of its menu, while the player reads.
-static bool menu_prefill, menu_prefill_finished;
+TRILOGY_INTERNAL bool menu_prefill, menu_prefill_finished;
 static unsigned menu_prefill_idle;
-static bool primary_menu_refresh_needed;
+TRILOGY_INTERNAL bool primary_menu_refresh_needed;
 static uint32_t menu_filter_ticks;
-static struct {
-    unsigned chapter, id;
-    uint16_t room;
-    bool carried;
-} menu_filter_key;
-static void cancel_menu_filter(void) {
+TRILOGY_INTERNAL MenuFilterKey menu_filter_key;
+TRILOGY_INTERNAL void cancel_menu_filter(void) {
     if (story_menu_filter_active()) story_menu_filter_cancel();
     menu_filter_running = false;
     menu_filter_armed = false;
     menu_prefill = false;
 }
-static void invalidate_primary_menu_cache(void) {
+TRILOGY_INTERNAL void invalidate_primary_menu_cache(void) {
     // A command can change any room/object/action interaction state; one
     // generation bump retires every entry without walking the array.
     primary_menu_generation++;
@@ -111,7 +96,7 @@ static void invalidate_primary_menu_cache(void) {
     menu_prefill_finished = false;
     menu_prefill_idle = 0;
 }
-static PrimaryMenuCache *cached_primary_menu(unsigned object, bool is_carried) {
+TRILOGY_INTERNAL PrimaryMenuCache *cached_primary_menu(unsigned object, bool is_carried) {
     for (unsigned i = 0; i < PRIMARY_MENU_CACHE; i++) {
         PrimaryMenuCache *entry = &primary_menu_cache[i];
         if (entry->valid && entry->generation == primary_menu_generation &&
@@ -131,16 +116,16 @@ static MenuProfile menu_profile;
 #endif
 char room_name[Z_NAME_MAX];
 static unsigned category_row;
-static Keyboard keyboard;
-static SpeechPicker speech;
+TRILOGY_INTERNAL Keyboard keyboard;
+TRILOGY_INTERNAL SpeechPicker speech;
 static Dial dial;
-static unsigned hint_browser_count(void);
+TRILOGY_INTERNAL unsigned hint_browser_count(void);
 
-static unsigned page_before_review;
-static char pending_command[COMMAND_SIZE];
+TRILOGY_INTERNAL unsigned page_before_review;
+TRILOGY_INTERNAL char pending_command[COMMAND_SIZE];
 PuzzleMap puzzle_map;
 
-static const struct { const char *name; Screen destination; const char *command; } room_options[] = {
+TRILOGY_INTERNAL const RoomOption room_options[] = {
     {"Paths", PATHS, NULL}, {"Speak...", SPEAK, NULL}, {"Choose command words...", LETTERS, NULL},
     {"Nearby objects", NEARBY, NULL},
     {"Score", EXPLORE, "score"},
@@ -149,42 +134,42 @@ static const struct { const char *name; Screen destination; const char *command;
     {"Pray", EXPLORE, "pray"}, {"Launch", EXPLORE, "launch"}, {"Dive", EXPLORE, "dive"},
     {"Listen", EXPLORE, "listen"}
 };
-enum { ROOM_ACTION_FIRST_TURN = 5 };
-static const struct { const char *name; WordMode mode; const char *command; } speech_options[] = {
+_Static_assert(sizeof room_options / sizeof room_options[0] == ROOM_OPTION_COUNT, "room_options count");
+TRILOGY_INTERNAL const SpeechOption speech_options[] = {
     {"Say...", WORDS_SAY, NULL}, {"Answer...", WORDS_ANSWER, NULL}, {"Greet...", WORDS_GREET, NULL},
     {"Yes", WORDS_SAY, "yes"}, {"No", WORDS_SAY, "no"}
 };
+_Static_assert(sizeof speech_options / sizeof speech_options[0] == SPEECH_OPTION_COUNT, "speech_options count");
 static const char *const wizard_spell_names[] = {
     "fall", "float", "freeze", "fence", "fierce", "ferment", "fear",
     "feeble", "fumble", "filch", "fantasize", "fireproof"
 };
 static const char *const category_options[] = {"Inspect", "Handle", "Use", "Combine", "Use a tool", "Movement"};
-static const ActionGroup groups[] = {INSPECT, HANDLE, USE, COMBINE, TOOLS, MOVE};
+TRILOGY_INTERNAL const ActionGroup groups[] = {INSPECT, HANDLE, USE, COMBINE, TOOLS, MOVE};
 
-enum { ROOM_HINTS, NEXT_STEP_HINTS, ALL_HINTS, HINT_HOME_COUNT };
-enum { HINT_BROWSER_ROWS = 4 }; // Hint topics shown per page.
 static bool hint_local, hint_from_next_steps;
 
-static unsigned hint_step, hint_offset, hint_menu;
-static const HintEntry *hint_topic;
-static const char *hint_context_label;
+TRILOGY_INTERNAL unsigned hint_step, hint_offset;
+static unsigned hint_menu;
+TRILOGY_INTERNAL const HintEntry *hint_topic;
+TRILOGY_INTERNAL const char *hint_context_label;
 static const char *const slot_options[] = {"Continue saved game", "New game"};
 static const char *const return_options[] = {"Keep playing", "Return to trilogy"};
 static const char *const restore_options[] = {"Keep playing", "Restore saved game"};
 
-static void text_reset(void) {
+TRILOGY_INTERNAL void text_reset(void) {
     show_room_text = false;
     story_pages_clear();
 }
 
-static void story_text(const char *s, size_t size) {
+TRILOGY_INTERNAL void story_text(const char *s, size_t size) {
     // Applying a description mode acknowledges the change in its own menu.
     if (screen == DESCRIPTION_SETTINGS && busy) return;
     visual_state_observe(chapter, z_global(Z_GLOBAL_LOCATION), s, size);
     story_pages_append(s, size);
 }
 
-static void set_response(const char *message) {
+TRILOGY_INTERNAL void set_response(const char *message) {
     text_reset();
     unsigned n = 0;
     while (message[n]) n++;
@@ -193,13 +178,13 @@ static void set_response(const char *message) {
 
 
 
-static void transcript_clear(void) {
+TRILOGY_INTERNAL void transcript_clear(void) {
     transcript_log_clear();
     show_room_text = false;
     pending_command[0] = 0;
 }
 
-static void reset_run_state(bool clear_text) {
+TRILOGY_INTERNAL void reset_run_state(bool clear_text) {
     award_attempt = 0;
     award_notice_frames = 0;
     pause_origin = (MenuCursor){EXPLORE, 0};
@@ -227,7 +212,7 @@ static void reset_run_state(bool clear_text) {
 
 // The story's own restart opcode has already reset the VM; clear the port's
 // map, trail, transcript, and visual state without discarding this turn's text.
-static void story_restarted(void) {
+TRILOGY_INTERNAL void story_restarted(void) {
     audio_clear_effects();
     reset_run_state(false);
 }
@@ -248,7 +233,7 @@ static void transcript_record_entry(uint8_t room_marker) {
     pending_command[0] = 0;
 }
 
-static void transcript_record_current(void) {
+TRILOGY_INTERNAL void transcript_record_current(void) {
     transcript_record_entry(0);
 }
 
@@ -263,7 +248,7 @@ static void remove_finished_parser_prompt(void) {
     text_pages();
 }
 
-static void fatal_error(const char *message, unsigned pc, unsigned opcode) {
+TRILOGY_INTERNAL void fatal_error(const char *message, unsigned pc, unsigned opcode) {
     audio_shutdown();
     fill(0, 0, SCREEN_W, SCREEN_H, UI_PANEL);
     header("Story error", NULL);
@@ -290,14 +275,14 @@ static void fatal_error(const char *message, unsigned pc, unsigned opcode) {
 }
 
 static uint32_t entropy(void) { return (entropy_state * 747796405u) ^ 29429773u; }
-static bool write_progress(void) {
+TRILOGY_INTERNAL bool write_progress(void) {
     bool ok = save_write_run(SRAM, chapter, visited, &graph, &puzzle_map,
                                          (const uint8_t *)transcript, transcript_used, transcript_trimmed,
                                          award_attempt, route_destination, last_seen_item_room, room_attention);
     if (ok) has_progress = true;
     return ok;
 }
-static bool restore_progress(void) {
+TRILOGY_INTERNAL bool restore_progress(void) {
     unsigned saved_transcript_size = 0;
     bool saved_transcript_trimmed = false;
     uint8_t saved_destination;
@@ -316,7 +301,7 @@ static bool restore_progress(void) {
     return ok;
 }
 
-static void restore_saved_game(void) {
+TRILOGY_INTERNAL void restore_saved_game(void) {
     invalidate_primary_menu_cache();
     if (restore_progress()) {
         audio_clear_effects();
@@ -340,7 +325,7 @@ static void restore_saved_game(void) {
     }
 }
 
-static const ZPlatform io = {story_text, fatal_error, entropy, write_progress, restore_progress,
+TRILOGY_INTERNAL const ZPlatform io = {story_text, fatal_error, entropy, write_progress, restore_progress,
                              story_restarted};
 
 static bool room_item_is_accessible(unsigned item, unsigned room) {
@@ -408,7 +393,7 @@ static void refresh_scope(void) {
     }
 }
 
-static void start_chapter_story(const uint8_t *story, size_t size, const ZPlatform *platform) {
+TRILOGY_INTERNAL void start_chapter_story(const uint8_t *story, size_t size, const ZPlatform *platform) {
     z_start(story, size, platform);
     z_set_difficulty(save_read_difficulty(SRAM));
 }
@@ -834,7 +819,7 @@ static AudioCue committed_story_cue(unsigned after, bool found_cyclops_clue, boo
 }
 
 
-static void send_command(const char *line) {
+TRILOGY_INTERNAL void send_command(const char *line) {
     award_notice_frames = 0;
     invalidate_primary_menu_cache();
     unsigned length = 0;
@@ -952,7 +937,7 @@ static void record_room_arrival(unsigned after, AudioCue cue) {
         world_graph_blocked(&graph, ZORK1_CELLAR, 8);
 }
 
-static unsigned room_attention_level(unsigned room) {
+TRILOGY_INTERNAL unsigned room_attention_level(unsigned room) {
     return room < ITEM_ROOM_COUNT ? (room_attention[room >> 2] >> ((room & 3) * 2)) & 3 : 0;
 }
 
@@ -964,7 +949,7 @@ static void note_room_attention(unsigned room, bool arrived) {
         room_attention[room >> 2] += 1u << ((room & 3) * 2);
 }
 
-static void complete_turn(void) {
+TRILOGY_INTERNAL void complete_turn(void) {
     ZResult result = z_run_player_command(6000);
     if (result == Z_BUSY) return;
     busy = false;
@@ -1049,7 +1034,7 @@ static void complete_turn(void) {
 
 
 
-static unsigned view_start(unsigned total) {
+TRILOGY_INTERNAL unsigned view_start(unsigned total) {
     if (total <= MENU_LINES || selected < MENU_LINES / 2) return 0;
     unsigned first = selected - MENU_LINES / 2;
     return first + MENU_LINES > total ? total - MENU_LINES : first;
@@ -1125,7 +1110,7 @@ static void drawer_row(unsigned first, unsigned i, const char *name, unsigned ob
     paragraph(text_x, y + 1, text_right - text_x, 1, name, i == selected ? UI_FOCUS_TEXT : UI_PAPER);
 }
 
-static const char *learned_spell_at(unsigned row) {
+TRILOGY_INTERNAL const char *learned_spell_at(unsigned row) {
     uint16_t learned = visual_state_wizard_spells();
     for (unsigned i = 0; i < sizeof(wizard_spell_names) / sizeof(wizard_spell_names[0]); i++) {
         if (!(learned & (1u << i))) continue;
@@ -1135,7 +1120,7 @@ static const char *learned_spell_at(unsigned row) {
     return NULL;
 }
 
-static unsigned list_count(void) {
+TRILOGY_INTERNAL unsigned list_count(void) {
     switch (screen) {
         case SLOT: return 2;
         case BAG: return carried.count;
@@ -1198,7 +1183,7 @@ static bool title_achievement_screen(Screen s) {
            (award_from_launcher && (s == ACHIEVEMENTS || s == ACHIEVEMENT_DETAIL));
 }
 
-static bool award_revealed(unsigned id) {
+TRILOGY_INTERNAL bool award_revealed(unsigned id) {
     if (award_earned(id) || awards[id].visible) return true;
     if (award_from_launcher || award_chapter != chapter) return false;
     return award_hinted(id, visited, room_object);
@@ -1346,14 +1331,12 @@ static void draw_trilogy_achievements(void) {
 
 // Light sources that burn down show what is left beside their weight: a bar
 // for the lantern and candles (gold while lit) and a count for the matches.
-enum { LIGHT_METER_RIGHT = 212, LIGHT_METER_SEGMENTS = 5 };
-static const uint8_t lantern_ids[] = {146, 149, 126};
-static const uint16_t lantern_full_turns[] = {385, 650, 650};
-enum { ZORK1_CANDLE_TURNS = 75 };
-static const uint8_t matchbook_ids[] = {17, 23, 0};
+TRILOGY_INTERNAL const uint8_t lantern_ids[3] = {146, 149, 126};
+TRILOGY_INTERNAL const uint16_t lantern_full_turns[3] = {385, 650, 650};
+TRILOGY_INTERNAL const uint8_t matchbook_ids[3] = {17, 23, 0};
 
 // Segments to fill, rounding up so any light left shows at least one.
-static unsigned light_meter_segments(unsigned remaining, unsigned full) {
+TRILOGY_INTERNAL unsigned light_meter_segments(unsigned remaining, unsigned full) {
     unsigned filled = 0;
     while (filled < LIGHT_METER_SEGMENTS && remaining * LIGHT_METER_SEGMENTS > filled * full) filled++;
     return filled;
@@ -1383,7 +1366,7 @@ static void draw_light_meter(unsigned id, int y) {
         fill(x + (int)i * 4, y + 1, 3, 5, i < filled ? lit : UI_LINE);
 }
 
-static void draw_drawer(void) {
+TRILOGY_INTERNAL void draw_drawer(void) {
     char object[Z_NAME_MAX], item[Z_NAME_MAX];
     const char *title_text = "";
     unsigned count = list_count(), first = view_start(count);
@@ -1503,17 +1486,17 @@ static void draw_launcher(void) {
            {KEY_SELECT, "Achievements", 0});
 }
 
-static const RoomHint *current_room_hint(void) {
+TRILOGY_INTERNAL const RoomHint *current_room_hint(void) {
     return dark ? NULL : room_hint(chapter, room_object);
 }
 
-static unsigned room_hint_rows(void) {
+TRILOGY_INTERNAL unsigned room_hint_rows(void) {
     return hint_local && current_room_hint() != NULL;
 }
 
 static const ContextHint *room_context_hint_at(unsigned row);
 
-static const ContextHint *context_hint_at(unsigned row) {
+TRILOGY_INTERNAL const ContextHint *context_hint_at(unsigned row) {
     return hint_local ? room_context_hint_at(row) : NULL;
 }
 
@@ -1525,17 +1508,17 @@ static const ContextHint *room_context_hint_at(unsigned row) {
     return dark ? NULL : context_hint(chapter, room_object, &nearby, row);
 }
 
-static unsigned local_hint_rows(void) {
+TRILOGY_INTERNAL unsigned local_hint_rows(void) {
     unsigned contextual = 0;
     while (context_hint_at(contextual)) contextual++;
     return room_hint_rows() + contextual;
 }
 
-static unsigned hint_browser_count(void) {
+TRILOGY_INTERNAL unsigned hint_browser_count(void) {
     return hint_local ? local_hint_rows() : hint_guide(chapter)[hint_menu].count;
 }
 
-static const HintEntry *hint_browser_entry(unsigned row) {
+TRILOGY_INTERNAL const HintEntry *hint_browser_entry(unsigned row) {
     const HintEntry *guide = hint_guide(chapter);
     if (!hint_local) return &guide[guide[hint_menu].first + row];
     unsigned room_rows = room_hint_rows();
@@ -1544,7 +1527,7 @@ static const HintEntry *hint_browser_entry(unsigned row) {
     return context ? &guide[context->entry] : NULL;
 }
 
-static const ContextHint *hint_browser_context(unsigned row) {
+TRILOGY_INTERNAL const ContextHint *hint_browser_context(unsigned row) {
     unsigned room_rows = room_hint_rows();
     return row < room_rows ? NULL : context_hint_at(row - room_rows);
 }
@@ -1555,7 +1538,7 @@ static void hints_header(void) {
     paragraph(9, 22, 222, 1, current_room_label(location), UI_BACK);
 }
 
-static bool hint_home_enabled(unsigned row);
+TRILOGY_INTERNAL bool hint_home_enabled(unsigned row);
 
 static void draw_hint_home(void) {
     static const char *const names[] = {"Hints for this room", "Next steps", "Browse all hints"};
@@ -1636,7 +1619,7 @@ static unsigned hint_count(void) {
 }
 
 
-static unsigned story_next_steps(NextStep steps[NEXT_STEP_LIMIT]) {
+TRILOGY_INTERNAL unsigned story_next_steps(NextStep steps[NEXT_STEP_LIMIT]) {
     return next_steps_ranked(chapter, room_object, visited, steps);
 }
 
@@ -1647,19 +1630,16 @@ static void update_hint_nudge(void) {
 }
 
 // The guide question a suggestion links to, or NULL when it has none.
-static const HintEntry *next_step_topic(const NextStep *step) {
+TRILOGY_INTERNAL const HintEntry *next_step_topic(const NextStep *step) {
     return next_step_hint(chapter, step);
 }
 
-// Suggestion rows match Browse all hints: the clue count sits at the right of
-// the first line, and the second line runs the full width beneath it.
-enum { NEXT_STEP_X = 14, NEXT_STEP_RIGHT = 231, NEXT_STEP_ROW_H = 28 };
 
-static int next_step_first_width(const char *amount) {
+TRILOGY_INTERNAL int next_step_first_width(const char *amount) {
     return NEXT_STEP_RIGHT - NEXT_STEP_X - (amount[0] ? label_width(amount) + 6 : 0);
 }
 
-static void next_step_amount(const NextStep *step, char amount[16]) {
+TRILOGY_INTERNAL void next_step_amount(const NextStep *step, char amount[16]) {
     const HintEntry *topic = next_step_topic(step);
     amount[0] = 0;
     if (topic) quantity_text(amount, topic->count, "hint");
@@ -1693,7 +1673,7 @@ static void draw_next_steps(void) {
     footer_hints(hints, count ? 3 : 1);
 }
 
-static bool hint_home_enabled(unsigned row) {
+TRILOGY_INTERNAL bool hint_home_enabled(unsigned row) {
     if (row == ROOM_HINTS) return room_has_hints();
     if (row == NEXT_STEP_HINTS) {
         NextStep steps[NEXT_STEP_LIMIT];
@@ -1702,7 +1682,7 @@ static bool hint_home_enabled(unsigned row) {
     return true;
 }
 
-static const char *hint_text(void) {
+TRILOGY_INTERNAL const char *hint_text(void) {
     if (!hint_step) return "Each hint gives away a little more.";
     return hint_topic ? hint_topic->clues[hint_step - 1] : current_room_hint()->steps[hint_step - 1];
 }
@@ -1735,7 +1715,7 @@ static HintLayout hint_layout(void) {
     return layout;
 }
 
-static unsigned next_hint_page(const char *text, unsigned offset) {
+TRILOGY_INTERNAL unsigned next_hint_page(const char *text, unsigned offset) {
     const char *line = text + offset;
     unsigned lines = hint_layout().lines;
     for (unsigned i = 0; i < lines && *line; i++) {
@@ -1806,7 +1786,7 @@ static void draw_hints(void) {
            {KEY_B, "Back", 0});
 }
 
-static void render(void) {
+TRILOGY_INTERNAL void render(void) {
     // A filter batch must never draw from speculative probe state.
     if (z_probe_menu_is_live()) z_probe_menu_flush();
     if (screen == LAUNCHER || screen == SLOT) draw_launcher();
@@ -1866,13 +1846,13 @@ bool visual_qa_render_focus_frame(unsigned chapter_id, unsigned room, unsigned o
 #endif
 
 
-static unsigned first_enabled(unsigned count, bool (*enabled)(unsigned)) {
+TRILOGY_INTERNAL unsigned first_enabled(unsigned count, bool (*enabled)(unsigned)) {
     for (unsigned row = 0; row < count; row++)
         if (enabled(row)) return row;
     return 0;
 }
 
-static bool slot_row_enabled(unsigned row) {
+TRILOGY_INTERNAL bool slot_row_enabled(unsigned row) {
     return row != 0 || save_exists(SRAM, chapter);
 }
 
@@ -1887,7 +1867,7 @@ static void resume_from_pause(void) {
     pause_origin = (MenuCursor){EXPLORE, 0};
 }
 
-static bool action_equal(Action a, Action b) {
+TRILOGY_INTERNAL bool action_equal(Action a, Action b) {
     if (a.kind != b.kind) return false;
     if ((!a.name) != (!b.name) || (a.name && !text_equal(a.name, b.name))) return false;
     if ((!a.verb) != (!b.verb) || (a.verb && !text_equal(a.verb, b.verb))) return false;
@@ -1981,14 +1961,14 @@ static void choose_action_list(Screen next, ActionGroup group) {
     } else action_count = story_actions_fast(chapter, action_object, verb_is_bag, group, action_list);
 }
 
-static void pick_object(unsigned object) {
+TRILOGY_INTERNAL void pick_object(unsigned object) {
     action_object = object;
     object_origin = (MenuCursor){screen, selected};
     verb_is_bag = z_parent(object) == chapters[chapter].player;
     choose_action_list(VERBS, PRIMARY);
 }
 
-static void open_command(Screen back) {
+TRILOGY_INTERNAL void open_command(Screen back) {
     command_back = back;
     keyboard_open(&keyboard);
     screen = COMMAND;
@@ -2025,7 +2005,7 @@ static void collect_second(Action action) {
     for (unsigned i = 0; i < last->count; i++) add_target(last->id[i]);
 }
 
-static void handle_verb(void) {
+TRILOGY_INTERNAL void handle_verb(void) {
     Action action = action_list[selected];
     MenuCursor origin = {screen, selected};
     switch (action.kind) {
@@ -2135,7 +2115,7 @@ static void handle_pause(void) {
     }
 }
 
-static void explore_pressed(uint16_t pressed) {
+TRILOGY_INTERNAL void explore_pressed(uint16_t pressed) {
     unsigned *shown_page = show_room_text ? &room_text_page : &page;
     unsigned shown_pages = show_room_text ? room_text_pages : page_count;
     if (pressed & KEY_SELECT) {
@@ -2165,7 +2145,7 @@ static void clamp_action_row(void) {
     else if (selected >= action_count) selected = action_count - 1;
 }
 
-static void back_out(void) {
+TRILOGY_INTERNAL void back_out(void) {
     switch (screen) {
         case SLOT: screen = LAUNCHER; break;
         case PAUSE: resume_from_pause(); break;
@@ -2233,7 +2213,7 @@ static void back_out(void) {
     clamp_action_row();
 }
 
-static void handle_input(uint16_t pressed) {
+TRILOGY_INTERNAL void handle_input(uint16_t pressed) {
     clamp_action_row();
     if (screen == LAUNCHER) {
         if (pressed & (KEY_UP | KEY_LEFT)) rotate(&chapter, CHAPTERS, false);
@@ -2545,7 +2525,7 @@ static void handle_input(uint16_t pressed) {
     }
 }
 
-static bool update(uint16_t pressed) {
+TRILOGY_INTERNAL bool update(uint16_t pressed) {
     Screen before = screen;
     unsigned old_controls_tab = controls_tab, old_award_chapter = award_chapter;
     unsigned row = selected, old_page = page, old_log_page = transcript_page;
@@ -2653,7 +2633,7 @@ static void remember_primary_menu(void) {
     primary_menu_recent = slot;
 }
 
-static uint16_t repeat_dpad(uint16_t held) {
+TRILOGY_INTERNAL uint16_t repeat_dpad(uint16_t held) {
     static uint16_t direction;
     static Screen origin;
     static unsigned countdown;
@@ -2685,8 +2665,6 @@ static uint16_t repeat_dpad(uint16_t held) {
     return direction;
 }
 
-// Target 30 ms per batch. An individual step can overrun the timer.
-enum { MENU_FILTER_BUDGET_TICKS = 492, MENU_FILTER_MAX_STEPS = 128 };
 
 static bool run_menu_filter(unsigned budget) {
     if (!menu_filter_running || !story_menu_filter_active()) return false;
@@ -2734,16 +2712,15 @@ static bool run_menu_filter(unsigned budget) {
     return changed || (done && screen == VERBS);
 }
 
-static bool step_primary_menu_filter(void) {
+TRILOGY_INTERNAL bool step_primary_menu_filter(void) {
     return run_menu_filter(MENU_FILTER_BUDGET_TICKS);
 }
 
 // While the player reads the room or a list of objects, work out the action
 // menus they might open next. Batches are short so animation and input keep up,
 // and wait for a pause so that moving quickly costs nothing.
-enum { MENU_PREFILL_BUDGET_TICKS = 131, MENU_PREFILL_DELAY = 8 };
 
-static bool menu_prefill_screen(void) {
+TRILOGY_INTERNAL bool menu_prefill_screen(void) {
     return screen == EXPLORE || screen == NEARBY || screen == BAG;
 }
 
@@ -2755,12 +2732,12 @@ static unsigned highlighted_object(void) {
     return 0;
 }
 
-static bool object_is_carried(unsigned object) {
+TRILOGY_INTERNAL bool object_is_carried(unsigned object) {
     return z_parent(object) == chapters[chapter].player;
 }
 
 // Ready, or better left until the player asks for it.
-static bool skip_menu_prefill(unsigned object) {
+TRILOGY_INTERNAL bool skip_menu_prefill(unsigned object) {
     Action list[MAX_ACTIONS];
     bool is_carried = object_is_carried(object);
     return cached_primary_menu(object, is_carried) || story_actions_block(chapter, object, is_carried) ||
@@ -2785,7 +2762,7 @@ static unsigned next_menu_to_prefill(void) {
 }
 
 // Returns whether it did any work. Call once per idle frame.
-static bool prefill_menus(void) {
+TRILOGY_INTERNAL bool prefill_menus(void) {
 #ifdef PROFILE
     menu_prefill_finished = true; // Time menus worked out on demand.
 #endif
@@ -2812,7 +2789,7 @@ static bool prefill_menus(void) {
 
 // Input owns the story state. Keep early work only if this press opens that
 // very menu, which then carries on from where it got to.
-static void menu_prefill_before_input(uint16_t pressed) {
+TRILOGY_INTERNAL void menu_prefill_before_input(uint16_t pressed) {
     menu_prefill_idle = 0;
     menu_prefill_finished = false;
     if (menu_prefill && !(pressed == KEY_A && highlighted_object() == menu_filter_key.id))
@@ -2946,7 +2923,7 @@ static bool zork1_encounter_active(unsigned room) {
            !zork1_villain_unconscious(ZORK1_THIEF);
 }
 
-static AudioTrack current_audio_track(void) {
+TRILOGY_INTERNAL AudioTrack current_audio_track(void) {
     if (screen == LAUNCHER || screen == SLOT || title_achievement_screen(screen)) return AUDIO_TITLE;
     if (screen == FINISHED || screen == FINISHED_MENU) return AUDIO_SILENCE;
     if (chapter == 0 && zork1_barrow_finished()) return AUDIO_SILENCE;
@@ -2973,7 +2950,7 @@ static AudioTrack current_audio_track(void) {
     return track ? (AudioTrack)track : AUDIO_CAVE;
 }
 
-static void init_audio(void) {
+TRILOGY_INTERNAL void init_audio(void) {
     audio_init();
     AudioLevel music, effects;
     if (save_read_audio(SRAM, &music, &effects)) audio_set_levels(music, effects);

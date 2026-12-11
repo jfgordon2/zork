@@ -1,7 +1,31 @@
 // Exercise the cartridge's input handlers without starting its hardware loop.
-#define main trilogy_main
-#include "../src/trilogy.c"
-#undef main
+// trilogy.c is built on its own (as build/trilogy-qa.o); trilogy_internal.h
+// shares its state and steps with this test.
+#include "achievements.h"
+#include "audio.h"
+#include "difficulty.h"
+#include "hints.h"
+#include "interaction.h"
+#include "iwram.h"
+#include "room_visuals.h"
+#include "save.h"
+#include "story_pages.h"
+#include "transcript.h"
+#include "transcript_codec.h"
+#include "travel_rules.h"
+#include "trilogy_internal.h"
+#include "ui/map_view.h"
+#include "ui/pause_menu.h"
+#include "ui/paths.h"
+#include "ui/pickers.h"
+#include "ui/room_view.h"
+#include "ui/route_warnings.h"
+#include "ui/settings.h"
+#include "ui/theme.h"
+#include "ui/ui_state.h"
+#include "ui/widgets.h"
+#include "visual_state.h"
+#include "world_map.h"
 
 #include <stdio.h>
 #include <stdlib.h>

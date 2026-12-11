@@ -107,7 +107,7 @@ TEST_SOURCES = tests/story_test.c src/zmachine.c src/save.c src/chapter.c src/te
 TEST_SOURCES += tests/scene_stubs.c
 STORY_IDS = src/story/attributes.h src/story/zork1/ids.h src/story/zork2/ids.h src/story/zork3/ids.h
 TEST_HEADERS = $(STORY_IDS) src/achievements.h src/hints.h src/zmachine.h src/save.h src/chapter.h src/text.h src/interaction.h src/action_probe_verbs.def src/puzzle_map.h src/video.h src/world_graph.h src/world_map.h src/visual_state.h src/transcript_codec.h
-TEST_HEADERS += src/travel_rules.h src/iwram.h src/transcript.h src/story_pages.h src/ui/theme.h src/ui/widgets.h src/ui/pickers.h src/ui/map_view.h src/ui/settings.h src/ui/pause_menu.h src/ui/route_warnings.h src/ui/paths.h src/ui/room_view.h src/ui/ui_state.h src/scenes.h $(SCENE_LIST) src/difficulty.h
+TEST_HEADERS += src/travel_rules.h src/iwram.h src/transcript.h src/story_pages.h src/ui/theme.h src/ui/widgets.h src/ui/pickers.h src/ui/map_view.h src/ui/settings.h src/ui/pause_menu.h src/ui/route_warnings.h src/ui/paths.h src/ui/room_view.h src/trilogy_internal.h src/ui/ui_state.h src/scenes.h $(SCENE_LIST) src/difficulty.h
 
 build/world-graph-test: tests/world_graph_test.c src/world_graph.c src/world_graph.h | build
 	$(HOST_CC) -O2 -std=c11 -Wall -Wextra -Werror -Isrc tests/world_graph_test.c src/world_graph.c -o $@
@@ -136,7 +136,7 @@ build/transcript-replay-test: tests/transcript_replay_test.c tests/fixtures/zork
 		src/save.c src/puzzle_map.c src/world_graph.c src/world_map.c src/video.c src/transcript_codec.c \
 		tests/story_stubs.c src/audio.c build/trilogy-scenes-host.o build/trilogy-qa.o -o $@
 
-build/trilogy-qa.o: src/trilogy.c src/achievements.h src/hints.h src/text.h src/ui/theme.h src/ui/widgets.h src/ui/pickers.h src/ui/map_view.h src/ui/settings.h src/ui/pause_menu.h src/ui/route_warnings.h src/ui/paths.h src/ui/room_view.h src/ui/ui_state.h src/transcript.h src/iwram.h src/story_pages.h src/travel_rules.h src/audio.h src/room_visuals.h src/chapter.h $(STORY_IDS) src/interaction.h src/video.h \
+build/trilogy-qa.o: src/trilogy.c src/achievements.h src/hints.h src/text.h src/ui/theme.h src/ui/widgets.h src/ui/pickers.h src/ui/map_view.h src/ui/settings.h src/ui/pause_menu.h src/ui/route_warnings.h src/ui/paths.h src/ui/room_view.h src/trilogy_internal.h src/ui/ui_state.h src/transcript.h src/iwram.h src/story_pages.h src/travel_rules.h src/audio.h src/room_visuals.h src/chapter.h $(STORY_IDS) src/interaction.h src/video.h \
 	                  src/save.h src/world_graph.h src/world_map.h src/puzzle_map.h src/visual_state.h \
 	                  src/transcript_codec.h | build
 	$(HOST_CC) -O2 -std=c11 -Wall -Wextra -Werror -fno-builtin -DVISUAL_QA \
@@ -156,22 +156,22 @@ BUTTON_TEST_SOURCES = tests/button_replay_test.c tests/story_stubs.c src/audio.c
                       src/interaction.c src/room_visuals.c src/visual_state.c src/save.c src/puzzle_map.c \
                       src/world_graph.c src/world_map.c src/video.c src/transcript_codec.c
 
-build/button-replay-test: $(BUTTON_TEST_SOURCES) $(TEST_HEADERS) src/trilogy.c src/room_visuals.h src/audio.h \
+build/button-replay-test: $(BUTTON_TEST_SOURCES) $(TEST_HEADERS) build/trilogy-qa.o src/room_visuals.h src/audio.h \
                           build/action_profiles.inc build/trilogy-scenes-host.o build/encounter_art.h \
                           build/item_art.h vendor/mojozork/mojozork.c | build
 	$(HOST_CC) -O2 -std=c11 -Wall -Wextra -Werror -fno-builtin -DVISUAL_QA -Isrc -Ibuild \
-		$(BUTTON_TEST_SOURCES) build/trilogy-scenes-host.o -o $@
+		$(BUTTON_TEST_SOURCES) build/trilogy-scenes-host.o build/trilogy-qa.o -o $@
 
 # Counts how the interpreter reads story memory over the six winning routes.
 memory-audit: build/memory-audit
 	build/memory-audit --memory-audit
 
-build/memory-audit: $(BUTTON_TEST_SOURCES) $(TEST_HEADERS) src/trilogy.c src/room_visuals.h src/audio.h \
+build/memory-audit: $(BUTTON_TEST_SOURCES) $(TEST_HEADERS) build/trilogy-qa.o src/room_visuals.h src/audio.h \
                     build/action_profiles.inc build/trilogy-scenes-host.o build/encounter_art.h \
                     build/item_art.h build/invisiclues.inc src/achievements.h src/achievement_catalog.def \
                     vendor/mojozork/mojozork.c | build
 	$(HOST_CC) -O2 -std=c11 -Wall -Wextra -Werror -fno-builtin -DVISUAL_QA -DZ_MEMORY_AUDIT -Isrc -Ibuild \
-		$(BUTTON_TEST_SOURCES) build/trilogy-scenes-host.o -o $@
+		$(BUTTON_TEST_SOURCES) build/trilogy-scenes-host.o build/trilogy-qa.o -o $@
 
 zork-trilogy.gba: build/trilogy.elf tools/rom.py
 	$(OBJCOPY) -O binary $< $@
