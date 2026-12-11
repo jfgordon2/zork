@@ -521,7 +521,7 @@ TRILOGY_INTERNAL void send_command(const char *line) {
     turn_container = (uint8_t)parent;
     award_before_turn(here.chapter, parent);
     capture_sound_state(line);
-    unsigned swim = shore_swim_direction(here.chapter, here.room_object);
+    unsigned swim = swim_direction(here.chapter, here.room_object);
     if (swim != GRAPH_DIR_OTHER && text_equal(line, "enter lake")) {
         travel_room = here.room_object;
         travel_direction = swim;
@@ -531,7 +531,7 @@ TRILOGY_INTERNAL void send_command(const char *line) {
         // The shore's bare compass command gives instructions. Only an
         // explicit swim can establish or block this edge.
         if (i != swim && direction_property == path_properties[i] &&
-            !stream_boat_instruction(here.chapter, here.room_object, i)) {
+            !instruction_exit(here.chapter, here.room_object, i)) {
             travel_room = here.room_object;
             travel_direction = i;
             break;
@@ -555,32 +555,27 @@ static unsigned infer_move_direction(unsigned from, unsigned to) {
 static void record_room_arrival(unsigned after, AudioCue cue) {
     unsigned direction = travel_room ? travel_direction : infer_move_direction(turn_room, after);
     unsigned expected = direction < GRAPH_DIR_OTHER ? fixed_exit_destination(turn_room, direction) : 0;
-    if (scenic_vista_return(here.chapter, after, response)) {
+    unsigned kind = arrival_kind(here.chapter, turn_room, after, response, cue);
+    if (kind == ARRIVAL_RETURNED) {
         world_graph_record_transfer(&graph, turn_room, after);
-    } else if (forced_surface(here.chapter, turn_room, after, response) || cue == AUDIO_CUE_BAT ||
+    } else if (kind == ARRIVAL_FORCED || cue == AUDIO_CUE_BAT ||
                cue == AUDIO_CUE_DEATH || cue == AUDIO_CUE_REVIVAL || cue == AUDIO_CUE_WRECK ||
                text_has(response, "You can't go that way.")) {
         world_graph_record(&graph, turn_room, GRAPH_DIR_OTHER, after);
-    } else if (river_drift(here.chapter, turn_room, after) ||
-               river_current(here.chapter, after, response) ||
-               movable_container(here.chapter, turn_container) || movable_container(here.chapter, z_parent(chapters[here.chapter].player)) ||
-               mirror_interior(here.chapter, turn_room) || mirror_interior(here.chapter, after) ||
-               zork1_mirror_crossing(here.chapter, turn_room, after) || cage_transfer(here.chapter, turn_room, after) ||
-               bank_portal(here.chapter, turn_room, after) || banker_escort(here.chapter, turn_room, after) ||
-               museum_time_jump(here.chapter, turn_room, after) ||
-               cliff_rope_lift(here.chapter, turn_room, after) || prison_rotation(here.chapter, turn_room, after) ||
-               (cue == AUDIO_CUE_KNOCK && dungeon_admission(here.chapter, turn_room, after))) {
+    } else if (kind == ARRIVAL_CARRIED || movable_container(here.chapter, turn_container) ||
+               movable_container(here.chapter, z_parent(chapters[here.chapter].player))) {
         world_graph_record_transfer(&graph, turn_room, after);
     } else {
         // A room's timed event can fire after a directional command. Keep the
         // arrival, but do not invent a compass exit to the event's destination.
-        unsigned hatch = trapdoor_direction(here.chapter, turn_room, after);
+        unsigned hatch = hatch_direction(here.chapter, turn_room, after);
         if (hatch != GRAPH_DIR_OTHER) direction = hatch;
-        else if (expected && expected != after && !carousel_room(here.chapter, turn_room) && !angled_room_number(here.chapter, turn_room))
+        else if (expected && expected != after && !spinning_room(here.chapter, turn_room) &&
+                 !angled_room_number(here.chapter, turn_room))
             direction = GRAPH_DIR_OTHER;
         world_graph_record(&graph, turn_room, canonical_traversal_direction(here.chapter, turn_room, direction, after), after);
     }
-    unsigned shut = trapdoor_shut_behind(here.chapter, turn_room, after);
+    unsigned shut = exit_shut_behind(here.chapter, turn_room, after);
     if (shut != GRAPH_DIR_OTHER) world_graph_blocked(&graph, after, shut);
 }
 
@@ -645,7 +640,7 @@ TRILOGY_INTERNAL void complete_turn(void) {
     if (turn_room && after != turn_room) {
         record_room_arrival(after, cue);
     } else if (travel_room && travel_room != rules->puzzle_room &&
-               !mirror_interior(here.chapter, travel_room) && !movable_container(here.chapter, turn_container)) {
+               !moving_room(here.chapter, travel_room) && !movable_container(here.chapter, turn_container)) {
         world_graph_blocked(&graph, travel_room, travel_direction);
     }
     travel_room = turn_room = 0;

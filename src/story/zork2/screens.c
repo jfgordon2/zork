@@ -96,16 +96,26 @@ static const WorldPatternRoom zork2_map_patterns[] = {
     {0, ZORK2_BANK_ENTRANCE, 0, 2},
 };
 
+static const char *zork2_transfer_label(const GraphEdge *edge) {
+    if (bank_portal(1, edge->from, edge->to)) return "Past portal";
+    if (banker_escort(1, edge->from, edge->to)) return "Past banker escort";
+    if (cage_transfer(1, edge->from, edge->to))
+        return edge->from == ZORK2_GAS_CAGE ? "Past cage rescue" : "Past cage trap";
+    return NULL;
+}
+
 const StoryScreens zork2_screens = {
     .won_title = "Zork II complete",
     .dark_scene = zork2_dark_scene,
     .animation_stage = zork2_animation_stage,
     .room_label = zork2_room_label,
     .map_first_room = ZORK2_INSIDE_THE_BARROW,
+    .map_hub_room = ZORK2_CAROUSEL,
     .map_patterns = {zork2_map_patterns, sizeof zork2_map_patterns / sizeof *zork2_map_patterns},
     .map_passages = zork2_map_passages,
     .map_passage_count = sizeof zork2_map_passages / sizeof *zork2_map_passages,
     .scrambled_room = zork2_scrambled_room,
+    .transfer_label = zork2_transfer_label,
     .path_hidden = zork2_path_hidden,
     .path_hint = zork2_path_hint,
     .movement_cue = zork2_movement_cue,

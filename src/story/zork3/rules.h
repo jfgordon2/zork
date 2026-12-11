@@ -11,6 +11,27 @@ bool zork3_award_hinted(unsigned id, const uint8_t visited[VISITED_BYTES], unsig
 AudioTrack zork3_music(unsigned room, bool dark);
 extern const StoryHints zork3_hints;
 
+// Zork III's museum in each of its three years, and the rooms each year uses.
+typedef struct {
+    uint16_t year;
+    uint8_t entrance, technology, jewel, puzzle_entrance, side_room;
+} MuseumEra;
+enum { MUSEUM_ERA_COUNT = 3 };
+extern const MuseumEra museum_eras[MUSEUM_ERA_COUNT];
+
+// Zork III's travel helpers (travel.c), for its own rules and the tests.
+unsigned shore_swim_direction(unsigned chapter, unsigned room);
+bool mirror_interior(unsigned chapter, unsigned room);
+bool museum_time_jump(unsigned chapter, unsigned from, unsigned to);
+bool scenic_vista_return_edge(unsigned chapter, const GraphEdge *edge);
+bool scenic_vista_return(unsigned chapter, unsigned to, const char *response);
+bool forced_surface(unsigned chapter, unsigned from, unsigned to, const char *response);
+bool cliff_rope_lift(unsigned chapter, unsigned from, unsigned to);
+bool rotating_prison_cell(unsigned room);
+bool prison_rotation(unsigned chapter, unsigned from, unsigned to);
+bool dungeon_admission(unsigned chapter, unsigned from, unsigned to);
+unsigned scenic_vista_turns_remaining(unsigned chapter, unsigned room);
+
 extern const TravelRules zork3_travel;
 extern const struct RoomArt zork3_room_art;
 

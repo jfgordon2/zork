@@ -50,15 +50,12 @@ bool banker_escort(unsigned chapter, unsigned from, unsigned to) {
     return chapter == 1 && from == ZORK2_BANK_SMALL_ROOM && to == ZORK2_BANK_ENTRANCE;
 }
 
-const uint8_t zork2_angled_rooms[ZORK2_ANGLED_ROOM_COUNT] = {
+// Zork II's angular maze in story object order, which gives its rooms stable numbers.
+static const uint8_t zork2_angled_rooms[] = {
     ZORK2_ANGLED_ENTRY,          ZORK2_ODDLY_ANGLED_ROOM_75,  ZORK2_ODDLY_ANGLED_ROOM_95,
     ZORK2_ODDLY_ANGLED_ROOM_121, ZORK2_ODDLY_ANGLED_ROOM_142, ZORK2_ODDLY_ANGLED_ROOM_185,
     ZORK2_ODDLY_ANGLED_ROOM_202, ZORK2_ODDLY_ANGLED_ROOM_226, ZORK2_ODDLY_ANGLED_ROOM_242,
 };
-
-unsigned angled_room_number(unsigned chapter, unsigned room) {
-    return chapter == 1 ? room_list_number(zork2_angled_rooms, sizeof(zork2_angled_rooms), room) : 0;
-}
 
 // Refusals worth reading: a joke, a clue, or a piece of the story. Paths keeps these.
 static bool zork2_refusal_worth_reading(unsigned room, unsigned direction) {
@@ -193,6 +190,26 @@ static unsigned zork2_fixed_traversal(unsigned room, unsigned direction, unsigne
     return GRAPH_DIR_OTHER;
 }
 
+static bool zork2_spinning_room(unsigned room) { return carousel_room(1, room); }
+
+static bool zork2_spin_stopped(void) { return carousel_stopped(1); }
+
+// The gas cage and the bank's curtain of light move the player, and so does the banker.
+static unsigned zork2_arrival(unsigned from, unsigned to, const char *response, AudioCue cue) {
+    (void)response;
+    (void)cue;
+    return cage_transfer(1, from, to) || bank_portal(1, from, to) || banker_escort(1, from, to)
+        ? ARRIVAL_CARRIED : ARRIVAL_BY_EXIT;
+}
+
+// The tellers' way back opens and closes with the bank alarm; the volcano's
+// escape only goes down.
+static unsigned zork2_passage_kind(unsigned from, unsigned direction, unsigned to) {
+    (void)direction;
+    if (bank_teller_connection(1, from, to)) return PASSAGE_LIVE_RETURN;
+    return volcano_escape(1, from, to) ? PASSAGE_LIVE_DESCENT : PASSAGE_ORDINARY;
+}
+
 const TravelRules zork2_travel = {
     .refusal_worth_reading = zork2_refusal_worth_reading,
     .path_restriction = zork2_path_restriction,
@@ -203,4 +220,10 @@ const TravelRules zork2_travel = {
     .known_destination = zork2_known_destination,
     .routine_path = zork2_routine_path,
     .fixed_traversal = zork2_fixed_traversal,
+    .spinning_room = zork2_spinning_room,
+    .spin_stopped = zork2_spin_stopped,
+    .arrival = zork2_arrival,
+    .passage_kind = zork2_passage_kind,
+    .angled_rooms = zork2_angled_rooms,
+    .angled_room_count = sizeof(zork2_angled_rooms),
 };

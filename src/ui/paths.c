@@ -7,9 +7,6 @@
 #include "../story/chapter_rules.h"
 #include "../story/screens.h"
 #include "../story/attributes.h"
-#include "../story/zork1/ids.h"
-#include "../story/zork2/ids.h"
-#include "../story/zork3/ids.h"
 #include "../text.h"
 #include "../travel_rules.h"
 #include "../video.h"
@@ -60,7 +57,7 @@ void collect_paths(void) {
     const uint8_t *exit;
     for (unsigned i = 0; i < sizeof(path_alias); i++) path_alias[i] = i;
 
-    // The Zork II angular maze accepts every direction and reorients passages.
+    // An angled maze accepts every direction and reorients passages.
     if (angled_room_number(here.chapter, here.room_object)) {
         for (unsigned i = 0; i < sizeof(clockwise); i++)
             path_options[path_count++] = clockwise[i];
@@ -71,7 +68,7 @@ void collect_paths(void) {
     bool royal_puzzle = puzzle_room(here.room_object);
     unsigned available = 0;
     for (unsigned direction = 0; direction < 12; direction++) {
-        if (stream_boat_instruction(here.chapter, here.room_object, direction)) {
+        if (instruction_exit(here.chapter, here.room_object, direction)) {
             path_alias[direction] = GRAPH_DIR_OTHER;
             continue;
         }
@@ -84,15 +81,15 @@ void collect_paths(void) {
         if (royal_puzzle && world.puzzle_map.valid &&
             direction < 8 && world.puzzle_map.tiles[puzzle_neighbor[direction]] == PUZZLE_UNKNOWN)
             continue;
-        if (!royal_puzzle && !carousel_room(here.chapter, here.room_object))
+        if (!royal_puzzle && !spinning_room(here.chapter, here.room_object))
             path_alias[direction] = size == 1
                 ? canonical_fixed_path(here.chapter, here.room_object, direction, exit[0])
                 : canonical_routine_path(here.chapter, here.room_object, direction);
         if (size) {
             available |= 1u << direction;
-        } else if (carousel_room(here.chapter, here.room_object) &&
+        } else if (spinning_room(here.chapter, here.room_object) &&
                    (direction == 10 || direction == 11)) {
-            // The Carousel's In/Out commands choose a random passage in the story.
+            // A spinning room's In/Out commands choose a random passage in the story.
             available |= 1u << direction;
         }
     }
@@ -115,7 +112,7 @@ void draw_path_destination(void) {
         return;
     }
     if (nav.selected >= path_count || here.dark ||
-        (carousel_room(here.chapter, here.room_object) && !carousel_stopped(here.chapter)) ||
+        (spinning_room(here.chapter, here.room_object) && !spin_stopped(here.chapter)) ||
         puzzle_room(here.room_object))
         return;
 
@@ -141,9 +138,9 @@ void draw_path_destination(void) {
 
 // What to warn about an exit that might not go where it seems to right now.
 const char *path_uncertainty(unsigned direction) {
-    // The spinning Carousel picks a passage, as its In and Out always do.
-    if (carousel_room(here.chapter, here.room_object))
-        return carousel_stopped(here.chapter) && direction < 8 ? NULL : "Random";
+    // A spinning room picks a passage, as its In and Out always do.
+    if (spinning_room(here.chapter, here.room_object))
+        return spin_stopped(here.chapter) && direction < 8 ? NULL : "Random";
     // These have no condition to meet, or explain themselves on screen.
     if (angled_room_number(here.chapter, here.room_object) ||
         (screens()->scrambled_room && screens()->scrambled_room(here.room_object)) ||
@@ -159,7 +156,7 @@ const char *path_uncertainty(unsigned direction) {
 }
 
 const char *path_movement_cue(unsigned direction) {
-    if (direction == shore_swim_direction(here.chapter, here.room_object)) return "Enter lake";
+    if (direction == swim_direction(here.chapter, here.room_object)) return "Enter lake";
     return screens()->movement_cue ? screens()->movement_cue(here.room_object, direction, here.dark) : NULL;
 }
 
@@ -185,5 +182,5 @@ void draw_path_marks(unsigned direction, int y, unsigned route_direction, unsign
 
 // The story command that takes an exit.
 const char *path_command(unsigned direction) {
-    return direction == shore_swim_direction(here.chapter, here.room_object) ? "enter lake" : path_commands[direction];
+    return direction == swim_direction(here.chapter, here.room_object) ? "enter lake" : path_commands[direction];
 }

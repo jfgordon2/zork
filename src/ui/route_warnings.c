@@ -7,9 +7,6 @@
 #include "../story/chapter_rules.h"
 #include "../story/screens.h"
 #include "../story/attributes.h"
-#include "../story/zork1/ids.h"
-#include "../story/zork2/ids.h"
-#include "../story/zork3/ids.h"
 #include "../travel_rules.h"
 #include "../world_graph.h"
 #include "../zmachine.h"
@@ -17,10 +14,8 @@
 #include "ui_state.h"
 
 const char *route_rope_hint(void) {
-    if (world_route_len && dome_descent(here.chapter, here.room_object, world_route_direction) &&
-        !z_global(ZORK1_DOME_ROPE_TIED))
-        return "Tie rope to railing";
-    return NULL;
+    const StoryScreens *story = chapter_rules[here.chapter].screens;
+    return world_route_len && story->route_hint ? story->route_hint(here.room_object, world_route_direction) : NULL;
 }
 
 static bool portable_light_in(unsigned owner, unsigned depth) {
@@ -54,7 +49,7 @@ static const StoryScreens *screens(void) { return chapter_rules[here.chapter].sc
 
 const char *room_hazard_warning(unsigned *escape) {
     if (escape) *escape = GRAPH_DIR_OTHER;
-    if (scenic_vista_turns_remaining(here.chapter, here.room_object) == 1) return vista_return_warning;
+    if (return_turns_remaining(here.chapter, here.room_object) == 1) return vista_return_warning;
     return screens()->hazard ? screens()->hazard(here.room_object, escape) : NULL;
 }
 

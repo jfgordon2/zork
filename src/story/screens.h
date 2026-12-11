@@ -45,6 +45,9 @@ typedef struct StoryScreens {
     // The room the map lays out from, small areas it always draws the same
     // way, and passages it draws in a fixed direction.
     uint8_t map_first_room;
+    // A room the map starts from instead once seen, since its spokes have
+    // fixed bearings (Zork II's Carousel), or 0.
+    uint8_t map_hub_room;
     WorldPatterns map_patterns;
     const MapPassage *map_passages;
     unsigned map_passage_count;
@@ -56,8 +59,13 @@ typedef struct StoryScreens {
     bool (*stateful_vertical)(unsigned room, unsigned direction);
     // Whether a room above is reached by climbing ("Above" instead of "Up").
     bool (*climb_above)(unsigned room, unsigned destination);
-    // A room a route can reach by a rope the player has not tied yet, or 0.
+    // A room a route can reach by a rope the player has not tied yet, or 0,
+    // the exit that rope hangs down, and what to do first on such a route.
     unsigned (*rope_landing)(const uint8_t visited[VISITED_BYTES]);
+    bool (*rope_descent)(unsigned room, unsigned direction);
+    const char *(*route_hint)(unsigned room, unsigned direction);
+    // What the map calls a move that carried the player (NULL: "Past ride").
+    const char *(*transfer_label)(const GraphEdge *edge);
     // A danger on the route's first step, and the map's note about the room
     // selected when nothing else needs saying (NULL for none).
     const char *(*entry_warning)(unsigned room, unsigned direction);
