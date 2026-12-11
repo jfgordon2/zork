@@ -25,6 +25,22 @@ uint16_t zork1_trophy_score_before(void);
 bool zork1_clue_found(const char *response);
 bool zork1_word_hidden(const char *word);
 
+// Zork I's travel helpers (travel.c), for its own rules and the tests.
+bool stream_boat_instruction(unsigned chapter, unsigned room, unsigned direction);
+bool river_drift(unsigned chapter, unsigned from, unsigned to);
+bool requires_boat(unsigned chapter, unsigned from, unsigned to);
+bool boat_occupied_at(unsigned room);
+bool trapdoor_open(void);
+unsigned trapdoor_direction(unsigned chapter, unsigned from, unsigned to);
+unsigned trapdoor_shut_behind(unsigned chapter, unsigned from, unsigned to);
+bool river_current(unsigned chapter, unsigned to, const char *response);
+unsigned rainbow_exit(unsigned room, unsigned direction);
+bool dome_descent(unsigned chapter, unsigned room, unsigned direction);
+bool altar_descent(unsigned chapter, unsigned room, unsigned direction);
+unsigned zork1_maze_descent(unsigned chapter, unsigned room, unsigned direction);
+bool zork1_mirror_crossing(unsigned chapter, unsigned from, unsigned to);
+bool dome_rope_available(unsigned chapter);
+
 extern const TravelRules zork1_travel;
 extern const struct RoomArt zork1_room_art;
 

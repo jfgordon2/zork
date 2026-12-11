@@ -7,12 +7,14 @@
 #include "story/attributes.h"
 #include "zmachine.h"
 
+static const TravelRules *travel(unsigned chapter) { return chapter_rules[chapter].travel; }
+
 // The story only ever answers these with a refusal message. The lake shores in
 // Zork III look the same, but Paths swims from them.
 bool always_refused(unsigned chapter, unsigned room, unsigned direction) {
     const uint8_t *exit;
     return z_property(room, path_properties[direction], &exit) == EXIT_REFUSED &&
-           direction != shore_swim_direction(chapter, room);
+           direction != swim_direction(chapter, room);
 }
 
 unsigned fixed_exit_destination(unsigned room, unsigned direction) {
@@ -44,7 +46,65 @@ unsigned room_list_number(const uint8_t *rooms, unsigned count, unsigned room) {
     return 0;
 }
 
-static const TravelRules *travel(unsigned chapter) { return chapter_rules[chapter].travel; }
+unsigned swim_direction(unsigned chapter, unsigned room) {
+    const TravelRules *rules = travel(chapter);
+    return rules->swim_direction ? rules->swim_direction(room) : GRAPH_DIR_OTHER;
+}
+
+bool instruction_exit(unsigned chapter, unsigned room, unsigned direction) {
+    const TravelRules *rules = travel(chapter);
+    return rules->instruction_exit && rules->instruction_exit(room, direction);
+}
+
+bool spinning_room(unsigned chapter, unsigned room) {
+    const TravelRules *rules = travel(chapter);
+    return rules->spinning_room && rules->spinning_room(room);
+}
+
+bool spin_stopped(unsigned chapter) {
+    const TravelRules *rules = travel(chapter);
+    return rules->spin_stopped && rules->spin_stopped();
+}
+
+unsigned hatch_direction(unsigned chapter, unsigned from, unsigned to) {
+    const TravelRules *rules = travel(chapter);
+    return rules->hatch_direction ? rules->hatch_direction(from, to) : GRAPH_DIR_OTHER;
+}
+
+unsigned exit_shut_behind(unsigned chapter, unsigned from, unsigned to) {
+    const TravelRules *rules = travel(chapter);
+    return rules->shut_behind ? rules->shut_behind(from, to) : GRAPH_DIR_OTHER;
+}
+
+unsigned arrival_kind(unsigned chapter, unsigned from, unsigned to, const char *response, AudioCue cue) {
+    const TravelRules *rules = travel(chapter);
+    return rules->arrival ? rules->arrival(from, to, response, cue) : ARRIVAL_BY_EXIT;
+}
+
+bool moving_room(unsigned chapter, unsigned room) {
+    const TravelRules *rules = travel(chapter);
+    return rules->moving_room && rules->moving_room(room);
+}
+
+unsigned passage_kind(unsigned chapter, unsigned from, unsigned direction, unsigned to) {
+    const TravelRules *rules = travel(chapter);
+    return rules->passage_kind ? rules->passage_kind(from, direction, to) : PASSAGE_ORDINARY;
+}
+
+unsigned return_turns_remaining(unsigned chapter, unsigned room) {
+    const TravelRules *rules = travel(chapter);
+    return rules->turns_until_return ? rules->turns_until_return(room) : 0;
+}
+
+unsigned angled_room_number(unsigned chapter, unsigned room) {
+    const TravelRules *rules = travel(chapter);
+    return room_list_number(rules->angled_rooms, rules->angled_room_count, room);
+}
+
+unsigned maze_room_index(unsigned chapter, unsigned room) {
+    const TravelRules *rules = travel(chapter);
+    return room_list_number(rules->maze_rooms, rules->maze_room_count, room);
+}
 
 bool refusal_worth_reading(unsigned chapter, unsigned room, unsigned direction) {
     const TravelRules *rules = travel(chapter);
@@ -110,7 +170,7 @@ unsigned canonical_fixed_path(unsigned chapter, unsigned room, unsigned directio
         return direction;
     unsigned best = direction, best_rank = path_exit_rank(chapter, room, direction, destination);
     for (unsigned candidate = 0; candidate < 12; candidate++) {
-        if (candidate == direction || stream_boat_instruction(chapter, room, candidate)) continue;
+        if (candidate == direction || instruction_exit(chapter, room, candidate)) continue;
         const uint8_t *exit;
         if (z_property(room, path_properties[candidate], &exit) != 1 || exit[0] != destination)
             continue;

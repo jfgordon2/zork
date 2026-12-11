@@ -139,6 +139,14 @@ static const WorldPatternRoom zork3_map_patterns[] = {
     {2, ZORK3_FOGGY_ROOM, 2, 0},
 };
 
+static const char *zork3_transfer_label(const GraphEdge *edge) {
+    if (museum_time_jump(2, edge->from, edge->to)) return "Past time jump";
+    if (scenic_vista_return_edge(2, edge)) return "Past timed return";
+    if (cliff_rope_lift(2, edge->from, edge->to)) return "Past rope lift";
+    if (prison_rotation(2, edge->from, edge->to)) return "Past cell rotation";
+    return dungeon_admission(2, edge->from, edge->to) ? "Past admission" : NULL;
+}
+
 const StoryScreens zork3_screens = {
     .won_title = "Zork III complete",
     .lost_title = "Timeline ended",
@@ -153,6 +161,7 @@ const StoryScreens zork3_screens = {
     .map_passage_count = sizeof zork3_map_passages / sizeof *zork3_map_passages,
     .puzzle_label = "Royal Puzzle",
     .climb_above = zork3_climb_above,
+    .transfer_label = zork3_transfer_label,
     .movement_cue = zork3_movement_cue,
     .hazard = zork3_hazard,
 };

@@ -140,6 +140,17 @@ static const WorldPatternRoom zork1_map_patterns[] = {
     {0, ZORK1_FOREST_221, 2, 2},
 };
 
+static bool zork1_rope_descent(unsigned room, unsigned direction) { return dome_descent(0, room, direction); }
+
+static const char *zork1_route_hint(unsigned room, unsigned direction) {
+    return dome_descent(0, room, direction) && !z_global(ZORK1_DOME_ROPE_TIED) ? "Tie rope to railing" : NULL;
+}
+
+static const char *zork1_transfer_label(const GraphEdge *edge) {
+    if (zork1_mirror_crossing(0, edge->from, edge->to)) return "Past mirror crossing";
+    return river_drift(0, edge->from, edge->to) ? "Past drift" : NULL;
+}
+
 const StoryScreens zork1_screens = {
     .won_title = "Zork I complete",
     .ending_scene = zork1_barrow_finished,
@@ -152,6 +163,9 @@ const StoryScreens zork1_screens = {
     .stateful_vertical = zork1_stateful_vertical,
     .climb_above = zork1_climb_above,
     .rope_landing = zork1_rope_landing,
+    .rope_descent = zork1_rope_descent,
+    .route_hint = zork1_route_hint,
+    .transfer_label = zork1_transfer_label,
     .entry_warning = zork1_entry_warning,
     .map_note = zork1_map_note,
     .hides_loops = true,

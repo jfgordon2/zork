@@ -136,10 +136,6 @@ static const uint8_t zork1_maze_rooms[] = {
     ZORK1_MAZE_158,       ZORK1_MAZE_161,       ZORK1_MAZE_170,       ZORK1_MAZE_193,       ZORK1_MAZE_218,
 };
 
-unsigned maze_room_index(unsigned chapter, unsigned room) {
-    return chapter == 0 ? room_list_number(zork1_maze_rooms, sizeof(zork1_maze_rooms), room) : 0;
-}
-
 // Refusals worth reading: a joke, a clue, or a piece of the story. Paths keeps these.
 static bool zork1_refusal_worth_reading(unsigned room, unsigned direction) {
     static const struct { uint8_t room, direction; } kept_refusals[] = {
@@ -262,6 +258,28 @@ static unsigned zork1_routine_path(unsigned room, unsigned direction) {
     return routine_alias_path(groups, sizeof(groups) / sizeof(*groups), room, direction);
 }
 
+static bool zork1_instruction_exit(unsigned room, unsigned direction) {
+    return stream_boat_instruction(0, room, direction);
+}
+
+static unsigned zork1_hatch_direction(unsigned from, unsigned to) { return trapdoor_direction(0, from, to); }
+
+static unsigned zork1_shut_behind(unsigned from, unsigned to) { return trapdoor_shut_behind(0, from, to); }
+
+// The river carried the boat, or the mirror swapped rooms.
+static unsigned zork1_arrival(unsigned from, unsigned to, const char *response, AudioCue cue) {
+    (void)cue;
+    return river_drift(0, from, to) || river_current(0, to, response) || zork1_mirror_crossing(0, from, to)
+        ? ARRIVAL_CARRIED : ARRIVAL_BY_EXIT;
+}
+
+// The rope and the altar decide their descents now; the maze's are always there.
+static unsigned zork1_passage_kind(unsigned from, unsigned direction, unsigned to) {
+    (void)to;
+    if (dome_descent(0, from, direction) || altar_descent(0, from, direction)) return PASSAGE_LIVE_DESCENT;
+    return zork1_maze_descent(0, from, direction) ? PASSAGE_FIXED_DESCENT : PASSAGE_ORDINARY;
+}
+
 const TravelRules zork1_travel = {
     .refusal_worth_reading = zork1_refusal_worth_reading,
     .path_restriction = zork1_path_restriction,
@@ -271,4 +289,11 @@ const TravelRules zork1_travel = {
     .known_destination = zork1_known_destination,
     .path_alias_blocked = zork1_path_alias_blocked,
     .routine_path = zork1_routine_path,
+    .instruction_exit = zork1_instruction_exit,
+    .hatch_direction = zork1_hatch_direction,
+    .shut_behind = zork1_shut_behind,
+    .arrival = zork1_arrival,
+    .passage_kind = zork1_passage_kind,
+    .maze_rooms = zork1_maze_rooms,
+    .maze_room_count = sizeof(zork1_maze_rooms),
 };

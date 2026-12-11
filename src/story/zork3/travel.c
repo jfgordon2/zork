@@ -248,6 +248,24 @@ static unsigned zork3_fixed_traversal(unsigned room, unsigned direction, unsigne
     return room == ZORK3_ROYAL_PUZZLE_ROOM ? direction : GRAPH_DIR_OTHER;
 }
 
+static unsigned zork3_swim_direction(unsigned room) { return shore_swim_direction(2, room); }
+
+// The Scenic Vista's view returns the player, running out of air pushes them
+// up to the lake, and the mirror box, the museum's eras, the rope, the prison
+// cell and the dungeon's knock all carry them.
+static unsigned zork3_arrival(unsigned from, unsigned to, const char *response, AudioCue cue) {
+    if (scenic_vista_return(2, to, response)) return ARRIVAL_RETURNED;
+    if (forced_surface(2, from, to, response)) return ARRIVAL_FORCED;
+    return mirror_interior(2, from) || mirror_interior(2, to) || museum_time_jump(2, from, to) ||
+           cliff_rope_lift(2, from, to) || prison_rotation(2, from, to) ||
+           (cue == AUDIO_CUE_KNOCK && dungeon_admission(2, from, to))
+        ? ARRIVAL_CARRIED : ARRIVAL_BY_EXIT;
+}
+
+static bool zork3_moving_room(unsigned room) { return mirror_interior(2, room); }
+
+static unsigned zork3_turns_until_return(unsigned room) { return scenic_vista_turns_remaining(2, room); }
+
 const TravelRules zork3_travel = {
     .refusal_worth_reading = zork3_refusal_worth_reading,
     .path_restriction = zork3_path_restriction,
@@ -260,4 +278,8 @@ const TravelRules zork3_travel = {
     .preferred_path = zork3_preferred_path,
     .routine_path = zork3_routine_path,
     .fixed_traversal = zork3_fixed_traversal,
+    .swim_direction = zork3_swim_direction,
+    .arrival = zork3_arrival,
+    .moving_room = zork3_moving_room,
+    .turns_until_return = zork3_turns_until_return,
 };

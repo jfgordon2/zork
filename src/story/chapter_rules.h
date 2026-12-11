@@ -11,6 +11,17 @@
 // What makes each story different from the others. Generic code asks the
 // running story's rules, chapter_rules[chapter], instead of testing which
 // chapter it is; each story's rules live in story/zorkN/.
+
+// How a move that reached a new room came about. ARRIVAL_RETURNED and
+// ARRIVAL_CARRIED moved the player without an exit; the story's reply or sound
+// can still overrule a carry. ARRIVAL_FORCED took the player somewhere no
+// exit names.
+enum { ARRIVAL_BY_EXIT, ARRIVAL_RETURNED, ARRIVAL_FORCED, ARRIVAL_CARRIED };
+// Passages routes check against the live exits instead of trusting a recorded
+// walk: a way back that opens and closes, and a one-way descent. A fixed
+// descent is one-way but always there.
+enum { PASSAGE_ORDINARY, PASSAGE_LIVE_RETURN, PASSAGE_LIVE_DESCENT, PASSAGE_FIXED_DESCENT };
+
 // How one story's paths behave. Each hook may be NULL when the story has no
 // such rule, except known_destination. travel_rules.c holds the parts the
 // stories share and asks these hooks for the rest.
@@ -37,6 +48,32 @@ typedef struct {
     unsigned (*routine_path)(unsigned room, unsigned direction);
     // A fixed answer for which direction a recorded move took, or GRAPH_DIR_OTHER.
     unsigned (*fixed_traversal)(unsigned room, unsigned direction, unsigned destination);
+    // The exit taken by swimming from a shore ("enter lake"), or GRAPH_DIR_OTHER.
+    unsigned (*swim_direction)(unsigned room);
+    // An exit whose bare command only explains how to go (the stream needs the boat).
+    bool (*instruction_exit)(unsigned room, unsigned direction);
+    // A room that spins, so the story picks its exits at random until it stops.
+    bool (*spinning_room)(unsigned room);
+    bool (*spin_stopped)(void);
+    // A hatch that always goes up or down, whichever command took it, or
+    // GRAPH_DIR_OTHER; and the exit back it shuts behind the player, or GRAPH_DIR_OTHER.
+    unsigned (*hatch_direction)(unsigned from, unsigned to);
+    unsigned (*shut_behind)(unsigned from, unsigned to);
+    // How the player came to arrive somewhere new after a command: an ARRIVAL_ value.
+    unsigned (*arrival)(unsigned from, unsigned to, const char *response, AudioCue cue);
+    // A room that moves the player, so a refused exit there is not a dead end.
+    bool (*moving_room)(unsigned room);
+    // A passage routes treat specially: a PASSAGE_ value.
+    unsigned (*passage_kind)(unsigned from, unsigned direction, unsigned to);
+    // Turns before a timed event takes the player back from room, or 0.
+    unsigned (*turns_until_return)(unsigned room);
+    // A maze whose passages turn with the player, in a stable order: Paths
+    // offers every direction there and the map draws it in fixed slots.
+    const uint8_t *angled_rooms;
+    unsigned angled_room_count;
+    // A maze whose rooms the map numbers and spells out the way through.
+    const uint8_t *maze_rooms;
+    unsigned maze_room_count;
 } TravelRules;
 
 typedef struct {
