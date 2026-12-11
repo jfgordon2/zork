@@ -8,6 +8,7 @@
 #include "ui/pickers.h"
 #include "ui/widgets.h"
 #include "save.h"
+#include "story_pages.h"
 #include "iwram.h"
 #include "transcript.h"
 #include "transcript_codec.h"
@@ -25,7 +26,7 @@ static unsigned angled_room_number(unsigned room);
 static bool dome_rope_available(void);
 
 enum {
-    STORY_LINES = 4, MENU_LINES = 4, DRAWER_ROW_HEIGHT = 10,
+    MENU_LINES = 4, DRAWER_ROW_HEIGHT = 10,
     DPAD_REPEAT_DELAY = 20, DPAD_REPEAT_INTERVAL = 5
 };
 #ifdef VISUAL_QA
@@ -161,10 +162,7 @@ static Dial dial;
 static void collect_paths(void);
 static unsigned hint_browser_count(void);
 
-static char response[7168];
-static uint16_t page_offsets[256];
-static unsigned response_size, page_count, page, page_before_review;
-static bool text_truncated;
+static unsigned page_before_review;
 static char pending_command[COMMAND_SIZE];
 static unsigned room_text_page GRAPH_STATE_SECTION, room_text_pages GRAPH_STATE_SECTION;
 static bool show_room_text GRAPH_STATE_SECTION;
@@ -1000,29 +998,14 @@ static void draw_header(const char *name, const char *right, bool show_exits, bo
 
 static void text_reset(void) {
     show_room_text = false;
-    response_size = 0;
-    response[0] = 0;
-    page_count = page = 0;
-    text_truncated = false;
+    story_pages_clear();
 }
 
 static void story_text(const char *s, size_t size) {
     // Applying a description mode acknowledges the change in its own menu.
     if (screen == DESCRIPTION_SETTINGS && busy) return;
     visual_state_observe(chapter, z_global(Z_GLOBAL_LOCATION), s, size);
-    for (size_t i = 0; i < size; i++) {
-        char ch = s[i];
-        if (ch == '\r') ch = '\n';
-        if (ch != '\n' && (unsigned char)ch < 32) ch = ' ';
-        if (ch == '\n' && response_size >= 2 && response[response_size - 1] == '\n' &&
-            response[response_size - 2] == '\n') continue;
-        if (response_size + 32 >= sizeof(response)) {
-            text_truncated = true;
-            break;
-        }
-        response[response_size++] = ch;
-    }
-    response[response_size] = 0;
+    story_pages_append(s, size);
 }
 
 static void set_response(const char *message) {
@@ -1032,35 +1015,6 @@ static void set_response(const char *message) {
     story_text(message, n);
 }
 
-static const char *next_story_page(const char *line) {
-    for (unsigned row = 0; row < STORY_LINES && *line; row++) {
-        const char *end;
-        line = wrap_line(line, 224, &end);
-    }
-    while (*line == '\n') line++;
-    return line;
-}
-
-static void text_pages(void) {
-    // A second pass runs only when the first fills every page slot with text left over: the
-    // text is cut at the start of the last page and the "omitted" note takes its place.
-    for (unsigned pass = 0; pass < 2; pass++) {
-        while (response_size && (response[response_size - 1] == '\n' ||
-               response[response_size - 1] == ' ' || response[response_size - 1] == '>')) response_size--;
-        response[response_size] = 0;
-        if (text_truncated) append_text(response, sizeof(response), "\n[End of response omitted]");
-        const char *line = response;
-        while (*line == '\n') line++;
-        page_count = page = 0;
-        do {
-            page_offsets[page_count++] = (uint16_t)(line - response);
-            line = next_story_page(line);
-        } while (*line && page_count < sizeof(page_offsets) / sizeof(page_offsets[0]));
-        if (!*line) return;
-        response_size = page_offsets[page_count - 1];
-        text_truncated = true;
-    }
-}
 
 
 static void transcript_clear(void) {
