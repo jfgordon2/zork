@@ -126,6 +126,7 @@ void start_chapter_story(const uint8_t *story, size_t size, const ZPlatform *pla
 void story_text(const char *s, size_t size);
 void story_restarted(void);
 void fatal_error(const char *message, unsigned pc, unsigned opcode);
+RunState current_run(void);
 bool write_progress(void);
 bool restore_progress(void);
 void restore_saved_game(void);

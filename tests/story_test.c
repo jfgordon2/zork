@@ -36,8 +36,15 @@ static void fatal(const char *reason, unsigned pc, unsigned opcode) {
     abort();
 }
 static uint32_t entropy(void) { return 7; }
-static bool save_vm(void) { return save_write(sram, chapter, visited, &graph, &saved_map); }
-static bool restore_vm(void) { return save_read(sram, chapter, visited, &graph, &saved_map); }
+// The story's own SAVE and RESTORE keep the map and graph, as a checkpoint without a transcript would.
+static bool save_vm(void) {
+    RunState run = {.seen = visited, .graph = &graph, .puzzle_map = &saved_map, .attempt = 1};
+    return save_write(sram, chapter, &run);
+}
+static bool restore_vm(void) {
+    RunState run = {.seen = visited, .graph = &graph, .puzzle_map = &saved_map};
+    return save_read(sram, chapter, &run);
+}
 static const ZPlatform io = {ignore_text, fatal, entropy, save_vm, restore_vm, NULL};
 
 static void start(unsigned game) {
@@ -184,12 +191,14 @@ static void check_transcript_save(void) {
     world_graph_record(&expected_graph, 64, 1, 77);
     world_graph_record(&expected_graph, 77, 2, 64);
     PuzzleMap map = {0}, restored_map = {0};
-    assert(save_write_with_transcript(sram, chapter, visited, &expected_graph, &map,
-                                      packed, packed_size, false));
-    unsigned restored_size = 0;
-    bool trimmed = true;
-    assert(save_read_with_transcript(sram, chapter, visited, &restored_graph, &restored_map,
-                                    restored, sizeof(restored), &restored_size, &trimmed));
+    RunState written = {.seen = visited, .graph = &expected_graph, .puzzle_map = &map,
+                        .transcript = packed, .transcript_size = packed_size, .attempt = 1};
+    assert(save_write(sram, chapter, &written));
+    RunState read = {.seen = visited, .graph = &restored_graph, .puzzle_map = &restored_map,
+                     .transcript = restored, .transcript_capacity = sizeof(restored), .transcript_trimmed = true};
+    assert(save_read(sram, chapter, &read));
+    unsigned restored_size = read.transcript_size;
+    bool trimmed = read.transcript_trimmed;
     assert(restored_size == packed_size && !memcmp(packed, restored, packed_size) && !trimmed);
     assert(restored_graph.count == expected_graph.count &&
            world_graph_destination(&restored_graph, 64, 1) == 77 &&
@@ -220,13 +229,14 @@ static void check_transcript_save(void) {
     assert(transcript_codec_encode(long_entry, long_length, oversized, sizeof(oversized) - 1,
                                    &oversized_size));
     oversized[oversized_size++] = 0;
-    assert(save_write_with_transcript(sram, chapter, visited, &expected_graph, &map,
-                                      oversized, oversized_size, false));
-    restored_size = 0;
-    trimmed = false;
-    assert(save_read_with_transcript(sram, chapter, visited, &restored_graph, &restored_map,
-                                    oversized_restored, sizeof(oversized_restored),
-                                    &restored_size, &trimmed));
+    written.transcript = oversized;
+    written.transcript_size = oversized_size;
+    assert(save_write(sram, chapter, &written));
+    read.transcript = oversized_restored;
+    read.transcript_capacity = sizeof(oversized_restored);
+    assert(save_read(sram, chapter, &read));
+    restored_size = read.transcript_size;
+    trimmed = read.transcript_trimmed;
     assert(trimmed && restored_size > 0 && restored_size < oversized_size);
     assert(restored_graph.count == expected_graph.count &&
            world_graph_destination(&restored_graph, 64, 1) == 77 &&
@@ -868,7 +878,7 @@ static void check_exact_save_boundaries(void) {
         for (unsigned j = 0; j < cases[i].changed; j++) dynamic[j] ^= 1;
         z_load(&state, dynamic, stack);
         memset(slots, 0xa5, sizeof(slots));
-        assert(save_write(slots, 0, visited, NULL, NULL));
+        assert(save_write(slots, 0, &(RunState){.seen = visited, .attempt = 1}));
         unsigned size = slots[8] | (unsigned)slots[9] << 8;
         assert(size == BANK_BYTES - HEADER_BYTES - cases[i].remaining);
         if (cases[i].remaining == GRAPH_HEADER_BYTES)
@@ -879,14 +889,14 @@ static void check_exact_save_boundaries(void) {
         }
         for (unsigned j = BANK_BYTES; j < sizeof(slots); j++) assert(slots[j] == 0xa5);
         memcpy(saved_slots, slots, sizeof(slots));
-        assert(save_read(slots, 0, visited, &graph, NULL));
+        assert(save_read(slots, 0, &(RunState){.seen = visited, .graph = &graph}));
         assert(z_dynamic()[cases[i].changed - 1] == (uint8_t)(z_original()[cases[i].changed - 1] ^ 1));
         assert(!memcmp(slots, saved_slots, sizeof(slots)));
     }
     memcpy(dynamic, z_original(), z_dynamic_size());
     for (unsigned j = 0; j < 4966; j++) dynamic[j] ^= 1;
     z_load(&state, dynamic, stack);
-    assert(!save_write(slots, 0, visited, NULL, NULL));
+    assert(!save_write(slots, 0, &(RunState){.seen = visited, .attempt = 1}));
     assert(!memcmp(slots, saved_slots, sizeof(slots)));
     start(0);
 }
@@ -898,11 +908,12 @@ static void check_z3_visual_roundtrip(void) {
     for (unsigned i = 0; i < 9; i++) saved_map.tiles[i] = (PuzzleTile)(i % 4);
     saved_map.tiles[4] = PUZZLE_PLAYER;
     static uint8_t scratch[SRAM_SIZE];
-    assert(save_write(scratch, 2, visited, &graph, &saved_map));
+    RunState run = {.seen = visited, .graph = &graph, .puzzle_map = &saved_map, .attempt = 1};
+    assert(save_write(scratch, 2, &run));
     visual_state_reset();
     saved_map.valid = false;
     memset(saved_map.tiles, 0, sizeof(saved_map.tiles));
-    assert(save_read(scratch, 2, visited, &graph, &saved_map));
+    assert(save_read(scratch, 2, &run));
     assert(visual_state_parapet_dial() == 5 && visual_state_mirror_arrow() == 3);
     assert(visual_state_mirror_pole_raised() && visual_state_mirror_pine_open());
     assert(saved_map.valid && saved_map.tiles[4] == PUZZLE_PLAYER);
@@ -981,13 +992,14 @@ static void check_graph_save_pressure(void) {
     uint8_t packed[4096];
     for (unsigned i = 0; i < sizeof(packed); i++) packed[i] = (uint8_t)(i % 97 + 1);
     for (unsigned i = 0; i < sizeof(packed); i += 64) packed[i] = 0;
-    assert(save_write_with_transcript(sram, 0, visited, &graph, &saved_map,
-                                      packed, sizeof(packed), false));
+    assert(save_write(sram, 0, &(RunState){.seen = visited, .graph = &graph, .puzzle_map = &saved_map,
+                                           .transcript = packed, .transcript_size = sizeof(packed), .attempt = 1}));
     world_graph_reset(&graph);
-    unsigned transcript_size = 0;
-    bool trimmed = false;
-    assert(save_read_with_transcript(sram, 0, visited, &graph, &saved_map,
-                                     packed, sizeof(packed), &transcript_size, &trimmed));
+    RunState read = {.seen = visited, .graph = &graph, .puzzle_map = &saved_map,
+                     .transcript = packed, .transcript_capacity = sizeof(packed)};
+    assert(save_read(sram, 0, &read));
+    unsigned transcript_size = read.transcript_size;
+    bool trimmed = read.transcript_trimmed;
     assert(graph.count == GRAPH_EDGE_CAP);
     assert(transcript_size > 0 && transcript_size < sizeof(packed) && trimmed);
     start(0);
@@ -1001,8 +1013,7 @@ static void check_old_checkpoint_loads(void) {
     fclose(file);
     start(2);
     world_graph_record(&graph, 1, 0, 2);
-    assert(save_read_with_transcript(old_sram, 2, visited, &graph, &saved_map,
-                                     0, 0, 0, 0));
+    assert(save_read(old_sram, 2, &(RunState){.seen = visited, .graph = &graph, .puzzle_map = &saved_map}));
     assert(graph.count == 0); // pre-graph save: story loads, graph starts empty
     start(2);
 }

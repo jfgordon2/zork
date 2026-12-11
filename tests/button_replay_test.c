@@ -172,10 +172,8 @@ static uint32_t golden_frame(void) {
 static uint32_t golden_save(void) {
     static uint8_t image[SRAM_SIZE];
     memset(image, 0, sizeof image);
-    if (!save_write_run(image, here.chapter, world.visited, &graph, &world.puzzle_map,
-                        (const uint8_t *)transcript, transcript_used, transcript_trimmed,
-                        award_attempt, route_destination, world.last_seen_item_room, room_attention))
-        return 0;
+    RunState run = current_run();
+    if (!save_write(image, here.chapter, &run)) return 0;
     return fnv1a(FNV_OFFSET, image, sizeof image);
 }
 

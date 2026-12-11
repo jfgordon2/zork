@@ -24,29 +24,24 @@ void save_write_difficulty(volatile uint8_t *sram, unsigned options);
 void save_read_achievements(const volatile uint8_t *sram, uint8_t ledger[ACHIEVEMENT_LEDGER_BYTES]);
 bool save_write_achievements(volatile uint8_t *sram, const uint8_t ledger[ACHIEVEMENT_LEDGER_BYTES]);
 
-bool save_write_run(volatile uint8_t *sram, unsigned chapter, const uint8_t seen[VISITED_BYTES],
-                    const WorldGraph *graph, const PuzzleMap *puzzle_map,
-                    const uint8_t *transcript, unsigned transcript_size, bool transcript_trimmed,
-                    uint8_t attempt, uint8_t route_destination, const uint8_t item_rooms[ITEM_ROOM_COUNT],
-                    const uint8_t room_attention[ROOM_ATTENTION_BYTES]);
-bool save_read_run(const volatile uint8_t *sram, unsigned chapter, uint8_t seen[VISITED_BYTES],
-                   WorldGraph *graph, PuzzleMap *puzzle_map, uint8_t *transcript,
-                   unsigned transcript_capacity, unsigned *transcript_size, bool *transcript_trimmed,
-                   uint8_t *attempt, uint8_t *route_destination, uint8_t item_rooms[ITEM_ROOM_COUNT],
-                   uint8_t room_attention[ROOM_ATTENTION_BYTES]);
+// What a story save keeps beside the story itself. A NULL pointer skips that part:
+// it is not written, and on reading it is left alone.
+typedef struct {
+    uint8_t *seen;                  // VISITED_BYTES, one bit per room seen lit
+    WorldGraph *graph;
+    PuzzleMap *puzzle_map;          // Zork III's Royal Puzzle, when known
+    uint8_t *transcript;            // compact token stream with NUL-delimited entries
+    unsigned transcript_size;       // bytes used; set on reading
+    unsigned transcript_capacity;   // room in transcript when reading
+    bool transcript_trimmed;        // older entries were dropped to fit
+    uint8_t attempt;                // progress toward a controller-only run; 1 when not tracked
+    uint8_t route_destination;      // the route's final room, or 0
+    uint8_t *item_rooms;            // ITEM_ROOM_COUNT, where each item was last seen
+    uint8_t *room_attention;        // ROOM_ATTENTION_BYTES
+} RunState;
 
 bool save_exists(const volatile uint8_t *sram, unsigned chapter);
-bool save_write(volatile uint8_t *sram, unsigned chapter, const uint8_t seen[VISITED_BYTES],
-                const WorldGraph *graph, const PuzzleMap *puzzle_map);
-bool save_read(const volatile uint8_t *sram, unsigned chapter, uint8_t seen[VISITED_BYTES],
-               WorldGraph *graph, PuzzleMap *puzzle_map);
-bool save_write_with_transcript(volatile uint8_t *sram, unsigned chapter, const uint8_t seen[VISITED_BYTES],
-                                const WorldGraph *graph, const PuzzleMap *puzzle_map,
-                                /* Compact token stream with NUL-delimited entries. */
-                                const uint8_t *transcript, unsigned transcript_size, bool transcript_trimmed);
-bool save_read_with_transcript(const volatile uint8_t *sram, unsigned chapter, uint8_t seen[VISITED_BYTES],
-                               WorldGraph *graph, PuzzleMap *puzzle_map, uint8_t *transcript,
-                               /* Receives the compact token stream with NUL-delimited entries. */
-                               unsigned transcript_capacity, unsigned *transcript_size, bool *transcript_trimmed);
+bool save_write(volatile uint8_t *sram, unsigned chapter, const RunState *run);
+bool save_read(const volatile uint8_t *sram, unsigned chapter, RunState *run);
 
 #endif
