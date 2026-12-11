@@ -58,7 +58,7 @@ void header_bar(void) {
     fill(6, 4, 2, 7, UI_GOLD);
 }
 
-// The room header in trilogy.c adds exits and score; this is the same layout
+// The room header in ui/room_view.c adds exits and score; this is the same layout
 // with neither, so menu titles sit exactly where room names do.
 void header(const char *name, const char *right) {
     header_bar();
