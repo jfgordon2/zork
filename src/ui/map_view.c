@@ -5,6 +5,8 @@
 #include "../audio.h"
 #include "../chapter.h"
 #include "../iwram.h"
+#include "../story/chapter_rules.h"
+#include "../story/screens.h"
 #include "../story/attributes.h"
 #include "../story/zork1/ids.h"
 #include "../story/zork2/ids.h"
@@ -17,6 +19,8 @@
 #include "theme.h"
 #include "ui_state.h"
 #include "widgets.h"
+
+static const StoryScreens *screens(void) { return chapter_rules[here.chapter].screens; }
 
 unsigned map_room;
 WorldNode world_nodes[WORLD_NODE_CAP];
@@ -83,8 +87,7 @@ unsigned map_edge_direction(const GraphEdge *edge) {
     if (observed_transfer(here.chapter, edge)) return WORLD_MAP_TRANSFER_LINK;
     unsigned hatch = trapdoor_direction(here.chapter, edge->from, edge->to);
     if (hatch != GRAPH_DIR_OTHER) return hatch;
-    if (here.chapter == 0 && edge->to != ZORK1_BAT_ROOM && command_direction < GRAPH_DIR_OTHER &&
-        fixed_exit_destination(edge->from, command_direction) == ZORK1_BAT_ROOM)
+    if (screens()->hidden_link && screens()->hidden_link(edge->from, command_direction, edge->to))
         return WORLD_MAP_NO_LINK;
     // The recorded command can be random while the endpoints have fixed positions.
     if (carousel_room(here.chapter, edge->from)) return carousel_spoke(edge->to);
@@ -106,7 +109,7 @@ unsigned map_connection_style(const GraphEdge *edge) {
     if (angled_room_number(here.chapter, edge->from) && angled_room_number(here.chapter, edge->to))
         return MAP_STYLE_CONDITIONAL;
     unsigned direction = edge->dir_flags & GRAPH_DIRECTION_MASK;
-    if (here.chapter == 1 && edge->from == ZORK2_LOW_ROOM)
+    if (screens()->scrambled_room && screens()->scrambled_room(edge->from))
         direction = canonical_traversal_direction(here.chapter, edge->from, direction, edge->to);
     unsigned known = known_travel_destination(here.chapter, edge->from, direction);
     if (known && known != edge->to)
@@ -349,91 +352,25 @@ void build_world_view(void) {
     collect_live_vertical_exits();
 }
 
-static void numbered_room_label(char out[Z_NAME_MAX], const char *prefix, unsigned index) {
-    char digits[8];
-    number(digits, index);
-    out[0] = 0;
-    append_text(out, Z_NAME_MAX, prefix);
-    append_text(out, Z_NAME_MAX, digits);
-}
-
 static bool distinct_room_label(uint8_t room, char out[Z_NAME_MAX]) {
-    unsigned index = here.chapter == 0 ? maze_room_index(here.chapter, room) : angled_room_number(here.chapter, room);
+    unsigned index = 0;
+    const char *name = screens()->room_label ? screens()->room_label(room, &index) : NULL;
+    if (!name) return false;
+    out[0] = 0;
+    append_text(out, Z_NAME_MAX, name);
     if (index) {
-        numbered_room_label(out, here.chapter == 0 ? "Maze " : "Angled ", index);
-        return true;
+        char digits[8];
+        number(digits, index);
+        append_text(out, Z_NAME_MAX, digits);
     }
-
-    // Use story object order so numbers stay stable regardless of discovery order.
-    static const struct {
-        uint8_t chapter;
-        const char *prefix;
-        uint8_t rooms[10];
-    } repeated_names[] = {
-        {0, "Forest ", {ZORK1_FOREST_32, ZORK1_FOREST_87, ZORK1_FOREST_167, ZORK1_FOREST_221}},
-        {0, "Coal Mine ", {ZORK1_COAL_MINE_3, ZORK1_COAL_MINE_90, ZORK1_COAL_MINE_112, ZORK1_COAL_MINE_173}},
-        {0, "Frigid River ", {ZORK1_FRIGID_RIVER_37, ZORK1_FRIGID_RIVER_45, ZORK1_FRIGID_RIVER_53,
-                              ZORK1_FRIGID_RIVER_174, ZORK1_FRIGID_RIVER_182}},
-        {0, "Cave ", {ZORK1_TINY_CAVE, ZORK1_CAVE_BELOW_ALTAR}},
-        {0, "Clearing ", {ZORK1_CLEARING_128, ZORK1_GRATING_CLEARING}},
-        {0, "Dead End ", {ZORK1_DEAD_END_141, ZORK1_DEAD_END_143, ZORK1_DEAD_END_147, ZORK1_DEAD_END_153,
-                          ZORK1_DEAD_END_156}},
-        {2, "Hallway ", {ZORK3_GUARDIANS_HALL, ZORK3_GUARDIANS_SOUTH, ZORK3_HALLWAY_113, ZORK3_HALLWAY_169,
-                         ZORK3_GUARDIANS_NORTH}},
-        {2, "Narrow Room ", {ZORK3_NARROW_ROOM_8, ZORK3_NARROW_GUARDIANS_EAST, ZORK3_NARROW_ROOM_51,
-                             ZORK3_NARROW_STATUES_EAST, ZORK3_NARROW_ROOM_100, ZORK3_NARROW_ROOM_119,
-                             ZORK3_NARROW_GUARDIANS_WEST, ZORK3_NARROW_STATUES_WEST, ZORK3_NARROW_ROOM_178,
-                             ZORK3_NARROW_ROOM_221}},
-        {2, "Land of Shadow ", {ZORK3_LAND_OF_SHADOW_23, ZORK3_LAND_OF_SHADOW_30, ZORK3_LAND_OF_SHADOW_63,
-                                ZORK3_LAND_OF_SHADOW_69, ZORK3_LAND_OF_SHADOW_123, ZORK3_LAND_OF_SHADOW_134,
-                                ZORK3_LAND_OF_SHADOW_170, ZORK3_LAND_OF_SHADOW_186}},
-        {2, "Prison Cell ", {ZORK3_PRISON_CELL, ZORK3_PRISON_CELL_ALT, ZORK3_PRISON_CELL_ISOLATED}},
-        {2, "Dead End ", {ZORK3_DEAD_END_86, ZORK3_MINE_DEAD_END}},
-        {2, "Dark Place ", {ZORK3_DARK_PLACE_155, ZORK3_DARK_PLACE_177}},
-    };
-    for (unsigned i = 0; i < sizeof(repeated_names) / sizeof(*repeated_names); i++) {
-        if (repeated_names[i].chapter != here.chapter) continue;
-        unsigned index = room_list_number(repeated_names[i].rooms, sizeof(repeated_names[i].rooms), room);
-        if (index) {
-            numbered_room_label(out, repeated_names[i].prefix, index);
-            return true;
-        }
-    }
-    if (here.chapter == 0) {
-        const char *name = NULL;
-        switch (room) {
-            case ZORK1_WHITE_CLIFFS_BEACH: name = "White Cliffs North"; break;
-            case ZORK1_WHITE_CLIFFS_SHORE: name = "White Cliffs South"; break;
-            case ZORK1_MIRROR_NORTH: name = "Mirror North"; break;
-            case ZORK1_MIRROR_SOUTH: name = "Mirror South"; break;
-        }
-        if (name) {
-            out[0] = 0;
-            append_text(out, Z_NAME_MAX, name);
-            return true;
-        }
-    } else if (here.chapter == 2 && room) {
-        for (unsigned i = 0; i < sizeof(museum_eras) / sizeof(*museum_eras); i++) {
-            const char *site = NULL;
-            if (room == museum_eras[i].technology) site = "Museum ";
-            else if (room == museum_eras[i].jewel) site = "Jewel ";
-            else if (room == museum_eras[i].entrance) site = "Museum Entrance ";
-            else if (room == museum_eras[i].puzzle_entrance) site = "Puzzle Entrance ";
-            else if (room == museum_eras[i].side_room) site = "Side Room ";
-            if (site) {
-                numbered_room_label(out, site, museum_eras[i].year);
-                return true;
-            }
-        }
-    }
-    return false;
+    return true;
 }
 
 void world_label(uint8_t room, char out[Z_NAME_MAX]) {
     if (distinct_room_label(room, out)) return;
-    if (here.chapter == 2 && room == ZORK3_ROYAL_PUZZLE_ROOM) {
+    if (room && room == chapter_rules[here.chapter].puzzle_room && screens()->puzzle_label) {
         out[0] = 0;
-        append_text(out, Z_NAME_MAX, "Royal Puzzle");
+        append_text(out, Z_NAME_MAX, screens()->puzzle_label);
     } else {
         story_name(here.chapter, room, out);
     }
@@ -458,7 +395,7 @@ static unsigned inverse_vertical_exit(unsigned focus, unsigned direction) {
 unsigned vertical_exit(unsigned focus, unsigned direction) {
     // A room we have never entered has no known exits; only the edge we came
     // through is usable, so a ? room cannot lead to another ? room.
-    if (here.chapter == 0 && focus == ZORK1_CELLAR && direction == 8)
+    if (screens()->stateful_vertical && screens()->stateful_vertical(focus, direction))
         return stateful_passage_destination(here.chapter, focus, direction);
     if (!room_seen(focus)) return inverse_vertical_exit(focus, direction);
     for (unsigned i = graph.count; i > 0; i--) {
@@ -499,11 +436,7 @@ unsigned map_vertical_destination(uint16_t key) {
 
 static const char *map_above_label(unsigned destination) {
     unsigned focus = world_selected ? world_selected : map_room;
-    if ((here.chapter == 0 && ((focus == ZORK1_TORCH_ROOM && destination == ZORK1_DOME_ROOM) ||
-                          (focus == ZORK1_CAVE_BELOW_ALTAR && destination == ZORK1_ALTAR))) ||
-        (here.chapter == 2 && ((focus == ZORK3_AQUEDUCT && destination == ZORK3_KEY_ROOM) ||
-                          (focus == ZORK3_CLIFF_LEDGE && destination == ZORK3_CLIFF_TOP))))
-        return "Above";
+    if (screens()->climb_above && screens()->climb_above(focus, destination)) return "Above";
     return "Up";
 }
 
@@ -569,9 +502,11 @@ bool verified_route_edge(const GraphEdge *edge) {
     return !(edge->dir_flags & GRAPH_CONDITIONAL) || available_travel_destination(edge->from, direction);
 }
 
+// Where the story's untied rope would lower the player, while a route plans for it.
+static unsigned rope_landing;
+
 static uint8_t visited_path_with_dome_rope(unsigned room, unsigned direction) {
-    if (dome_descent(here.chapter, room, direction))
-        return room_seen(ZORK1_TORCH_ROOM) ? ZORK1_TORCH_ROOM : 0;
+    if (dome_descent(here.chapter, room, direction)) return (uint8_t)rope_landing;
     return route_path_destination(room, direction);
 }
 
@@ -588,8 +523,8 @@ void refresh_route_guidance(void) {
                                            world_route_directions, world_route_rooms,
                                            sizeof(world_route_directions), false, 0,
                                            route_path_destination, verified_route_edge);
-        if (!world_route_len && here.chapter == 0 && !z_global(ZORK1_DOME_ROPE_TIED) &&
-            room_seen(ZORK1_DOME_ROOM) && room_seen(ZORK1_TORCH_ROOM) && dome_rope_available(here.chapter)) {
+        rope_landing = !world_route_len && screens()->rope_landing ? screens()->rope_landing(world.visited) : 0;
+        if (rope_landing) {
             world_route_len = world_graph_path(&graph, here.room_object, route_destination,
                                                world_route_directions, world_route_rooms,
                                                sizeof(world_route_directions), false, 0,
@@ -660,10 +595,7 @@ const char *map_transfer_hint(void) {
 }
 
 const char *path_entry_warning(unsigned room, unsigned direction) {
-    if (here.chapter == 0 && room == ZORK1_CYCLOPS_ROOM && direction == 8 &&
-        z_global(ZORK1_CYCLOPS_PASSABLE) && z_treasure_room_thief_attack())
-        return "Danger ahead";
-    return NULL;
+    return screens()->entry_warning ? screens()->entry_warning(room, direction) : NULL;
 }
 
 void draw_map(void) {
@@ -710,10 +642,8 @@ void draw_map(void) {
             status = destination;
         } else if (world_route_len) status = "?";
     } else if (!status) {
-        if (here.chapter == 0 && world_selected == ZORK1_CELLAR && !trapdoor_open() &&
-            world_graph_destination(&graph, ZORK1_LIVING_ROOM, 9) == ZORK1_CELLAR)
-            status = "Hatch return blocked";
-        else status = map_transfer_hint();
+        if (screens()->map_note) status = screens()->map_note(world_selected, &graph);
+        if (!status) status = map_transfer_hint();
     }
     if (status) {
         int divider = 233 - label_width("Story") - 6;

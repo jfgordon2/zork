@@ -4,6 +4,8 @@
 
 #include "../chapter.h"
 #include "../iwram.h"
+#include "../story/chapter_rules.h"
+#include "../story/screens.h"
 #include "../story/attributes.h"
 #include "../story/zork1/ids.h"
 #include "../story/zork2/ids.h"
@@ -17,6 +19,11 @@
 #include "theme.h"
 #include "ui_state.h"
 #include "widgets.h"
+
+static const StoryScreens *screens(void) { return chapter_rules[here.chapter].screens; }
+
+// The room whose sliding-wall grid the map surveys, where the Paths menu shows the grid instead.
+static bool puzzle_room(unsigned room) { return room && room == chapter_rules[here.chapter].puzzle_room; }
 
 uint8_t path_options[12];
 unsigned path_count;
@@ -61,20 +68,18 @@ void collect_paths(void) {
     }
 
     static const uint8_t puzzle_neighbor[8] = {1, 5, 7, 3, 2, 8, 6, 0};
-    bool royal_puzzle = here.chapter == 2 && here.room_object == ZORK3_ROYAL_PUZZLE_ROOM;
+    bool royal_puzzle = puzzle_room(here.room_object);
     unsigned available = 0;
     for (unsigned direction = 0; direction < 12; direction++) {
         if (stream_boat_instruction(here.chapter, here.room_object, direction)) {
             path_alias[direction] = GRAPH_DIR_OTHER;
             continue;
         }
-        if (here.chapter == 1 && here.room_object == ZORK2_LOW_ROOM && !carousel_stopped(here.chapter) &&
-            direction != 1 && direction != 5 && direction != 11)
-            continue;
+        if (screens()->path_hidden && screens()->path_hidden(here.room_object, direction)) continue;
         if (always_refused(here.chapter, here.room_object, direction) && !refusal_worth_reading(here.chapter, here.room_object, direction)) continue;
         size_t size = z_property(here.room_object, path_properties[direction], &exit);
         // Zork I has passages that lead straight back to the room they start in.
-        if (here.chapter == 0 && size == 1 && exit[0] == here.room_object) continue;
+        if (screens()->hides_loops && size == 1 && exit[0] == here.room_object) continue;
         // Exit routines can still reject a candidate based on story state.
         if (royal_puzzle && world.puzzle_map.valid &&
             direction < 8 && world.puzzle_map.tiles[puzzle_neighbor[direction]] == PUZZLE_UNKNOWN)
@@ -103,8 +108,7 @@ void draw_path_destination(void) {
     const char *warning = room_warning();
     const char *hint = warning ? warning : route_light_hint();
     if (!hint) hint = route_rope_hint();
-    if (!hint && here.chapter == 1 && here.room_object == ZORK2_LOW_ROOM && carousel_stopped(here.chapter))
-        hint = "Directions scrambled";
+    if (!hint && screens()->path_hint) hint = screens()->path_hint(here.room_object);
     if (hint) {
         fill(42, TEXT_Y + 3, 1, 7, UI_LINE);
         label(48, TEXT_Y + 3, hint, warning ? UI_WARNING : UI_PAPER);
@@ -112,7 +116,7 @@ void draw_path_destination(void) {
     }
     if (nav.selected >= path_count || here.dark ||
         (carousel_room(here.chapter, here.room_object) && !carousel_stopped(here.chapter)) ||
-        (here.chapter == 2 && here.room_object == ZORK3_ROYAL_PUZZLE_ROOM))
+        puzzle_room(here.room_object))
         return;
 
     unsigned direction = path_options[nav.selected];
@@ -142,8 +146,8 @@ const char *path_uncertainty(unsigned direction) {
         return carousel_stopped(here.chapter) && direction < 8 ? NULL : "Random";
     // These have no condition to meet, or explain themselves on screen.
     if (angled_room_number(here.chapter, here.room_object) ||
-        (here.chapter == 1 && here.room_object == ZORK2_LOW_ROOM) ||
-        (here.chapter == 2 && here.room_object == ZORK3_ROYAL_PUZZLE_ROOM)) return NULL;
+        (screens()->scrambled_room && screens()->scrambled_room(here.room_object)) ||
+        puzzle_room(here.room_object)) return NULL;
     if (always_refused(here.chapter, here.room_object, direction)) return "No way";
     const uint8_t *exit;
     size_t size = z_property(here.room_object, path_properties[direction], &exit);
@@ -156,52 +160,7 @@ const char *path_uncertainty(unsigned direction) {
 
 const char *path_movement_cue(unsigned direction) {
     if (direction == shore_swim_direction(here.chapter, here.room_object)) return "Enter lake";
-    if (here.chapter == 0 && fixed_exit_destination(here.room_object, direction) == ZORK1_DOME_ROOM &&
-        z_zork1_player_is_ghost()) return "Pulled down";
-    if (here.chapter == 1 &&
-        ((here.room_object == ZORK2_CRYPT && direction == 2 && z_attr(ZORK2_CRYPT_SECRET_DOOR, ATTR_OPEN)) ||
-         (here.room_object == ZORK2_NARROW_LEDGE && direction == 3 && zork2_volcano_escape_open())))
-        return "One-way descent";
-    if (here.dark) return 0;
-    if (zork1_maze_descent(here.chapter, here.room_object, direction) ||
-        altar_descent(here.chapter, here.room_object, direction))
-        return "One-way descent";
-
-    enum { UP = 1 << 8, DOWN = 1 << 9, IN = 1 << 10, OUT = 1 << 11 };
-    static const struct {
-        uint8_t chapter, room;
-        uint16_t directions;
-        const char *cue;
-    } cues[] = {
-        {0, ZORK1_BEHIND_HOUSE, IN, "Window"},
-        {0, ZORK1_KITCHEN, OUT, "Window"},
-        {0, ZORK1_LIVING_ROOM, DOWN, "Trap door"},
-        {0, ZORK1_CELLAR, UP, "Trap door"},
-        {0, ZORK1_GRATING_CLEARING, DOWN, "Grating"},
-        {0, ZORK1_GRATING_ROOM, UP, "Grating"},
-        {0, ZORK1_DOME_ROOM, DOWN, "Climb rope"},
-        {0, ZORK1_LADDER_TOP, DOWN, "Ladder"},
-        {0, ZORK1_LADDER_BOTTOM, UP, "Ladder"},
-        {0, ZORK1_FOREST_PATH, UP, "Climb tree"},
-        {0, ZORK1_UP_A_TREE, DOWN, "Climb down"},
-        {1, ZORK2_TINY_ROOM, DOWN, "Climb down"},
-        {1, ZORK2_LEDGE_IN_RAVINE, UP, "Climb up"},
-        {2, ZORK3_KEY_ROOM, DOWN, "Manhole"},
-        {2, ZORK3_WATER_SLIDE, DOWN, "Slide down"},
-        {2, ZORK3_LAKE, DOWN, "Dive"},
-        {2, ZORK3_UNDERWATER, UP, "Surface"},
-    };
-
-    for (unsigned i = 0; i < sizeof(cues) / sizeof(*cues); i++) {
-        if (cues[i].chapter != here.chapter || cues[i].room != here.room_object ||
-            !(cues[i].directions & (1u << direction))) continue;
-        // Keep scenery concealed until the story uncovers or sets it up.
-        if (here.chapter == 0 &&
-            ((here.room_object == ZORK1_LIVING_ROOM && z_attr(ZORK1_TRAP_DOOR, ZORK1_ATTR_INVISIBLE)) ||
-             (here.room_object == ZORK1_GRATING_CLEARING && z_attr(ZORK1_GRATING, ZORK1_ATTR_INVISIBLE)))) return 0;
-        return cues[i].cue;
-    }
-    return 0;
+    return screens()->movement_cue ? screens()->movement_cue(here.room_object, direction, here.dark) : NULL;
 }
 
 // The marks beside one exit in the Paths menu: Route, Now or Way back, then what

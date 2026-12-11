@@ -6664,7 +6664,7 @@ static void check_light_meters(void) {
     fixture_line = 0;
     for (unsigned game = 0; game < 3; game++) {
         start_story(game, 7);
-        require(z_lantern_turns_remaining() == lantern_full_turns[game], "a fresh lantern did not start full");
+        require(z_lantern_turns_remaining() == chapter_rules[game].lantern_turns, "a fresh lantern did not start full");
         require(z_matches_remaining() == (game < 2 ? 5u : 0u), "a fresh matchbook did not hold five matches");
         require(z_candle_turns_remaining() == (game ? 0u : (unsigned)ZORK1_CANDLE_TURNS),
                 "fresh candles did not start full");
@@ -6686,14 +6686,14 @@ static void check_light_meters(void) {
     for (unsigned i = 0; i < LIGHT_METER_SEGMENTS; i++)
         require(light_segment(row, i) == (i < light_meter_segments(candles, 75) ? UI_GOLD : UI_LINE),
                 "the burning candles did not show a gold meter");
-    row = bag_row(lantern_ids[0]);
+    row = bag_row(chapter_rules[0].lantern);
     while (nav.selected != row) tap_button('d');
     render();
     unsigned filled = light_meter_segments(lantern, 385);
     require(filled > 0 && filled < LIGHT_METER_SEGMENTS, "the lantern meter was not partly full");
     for (unsigned i = 0; i < LIGHT_METER_SEGMENTS; i++)
         require(light_segment(row, i) == (i < filled ? UI_PAPER : UI_LINE), "the unlit lantern meter was wrong");
-    row = bag_row(matchbook_ids[0]);
+    row = bag_row(chapter_rules[0].matchbook);
     while (nav.selected != row) tap_button('d');
     render();
     int y = TEXT_Y + 15 + (int)(row - view_start(list_count())) * DRAWER_ROW_HEIGHT;
@@ -6709,10 +6709,10 @@ static unsigned zork1_match_turns(unsigned options) {
     save_write_difficulty(SRAM, options);
     replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "read black book", 2);
     award_command("light match");
-    require(z_attr(matchbook_ids[0], ATTR_LIT), "the match did not light");
+    require(z_attr(chapter_rules[0].matchbook, ATTR_LIT), "the match did not light");
     for (unsigned turns = 1; turns < 20; turns++) {
         award_command("look");
-        if (!z_attr(matchbook_ids[0], ATTR_LIT)) return turns;
+        if (!z_attr(chapter_rules[0].matchbook, ATTR_LIT)) return turns;
     }
     fail("the match never went out");
 }
@@ -6753,7 +6753,7 @@ static unsigned thief_turns_to_take_lantern(unsigned options, unsigned limit, bo
     for (unsigned turn = 1; turn <= limit; turn++) {
         award_command("wait");
         if (z_parent(THIEF) == STRANGE_PASSAGE) *visited = true;
-        if (z_parent(lantern_ids[0]) != STRANGE_PASSAGE) return turn;
+        if (z_parent(chapter_rules[0].lantern) != STRANGE_PASSAGE) return turn;
     }
     return 0;
 }
@@ -6762,7 +6762,7 @@ static void check_gentler_thief(void) {
     fixture = "gentler thief";
     bool visited = false;
     unsigned taken = thief_turns_to_take_lantern(0, 3000, &visited);
-    require(taken && z_parent(lantern_ids[0]) == 164, "the thief never took the lantern");
+    require(taken && z_parent(chapter_rules[0].lantern) == 164, "the thief never took the lantern");
     visited = false;
     require(!thief_turns_to_take_lantern(DIFFICULTY_THIEF, 3000, &visited) && visited,
             "the gentler thief took the lantern or never passed by it");
@@ -6793,7 +6793,7 @@ static bool carried_after_death(unsigned game, unsigned options) {
         }
         require(died, "wandering in the dark never ended in death");
     }
-    return z_parent(lantern_ids[game]) == players[game];
+    return z_parent(chapter_rules[game].lantern) == players[game];
 }
 
 static void check_keep_belongings(void) {
@@ -6805,7 +6805,7 @@ static void check_keep_belongings(void) {
         static const char *const walk[] = {"up", "north", "north", "north", "southeast", "east", "down",
                                            "south", "south", "pray"};
         for (unsigned i = 0; i < sizeof walk / sizeof *walk; i++) award_command(walk[i]);
-        require(!z_zork1_player_is_ghost() && z_parent(lantern_ids[0]) == 44,
+        require(!z_zork1_player_is_ghost() && z_parent(chapter_rules[0].lantern) == 44,
                 "the resurrected player lost the lantern");
     }
     save_write_difficulty(SRAM, 0);
