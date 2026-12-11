@@ -48,7 +48,7 @@ CONFIG_STAMP := build/.config
 STORY_DUMP_STAMP := build/story-dump/.stamp
 
 .DELETE_ON_ERROR:
-.PHONY: all test memory-audit test-tools test-transcripts test-buttons test-golden golden-update test-button-screens test-action-profiles test-roms rom-budget FORCE clean distclean
+.PHONY: all test memory-audit test-tools test-transcripts test-buttons test-golden golden-update test-button-screens test-action-profiles regen-action-profiles test-roms rom-budget FORCE clean distclean
 all: zork-trilogy.gba
 
 test: test-tools test-golden build/world-graph-test build/world-map-test build/story-test build/transcript-replay-test build/button-replay-test
@@ -87,7 +87,13 @@ golden-update: build/button-replay-test
 test-action-profiles: build/transcript-replay-test
 	build/transcript-replay-test --dump-action-profiles build/action-profiles-check.tsv \
 		> build/action-profiles-check.log
-	diff -u tests/fixtures/action-profiles.tsv build/action-profiles-check.tsv
+	diff -u data/action-profiles.tsv build/action-profiles-check.tsv
+
+# The ROM's primary-action menus are built from data/action-profiles.tsv. After a
+# change to accepted actions, rewrite it from the stories and review the diff.
+regen-action-profiles: build/transcript-replay-test
+	build/transcript-replay-test --dump-action-profiles data/action-profiles.tsv \
+		> build/action-profiles-regen.log
 
 test-roms: zork-trilogy.gba
 	$(PYTHON) tests/rom_header_test.py zork-trilogy.gba
@@ -245,8 +251,8 @@ FORCE:
 build/interaction.o: CFLAGS += -Ibuild
 build/interaction.o: build/action_profiles.inc
 
-build/action_profiles.inc: tests/fixtures/action-profiles.tsv tools/action_profiles.py src/action_probe_verbs.def | build
-	$(PYTHON) tools/action_profiles.py tests/fixtures/action-profiles.tsv $@ src/action_probe_verbs.def
+build/action_profiles.inc: data/action-profiles.tsv tools/action_profiles.py src/action_probe_verbs.def | build
+	$(PYTHON) tools/action_profiles.py data/action-profiles.tsv $@ src/action_probe_verbs.def
 
 build/room_visuals.o: CFLAGS += -Ibuild
 build/room_visuals.o: build/encounter_art.h build/item_art.h
