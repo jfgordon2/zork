@@ -55,8 +55,11 @@ def compile_art(manifest, output):
                     inserted = pose.resize((12, 4), Image.Resampling.LANCZOS)
                     poses.append(make_pose("ArtLetterOpenerInserted", inserted))
                 if first and key == "collar":
-                    worn = pose.resize((52, 13), Image.Resampling.LANCZOS)
-                    poses.append(make_pose("ArtCollarWorn", worn))
+                    # Pillow's LANCZOS gives this downscale different pixels from
+                    # one version to the next, so the worn collar is checked in
+                    # already resized (by Pillow 9.4, as the release build does).
+                    with Image.open(manifest.with_name("collar_worn.png")) as worn:
+                        poses.append(make_pose("ArtCollarWorn", worn.convert("RGBA")))
                 if first and key == "crown":
                     poses.append(make_pose("ArtCrownSafe", pose.resize((16, 11), Image.Resampling.LANCZOS)))
                 if first and key == "pile_bodies":

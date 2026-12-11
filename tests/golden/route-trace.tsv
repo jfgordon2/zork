@@ -831,7 +831,7 @@ zork2-button-route.tsv	377	sw	75	385	2	22	999baa9c	b1ce1e61	6df715c2	82c8bcf6	eb
 zork2-button-route.tsv	378	n	19	385	2	22	480cb446	2e5945ce	b3005c48	c722950a	8b037427
 zork2-button-route.tsv	379	down	162	395	2	4	5d16e36f	f8309a81	e904955b	20276d3b	68f18e61
 zork2-button-route.tsv	380	put collar on cerberus	162	395	2	4	62c7c864	efef18a9	efe657c2	381d906c	036048f4
-zork2-button-route.tsv	381	east	194	398	2	4	75874665	9744a366	7089fe62	e916e4c3	27ce369e
+zork2-button-route.tsv	381	east	194	398	2	4	75874665	9744a366	9c626108	e916e4c3	27ce369e
 zork2-button-route.tsv	382	open crypt door	194	398	2	4	c2167f01	d0d2f0da	9ed53fb8	a739788c	6c26038a
 zork2-button-route.tsv	383	south	125	400	2	4	cf2da814	2b7039da	352529f8	4e239010	fd2685bb
 zork2-button-route.tsv	384	apply repellent to me	125	400	2	4	f2901f3d	6682e514	187cc2d4	dfc2794c	068ac6ea
@@ -1935,7 +1935,7 @@ zork2-alternate-button-route.tsv	378	sw	75	385	2	22	999baa9c	9910ff38	6df715c2	8
 zork2-alternate-button-route.tsv	379	n	19	385	2	22	480cb446	5c37d1e9	b3005c48	c722950a	c68e9c34
 zork2-alternate-button-route.tsv	380	down	162	395	2	4	5d16e36f	3c12d754	e904955b	20276d3b	15ca440b
 zork2-alternate-button-route.tsv	381	put collar on cerberus	162	395	2	4	62c7c864	a4fafa6c	efe657c2	381d906c	e5e9549b
-zork2-alternate-button-route.tsv	382	east	194	398	2	4	75874665	eb436d6b	7089fe62	e916e4c3	088796e0
+zork2-alternate-button-route.tsv	382	east	194	398	2	4	75874665	eb436d6b	9c626108	e916e4c3	088796e0
 zork2-alternate-button-route.tsv	383	open crypt door	194	398	2	4	c2167f01	23237089	9ed53fb8	a739788c	5a1eae6c
 zork2-alternate-button-route.tsv	384	south	125	400	2	4	cf2da814	44d1c219	352529f8	4e239010	ff15bc26
 zork2-alternate-button-route.tsv	385	apply repellent to me	125	400	2	4	f2901f3d	404fb755	187cc2d4	dfc2794c	6d3d9523
