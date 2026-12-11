@@ -31,8 +31,8 @@ unsigned controls_tab;
 unsigned current_description_mode(void) {
     // VERBOSE and SUPER-BRIEF are the original story flags in the bundled releases.
     static const uint8_t verbose[] = {8, 9, 11}, superbrief[] = {5, 4, 4};
-    if (z_global(superbrief[chapter])) return 2;
-    return z_global(verbose[chapter]) ? 1 : 0;
+    if (z_global(superbrief[here.chapter])) return 2;
+    return z_global(verbose[here.chapter]) ? 1 : 0;
 }
 
 // A round marker for a one-of-several choice, so it never reads as Difficulty's
@@ -60,10 +60,10 @@ void draw_description_settings(void) {
     label(8, 22, "Room descriptions when you enter", UI_GOLD);
     for (unsigned i = 0; i < DESCRIPTION_COUNT; i++) {
         draw_setting_choice(43 + i * 28, description_modes[i].name, description_modes[i].summary,
-                            i == selected, i == current);
+                            i == nav.selected, i == current);
     }
     label(8, 131, "You can still use Look for a full description.", UI_DIM);
-    FOOTER({KEY_UP | KEY_DOWN, "Move", 0}, {KEY_A, "Apply", DIM_IF(selected == current, KEY_A)},
+    FOOTER({KEY_UP | KEY_DOWN, "Move", 0}, {KEY_A, "Apply", DIM_IF(nav.selected == current, KEY_A)},
            {KEY_B, "Back", 0});
 }
 
@@ -71,13 +71,13 @@ void draw_difficulty_settings(void) {
     unsigned options = z_difficulty();
     menu_banner("Adjust difficulty", "Game", ART_Y, NULL);
     enum { ROW_TOP = 20, ROW_HEIGHT = 20, ROWS_ON_SCREEN = (FOOT_Y - ROW_TOP) / ROW_HEIGHT };
-    unsigned first = selected < ROWS_ON_SCREEN ? 0 : selected - ROWS_ON_SCREEN + 1;
+    unsigned first = nav.selected < ROWS_ON_SCREEN ? 0 : nav.selected - ROWS_ON_SCREEN + 1;
     // The chevrons sit in the header, just left of the section name.
     if ((unsigned)DIFFICULTY_COUNT > ROWS_ON_SCREEN)
         scroll_arrows(233 - label_width("Game") - 21, 6, first != 0, first + ROWS_ON_SCREEN < DIFFICULTY_COUNT);
     for (unsigned i = first; i < DIFFICULTY_COUNT && i < first + ROWS_ON_SCREEN; i++) {
         int y = ROW_TOP + (int)(i - first) * ROW_HEIGHT;
-        bool active = i == selected;
+        bool active = i == nav.selected;
         bool checked = (options & difficulty_choices[i].option) != 0;
         if (active) draw_selected_row(8, y, 224, ROW_HEIGHT - 1);
         box(16, y + 3, 8, 8, checked ? UI_GOLD : UI_INK, checked ? UI_GOLD : UI_LINE);
@@ -98,7 +98,7 @@ void draw_audio_settings(void) {
     settings_header("Audio", "Tools");
     for (unsigned row = 0; row < 2; row++) {
         int y = 24 + row * 32;
-        bool active = selected == row;
+        bool active = nav.selected == row;
         AudioLevel level = row ? audio_effect_level() : audio_music_level();
         if (active) draw_selected_row(8, y, 224, 26);
         label(24, y + 9, row ? "Sound effects" : "Music", active ? UI_FOCUS_TEXT : UI_PAPER);
@@ -111,7 +111,7 @@ void draw_audio_settings(void) {
                   chosen ? (active ? UI_INK : UI_GOLD) : UI_DIM);
         }
     }
-    AudioLevel level = selected ? audio_effect_level() : audio_music_level();
+    AudioLevel level = nav.selected ? audio_effect_level() : audio_music_level();
     FOOTER({KEY_UP | KEY_DOWN, "Row", 0},
            {KEY_LEFT | KEY_RIGHT, "Level",
             (uint16_t)(DIM_IF(level == AUDIO_OFF, KEY_LEFT) | DIM_IF(level == AUDIO_HIGH, KEY_RIGHT))},
@@ -183,15 +183,15 @@ void draw_controls(void) {
 // Left and Right step the selected row's level, save it and play a sample cue.
 void audio_settings_press(uint16_t pressed, volatile uint8_t *sram) {
     AudioLevel music = audio_music_level(), effects = audio_effect_level();
-    AudioLevel *level = selected ? &effects : &music;
+    AudioLevel *level = nav.selected ? &effects : &music;
     AudioLevel previous_level = *level;
     if ((pressed & KEY_RIGHT) && *level < AUDIO_HIGH) (*level)++;
     else if ((pressed & KEY_LEFT) && *level > AUDIO_OFF) (*level)--;
     if (*level != previous_level) {
         audio_set_levels(music, effects);
         save_write_audio(sram, music, effects);
-        if (selected && effects != AUDIO_OFF) audio_play_ui_cue(AUDIO_CUE_CONFIRM);
-        if (!selected && effects != AUDIO_OFF) audio_play_ui_cue(AUDIO_CUE_MOVE);
+        if (nav.selected && effects != AUDIO_OFF) audio_play_ui_cue(AUDIO_CUE_CONFIRM);
+        if (!nav.selected && effects != AUDIO_OFF) audio_play_ui_cue(AUDIO_CUE_MOVE);
     }
 }
 

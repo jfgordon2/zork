@@ -35,28 +35,26 @@ typedef struct { Screen screen; unsigned row; } MenuCursor;
 
 static void choose_action_list(Screen next, ActionGroup group);
 
-Screen screen;
+// The state the screens share; ui_state.h describes each group.
+Navigation nav;
+Location here;
+WorldKnowledge world;
+TurnStatus status;
+
 static Screen command_back;
 static MenuCursor pause_origin;
 static MenuCursor object_origin, room_menu_origin, category_origin, argument_origin, speech_origin;
-unsigned chapter, selected, room_object;
-bool dark;
 static bool verb_is_bag;
 TRILOGY_INTERNAL bool has_progress;
-bool busy;
 static bool restored_snapshot;
 // Which chapter's achievement list is open, and whether the launcher opened it.
 TRILOGY_INTERNAL unsigned award_chapter;
 TRILOGY_INTERNAL bool award_from_launcher;
 TRILOGY_INTERNAL AwardResetStatus award_reset_status;
-bool finished_prompt, successful_ending;
 TRILOGY_INTERNAL unsigned entropy_state;
-uint8_t visited[VISITED_BYTES];
-uint8_t last_seen_item_room[ITEM_ROOM_COUNT];
 // Hint nudges: two bits per room count the attention it has had (see
 // ROOM_ATTENTION_FULL and HINT_NUDGE_TURNS in trilogy_internal.h).
 static unsigned room_attention_turns;
-bool hint_nudge; // The current room has had full attention and an open, hinted goal.
 static void update_hint_nudge(void);
 #define GRAPH_STATE_SECTION IWRAM_DATA
 WorldGraph graph GRAPH_STATE_SECTION;
@@ -65,7 +63,6 @@ TRILOGY_INTERNAL uint8_t room_attention[ROOM_ATTENTION_BYTES] GRAPH_STATE_SECTIO
 TRILOGY_INTERNAL uint8_t travel_room, travel_direction;
 static uint8_t turn_room, turn_container;
 static bool turn_room_look;
-Targets nearby;
 TRILOGY_INTERNAL Targets carried, second;
 TRILOGY_INTERNAL Action action_list[MAX_ACTIONS];
 static Action pending_action;
@@ -100,7 +97,7 @@ TRILOGY_INTERNAL PrimaryMenuCache *cached_primary_menu(unsigned object, bool is_
     for (unsigned i = 0; i < PRIMARY_MENU_CACHE; i++) {
         PrimaryMenuCache *entry = &primary_menu_cache[i];
         if (entry->valid && entry->generation == primary_menu_generation &&
-            entry->chapter == chapter && entry->carried == is_carried &&
+            entry->chapter == here.chapter && entry->carried == is_carried &&
             entry->room == z_global(Z_GLOBAL_LOCATION) && entry->object == object)
             return entry;
     }
@@ -114,7 +111,6 @@ typedef struct {
 } MenuProfile;
 static MenuProfile menu_profile;
 #endif
-char room_name[Z_NAME_MAX];
 static unsigned category_row;
 TRILOGY_INTERNAL Keyboard keyboard;
 TRILOGY_INTERNAL SpeechPicker speech;
@@ -123,7 +119,6 @@ TRILOGY_INTERNAL unsigned hint_browser_count(void);
 
 TRILOGY_INTERNAL unsigned page_before_review;
 TRILOGY_INTERNAL char pending_command[COMMAND_SIZE];
-PuzzleMap puzzle_map;
 
 TRILOGY_INTERNAL const RoomOption room_options[] = {
     {"Paths", PATHS, NULL}, {"Speak...", SPEAK, NULL}, {"Choose command words...", LETTERS, NULL},
@@ -164,8 +159,8 @@ TRILOGY_INTERNAL void text_reset(void) {
 
 TRILOGY_INTERNAL void story_text(const char *s, size_t size) {
     // Applying a description mode acknowledges the change in its own menu.
-    if (screen == DESCRIPTION_SETTINGS && busy) return;
-    visual_state_observe(chapter, z_global(Z_GLOBAL_LOCATION), s, size);
+    if (nav.screen == DESCRIPTION_SETTINGS && status.busy) return;
+    visual_state_observe(here.chapter, z_global(Z_GLOBAL_LOCATION), s, size);
     story_pages_append(s, size);
 }
 
@@ -190,23 +185,23 @@ TRILOGY_INTERNAL void reset_run_state(bool clear_text) {
     pause_origin = (MenuCursor){EXPLORE, 0};
     invalidate_primary_menu_cache();
     if (clear_text) text_reset();
-    screen = EXPLORE;
-    nearby.count = carried.count = 0;
+    nav.screen = EXPLORE;
+    here.nearby.count = carried.count = 0;
     forget_focus_order();
-    focus = room_object = 0;
+    focus = here.room_object = 0;
     travel_room = travel_direction = turn_room = turn_container = 0;
     route_destination = 0;
     world_route_len = 0;
     world_graph_reset(&graph);
-    puzzle_map.valid = false;
+    world.puzzle_map.valid = false;
     restored_snapshot = false;
-    finished_prompt = successful_ending = false;
+    status.finished_prompt = status.successful_ending = false;
     transcript_clear();
-    for (unsigned i = 0; i < VISITED_BYTES; i++) visited[i] = 0;
-    for (unsigned i = 0; i < ITEM_ROOM_COUNT; i++) last_seen_item_room[i] = 0;
+    for (unsigned i = 0; i < VISITED_BYTES; i++) world.visited[i] = 0;
+    for (unsigned i = 0; i < ITEM_ROOM_COUNT; i++) world.last_seen_item_room[i] = 0;
     for (unsigned i = 0; i < ROOM_ATTENTION_BYTES; i++) room_attention[i] = 0;
     room_attention_turns = 0;
-    hint_nudge = false;
+    status.hint_nudge = false;
     visual_state_reset();
 }
 
@@ -276,9 +271,9 @@ TRILOGY_INTERNAL void fatal_error(const char *message, unsigned pc, unsigned opc
 
 static uint32_t entropy(void) { return (entropy_state * 747796405u) ^ 29429773u; }
 TRILOGY_INTERNAL bool write_progress(void) {
-    bool ok = save_write_run(SRAM, chapter, visited, &graph, &puzzle_map,
+    bool ok = save_write_run(SRAM, here.chapter, world.visited, &graph, &world.puzzle_map,
                                          (const uint8_t *)transcript, transcript_used, transcript_trimmed,
-                                         award_attempt, route_destination, last_seen_item_room, room_attention);
+                                         award_attempt, route_destination, world.last_seen_item_room, room_attention);
     if (ok) has_progress = true;
     return ok;
 }
@@ -286,10 +281,10 @@ TRILOGY_INTERNAL bool restore_progress(void) {
     unsigned saved_transcript_size = 0;
     bool saved_transcript_trimmed = false;
     uint8_t saved_destination;
-    bool ok = save_read_run(SRAM, chapter, visited, &graph, &puzzle_map,
+    bool ok = save_read_run(SRAM, here.chapter, world.visited, &graph, &world.puzzle_map,
                                         (uint8_t *)transcript, sizeof(transcript),
                                         &saved_transcript_size, &saved_transcript_trimmed, &award_attempt,
-                                        &saved_destination, last_seen_item_room, room_attention);
+                                        &saved_destination, world.last_seen_item_room, room_attention);
     if (ok) transcript_load_saved(saved_transcript_size, saved_transcript_trimmed);
     room_attention_turns = 0;
     if (ok) {
@@ -306,21 +301,21 @@ TRILOGY_INTERNAL void restore_saved_game(void) {
     if (restore_progress()) {
         audio_clear_effects();
         // save_read restores the cached Royal Puzzle diagram with the story snapshot.
-        finished_prompt = successful_ending = false;
+        status.finished_prompt = status.successful_ending = false;
         has_progress = true;
         set_response("Saved game restored.");
-        busy = true;
-        screen = EXPLORE;
+        status.busy = true;
+        nav.screen = EXPLORE;
     } else {
         set_response("No save could be restored for this chapter.");
         audio_play_ui_cue(AUDIO_CUE_ERROR);
         text_pages();
         transcript_record_current();
-        if (finished_prompt) {
-            screen = FINISHED;
+        if (status.finished_prompt) {
+            nav.screen = FINISHED;
             page = 0;
         } else {
-            screen = EXPLORE;
+            nav.screen = EXPLORE;
         }
     }
 }
@@ -334,7 +329,7 @@ static bool room_item_is_accessible(unsigned item, unsigned room) {
     for (unsigned depth = 0, parent = z_parent(item); parent && depth < TARGET_LIMIT;
          depth++, parent = z_parent(parent)) {
         if (parent == room) return true;
-        if (parent == chapters[chapter].player || z_attr(parent, ATTR_ACTOR) ||
+        if (parent == chapters[here.chapter].player || z_attr(parent, ATTR_ACTOR) ||
             !z_attr(parent, ATTR_OPEN)) return false;
     }
     return false;
@@ -343,21 +338,22 @@ static bool room_item_is_accessible(unsigned item, unsigned room) {
 static void remember_room_items(unsigned room, const Targets *previous_carried, bool dropped_here) {
     // Only the current room can be checked. Remote movement is discovered on a later visit.
     for (unsigned item = 1; item < ITEM_ROOM_COUNT; item++)
-        if (last_seen_item_room[item] &&
-            ((!dark && last_seen_item_room[item] == room) || player_carries_through_containers(chapter, item)))
-            last_seen_item_room[item] = 0;
+        if (world.last_seen_item_room[item] &&
+            ((!here.dark && world.last_seen_item_room[item] == room) ||
+             player_carries_through_containers(here.chapter, item)))
+            world.last_seen_item_room[item] = 0;
     if (!room_seen(room)) return;
-    if (!dark) {
-        for (unsigned i = 0; i < nearby.count; i++) {
-            unsigned item = nearby.id[i];
-            if (room_item_is_accessible(item, room)) last_seen_item_room[item] = room;
+    if (!here.dark) {
+        for (unsigned i = 0; i < here.nearby.count; i++) {
+            unsigned item = here.nearby.id[i];
+            if (room_item_is_accessible(item, room)) world.last_seen_item_room[item] = room;
         }
     } else if (dropped_here) {
         // A successful drop identifies the location even if the player cannot see the floor.
         for (unsigned i = 0; i < previous_carried->count; i++) {
             unsigned item = previous_carried->id[i];
             if (item < ITEM_ROOM_COUNT && z_parent(item) == room && z_attr(item, ATTR_PORTABLE))
-                last_seen_item_room[item] = room;
+                world.last_seen_item_room[item] = room;
         }
     }
 }
@@ -365,31 +361,32 @@ static void remember_room_items(unsigned room, const Targets *previous_carried, 
 static void refresh_scope(void) {
     forget_focus_order();
     unsigned room = z_global(Z_GLOBAL_LOCATION);
-    bool moved = room != room_object;
-    room_object = room;
-    dark = story_dark(chapter);
-    z_name(room, room_name, sizeof(room_name));
-    if (!*room_name) append_text(room_name, sizeof(room_name), chapters[chapter].title);
+    bool moved = room != here.room_object;
+    here.room_object = room;
+    here.dark = story_dark(here.chapter);
+    z_name(room, here.room_name, sizeof(here.room_name));
+    if (!*here.room_name) append_text(here.room_name, sizeof(here.room_name), chapters[here.chapter].title);
     // A restored snapshot carries its surveyed Royal Puzzle diagram alongside
     // the VM state. Only discard the cache after ordinary travel between rooms.
-    if (moved && !restored_snapshot) puzzle_map.valid = false;
+    if (moved && !restored_snapshot) world.puzzle_map.valid = false;
     restored_snapshot = false;
-    if (chapter == 2 && room == ZORK3_ROYAL_PUZZLE_ROOM) puzzle_map_update(&puzzle_map, response, &response_size);
-    if (!dark && room && room < 256) visited[room >> 3] |= 1u << (room & 7);
+    if (here.chapter == 2 && room == ZORK3_ROYAL_PUZZLE_ROOM)
+        puzzle_map_update(&world.puzzle_map, response, &response_size);
+    if (!here.dark && room && room < 256) world.visited[room >> 3] |= 1u << (room & 7);
     update_hint_nudge();
-    unsigned old = focus < nearby.count ? nearby.id[focus] : 0;
+    unsigned old = focus < here.nearby.count ? here.nearby.id[focus] : 0;
     Targets previous_carried = carried;
-    story_targets(chapter, &nearby, &carried);
+    story_targets(here.chapter, &here.nearby, &carried);
     remember_room_items(room, &previous_carried, !moved && text_has(response, "Dropped."));
-    unsigned dropped_focus = story_focus_dropped_item(&previous_carried, room, &nearby);
-    if (!moved && dropped_focus < nearby.count) {
+    unsigned dropped_focus = story_focus_dropped_item(&previous_carried, room, &here.nearby);
+    if (!moved && dropped_focus < here.nearby.count) {
         focus = dropped_focus;
         return;
     }
-    focus = nearby.count;
+    focus = here.nearby.count;
     if (!moved && old) {
-        for (unsigned i = 0; i < nearby.count; i++) if (nearby.id[i] == old) focus = i;
-        if (focus == nearby.count && nearby.count) focus = 0;
+        for (unsigned i = 0; i < here.nearby.count; i++) if (here.nearby.id[i] == old) focus = i;
+        if (focus == here.nearby.count && here.nearby.count) focus = 0;
     }
 }
 
@@ -401,12 +398,12 @@ TRILOGY_INTERNAL void start_chapter_story(const uint8_t *story, size_t size, con
 static void begin_story(bool restore) {
     audio_clear_effects();
     reset_run_state(true);
-    const Chapter *data = &chapters[chapter];
+    const Chapter *data = &chapters[here.chapter];
     start_chapter_story(data->story, (size_t)(data->end - data->story), &io);
     has_progress = restore && restore_progress();
     if (has_progress) set_response("Saved game restored.");
     else if (restore) set_response("Save could not be read. A new game is starting.\n\n");
-    busy = true;
+    status.busy = true;
 }
 
 static bool progress_before_command;
@@ -433,15 +430,17 @@ static void capture_sound_state(const char *line) {
     latch_command = text_equal(verb, "open") || text_equal(verb, "close") ||
                     text_equal(verb, "unlock") || text_equal(verb, "lock") ||
                     text_equal(verb, "shut");
-    if (chapter == 0 && room_object == ZORK1_GRATING_ROOM) grate_unlocked_before = z_global(ZORK1_GRATE_UNLOCKED) != 0;
-    if (chapter == 2 && room_object == ZORK3_PRISON_CELL) cell_door_open_before = z_attr(ZORK3_CELL_DOOR, ATTR_OPEN);
-    if (chapter == 2 && room_object == ZORK3_PARAPET)
+    if (here.chapter == 0 && here.room_object == ZORK1_GRATING_ROOM)
+        grate_unlocked_before = z_global(ZORK1_GRATE_UNLOCKED) != 0;
+    if (here.chapter == 2 && here.room_object == ZORK3_PRISON_CELL)
+        cell_door_open_before = z_attr(ZORK3_CELL_DOOR, ATTR_OPEN);
+    if (here.chapter == 2 && here.room_object == ZORK3_PARAPET)
         parapet_dial_before = visual_state_parapet_dial();
-    if (chapter == 0 && room_object == ZORK1_DOME_ROOM)
+    if (here.chapter == 0 && here.room_object == ZORK1_DOME_ROOM)
         dome_rope_tied_before = z_global(ZORK1_DOME_ROPE_TIED) != 0;
-    if (chapter == 1) teapot_full_before = z_parent(ZORK2_WATER_186) == ZORK2_TEAPOT;
-    if (chapter == 0 && room_object == ZORK1_LIVING_ROOM) trophy_score_before = z_global(Z_GLOBAL_SCORE);
-    if (chapter == 1 && room_object == ZORK2_WORKROOM)
+    if (here.chapter == 1) teapot_full_before = z_parent(ZORK2_WATER_186) == ZORK2_TEAPOT;
+    if (here.chapter == 0 && here.room_object == ZORK1_LIVING_ROOM) trophy_score_before = z_global(Z_GLOBAL_SCORE);
+    if (here.chapter == 1 && here.room_object == ZORK2_WORKROOM)
         for (unsigned i = 0; i < sizeof(sphere_ids); i++)
             sphere_parent_before[i] = z_parent(sphere_ids[i]);
     for (unsigned i = 0; i < sizeof(sound_state_before); i++) sound_state_before[i] = 0;
@@ -449,7 +448,7 @@ static void capture_sound_state(const char *line) {
         for (unsigned id = 1, count = z_object_count(); id <= count && id < 256; id++)
             if (z_attr(id, ATTR_OPEN)) sound_state_before[id >> 3] |= 1u << (id & 7);
     } else {
-        for (unsigned id = z_child(chapters[chapter].player); id; id = z_sibling(id))
+        for (unsigned id = z_child(chapters[here.chapter].player); id; id = z_sibling(id))
             sound_state_before[id >> 3] |= 1u << (id & 7);
     }
 }
@@ -457,21 +456,21 @@ static void capture_sound_state(const char *line) {
 static AudioCue first_book_cue(void) {
     unsigned id;
     AudioCue cue;
-    if (chapter == 0 && text_has(response, "You are the privileged owner of ZORK I")) {
+    if (here.chapter == 0 && text_has(response, "You are the privileged owner of ZORK I")) {
         id = 41;
         cue = AUDIO_CUE_MANUAL;
-    } else if (chapter == 1 && text_has(response, "details the use of various magical objects")) {
+    } else if (here.chapter == 1 && text_has(response, "details the use of various magical objects")) {
         id = 232;
         cue = AUDIO_CUE_COLORED_BOOK;
-    } else if (chapter == 1 && text_has(response, "This book is written in a tongue with which I am unfamiliar")) {
+    } else if (here.chapter == 1 && text_has(response, "This book is written in a tongue with which I am unfamiliar")) {
         if (text_has(response, "filled with purple prose")) id = 198;
         else if (text_has(pending_command, "blue")) id = 61;
         else if (text_has(pending_command, "green")) id = 41;
         else {
             bool green = false, blue = false;
-            for (unsigned i = 0; i < nearby.count; i++) {
-                green |= nearby.id[i] == 41;
-                blue |= nearby.id[i] == 61;
+            for (unsigned i = 0; i < here.nearby.count; i++) {
+                green |= here.nearby.id[i] == 41;
+                blue |= here.nearby.id[i] == 61;
             }
             green |= z_parent(ZORK2_GREEN_BOOK) == chapters[1].player;
             blue |= z_parent(ZORK2_BLUE_BOOK) == chapters[1].player;
@@ -479,7 +478,7 @@ static AudioCue first_book_cue(void) {
             id = blue ? 61 : 41;
         }
         cue = AUDIO_CUE_COLORED_BOOK;
-    } else if (chapter == 2 && text_has(response, "The words seem to change colour as you read them")) {
+    } else if (here.chapter == 2 && text_has(response, "The words seem to change colour as you read them")) {
         id = 77;
         cue = AUDIO_CUE_ANCIENT_BOOK;
     } else return AUDIO_CUE_NONE;
@@ -487,29 +486,29 @@ static AudioCue first_book_cue(void) {
     // These IDs belong to books and can never be room visits in their chapter.
     // Use their unused bits in the saved room bitmap for first-read markers.
     uint8_t mask = 1u << (id & 7);
-    if (visited[id >> 3] & mask) return AUDIO_CUE_NONE;
-    visited[id >> 3] |= mask;
+    if (world.visited[id >> 3] & mask) return AUDIO_CUE_NONE;
+    world.visited[id >> 3] |= mask;
     return cue;
 }
 
 static AudioCue committed_story_cue(unsigned after, bool found_cyclops_clue, bool heard_spell) {
     if (!turn_room) return AUDIO_CUE_NONE; // Startup and restore have no submitted turn.
-    if ((chapter == 0 && zork1_barrow_finished() && text_has(response, "mastered the first part")) ||
-        (chapter == 1 && after == ZORK2_LANDING && text_has(response, "conquered the Wizard of Frobozz")) ||
-        (chapter == 2 && after == ZORK3_TREASURY && text_has(response, "Your potential is")))
+    if ((here.chapter == 0 && zork1_barrow_finished() && text_has(response, "mastered the first part")) ||
+        (here.chapter == 1 && after == ZORK2_LANDING && text_has(response, "conquered the Wizard of Frobozz")) ||
+        (here.chapter == 2 && after == ZORK3_TREASURY && text_has(response, "Your potential is")))
         return AUDIO_CUE_VICTORY;
-    if (chapter == 1 &&
+    if (here.chapter == 1 &&
         (text_has(response, "the balloon did not survive") ||
          text_has(response, "crash into the jagged cliffs of the Flathead Mountains") ||
          text_has(response, "Sadly, you were still attached to the ledge")))
         return AUDIO_CUE_WRECK;
     if (text_has(response, "You have died")) {
-        if (chapter == 2 && after == ZORK3_ENDLESS_STAIR && text_has(response, "awakening"))
+        if (here.chapter == 2 && after == ZORK3_ENDLESS_STAIR && text_has(response, "awakening"))
             return AUDIO_CUE_REVIVAL;
         return AUDIO_CUE_DEATH;
     }
-    if (chapter == 1 && turn_room != after) {
-        if (z_parent(chapters[chapter].player) == ZORK2_BALLOON) {
+    if (here.chapter == 1 && turn_room != after) {
+        if (z_parent(chapters[here.chapter].player) == ZORK2_BALLOON) {
             if (text_has(response, "The balloon rises slowly from the ground.") ||
                 text_has(response, "The balloon leaves the ledge."))
                 return AUDIO_CUE_BALLOON_LIFT;
@@ -520,148 +519,149 @@ static AudioCue committed_story_cue(unsigned after, bool found_cyclops_clue, boo
             (turn_room == ZORK2_CAROUSEL && text_has(response, "This room is very disorienting.")))
             return AUDIO_CUE_CAROUSEL;
     }
-    if (chapter == 0 && turn_room == ZORK1_TROLL_ROOM && after == ZORK1_TROLL_ROOM) {
+    if (here.chapter == 0 && turn_room == ZORK1_TROLL_ROOM && after == ZORK1_TROLL_ROOM) {
         if (!z_parent(ZORK1_TROLL) && text_has(response, "the troll breathes his last breath"))
             return AUDIO_CUE_TROLL_DEFEAT;
         if (text_has(response, "troll is staggered") || text_has(response, "knocks out the troll"))
             return AUDIO_CUE_TROLL_HIT;
     }
-    if (chapter == 0 && turn_room != ZORK1_TROLL_ROOM && after == ZORK1_TROLL_ROOM && !room_seen(ZORK1_TROLL_ROOM) &&
+    if (here.chapter == 0 && turn_room != ZORK1_TROLL_ROOM && after == ZORK1_TROLL_ROOM &&
+        !room_seen(ZORK1_TROLL_ROOM) &&
         text_has(response, "brandishing a bloody axe, blocks all passages"))
         return AUDIO_CUE_TROLL_ARRIVAL;
-    if (chapter == 0 && turn_room != ZORK1_CYCLOPS_ROOM && after == ZORK1_CYCLOPS_ROOM &&
+    if (here.chapter == 0 && turn_room != ZORK1_CYCLOPS_ROOM && after == ZORK1_CYCLOPS_ROOM &&
         !room_seen(ZORK1_CYCLOPS_ROOM) &&
         z_parent(ZORK1_CYCLOPS) == after && text_has(response, "blocks the staircase"))
         return AUDIO_CUE_CYCLOPS_ARRIVAL;
-    if (chapter == 1 && turn_room != ZORK2_CERBERUS_ROOM && after == ZORK2_CERBERUS_ROOM &&
+    if (here.chapter == 1 && turn_room != ZORK2_CERBERUS_ROOM && after == ZORK2_CERBERUS_ROOM &&
         !room_seen(ZORK2_CERBERUS_ROOM) &&
         z_parent(ZORK2_CERBERUS) == after && z_parent(ZORK2_DOG_COLLAR) != ZORK2_CERBERUS &&
         text_has(response, "vicious-looking dog guarding the entrance"))
         return AUDIO_CUE_CERBERUS_ARRIVAL;
-    if (chapter == 0 && !z_parent(ZORK1_THIEF) && text_has(response, "the thief breathes his last breath"))
+    if (here.chapter == 0 && !z_parent(ZORK1_THIEF) && text_has(response, "the thief breathes his last breath"))
         return AUDIO_CUE_THIEF_DEFEAT;
-    if (chapter == 0 && turn_room == after && z_parent(ZORK1_THIEF) == after &&
+    if (here.chapter == 0 && turn_room == after && z_parent(ZORK1_THIEF) == after &&
         (text_has(response, "The thief is staggered") ||
          text_has(response, "The thief is struck on the arm") ||
          text_has(response, "knocks out the thief")))
         return AUDIO_CUE_THIEF_HIT;
-    if (chapter == 0 && z_parent(ZORK1_THIEF) == after &&
+    if (here.chapter == 0 && z_parent(ZORK1_THIEF) == after &&
         (text_has(response, "The thief stabs a deep cut in your upper arm") ||
          text_has(response, "The stiletto touches your forehead, and the blood obscures your vision")))
         return AUDIO_CUE_THIEF_INJURY;
-    if (chapter == 0 &&
+    if (here.chapter == 0 &&
         (text_has(response, "Someone carrying a large bag is casually leaning") ||
          text_has(response, "quietly abstracted some valuables") ||
          text_has(response, "robbed you blind first") ||
          text_has(response, "appropriated the valuables in the room")))
         return AUDIO_CUE_THIEF_ARRIVAL;
-    if (chapter == 1 && turn_room == ZORK2_DRAGON_ROOM && after == ZORK2_STONE_BRIDGE &&
+    if (here.chapter == 1 && turn_room == ZORK2_DRAGON_ROOM && after == ZORK2_STONE_BRIDGE &&
         z_parent(ZORK2_DRAGON) == after && text_has(response, "The dragon follows you"))
         return AUDIO_CUE_DRAGON_PURSUIT;
-    if (chapter == 1 && after == ZORK2_ICE_ROOM && text_has(response, "He roars a challenge!") &&
+    if (here.chapter == 1 && after == ZORK2_ICE_ROOM && text_has(response, "He roars a challenge!") &&
         text_has(response, "melting of the ice has revealed a passage"))
         return AUDIO_CUE_DRAGON;
-    if (chapter == 1 && turn_room == ZORK2_RIDDLE_ROOM && after == ZORK2_RIDDLE_ROOM &&
+    if (here.chapter == 1 && turn_room == ZORK2_RIDDLE_ROOM && after == ZORK2_RIDDLE_ROOM &&
         z_attr(ZORK2_RIDDLE_DOOR, ATTR_OPEN) &&
         text_has(response, "a deafening clap of thunder and the stone door quietly swings open"))
         return AUDIO_CUE_RIDDLE;
-    if (chapter == 1 && turn_room == ZORK2_POOL_ROOM && after == ZORK2_POOL_ROOM &&
+    if (here.chapter == 1 && turn_room == ZORK2_POOL_ROOM && after == ZORK2_POOL_ROOM &&
         z_parent(ZORK2_POOL_OF_TEARS) != ZORK2_POOL_ROOM &&
         text_has(response, "Most of the pool evaporates"))
         return AUDIO_CUE_POOL_HISS;
-    if (chapter == 1 && turn_room == ZORK2_MACHINE_ROOM && after == ZORK2_MACHINE_ROOM &&
+    if (here.chapter == 1 && turn_room == ZORK2_MACHINE_ROOM && after == ZORK2_MACHINE_ROOM &&
         (text_has(response, "A dull thump is heard in the distance.") ||
          text_has(response, "The whirring increases in intensity.")))
         return AUDIO_CUE_ROBOT_MACHINE;
-    if (chapter == 0 && text_has(response, "the rainbow appears to become solid"))
+    if (here.chapter == 0 && text_has(response, "the rainbow appears to become solid"))
         return AUDIO_CUE_RAINBOW;
-    if (chapter == 0 && turn_room == ZORK1_DOME_ROOM && after == ZORK1_DOME_ROOM &&
+    if (here.chapter == 0 && turn_room == ZORK1_DOME_ROOM && after == ZORK1_DOME_ROOM &&
         !dome_rope_tied_before && z_global(ZORK1_DOME_ROPE_TIED) &&
         text_has(response, "The rope drops over the side and comes within ten feet of the floor."))
         return AUDIO_CUE_ROPE;
-    if (chapter == 2 && turn_room == ZORK3_ENGRAVINGS_ROOM && after == ZORK3_ENGRAVINGS_ROOM &&
+    if (here.chapter == 2 && turn_room == ZORK3_ENGRAVINGS_ROOM && after == ZORK3_ENGRAVINGS_ROOM &&
         text_has(response, "you now notice the bare outline of a secret door"))
         return AUDIO_CUE_SECRET;
-    if (chapter == 2 && turn_room == ZORK3_PARAPET && after == ZORK3_PARAPET) {
+    if (here.chapter == 2 && turn_room == ZORK3_PARAPET && after == ZORK3_PARAPET) {
         if (parapet_dial_before != visual_state_parapet_dial() && text_has(response, "The dial now points to "))
             return AUDIO_CUE_PARAPET_DIAL;
         if (text_has(response, "The button depresses with a slight click, and pops back."))
             return AUDIO_CUE_PARAPET_BUTTON;
     }
-    if (chapter == 2 && turn_room == ZORK3_PRISON_CELL && after == ZORK3_PRISON_CELL &&
+    if (here.chapter == 2 && turn_room == ZORK3_PRISON_CELL && after == ZORK3_PRISON_CELL &&
         z_attr(ZORK3_CELL_DOOR, ATTR_OPEN) != cell_door_open_before &&
         (text_has(response, "The cell door is now closed.") ||
          text_has(response, "The cell door is now open.")))
         return AUDIO_CUE_CELL_DOOR;
-    if (chapter == 0 && turn_room == ZORK1_MACHINE_ROOM && after == ZORK1_MACHINE_ROOM &&
+    if (here.chapter == 0 && turn_room == ZORK1_MACHINE_ROOM && after == ZORK1_MACHINE_ROOM &&
         text_has(response, "The machine comes to life (figuratively)"))
         return AUDIO_CUE_DIAMOND_MACHINE;
-    if (chapter == 2 && turn_room == ZORK3_LAKE && after == ZORK3_UNDERWATER)
+    if (here.chapter == 2 && turn_room == ZORK3_LAKE && after == ZORK3_UNDERWATER)
         return AUDIO_CUE_DIVE;
-    if (chapter == 2 && turn_room == ZORK3_UNDERWATER && after == ZORK3_LAKE)
+    if (here.chapter == 2 && turn_room == ZORK3_UNDERWATER && after == ZORK3_LAKE)
         return AUDIO_CUE_SURFACE;
-    if (chapter == 0 && turn_room == ZORK1_SHAFT_ROOM && after == ZORK1_SHAFT_ROOM &&
+    if (here.chapter == 0 && turn_room == ZORK1_SHAFT_ROOM && after == ZORK1_SHAFT_ROOM &&
         (text_has(response, "The basket is lowered to the bottom of the shaft.") ||
          text_has(response, "The basket is raised to the top of the shaft.")))
         return AUDIO_CUE_MINE_BASKET;
-    if ((chapter == 1 || chapter == 2) &&
+    if ((here.chapter == 1 || here.chapter == 2) &&
         text_has(response, "The spray smells like a mixture of old socks and burning rubber."))
         return AUDIO_CUE_REPELLENT;
-    if (chapter == 2 && turn_room == ZORK3_ROYAL_PUZZLE_ROOM && after == ZORK3_PUZZLE_ENTRANCE_ALT &&
+    if (here.chapter == 2 && turn_room == ZORK3_ROYAL_PUZZLE_ROOM && after == ZORK3_PUZZLE_ENTRANCE_ALT &&
         text_has(response, "With the help of the ladder, you exit the puzzle."))
         return AUDIO_CUE_PUZZLE_LADDER;
-    if (chapter == 0 && turn_room == ZORK1_DAM && after == ZORK1_DAM &&
+    if (here.chapter == 0 && turn_room == ZORK1_DAM && after == ZORK1_DAM &&
         ((z_global(ZORK1_SLUICES_OPEN) && text_has(response, "sluice gates open and water pours")) ||
          (!z_global(ZORK1_SLUICES_OPEN) && text_has(response, "sluice gates close and water starts to collect"))))
         return AUDIO_CUE_DAM;
-    if (chapter == 0 && turn_room == ZORK1_MAINTENANCE_ROOM &&
+    if (here.chapter == 0 && turn_room == ZORK1_MAINTENANCE_ROOM &&
         text_has(response, "a stream of water appears to burst from the east wall"))
         return AUDIO_CUE_LEAK;
-    if (chapter == 1 && turn_room == ZORK2_MENHIR_ROOM && after == ZORK2_MENHIR_ROOM &&
+    if (here.chapter == 1 && turn_room == ZORK2_MENHIR_ROOM && after == ZORK2_MENHIR_ROOM &&
         text_has(response, "The menhir floats majestically into the air"))
         return AUDIO_CUE_SPELL;
-    if (chapter == 1 && turn_room == ZORK2_DUSTY_ROOM && after != ZORK2_DUSTY_ROOM &&
+    if (here.chapter == 1 && turn_room == ZORK2_DUSTY_ROOM && after != ZORK2_DUSTY_ROOM &&
         text_has(response, "explosion nearby"))
         return AUDIO_CUE_BLAST;
-    if (chapter == 1 && z_parent(chapters[chapter].player) == ZORK2_BUCKET &&
+    if (here.chapter == 1 && z_parent(chapters[here.chapter].player) == ZORK2_BUCKET &&
         ((turn_room == ZORK2_CIRCULAR_ROOM && after == ZORK2_TOP_OF_WELL && text_has(response, "bucket rises")) ||
          (turn_room == ZORK2_TOP_OF_WELL && after == ZORK2_CIRCULAR_ROOM && text_has(response, "bucket descends"))))
         return AUDIO_CUE_WELL;
-    if (chapter == 1 && !teapot_full_before && z_parent(ZORK2_WATER_186) == ZORK2_TEAPOT &&
+    if (here.chapter == 1 && !teapot_full_before && z_parent(ZORK2_WATER_186) == ZORK2_TEAPOT &&
         text_has(response, "The teapot is now full of water."))
         return AUDIO_CUE_FILL;
-    if (chapter == 2 && !z_parent(ZORK3_INVISIBLE_LIQUID) && text_has(response, "the contents in one gulp"))
+    if (here.chapter == 2 && !z_parent(ZORK3_INVISIBLE_LIQUID) && text_has(response, "the contents in one gulp"))
         return AUDIO_CUE_DRINK;
-    if (chapter == 2 && turn_room == ZORK3_BEAM_ROOM && after == ZORK3_BEAM_ROOM &&
+    if (here.chapter == 2 && turn_room == ZORK3_BEAM_ROOM && after == ZORK3_BEAM_ROOM &&
         text_has(response, "The beam is now interrupted"))
         return AUDIO_CUE_BEAM;
-    if (chapter == 2 && turn_room == ZORK3_BUTTON_ROOM && after == ZORK3_BUTTON_ROOM &&
+    if (here.chapter == 2 && turn_room == ZORK3_BUTTON_ROOM && after == ZORK3_BUTTON_ROOM &&
         zork3_mirror_panel_open() && text_has(response, "Click. Snap!"))
         return AUDIO_CUE_LATCH;
-    if (chapter == 2 && turn_room == ZORK3_MIRROR_INTERIOR && after == ZORK3_MIRROR_INTERIOR &&
+    if (here.chapter == 2 && turn_room == ZORK3_MIRROR_INTERIOR && after == ZORK3_MIRROR_INTERIOR &&
         (text_has(response, "The structure rotates clockwise") ||
          text_has(response, "The structure rotates counterclockwise")))
         return AUDIO_CUE_MIRROR;
-    if (chapter == 1 && turn_room == ZORK2_PENTAGRAM_ROOM && after == ZORK2_PENTAGRAM_ROOM &&
+    if (here.chapter == 1 && turn_room == ZORK2_PENTAGRAM_ROOM && after == ZORK2_PENTAGRAM_ROOM &&
         text_has(response, "resolves into a large and somewhat formidable looking demon"))
         return AUDIO_CUE_DEMON;
-    if (chapter == 1 && turn_room == ZORK2_PENTAGRAM_ROOM && after == ZORK2_PENTAGRAM_ROOM &&
+    if (here.chapter == 1 && turn_room == ZORK2_PENTAGRAM_ROOM && after == ZORK2_PENTAGRAM_ROOM &&
         text_has(pending_command, "menhir") &&
         text_has(response, "My little finger alone was enough") &&
         text_has(response, "his agreement fulfilled"))
         return AUDIO_CUE_MENHIR;
-    if (chapter == 1 && (turn_room == ZORK2_NARROW_LEDGE || turn_room == ZORK2_WIDE_LEDGE) &&
+    if (here.chapter == 1 && (turn_room == ZORK2_NARROW_LEDGE || turn_room == ZORK2_WIDE_LEDGE) &&
         (text_has(response, "balloon is fastened to the hook") ||
          text_has(response, "wire falls off of the hook")))
         return AUDIO_CUE_TETHER;
-    if (chapter == 1 && turn_room == ZORK2_CERBERUS_ROOM && z_parent(ZORK2_DOG_COLLAR) == ZORK2_CERBERUS &&
+    if (here.chapter == 1 && turn_room == ZORK2_CERBERUS_ROOM && z_parent(ZORK2_DOG_COLLAR) == ZORK2_CERBERUS &&
         text_has(response, "The creature whines happily"))
         return AUDIO_CUE_COLLAR;
-    if (chapter == 1 && turn_room == ZORK2_WORKROOM &&
+    if (here.chapter == 1 && turn_room == ZORK2_WORKROOM &&
         text_has(response, "The three spheres begin to vibrate") &&
         text_has(response, "rests a strange black sphere"))
         return AUDIO_CUE_FUSION;
-    if (chapter == 1 && turn_room == ZORK2_WORKROOM && after == ZORK2_WORKROOM) {
+    if (here.chapter == 1 && turn_room == ZORK2_WORKROOM && after == ZORK2_WORKROOM) {
         for (unsigned i = 0; i < sizeof(sphere_ids); i++) {
             unsigned parent = z_parent(sphere_ids[i]);
             if (parent != sphere_parent_before[i] && (parent == ZORK2_RUBY_STAND || parent == ZORK2_DIAMOND_STAND ||
@@ -669,30 +669,30 @@ static AudioCue committed_story_cue(unsigned after, bool found_cyclops_clue, boo
                 return AUDIO_CUE_STAND;
         }
     }
-    if (chapter == 0 && turn_room == ZORK1_DAM_BASE && after == ZORK1_FRIGID_RIVER_37 &&
+    if (here.chapter == 0 && turn_room == ZORK1_DAM_BASE && after == ZORK1_FRIGID_RIVER_37 &&
         z_parent(chapters[0].player) == ZORK1_MAGIC_BOAT)
         return AUDIO_CUE_LAKE;
-    if (chapter == 0 && turn_room == ZORK1_HADES_GATE &&
+    if (here.chapter == 0 && turn_room == ZORK1_HADES_GATE &&
         text_has(response, "the spirits, sensing a greater power, flee through the walls"))
         return AUDIO_CUE_BANISH;
-    if (chapter == 0 && turn_room == ZORK1_HADES_GATE && after == ZORK1_HADES_GATE &&
+    if (here.chapter == 0 && turn_room == ZORK1_HADES_GATE && after == ZORK1_HADES_GATE &&
         z_parent(ZORK1_HOT_BELL) == ZORK1_HADES_GATE &&
         text_has(response, "The bell suddenly becomes red hot and falls to the ground"))
         return AUDIO_CUE_HADES_BELL;
-    if (chapter == 0 && turn_room == ZORK1_HADES_GATE && text_has(response, "The candles are lit.") &&
+    if (here.chapter == 0 && turn_room == ZORK1_HADES_GATE && text_has(response, "The candles are lit.") &&
         text_has(response, "The spirits cower"))
         return AUDIO_CUE_CANDLES;
-    if (cage_transfer(chapter, turn_room, after) &&
+    if (cage_transfer(here.chapter, turn_room, after) &&
         (text_has(response, "a solid steel cage falls") || text_has(response, "cage shakes and is hurled")))
         return AUDIO_CUE_CAGE;
-    if (chapter == 1 &&
+    if (here.chapter == 1 &&
         ((turn_room == ZORK2_NARROW_LEDGE && after == ZORK2_NARROW_LEDGE &&
           text_has(response, "Thank you very much for the priceless zorkmid") &&
           text_has(response, "a door appears on the west end of the ledge")) ||
-         (banker_escort(chapter, turn_room, after) &&
+         (banker_escort(here.chapter, turn_room, after) &&
           text_has(response, "The gnome carefully places") && text_has(response, "in the deposit box"))))
         return AUDIO_CUE_GNOME;
-    if (chapter == 0 && turn_room == ZORK1_GRATING_ROOM && after == ZORK1_GRATING_ROOM) {
+    if (here.chapter == 0 && turn_room == ZORK1_GRATING_ROOM && after == ZORK1_GRATING_ROOM) {
         // GRUNLOCK is separate from the grating's OPEN attribute.
         bool unlocked = z_global(ZORK1_GRATE_UNLOCKED) != 0;
         if (unlocked != grate_unlocked_before) {
@@ -700,10 +700,10 @@ static AudioCue committed_story_cue(unsigned after, bool found_cyclops_clue, boo
             if (!unlocked && text_has(response, "The grate is locked.")) return AUDIO_CUE_LOCK;
         }
     }
-    if (chapter == 2 && turn_room == ZORK3_PRISON_CELL_ALT &&
+    if (here.chapter == 2 && turn_room == ZORK3_PRISON_CELL_ALT &&
         text_has(response, "the massive bolt gives way"))
         return AUDIO_CUE_LATCH;
-    if (chapter == 1 && turn_room == ZORK2_DUSTY_ROOM && text_has(response, "The string starts to burn.") &&
+    if (here.chapter == 1 && turn_room == ZORK2_DUSTY_ROOM && text_has(response, "The string starts to burn.") &&
         zork2_fuse_burning())
         return AUDIO_CUE_FUSE;
     if (text_has(response, "One of the matches starts to burn.")) return AUDIO_CUE_MATCH;
@@ -711,30 +711,30 @@ static AudioCue committed_story_cue(unsigned after, bool found_cyclops_clue, boo
         text_has(response, "The brass lantern is now on.") ||
         text_has(response, "The brass lantern is now off."))
         return AUDIO_CUE_LAMP;
-    if (chapter == 2 && after == ZORK3_LAKE &&
+    if (here.chapter == 2 && after == ZORK3_LAKE &&
         (turn_room == ZORK3_LAKE_SHORE || turn_room == ZORK3_WEST_SHORE ||
          turn_room == ZORK3_SOUTH_SHORE))
         return AUDIO_CUE_LAKE;
-    if (chapter == 2 && turn_room == ZORK3_WATER_SLIDE && after == ZORK3_DAMP_PASSAGE)
+    if (here.chapter == 2 && turn_room == ZORK3_WATER_SLIDE && after == ZORK3_DAMP_PASSAGE)
         return AUDIO_CUE_SLIDE;
-    if (chapter == 2 && zork3_great_door_cleft_open() &&
+    if (here.chapter == 2 && zork3_great_door_cleft_open() &&
         text_has(response, "The entire dungeon shakes violently"))
         return AUDIO_CUE_QUAKE;
-    if (chapter == 2 && turn_room == ZORK3_CLIFF_LEDGE && after == ZORK3_CLIFF_LEDGE &&
+    if (here.chapter == 2 && turn_room == ZORK3_CLIFF_LEDGE && after == ZORK3_CLIFF_LEDGE &&
         text_has(response, "the chest is lifted to the top of the cliff"))
         return AUDIO_CUE_CHEST;
-    if (chapter == 2 && turn_room == ZORK3_CLIFF_LEDGE && after == ZORK3_CLIFF_LEDGE &&
+    if (here.chapter == 2 && turn_room == ZORK3_CLIFF_LEDGE && after == ZORK3_CLIFF_LEDGE &&
         text_has(response, "A few small stones fall near your feet"))
         return AUDIO_CUE_ROCKFALL;
-    if (chapter == 2 && after != turn_room &&
+    if (here.chapter == 2 && after != turn_room &&
         text_has(response, "You experience a brief period of disorientation") &&
         text_has(response, "When your vision returns"))
         return AUDIO_CUE_TIME_TRAVEL;
-    if (dungeon_admission(chapter, turn_room, after) &&
+    if (dungeon_admission(here.chapter, turn_room, after) &&
         text_has(response, "The knock reverberates along the hall") &&
         text_has(response, "I am the Master of the Dungeon"))
         return AUDIO_CUE_KNOCK;
-    if (chapter == 2 && turn_room == ZORK3_LAND_OF_SHADOW_30 && after == ZORK3_LAND_OF_SHADOW_30) {
+    if (here.chapter == 2 && turn_room == ZORK3_LAND_OF_SHADOW_30 && after == ZORK3_LAND_OF_SHADOW_30) {
         if (text_has(response, "recoil in horror at the sight of your own face"))
             return AUDIO_CUE_HOOD_REVEAL;
         if (text_has(response, "hooded figure is hit with a quick slash") ||
@@ -743,22 +743,22 @@ static AudioCue committed_story_cue(unsigned after, bool found_cyclops_clue, boo
             text_has(response, "hooded figure, fatally wounded, slumps"))
             return AUDIO_CUE_HOOD_HIT;
     }
-    if (chapter == 0 && turn_room == ZORK1_LOUD_ROOM && after == ZORK1_LOUD_ROOM &&
+    if (here.chapter == 0 && turn_room == ZORK1_LOUD_ROOM && after == ZORK1_LOUD_ROOM &&
         z_global(ZORK1_LOUD_ROOM_QUIET) && text_has(response, "The acoustics of the room change subtly."))
         return AUDIO_CUE_ECHO;
-    if (chapter == 1 && text_has(response, "rusty iron key falls from it")) return AUDIO_CUE_MAT;
-    if (chapter == 2 && turn_room == ZORK3_ROYAL_PUZZLE_ROOM && text_has(response, "wall slides forward"))
+    if (here.chapter == 1 && text_has(response, "rusty iron key falls from it")) return AUDIO_CUE_MAT;
+    if (here.chapter == 2 && turn_room == ZORK3_ROYAL_PUZZLE_ROOM && text_has(response, "wall slides forward"))
         return AUDIO_CUE_WALL;
-    if (chapter == 1 && text_has(response, "cloth bag inflates as it fills with hot air"))
+    if (here.chapter == 1 && text_has(response, "cloth bag inflates as it fills with hot air"))
         return AUDIO_CUE_IGNITION;
-    if (chapter == 0 && turn_room == ZORK1_CYCLOPS_ROOM) {
+    if (here.chapter == 0 && turn_room == ZORK1_CYCLOPS_ROOM) {
         if (z_global(ZORK1_CYCLOPS_FLED) && text_has(response, "flees the room by knocking down the wall"))
             return AUDIO_CUE_CYCLOPS_FLEE;
         if (text_has(response, "falls fast asleep")) return AUDIO_CUE_CYCLOPS_SLEEP;
     }
-    if (chapter == 0 && after != turn_room && text_has(response, "bat grabs you by the scruff"))
+    if (here.chapter == 0 && after != turn_room && text_has(response, "bat grabs you by the scruff"))
         return AUDIO_CUE_BAT;
-    if (chapter == 1 && turn_room == ZORK2_AQUARIUM_ROOM &&
+    if (here.chapter == 1 && turn_room == ZORK2_AQUARIUM_ROOM &&
         z_parent(ZORK2_DEAD_SERPENT) == ZORK2_AQUARIUM_ROOM && text_has(response, "shatters the glass"))
         return AUDIO_CUE_GLASS;
     if (found_cyclops_clue) return AUDIO_CUE_BOOK;
@@ -767,14 +767,14 @@ static AudioCue committed_story_cue(unsigned after, bool found_cyclops_clue, boo
     if (book != AUDIO_CUE_NONE) return book;
     if (latch_command) {
         if (after != turn_room) return AUDIO_CUE_NONE;
-        if (chapter == 2 && after == ZORK3_ENGRAVINGS_ROOM &&
+        if (here.chapter == 2 && after == ZORK3_ENGRAVINGS_ROOM &&
             text_has(response, "The massive stone door opens noiselessly"))
             return AUDIO_CUE_NONE;
-        if (chapter == 0 && (after == ZORK1_LIVING_ROOM || after == ZORK1_CELLAR) &&
+        if (here.chapter == 0 && (after == ZORK1_LIVING_ROOM || after == ZORK1_CELLAR) &&
             z_attr(ZORK1_TRAP_DOOR, ATTR_OPEN) !=
                 !!(sound_state_before[ZORK1_TRAP_DOOR >> 3] & (1u << (ZORK1_TRAP_DOOR & 7))))
             return AUDIO_CUE_TRAP_DOOR;
-        if (chapter == 0 && after == ZORK1_WEST_OF_HOUSE &&
+        if (here.chapter == 0 && after == ZORK1_WEST_OF_HOUSE &&
             z_attr(ZORK1_MAILBOX, ATTR_OPEN) !=
                 !!(sound_state_before[ZORK1_MAILBOX >> 3] & (1u << (ZORK1_MAILBOX & 7))))
             return AUDIO_CUE_MAILBOX;
@@ -783,8 +783,8 @@ static AudioCue committed_story_cue(unsigned after, bool found_cyclops_clue, boo
                 return AUDIO_CUE_LATCH;
         return AUDIO_CUE_NONE;
     }
-    unsigned player = chapters[chapter].player;
-    if (chapter == 0 && turn_room == ZORK1_LIVING_ROOM && after == ZORK1_LIVING_ROOM &&
+    unsigned player = chapters[here.chapter].player;
+    if (here.chapter == 0 && turn_room == ZORK1_LIVING_ROOM && after == ZORK1_LIVING_ROOM &&
         z_global(Z_GLOBAL_SCORE) > trophy_score_before) {
         for (unsigned id = z_child(ZORK1_TROPHY_CASE); id; id = z_sibling(id)) {
             if (sound_state_before[id >> 3] & (1u << (id & 7))) return AUDIO_CUE_TROPHY;
@@ -793,18 +793,18 @@ static AudioCue committed_story_cue(unsigned after, bool found_cyclops_clue, boo
     AudioCue pickup = AUDIO_CUE_NONE;
     for (unsigned id = z_child(player); id; id = z_sibling(id)) {
         if (sound_state_before[id >> 3] & (1u << (id & 7))) continue;
-        if (chapter == 1 && (id == ZORK2_RUBY_SPHERE || id == ZORK2_DIAMOND_SPHERE || id == ZORK2_SAPPHIRE_SPHERE))
+        if (here.chapter == 1 && (id == ZORK2_RUBY_SPHERE || id == ZORK2_DIAMOND_SPHERE || id == ZORK2_SAPPHIRE_SPHERE))
             return AUDIO_CUE_GEM;
-        if ((chapter == 0 && id == ZORK1_BAG_OF_COINS) || (chapter == 1 && id == ZORK2_ZORKMID_COIN))
+        if ((here.chapter == 0 && id == ZORK1_BAG_OF_COINS) || (here.chapter == 1 && id == ZORK2_ZORKMID_COIN))
             return AUDIO_CUE_COINS;
-        if (chapter == 0 && id == ZORK1_EGG) return AUDIO_CUE_EGG;
-        if (chapter == 0 && (id == ZORK1_SCREWDRIVER || id == ZORK1_WRENCH)) return AUDIO_CUE_TOOL;
-        if (chapter == 1 && id == ZORK2_VIOLIN) return AUDIO_CUE_VIOLIN;
-        if ((chapter == 0 && id == ZORK1_BOTTLE) || (chapter == 1 && id == ZORK2_TEAPOT))
+        if (here.chapter == 0 && id == ZORK1_EGG) return AUDIO_CUE_EGG;
+        if (here.chapter == 0 && (id == ZORK1_SCREWDRIVER || id == ZORK1_WRENCH)) return AUDIO_CUE_TOOL;
+        if (here.chapter == 1 && id == ZORK2_VIOLIN) return AUDIO_CUE_VIOLIN;
+        if ((here.chapter == 0 && id == ZORK1_BOTTLE) || (here.chapter == 1 && id == ZORK2_TEAPOT))
             return AUDIO_CUE_CONTAINER;
-        if (chapter == 2 && id == ZORK3_VIAL) return AUDIO_CUE_VIAL;
-        if (chapter == 2 && id == ZORK3_CLOAK) return AUDIO_CUE_CLOTH;
-        if (chapter == 2 && (turn_room == ZORK3_JEWEL_947 || turn_room == ZORK3_JEWEL_PAST ||
+        if (here.chapter == 2 && id == ZORK3_VIAL) return AUDIO_CUE_VIAL;
+        if (here.chapter == 2 && id == ZORK3_CLOAK) return AUDIO_CUE_CLOTH;
+        if (here.chapter == 2 && (turn_room == ZORK3_JEWEL_947 || turn_room == ZORK3_JEWEL_PAST ||
                              turn_room == ZORK3_JEWEL_PRESENT) && (id == ZORK3_GOLDEN_RING || id == ZORK3_KNIFE ||
                                  id == ZORK3_SCEPTRE))
             return AUDIO_CUE_JEWEL;
@@ -833,20 +833,20 @@ TRILOGY_INTERNAL void send_command(const char *line) {
         audio_play_ui_cue(AUDIO_CUE_ERROR);
         text_pages();
         transcript_record_current();
-        screen = EXPLORE;
+        nav.screen = EXPLORE;
         return;
     }
     travel_room = 0;
-    turn_room = room_object;
+    turn_room = here.room_object;
     turn_room_look = z_submitted_room_look();
-    if (screen == COMMAND) award_attempt |= ATTEMPT_TYPED_COMMAND;
-    unsigned parent = z_parent(chapters[chapter].player);
+    if (nav.screen == COMMAND) award_attempt |= ATTEMPT_TYPED_COMMAND;
+    unsigned parent = z_parent(chapters[here.chapter].player);
     turn_container = (uint8_t)parent;
-    award_before_turn(chapter, parent);
+    award_before_turn(here.chapter, parent);
     capture_sound_state(line);
-    unsigned swim = shore_swim_direction(chapter, room_object);
+    unsigned swim = shore_swim_direction(here.chapter, here.room_object);
     if (swim != GRAPH_DIR_OTHER && text_equal(line, "enter lake")) {
-        travel_room = room_object;
+        travel_room = here.room_object;
         travel_direction = swim;
     }
     unsigned direction_property = z_submitted_direction_property();
@@ -854,8 +854,8 @@ TRILOGY_INTERNAL void send_command(const char *line) {
         // The shore's bare compass command gives instructions. Only an
         // explicit swim can establish or block this edge.
         if (i != swim && direction_property == path_properties[i] &&
-            !stream_boat_instruction(chapter, room_object, i)) {
-            travel_room = room_object;
+            !stream_boat_instruction(here.chapter, here.room_object, i)) {
+            travel_room = here.room_object;
             travel_direction = i;
             break;
         }
@@ -863,9 +863,9 @@ TRILOGY_INTERNAL void send_command(const char *line) {
     text_reset();
     progress_before_command = has_progress;
     has_progress = false;
-    finished_prompt = successful_ending = false;
-    screen = EXPLORE;
-    busy = true;
+    status.finished_prompt = status.successful_ending = false;
+    nav.screen = EXPLORE;
+    status.busy = true;
 }
 
 static void learn_wizard_spells(void) {
@@ -896,7 +896,7 @@ static void learn_wizard_spells(void) {
 
 static unsigned infer_move_direction(unsigned from, unsigned to) {
     for (unsigned i = 0; i < GRAPH_DIR_OTHER; i++) {
-        if (known_travel_destination(chapter, from, i) == to) return i;
+        if (known_travel_destination(here.chapter, from, i) == to) return i;
     }
     return GRAPH_DIR_OTHER;
 }
@@ -904,35 +904,35 @@ static unsigned infer_move_direction(unsigned from, unsigned to) {
 static void record_room_arrival(unsigned after, AudioCue cue) {
     unsigned direction = travel_room ? travel_direction : infer_move_direction(turn_room, after);
     unsigned expected = direction < GRAPH_DIR_OTHER ? fixed_exit_destination(turn_room, direction) : 0;
-    bool forced_surface = chapter == 2 && turn_room == ZORK3_UNDERWATER &&
+    bool forced_surface = here.chapter == 2 && turn_room == ZORK3_UNDERWATER &&
                           after == ZORK3_LAKE && text_has(response, "run out of air");
-    if (chapter == 2 && after == ZORK3_SCENIC_VISTA &&
+    if (here.chapter == 2 && after == ZORK3_SCENIC_VISTA &&
         text_has(response, "suddenly find yourself back in the viewing room")) {
         world_graph_record_transfer(&graph, turn_room, after);
     } else if (forced_surface || cue == AUDIO_CUE_BAT || cue == AUDIO_CUE_DEATH || cue == AUDIO_CUE_REVIVAL ||
         cue == AUDIO_CUE_WRECK || text_has(response, "You can't go that way.")) {
         world_graph_record(&graph, turn_room, GRAPH_DIR_OTHER, after);
-    } else if (river_drift(chapter, turn_room, after) ||
-               (chapter == 0 && boat_occupied_at(after) &&
+    } else if (river_drift(here.chapter, turn_room, after) ||
+               (here.chapter == 0 && boat_occupied_at(after) &&
                 text_has(response, "flow of the river carries you downstream")) ||
-               movable_container(chapter, turn_container) || movable_container(chapter, z_parent(chapters[chapter].player)) ||
-               mirror_interior(chapter, turn_room) || mirror_interior(chapter, after) ||
-               zork1_mirror_crossing(chapter, turn_room, after) || cage_transfer(chapter, turn_room, after) ||
-               bank_portal(chapter, turn_room, after) || banker_escort(chapter, turn_room, after) ||
-               museum_time_jump(chapter, turn_room, after) ||
-               cliff_rope_lift(chapter, turn_room, after) || prison_rotation(chapter, turn_room, after) ||
-               (cue == AUDIO_CUE_KNOCK && dungeon_admission(chapter, turn_room, after))) {
+               movable_container(here.chapter, turn_container) || movable_container(here.chapter, z_parent(chapters[here.chapter].player)) ||
+               mirror_interior(here.chapter, turn_room) || mirror_interior(here.chapter, after) ||
+               zork1_mirror_crossing(here.chapter, turn_room, after) || cage_transfer(here.chapter, turn_room, after) ||
+               bank_portal(here.chapter, turn_room, after) || banker_escort(here.chapter, turn_room, after) ||
+               museum_time_jump(here.chapter, turn_room, after) ||
+               cliff_rope_lift(here.chapter, turn_room, after) || prison_rotation(here.chapter, turn_room, after) ||
+               (cue == AUDIO_CUE_KNOCK && dungeon_admission(here.chapter, turn_room, after))) {
         world_graph_record_transfer(&graph, turn_room, after);
     } else {
         // A room's timed event can fire after a directional command. Keep the
         // arrival, but do not invent a compass exit to the event's destination.
-        unsigned hatch = trapdoor_direction(chapter, turn_room, after);
+        unsigned hatch = trapdoor_direction(here.chapter, turn_room, after);
         if (hatch != GRAPH_DIR_OTHER) direction = hatch;
-        else if (expected && expected != after && !carousel_room(chapter, turn_room) && !angled_room_number(chapter, turn_room))
+        else if (expected && expected != after && !carousel_room(here.chapter, turn_room) && !angled_room_number(here.chapter, turn_room))
             direction = GRAPH_DIR_OTHER;
-        world_graph_record(&graph, turn_room, canonical_traversal_direction(chapter, turn_room, direction, after), after);
+        world_graph_record(&graph, turn_room, canonical_traversal_direction(here.chapter, turn_room, direction, after), after);
     }
-    if (chapter == 0 && turn_room == ZORK1_LIVING_ROOM && after == ZORK1_CELLAR &&
+    if (here.chapter == 0 && turn_room == ZORK1_LIVING_ROOM && after == ZORK1_CELLAR &&
         !trapdoor_open())
         world_graph_blocked(&graph, ZORK1_CELLAR, 8);
 }
@@ -952,8 +952,8 @@ static void note_room_attention(unsigned room, bool arrived) {
 TRILOGY_INTERNAL void complete_turn(void) {
     ZResult result = z_run_player_command(6000);
     if (result == Z_BUSY) return;
-    busy = false;
-    if (screen == DESCRIPTION_SETTINGS) {
+    status.busy = false;
+    if (nav.screen == DESCRIPTION_SETTINGS) {
         if (result == Z_PROMPT) has_progress = false;
         else audio_play_ui_cue(AUDIO_CUE_ERROR);
         return;
@@ -971,36 +971,36 @@ TRILOGY_INTERNAL void complete_turn(void) {
         transcript_record_current();
         return;
     }
-    bool found_cyclops_clue = chapter == 0 && !visual_state_cyclops_clue_read() &&
+    bool found_cyclops_clue = here.chapter == 0 && !visual_state_cyclops_clue_read() &&
                               text_has(response, "Commandment #12592");
     if (found_cyclops_clue)
         visual_state_mark_cyclops_clue_read();
     uint16_t known_spells = visual_state_wizard_spells();
-    if (chapter == 1) learn_wizard_spells();
+    if (here.chapter == 1) learn_wizard_spells();
     unsigned after = z_global(Z_GLOBAL_LOCATION);
     bool restore_completed = restored_snapshot;
-    bool arrived = !restore_completed && after != room_object;
+    bool arrived = !restore_completed && after != here.room_object;
     bool looked = result == Z_PROMPT && turn_room && turn_room_look && !restore_completed;
-    bool was_dark = dark;
+    bool was_dark = here.dark;
     bool restore_failed = !turn_room && text_has(response, "Save could not be read. A new game is starting.");
     AudioCue cue = committed_story_cue(after, found_cyclops_clue,
                                       known_spells != visual_state_wizard_spells());
     AwardTurn award_turn = {
-        .chapter = chapter, .before = turn_room, .after = after, .response = response,
+        .chapter = here.chapter, .before = turn_room, .after = after, .response = response,
         .previous_spells = known_spells, .trophy_score_before = trophy_score_before,
         .victory = cue == AUDIO_CUE_VICTORY, .restored = restored_snapshot, .latch_command = latch_command,
         .carried_before = sound_state_before,
     };
-    if (award_story_turn(&award_turn, visited)) save_write_achievements(SRAM, award_ledger);
-    if (cue == AUDIO_CUE_NONE && turn_room && chapter < 2 &&
+    if (award_story_turn(&award_turn, world.visited)) save_write_achievements(SRAM, award_ledger);
+    if (cue == AUDIO_CUE_NONE && turn_room && here.chapter < 2 &&
         text_has(response, "Your sword has begun to glow very brightly."))
         cue = AUDIO_CUE_SWORD_GLOW;
     // The Royal Puzzle's steps and ladder attempts depend on the grid square.
     // Only an actual arrival can establish an edge into or out of that room.
     if (turn_room && after != turn_room) {
         record_room_arrival(after, cue);
-    } else if (travel_room && !(chapter == 2 && travel_room == ZORK3_ROYAL_PUZZLE_ROOM) &&
-               !mirror_interior(chapter, travel_room) && !movable_container(chapter, turn_container)) {
+    } else if (travel_room && !(here.chapter == 2 && travel_room == ZORK3_ROYAL_PUZZLE_ROOM) &&
+               !mirror_interior(here.chapter, travel_room) && !movable_container(here.chapter, turn_container)) {
         world_graph_blocked(&graph, travel_room, travel_direction);
     }
     travel_room = turn_room = 0;
@@ -1008,19 +1008,19 @@ TRILOGY_INTERNAL void complete_turn(void) {
     refresh_scope();
     if (route_destination) refresh_route_guidance();
     text_pages();
-    if (result == Z_ENDED) screen = FINISHED;
-    finished_prompt = text_has(response, "Would you like to restart the game from the beginning");
-    successful_ending = chapter == 2 && finished_prompt && text_has(response, "Your potential is");
-    if (finished_prompt) {
+    if (result == Z_ENDED) nav.screen = FINISHED;
+    status.finished_prompt = text_has(response, "Would you like to restart the game from the beginning");
+    status.successful_ending = here.chapter == 2 && status.finished_prompt && text_has(response, "Your potential is");
+    if (status.finished_prompt) {
         remove_finished_parser_prompt();
-        screen = FINISHED;
+        nav.screen = FINISHED;
     }
     uint8_t room_marker = 0;
-    if (arrived || (looked && response_size && screen != FINISHED))
+    if (arrived || (looked && response_size && nav.screen != FINISHED))
         room_marker = TRANSCRIPT_ROOM_ENTRY;
-    else if (result == Z_PROMPT && screen != FINISHED && !restore_completed && (!dark || !was_dark)) {
-        uint8_t automatic = dark ? TRANSCRIPT_ROOM_DARKNESS : TRANSCRIPT_ROOM_DESCRIPTION;
-        if (transcript_room_heading(response, automatic, room_name)) room_marker = automatic;
+    else if (result == Z_PROMPT && nav.screen != FINISHED && !restore_completed && (!here.dark || !was_dark)) {
+        uint8_t automatic = here.dark ? TRANSCRIPT_ROOM_DARKNESS : TRANSCRIPT_ROOM_DESCRIPTION;
+        if (transcript_room_heading(response, automatic, here.room_name)) room_marker = automatic;
     }
     transcript_record_entry(room_marker);
     if (cue != AUDIO_CUE_NONE) {
@@ -1035,26 +1035,26 @@ TRILOGY_INTERNAL void complete_turn(void) {
 
 
 TRILOGY_INTERNAL unsigned view_start(unsigned total) {
-    if (total <= MENU_LINES || selected < MENU_LINES / 2) return 0;
-    unsigned first = selected - MENU_LINES / 2;
+    if (total <= MENU_LINES || nav.selected < MENU_LINES / 2) return 0;
+    unsigned first = nav.selected - MENU_LINES / 2;
     return first + MENU_LINES > total ? total - MENU_LINES : first;
 }
 
 static void open_menu(Screen next) {
-    screen = next;
-    selected = 0;
+    nav.screen = next;
+    nav.selected = 0;
 }
 
 static void return_to(MenuCursor saved) {
-    screen = saved.screen;
-    selected = saved.row;
+    nav.screen = saved.screen;
+    nav.selected = saved.row;
     if (saved.screen == VERBS && primary_menu_refresh_needed) {
         // The filter finished while a picker owned the screen; load the cached
         // final list instead of leaving the early progressive rows visible.
         unsigned row = saved.row;
         primary_menu_refresh_needed = false;
         choose_action_list(VERBS, PRIMARY);
-        selected = row < action_count ? row : (action_count ? action_count - 1 : 0);
+        nav.selected = row < action_count ? row : (action_count ? action_count - 1 : 0);
     }
 }
 
@@ -1064,14 +1064,14 @@ static void return_to(MenuCursor saved) {
 
 
 static void open_room_menu(Screen next) {
-    room_menu_origin = (MenuCursor){screen, selected};
+    room_menu_origin = (MenuCursor){nav.screen, nav.selected};
     if (next == PATHS) collect_paths();
     open_menu(next);
     unsigned escape = next == PATHS ? urgent_route_direction() : GRAPH_DIR_OTHER;
     if (escape != GRAPH_DIR_OTHER)
         for (unsigned i = 0; i < path_count; i++)
             if (path_options[i] == escape) {
-                selected = i;
+                nav.selected = i;
                 break;
             }
 }
@@ -1095,19 +1095,19 @@ static void drawer_frame(const char *name, unsigned count, unsigned first) {
 static void drawer_row(unsigned first, unsigned i, const char *name, unsigned object,
                        const char *weight, bool nested) {
     int y = TEXT_Y + 14 + (i - first) * DRAWER_ROW_HEIGHT;
-    if (i == selected) draw_selected_row(7, y, 226, DRAWER_ROW_HEIGHT);
+    if (i == nav.selected) draw_selected_row(7, y, 226, DRAWER_ROW_HEIGHT);
     int text_x = nested ? 22 : 14;
     if (object) {
-        draw_story_icon(chapter, object, text_x, y);
+        draw_story_icon(here.chapter, object, text_x, y);
         text_x += STORY_ICON_SIZE + 4;
     }
     int text_right = 231;
     if (weight) {
         int weight_x = 229 - label_width(weight);
-        label(weight_x, y + 1, weight, i == selected ? UI_GOLD : UI_DIM);
+        label(weight_x, y + 1, weight, i == nav.selected ? UI_GOLD : UI_DIM);
         text_right = weight_x - 8;
     }
-    paragraph(text_x, y + 1, text_right - text_x, 1, name, i == selected ? UI_FOCUS_TEXT : UI_PAPER);
+    paragraph(text_x, y + 1, text_right - text_x, 1, name, i == nav.selected ? UI_FOCUS_TEXT : UI_PAPER);
 }
 
 TRILOGY_INTERNAL const char *learned_spell_at(unsigned row) {
@@ -1121,10 +1121,10 @@ TRILOGY_INTERNAL const char *learned_spell_at(unsigned row) {
 }
 
 TRILOGY_INTERNAL unsigned list_count(void) {
-    switch (screen) {
+    switch (nav.screen) {
         case SLOT: return 2;
         case BAG: return carried.count;
-        case NEARBY: return nearby.count;
+        case NEARBY: return here.nearby.count;
         case VERBS:
         case GROUP:
         case ORDERS_MENU: return action_count;
@@ -1132,7 +1132,7 @@ TRILOGY_INTERNAL unsigned list_count(void) {
         case SECOND_OBJECT: return second.count;
         case HEADING: return 12;
         case SPEAK: return sizeof(speech_options) / sizeof(speech_options[0]) +
-                           (chapter == 1 && learned_spell_at(0) != NULL);
+                           (here.chapter == 1 && learned_spell_at(0) != NULL);
         case LEARNED_SPELLS: {
             unsigned count = 0;
             while (learned_spell_at(count)) count++;
@@ -1185,8 +1185,8 @@ static bool title_achievement_screen(Screen s) {
 
 TRILOGY_INTERNAL bool award_revealed(unsigned id) {
     if (award_earned(id) || awards[id].visible) return true;
-    if (award_from_launcher || award_chapter != chapter) return false;
-    return award_hinted(id, visited, room_object);
+    if (award_from_launcher || award_chapter != here.chapter) return false;
+    return award_hinted(id, world.visited, here.room_object);
 }
 
 static unsigned award_rows(unsigned *rows) {
@@ -1220,11 +1220,11 @@ static void draw_award_check(int x, int y, bool earned, bool fresh) {
 static void draw_achievements(void) {
     unsigned rows[AWARDS_PER_CHAPTER];
     unsigned count = award_rows(rows);
-    bool detail = screen == ACHIEVEMENT_DETAIL;
+    bool detail = nav.screen == ACHIEVEMENT_DETAIL;
     fill(0, 0, SCREEN_W, FOOT_Y, UI_INK);
     header(detail ? "Achievement" : "Achievements", chapters[award_chapter].title);
     if (detail) {
-        unsigned id = rows[selected];
+        unsigned id = rows[nav.selected];
         bool earned = award_earned(id);
         // One card: name with its status on the right, then the description. The
         // Altar's Lesson shows when its clue has been read before it is earned.
@@ -1256,25 +1256,25 @@ static void draw_achievements(void) {
     fill(0, 47, SCREEN_W, 1, UI_LINE);
 
     enum { ROWS_ON_SCREEN = 7 };
-    unsigned first = selected < ROWS_ON_SCREEN ? 0 : selected - ROWS_ON_SCREEN + 1;
+    unsigned first = nav.selected < ROWS_ON_SCREEN ? 0 : nav.selected - ROWS_ON_SCREEN + 1;
     unsigned fresh = award_new();
     if (count > ROWS_ON_SCREEN) scroll_arrows(212, 22, first != 0, first + ROWS_ON_SCREEN < count);
     for (unsigned i = first; i < count && i < first + ROWS_ON_SCREEN; i++) {
         unsigned id = rows[i];
         int y = 50 + (int)(i - first) * 13;
-        if (i == selected) draw_selected_row(7, y, 226, 11);
+        if (i == nav.selected) draw_selected_row(7, y, 226, 11);
         if (id == AWARD_COUNT) {
             label(13, y + 2, "?", UI_DIM);
             label(24, y + 2, "Undiscovered", UI_DIM);
             continue;
         }
         draw_award_check(12, y + 2, award_earned(id), id == fresh);
-        label(24, y + 2, awards[id].name, i == selected ? UI_FOCUS_TEXT : award_earned(id) ? UI_PAPER : UI_DIM);
+        label(24, y + 2, awards[id].name, i == nav.selected ? UI_FOCUS_TEXT : award_earned(id) ? UI_PAPER : UI_DIM);
         if (id == fresh) label(202, y + 2, "New", UI_GOLD);
     }
     FootHint move = {KEY_UP | KEY_DOWN, "Choose",
-                     DIM_IF(!selected, KEY_UP) | DIM_IF(selected + 1 == count, KEY_DOWN)};
-    FootHint details = {KEY_A, "Select", DIM_IF(rows[selected] == AWARD_COUNT, KEY_A)};
+                     DIM_IF(!nav.selected, KEY_UP) | DIM_IF(nav.selected + 1 == count, KEY_DOWN)};
+    FootHint details = {KEY_A, "Select", DIM_IF(rows[nav.selected] == AWARD_COUNT, KEY_A)};
     if (award_from_launcher)
         FOOTER(move, details, {KEY_B, "Back", 0});
     else
@@ -1284,9 +1284,9 @@ static void draw_achievements(void) {
 }
 
 static void draw_trilogy_achievements(void) {
-    bool confirming = screen == ACHIEVEMENT_RESET_CONFIRM;
+    bool confirming = nav.screen == ACHIEVEMENT_RESET_CONFIRM;
     unsigned total = award_total_unlocked();
-    unsigned row = confirming ? CHAPTERS : selected;
+    unsigned row = confirming ? CHAPTERS : nav.selected;
     char progress[32];
     fill(0, 0, SCREEN_W, FOOT_Y, UI_INK);
     header("Achievements", "Trilogy");
@@ -1320,12 +1320,12 @@ static void draw_trilogy_achievements(void) {
                                                        " unlocks across all three games?");
         paragraph(15, 57, 210, 2, prompt, UI_PAPER);
         label(15, 76, "Saved games and settings are kept.", UI_DIM);
-        draw_selected_row(12, selected ? 103 : 88, 216, 13);
-        label(20, 91, "Cancel", selected ? UI_PAPER : UI_FOCUS_TEXT);
+        draw_selected_row(12, nav.selected ? 103 : 88, 216, 13);
+        label(20, 91, "Cancel", nav.selected ? UI_PAPER : UI_FOCUS_TEXT);
         label(20, 106, "Reset achievements", UI_WARNING);
     }
     unsigned last_row = confirming ? 1 : total ? CHAPTERS : CHAPTERS - 1;
-    FOOTER({KEY_UP | KEY_DOWN, "Choose", DIM_IF(!selected, KEY_UP) | DIM_IF(selected == last_row, KEY_DOWN)},
+    FOOTER({KEY_UP | KEY_DOWN, "Choose", DIM_IF(!nav.selected, KEY_UP) | DIM_IF(nav.selected == last_row, KEY_DOWN)},
            {KEY_A, "Select", 0}, {KEY_B, "Back", 0});
 }
 
@@ -1344,7 +1344,7 @@ TRILOGY_INTERNAL unsigned light_meter_segments(unsigned remaining, unsigned full
 
 static void draw_light_meter(unsigned id, int y) {
     if (!id) return;
-    if (id == matchbook_ids[chapter]) {
+    if (id == matchbook_ids[here.chapter]) {
         char text[12];
         number(text, z_matches_remaining());
         append_text(text, sizeof text, " left");
@@ -1352,10 +1352,10 @@ static void draw_light_meter(unsigned id, int y) {
         return;
     }
     unsigned remaining, full;
-    if (id == lantern_ids[chapter]) {
+    if (id == lantern_ids[here.chapter]) {
         remaining = z_lantern_turns_remaining();
-        full = lantern_full_turns[chapter];
-    } else if (chapter == 0 && id == ZORK1_CANDLES) {
+        full = lantern_full_turns[here.chapter];
+    } else if (here.chapter == 0 && id == ZORK1_CANDLES) {
         remaining = z_candle_turns_remaining();
         full = ZORK1_CANDLE_TURNS;
     } else return;
@@ -1370,18 +1370,18 @@ TRILOGY_INTERNAL void draw_drawer(void) {
     char object[Z_NAME_MAX], item[Z_NAME_MAX];
     const char *title_text = "";
     unsigned count = list_count(), first = view_start(count);
-    unsigned back_direction = screen == PATHS ? direction_to_previous_room() : GRAPH_DIR_OTHER;
-    unsigned route_direction = screen == PATHS ? displayed_route_direction() : GRAPH_DIR_OTHER;
-    unsigned urgent_direction = screen == PATHS ? urgent_route_direction() : GRAPH_DIR_OTHER;
-    switch (screen) {
+    unsigned back_direction = nav.screen == PATHS ? direction_to_previous_room() : GRAPH_DIR_OTHER;
+    unsigned route_direction = nav.screen == PATHS ? displayed_route_direction() : GRAPH_DIR_OTHER;
+    unsigned urgent_direction = nav.screen == PATHS ? urgent_route_direction() : GRAPH_DIR_OTHER;
+    switch (nav.screen) {
         case BAG: title_text = "Carried items"; break;
         case NEARBY: title_text = "Nearby objects"; break;
         case VERBS:
-            story_name(chapter, action_object, object);
+            story_name(here.chapter, action_object, object);
             if (menu_filter_running) append_text(object, sizeof(object), " ...");
             title_text = object;
             break;
-        case GROUP: story_name(chapter, action_object, object); title_text = object; break;
+        case GROUP: story_name(here.chapter, action_object, object); title_text = object; break;
         case CATEGORIES: title_text = "More actions"; break;
         case ORDERS_MENU: title_text = "Give an order"; break;
         case SECOND_OBJECT: title_text = pending_action.name; break;
@@ -1395,9 +1395,9 @@ TRILOGY_INTERNAL void draw_drawer(void) {
         default: break;
     }
     drawer_frame(title_text, count, first);
-    if (screen == PATHS) draw_path_destination();
-    if (screen == BAG) {
-        unsigned weight = story_carried_weight(chapter), capacity = story_carrying_capacity(chapter);
+    if (nav.screen == PATHS) draw_path_destination();
+    if (nav.screen == BAG) {
+        unsigned weight = story_carried_weight(here.chapter), capacity = story_carrying_capacity(here.chapter);
         char counter[16], load[24] = "Load ";
         counter_text(counter, weight, capacity);
         append_text(load, sizeof(load), counter);
@@ -1407,16 +1407,16 @@ TRILOGY_INTERNAL void draw_drawer(void) {
     }
     if (!count) {
         const char *empty = "Nothing nearby.";
-        if (screen == BAG) empty = "Nothing carried.";
-        if (screen == PATHS) empty = "No paths from here.";
+        if (nav.screen == BAG) empty = "Nothing carried.";
+        if (nav.screen == PATHS) empty = "No paths from here.";
         label(14, TEXT_Y + 16, empty, UI_DIM);
     }
     for (unsigned i = first; i < count && i < first + MENU_LINES; i++) {
         const char *name = item;
         unsigned id = 0;
-        switch (screen) {
+        switch (nav.screen) {
             case BAG: id = carried.id[i]; break;
-            case NEARBY: id = nearby.id[i]; break;
+            case NEARBY: id = here.nearby.id[i]; break;
             case VERBS:
             case GROUP:
             case ORDERS_MENU: name = action_list[i].name; break;
@@ -1432,35 +1432,35 @@ TRILOGY_INTERNAL void draw_drawer(void) {
             case RESTORE_CONFIRM: name = restore_options[i]; break;
             default: name = "";
         }
-        if (id) story_name(chapter, id, item);
-        if (screen == ROOM_ACTIONS && i == ROOM_ACTION_FIRST_TURN && i != first)
+        if (id) story_name(here.chapter, id, item);
+        if (nav.screen == ROOM_ACTIONS && i == ROOM_ACTION_FIRST_TURN && i != first)
             fill(14, TEXT_Y + 13 + (i - first) * DRAWER_ROW_HEIGHT, 212, 1, UI_LINE);
         char weight[8];
-        bool bag = screen == BAG;
-        if (bag) number(weight, story_item_weight(chapter, id));
+        bool bag = nav.screen == BAG;
+        if (bag) number(weight, story_item_weight(here.chapter, id));
         drawer_row(first, i, name, id, bag ? weight : NULL,
-                   bag && z_parent(id) != chapters[chapter].player);
+                   bag && z_parent(id) != chapters[here.chapter].player);
         if (bag) draw_light_meter(id, TEXT_Y + 15 + (int)(i - first) * DRAWER_ROW_HEIGHT);
-        if (screen == PATHS)
+        if (nav.screen == PATHS)
             draw_path_marks(path_options[i], TEXT_Y + 15 + (int)(i - first) * DRAWER_ROW_HEIGHT,
                             route_direction, back_direction, urgent_direction);
     }
 #ifdef PROFILE
-    if (screen == VERBS || screen == GROUP) draw_menu_profile();
+    if (nav.screen == VERBS || nav.screen == GROUP) draw_menu_profile();
 #endif
 }
 
 static void draw_launcher(void) {
-    if (screen == SLOT) {
-        menu_banner("Play chapter", chapters[chapter].title, 79,
-                    chapters[chapter].opening + 17 * SCREEN_W);
+    if (nav.screen == SLOT) {
+        menu_banner("Play chapter", chapters[here.chapter].title, 79,
+                    chapters[here.chapter].opening + 17 * SCREEN_W);
         box(6, 22, 77, 30, UI_INK, UI_LINE);
         title(12, 27, "ZORK", UI_GOLD, 3);
-        label(22, 86, chapters[chapter].subtitle, UI_GOLD);
-        bool saved = save_exists(SRAM, chapter);
+        label(22, 86, chapters[here.chapter].subtitle, UI_GOLD);
+        bool saved = save_exists(SRAM, here.chapter);
         for (unsigned i = 0; i < sizeof(slot_options) / sizeof(slot_options[0]); i++) {
             int y = 102 + i * 18;
-            bool active = i == selected;
+            bool active = i == nav.selected;
             if (active) draw_selected_row(8, y, 224, 13);
             label(22, y + 3, slot_options[i], i == 0 && !saved ? UI_DIM : active ? UI_FOCUS_TEXT : UI_PAPER);
         }
@@ -1470,13 +1470,13 @@ static void draw_launcher(void) {
     }
 
     header("Infocom Zork Trilogy", NULL);
-    scene_rows(ART_Y, chapters[chapter].opening + 17 * SCREEN_W, 64);
+    scene_rows(ART_Y, chapters[here.chapter].opening + 17 * SCREEN_W, 64);
     box(6, 22, 77, 30, UI_INK, UI_LINE);
     title(12, 27, "ZORK", UI_GOLD, 3);
     fill(0, 79, SCREEN_W, FOOT_Y - 79, UI_INK);
     for (unsigned i = 0; i < CHAPTERS; i++) {
         int y = 81 + i * 21;
-        bool active = i == chapter;
+        bool active = i == here.chapter;
         if (active) draw_selected_row(8, y, 224, 19);
         label(15, y + 3, chapters[i].title, active ? UI_FOCUS_TEXT : UI_PAPER);
         label(75, y + 3, chapters[i].subtitle, active ? UI_PAPER : UI_DIM);
@@ -1487,7 +1487,7 @@ static void draw_launcher(void) {
 }
 
 TRILOGY_INTERNAL const RoomHint *current_room_hint(void) {
-    return dark ? NULL : room_hint(chapter, room_object);
+    return here.dark ? NULL : room_hint(here.chapter, here.room_object);
 }
 
 TRILOGY_INTERNAL unsigned room_hint_rows(void) {
@@ -1505,7 +1505,7 @@ static bool room_has_hints(void) {
 }
 
 static const ContextHint *room_context_hint_at(unsigned row) {
-    return dark ? NULL : context_hint(chapter, room_object, &nearby, row);
+    return here.dark ? NULL : context_hint(here.chapter, here.room_object, &here.nearby, row);
 }
 
 TRILOGY_INTERNAL unsigned local_hint_rows(void) {
@@ -1515,11 +1515,11 @@ TRILOGY_INTERNAL unsigned local_hint_rows(void) {
 }
 
 TRILOGY_INTERNAL unsigned hint_browser_count(void) {
-    return hint_local ? local_hint_rows() : hint_guide(chapter)[hint_menu].count;
+    return hint_local ? local_hint_rows() : hint_guide(here.chapter)[hint_menu].count;
 }
 
 TRILOGY_INTERNAL const HintEntry *hint_browser_entry(unsigned row) {
-    const HintEntry *guide = hint_guide(chapter);
+    const HintEntry *guide = hint_guide(here.chapter);
     if (!hint_local) return &guide[guide[hint_menu].first + row];
     unsigned room_rows = room_hint_rows();
     if (row < room_rows) return NULL;
@@ -1554,7 +1554,7 @@ static void draw_hint_home(void) {
     unsigned enabled_rows = 0;
     for (unsigned row = 0; row < HINT_HOME_COUNT; row++) {
         int y = 35 + row * 28;
-        bool active = row == selected;
+        bool active = row == nav.selected;
         bool enabled = hint_home_enabled(row);
         enabled_rows += enabled;
         if (active) draw_selected_row(8, y, 224, 24);
@@ -1581,12 +1581,12 @@ static void hint_section_line(const char *section, const char *position, bool ab
 
 static void draw_hint_browser(void) {
     unsigned count = hint_browser_count();
-    unsigned first = selected / HINT_BROWSER_ROWS * HINT_BROWSER_ROWS;
+    unsigned first = nav.selected / HINT_BROWSER_ROWS * HINT_BROWSER_ROWS;
     char position[16];
-    counter_text(position, selected + 1, count);
+    counter_text(position, nav.selected + 1, count);
     bool paged = count > HINT_BROWSER_ROWS;
     char location[Z_NAME_MAX];
-    hint_section_line(hint_local ? current_room_label(location) : hint_guide(chapter)[hint_menu].title,
+    hint_section_line(hint_local ? current_room_label(location) : hint_guide(here.chapter)[hint_menu].title,
                       count ? position : NULL, paged && first != 0,
                       paged && first + HINT_BROWSER_ROWS < count);
     header(hint_local ? "Hints for this room" : "Browse all hints", "Hints");
@@ -1595,10 +1595,10 @@ static void draw_hint_browser(void) {
         const HintEntry *entry = hint_browser_entry(i);
         const ContextHint *context = hint_browser_context(i);
         int y = 33 + (int)(i - first) * 28;
-        if (i == selected) draw_selected_row(7, y, 226, 26);
+        if (i == nav.selected) draw_selected_row(7, y, 226, 26);
         const char *title = context ? context->label : entry ? entry->title :
                             "Hints for this room";
-        paragraph(14, y + 3, 170, 2, title, i == selected ? UI_FOCUS_TEXT : UI_PAPER);
+        paragraph(14, y + 3, 170, 2, title, i == nav.selected ? UI_FOCUS_TEXT : UI_PAPER);
         // Each row says how much is inside: clues for a question, topics for a section.
         char amount[16];
         if (!entry) quantity_text(amount, HINT_STEPS, "hint");
@@ -1620,18 +1620,18 @@ static unsigned hint_count(void) {
 
 
 TRILOGY_INTERNAL unsigned story_next_steps(NextStep steps[NEXT_STEP_LIMIT]) {
-    return next_steps_ranked(chapter, room_object, visited, steps);
+    return next_steps_ranked(here.chapter, here.room_object, world.visited, steps);
 }
 
 static void update_hint_nudge(void) {
-    hint_nudge = false;
-    if (room_attention_level(room_object) < ROOM_ATTENTION_FULL) return;
-    hint_nudge = next_steps_nudge(chapter, room_object, visited);
+    status.hint_nudge = false;
+    if (room_attention_level(here.room_object) < ROOM_ATTENTION_FULL) return;
+    status.hint_nudge = next_steps_nudge(here.chapter, here.room_object, world.visited);
 }
 
 // The guide question a suggestion links to, or NULL when it has none.
 TRILOGY_INTERNAL const HintEntry *next_step_topic(const NextStep *step) {
-    return next_step_hint(chapter, step);
+    return next_step_hint(here.chapter, step);
 }
 
 
@@ -1653,7 +1653,7 @@ static void draw_next_steps(void) {
     bool linked = false;
     for (unsigned i = 0; i < count; i++) {
         int y = 19 + (int)i * NEXT_STEP_ROW_H;
-        bool active = i == selected;
+        bool active = i == nav.selected;
         if (active) draw_selected_row(7, y, 226, 26);
         char amount[16];
         next_step_amount(&steps[i], amount);
@@ -1753,7 +1753,7 @@ static void draw_hints(void) {
     char location[Z_NAME_MAX];
     const char *section = hint_from_next_steps ? "Next steps" :
                           hint_local || !hint_topic ? current_room_label(location) :
-                          hint_guide(chapter)[hint_topic->parent].title;
+                          hint_guide(here.chapter)[hint_topic->parent].title;
     header(section, "Hints");
     paragraph(9, 19, 222, 3, hint_question(), UI_GOLD);
     HintLayout layout = hint_layout();
@@ -1789,27 +1789,27 @@ static void draw_hints(void) {
 TRILOGY_INTERNAL void render(void) {
     // A filter batch must never draw from speculative probe state.
     if (z_probe_menu_is_live()) z_probe_menu_flush();
-    if (screen == LAUNCHER || screen == SLOT) draw_launcher();
-    else if (screen == COMMAND) keyboard_draw(&keyboard);
-    else if (screen == PAUSE) draw_pause();
-    else if (screen == AUDIO_SETTINGS) draw_audio_settings();
-    else if (screen == DESCRIPTION_SETTINGS) draw_description_settings();
-    else if (screen == DIFFICULTY_SETTINGS) draw_difficulty_settings();
-    else if (screen == ACHIEVEMENTS || screen == ACHIEVEMENT_DETAIL) draw_achievements();
-    else if (screen == TRILOGY_ACHIEVEMENTS || screen == ACHIEVEMENT_RESET_CONFIRM) draw_trilogy_achievements();
-    else if (screen == CONTROLS) draw_controls();
-    else if (screen == HINT_HOME) draw_hint_home();
-    else if (screen == HINTS) draw_hints();
-    else if (screen == HINT_BROWSER) draw_hint_browser();
-    else if (screen == NEXT_STEPS) draw_next_steps();
-    else if (screen == MAP) draw_map();
-    else if (screen == STORY_LOG) story_log_draw();
-    else if (screen == LETTERS || screen == WORDS) speech_draw(&speech, screen == WORDS);
-    else if (screen == DIAL) dial_draw(&dial, pending_action.name);
-    else if (screen == FINISHED_MENU) draw_finished_menu();
+    if (nav.screen == LAUNCHER || nav.screen == SLOT) draw_launcher();
+    else if (nav.screen == COMMAND) keyboard_draw(&keyboard);
+    else if (nav.screen == PAUSE) draw_pause();
+    else if (nav.screen == AUDIO_SETTINGS) draw_audio_settings();
+    else if (nav.screen == DESCRIPTION_SETTINGS) draw_description_settings();
+    else if (nav.screen == DIFFICULTY_SETTINGS) draw_difficulty_settings();
+    else if (nav.screen == ACHIEVEMENTS || nav.screen == ACHIEVEMENT_DETAIL) draw_achievements();
+    else if (nav.screen == TRILOGY_ACHIEVEMENTS || nav.screen == ACHIEVEMENT_RESET_CONFIRM) draw_trilogy_achievements();
+    else if (nav.screen == CONTROLS) draw_controls();
+    else if (nav.screen == HINT_HOME) draw_hint_home();
+    else if (nav.screen == HINTS) draw_hints();
+    else if (nav.screen == HINT_BROWSER) draw_hint_browser();
+    else if (nav.screen == NEXT_STEPS) draw_next_steps();
+    else if (nav.screen == MAP) draw_map();
+    else if (nav.screen == STORY_LOG) story_log_draw();
+    else if (nav.screen == LETTERS || nav.screen == WORDS) speech_draw(&speech, nav.screen == WORDS);
+    else if (nav.screen == DIAL) dial_draw(&dial, pending_action.name);
+    else if (nav.screen == FINISHED_MENU) draw_finished_menu();
     else {
-        draw_explore(screen == TEXT_REVIEW);
-        if (screen != EXPLORE && screen != TEXT_REVIEW && screen != FINISHED) draw_drawer();
+        draw_explore(nav.screen == TEXT_REVIEW);
+        if (nav.screen != EXPLORE && nav.screen != TEXT_REVIEW && nav.screen != FINISHED) draw_drawer();
     }
 }
 
@@ -1818,28 +1818,28 @@ TRILOGY_INTERNAL void render(void) {
 // currently available target, including the target name row and its focus box.
 bool visual_qa_render_focus_frame(unsigned chapter_id, unsigned room, unsigned object) {
     if (chapter_id >= sizeof(chapters) / sizeof(chapters[0]) || z_global(Z_GLOBAL_LOCATION) != room) return false;
-    chapter = chapter_id;
-    screen = EXPLORE;
-    room_object = room;
-    dark = story_dark(chapter);
-    finished_prompt = successful_ending = false;
-    busy = false;
+    here.chapter = chapter_id;
+    nav.screen = EXPLORE;
+    here.room_object = room;
+    here.dark = story_dark(here.chapter);
+    status.finished_prompt = status.successful_ending = false;
+    status.busy = false;
     show_room_text = false;
     page = 0;
     page_count = 1;
     page_offsets[0] = 0;
     response[0] = 0;
     response_size = 0;
-    z_name(room, room_name, sizeof(room_name));
-    story_targets(chapter, &nearby, &carried);
-    focus = nearby.count;
-    for (unsigned i = 0; i < nearby.count; i++) {
-        if (nearby.id[i] == object) {
+    z_name(room, here.room_name, sizeof(here.room_name));
+    story_targets(here.chapter, &here.nearby, &carried);
+    focus = here.nearby.count;
+    for (unsigned i = 0; i < here.nearby.count; i++) {
+        if (here.nearby.id[i] == object) {
             focus = i;
             break;
         }
     }
-    if (focus == nearby.count) return false;
+    if (focus == here.nearby.count) return false;
     render();
     return true;
 }
@@ -1853,13 +1853,13 @@ TRILOGY_INTERNAL unsigned first_enabled(unsigned count, bool (*enabled)(unsigned
 }
 
 TRILOGY_INTERNAL bool slot_row_enabled(unsigned row) {
-    return row != 0 || save_exists(SRAM, chapter);
+    return row != 0 || save_exists(SRAM, here.chapter);
 }
 
 // L/R move a long list by one page, stopping at either end.
 static void page_selection(unsigned count, unsigned page_rows, bool forward) {
-    if (forward) selected = selected + page_rows < count ? selected + page_rows : count - 1;
-    else selected = selected >= page_rows ? selected - page_rows : 0;
+    if (forward) nav.selected = nav.selected + page_rows < count ? nav.selected + page_rows : count - 1;
+    else nav.selected = nav.selected >= page_rows ? nav.selected - page_rows : 0;
 }
 
 static void resume_from_pause(void) {
@@ -1876,7 +1876,7 @@ TRILOGY_INTERNAL bool action_equal(Action a, Action b) {
 }
 
 static bool refresh_filter_menu(void) {
-    Action previous = selected < action_count ? action_list[selected] : (Action){0};
+    Action previous = nav.selected < action_count ? action_list[nav.selected] : (Action){0};
     Action next[MAX_ACTIONS];
     unsigned count = story_menu_filter_display(next, MAX_ACTIONS);
     bool changed = count != action_count;
@@ -1891,19 +1891,19 @@ static bool refresh_filter_menu(void) {
             if (action_equal(previous, action_list[i])) { found = i; break; }
         }
         if (found == action_count)
-            found = selected < action_count ? selected : action_count - 1;
+            found = nav.selected < action_count ? nav.selected : action_count - 1;
     } else found = 0;
-    changed |= found != selected;
-    selected = found;
+    changed |= found != nav.selected;
+    nav.selected = found;
     return changed;
 }
 
 // Show state-compatible candidates immediately; the main loop advances the
 // remaining filter one candidate (or effect probe) at a time.
 static unsigned begin_menu_filter(unsigned object, bool is_carried, Action list[MAX_ACTIONS]) {
-    unsigned count = story_actions(chapter, object, is_carried, PRIMARY, list);
-    story_menu_filter_begin(chapter, object, is_carried, list, count);
-    menu_filter_key.chapter = chapter;
+    unsigned count = story_actions(here.chapter, object, is_carried, PRIMARY, list);
+    story_menu_filter_begin(here.chapter, object, is_carried, list, count);
+    menu_filter_key.chapter = here.chapter;
     menu_filter_key.id = object;
     menu_filter_key.carried = is_carried;
     menu_filter_key.room = (uint16_t)z_global(Z_GLOBAL_LOCATION);
@@ -1918,7 +1918,7 @@ static void choose_action_list(Screen next, ActionGroup group) {
     open_menu(next);
     if (group == PRIMARY) {
         PrimaryMenuCache *cached = cached_primary_menu(action_object, verb_is_bag);
-        unsigned verified = cached ? 0 : story_verified_primary_menu(chapter, action_object,
+        unsigned verified = cached ? 0 : story_verified_primary_menu(here.chapter, action_object,
                                                                        verb_is_bag, action_list);
         if (cached || verified) {
             if (verified && story_menu_filter_active()) story_menu_filter_cancel();
@@ -1940,7 +1940,7 @@ static void choose_action_list(Screen next, ActionGroup group) {
         }
         // Returning from a category while the same object is still being
         // filtered: keep the probe batch and show its current rows.
-        if (story_menu_filter_active() && menu_filter_key.chapter == chapter &&
+        if (story_menu_filter_active() && menu_filter_key.chapter == here.chapter &&
             menu_filter_key.id == action_object && menu_filter_key.carried == verb_is_bag &&
             menu_filter_key.room == z_global(Z_GLOBAL_LOCATION)) {
             action_count = story_menu_filter_display(action_list, MAX_ACTIONS);
@@ -1958,20 +1958,20 @@ static void choose_action_list(Screen next, ActionGroup group) {
         menu_profile.effects = 0;
         menu_profile.offers = (uint8_t)action_count;
 #endif
-    } else action_count = story_actions_fast(chapter, action_object, verb_is_bag, group, action_list);
+    } else action_count = story_actions_fast(here.chapter, action_object, verb_is_bag, group, action_list);
 }
 
 TRILOGY_INTERNAL void pick_object(unsigned object) {
     action_object = object;
-    object_origin = (MenuCursor){screen, selected};
-    verb_is_bag = z_parent(object) == chapters[chapter].player;
+    object_origin = (MenuCursor){nav.screen, nav.selected};
+    verb_is_bag = z_parent(object) == chapters[here.chapter].player;
     choose_action_list(VERBS, PRIMARY);
 }
 
 TRILOGY_INTERNAL void open_command(Screen back) {
     command_back = back;
     keyboard_open(&keyboard);
-    screen = COMMAND;
+    nav.screen = COMMAND;
 }
 
 static void run_action(Action action, const char *value) {
@@ -1993,10 +1993,10 @@ static void collect_second(Action action) {
     }
     if (action.kind == PICK_SELF) add_target(TARGET_SELF);
     bool tools_first = action.argument && text_equal(action.argument, "with");
-    const Targets *first = tools_first ? &carried : &nearby;
-    const Targets *last = tools_first ? &nearby : &carried;
+    const Targets *first = tools_first ? &carried : &here.nearby;
+    const Targets *last = tools_first ? &here.nearby : &carried;
     for (unsigned i = 0; i < first->count; i++) add_target(first->id[i]);
-    if (chapter == 1 && room_object == ZORK2_PENTAGRAM_ROOM && action_object == ZORK2_DEMON) {
+    if (here.chapter == 1 && here.room_object == ZORK2_PENTAGRAM_ROOM && action_object == ZORK2_DEMON) {
         // The saved exploration map records rooms the player has seen in light.
         if (room_seen(ZORK2_MENHIR_ROOM)) add_target(ZORK2_MENHIR_166); // Menhir Room
         if (room_seen(ZORK2_CERBERUS_ROOM)) add_target(ZORK2_CERBERUS_208); // Cerberus Room
@@ -2006,8 +2006,8 @@ static void collect_second(Action action) {
 }
 
 TRILOGY_INTERNAL void handle_verb(void) {
-    Action action = action_list[selected];
-    MenuCursor origin = {screen, selected};
+    Action action = action_list[nav.selected];
+    MenuCursor origin = {nav.screen, nav.selected};
     switch (action.kind) {
         case SHOW_CATEGORIES:
         case SHOW_ORDERS:
@@ -2032,19 +2032,19 @@ TRILOGY_INTERNAL void handle_verb(void) {
 }
 
 static void open_word_picker(WordMode mode) {
-    speech_origin = (MenuCursor){screen, selected};
+    speech_origin = (MenuCursor){nav.screen, nav.selected};
     speech_open(&speech, mode);
-    screen = LETTERS;
+    nav.screen = LETTERS;
 }
 
 // The Cyclops answer stays hidden in Zork I until the player has read its clue.
 static bool speech_word_allowed(const char *word) {
-    return !(chapter == 0 && !visual_state_cyclops_clue_read() &&
+    return !(here.chapter == 0 && !visual_state_cyclops_clue_read() &&
              (text_equal(word, "odysseus") || text_equal(word, "ulysses")));
 }
 
 static void speech_pressed(uint16_t pressed) {
-    switch (speech_press(&speech, pressed, screen == WORDS, speech_word_allowed)) {
+    switch (speech_press(&speech, pressed, nav.screen == WORDS, speech_word_allowed)) {
         case SPEECH_SEND: {
             char phrase[WORDS_PER_COMMAND * Z_WORD_MAX], line[COMMAND_SIZE];
             speech_phrase(&speech, phrase);
@@ -2052,8 +2052,8 @@ static void speech_pressed(uint16_t pressed) {
             break;
         }
         case SPEECH_BACK: return_to(speech_origin); break;
-        case SPEECH_SHOW_LETTERS: screen = LETTERS; break;
-        case SPEECH_SHOW_WORDS: screen = WORDS; break;
+        case SPEECH_SHOW_LETTERS: nav.screen = LETTERS; break;
+        case SPEECH_SHOW_WORDS: nav.screen = WORDS; break;
         case SPEECH_STAY: break;
     }
 }
@@ -2069,16 +2069,16 @@ static void dial_pressed(uint16_t pressed) {
 }
 
 static void handle_pause(void) {
-    switch (selected) {
+    switch (nav.selected) {
         case 0: resume_from_pause(); break;
-        case 1: transcript_page = 0; screen = STORY_LOG; break;
+        case 1: transcript_page = 0; nav.screen = STORY_LOG; break;
         case 2: {
             bool saved = write_progress();
             set_response(saved ? "Game saved." : "Could not save this game.");
             audio_play_ui_cue(saved ? AUDIO_CUE_SAVED : AUDIO_CUE_ERROR);
             text_pages();
             transcript_record_current();
-            screen = EXPLORE;
+            nav.screen = EXPLORE;
             break;
         }
         case 3:
@@ -2088,21 +2088,21 @@ static void handle_pause(void) {
             }
             break;
         case 4: open_map(); break;
-        case 5: page_before_review = page; page = 0; screen = TEXT_REVIEW; break;
+        case 5: page_before_review = page; page = 0; nav.screen = TEXT_REVIEW; break;
         case 6: open_command(PAUSE); break;
-        case 7: controls_tab = 0; screen = CONTROLS; break;
+        case 7: controls_tab = 0; nav.screen = CONTROLS; break;
         case 8:
-            if (has_progress) screen = LAUNCHER;
-            else { screen = RETURN_CONFIRM; selected = 0; }
+            if (has_progress) nav.screen = LAUNCHER;
+            else { nav.screen = RETURN_CONFIRM; nav.selected = 0; }
             break;
         case PAUSE_AUDIO_ROW: open_menu(AUDIO_SETTINGS); break;
         case PAUSE_DESCRIPTION_ROW:
             open_menu(DESCRIPTION_SETTINGS);
-            selected = current_description_mode();
+            nav.selected = current_description_mode();
             break;
         case PAUSE_DIFFICULTY_ROW: open_menu(DIFFICULTY_SETTINGS); break;
         case PAUSE_AWARDS_ROW:
-            award_chapter = chapter;
+            award_chapter = here.chapter;
             award_from_launcher = false;
             open_menu(ACHIEVEMENTS);
             break;
@@ -2110,7 +2110,7 @@ static void handle_pause(void) {
             hint_local = hint_from_next_steps = false;
             hint_menu = 0;
             open_menu(HINT_HOME);
-            selected = first_enabled(HINT_HOME_COUNT, hint_home_enabled);
+            nav.selected = first_enabled(HINT_HOME_COUNT, hint_home_enabled);
             break;
     }
 }
@@ -2119,15 +2119,15 @@ TRILOGY_INTERNAL void explore_pressed(uint16_t pressed) {
     unsigned *shown_page = show_room_text ? &room_text_page : &page;
     unsigned shown_pages = show_room_text ? room_text_pages : page_count;
     if (pressed & KEY_SELECT) {
-        selected = 0;
-        screen = BAG;
+        nav.selected = 0;
+        nav.screen = BAG;
     } else if (pressed & KEY_UP) {
         open_room_menu(PATHS);
     } else if (pressed & KEY_R) cycle_room_focus(true);
     else if (pressed & KEY_L) cycle_room_focus(false);
     else if (pressed & KEY_A) {
-        if (focus < nearby.count) pick_object(nearby.id[focus]);
-        else { screen = ROOM_ACTIONS; selected = 0; }
+        if (focus < here.nearby.count) pick_object(here.nearby.id[focus]);
+        else { nav.screen = ROOM_ACTIONS; nav.selected = 0; }
     } else if (pressed & KEY_B) open_room_entry_text();
     else if ((pressed & KEY_LEFT) && *shown_page) (*shown_page)--;
     else if ((pressed & KEY_RIGHT) && *shown_page + 1 < shown_pages) (*shown_page)++;
@@ -2135,19 +2135,19 @@ TRILOGY_INTERNAL void explore_pressed(uint16_t pressed) {
 
 static void keyboard_pressed(uint16_t pressed) {
     KeyboardResult result = keyboard_press(&keyboard, pressed);
-    if (result == KEYBOARD_BACK) screen = command_back;
+    if (result == KEYBOARD_BACK) nav.screen = command_back;
     else if (result == KEYBOARD_SEND) send_command(keyboard.text);
 }
 
 static void clamp_action_row(void) {
-    if (screen != VERBS && screen != GROUP && screen != ORDERS_MENU) return;
-    if (!action_count) selected = 0;
-    else if (selected >= action_count) selected = action_count - 1;
+    if (nav.screen != VERBS && nav.screen != GROUP && nav.screen != ORDERS_MENU) return;
+    if (!action_count) nav.selected = 0;
+    else if (nav.selected >= action_count) nav.selected = action_count - 1;
 }
 
 TRILOGY_INTERNAL void back_out(void) {
-    switch (screen) {
-        case SLOT: screen = LAUNCHER; break;
+    switch (nav.screen) {
+        case SLOT: nav.screen = LAUNCHER; break;
         case PAUSE: resume_from_pause(); break;
         case VERBS:
             if (story_menu_filter_active()) cancel_menu_filter();
@@ -2158,56 +2158,56 @@ TRILOGY_INTERNAL void back_out(void) {
             choose_action_list(VERBS, PRIMARY);
             return_to(category_origin);
             break;
-        case GROUP: screen = CATEGORIES; selected = category_row; break;
+        case GROUP: nav.screen = CATEGORIES; nav.selected = category_row; break;
         case SECOND_OBJECT:
         case HEADING: return_to(argument_origin); break;
         case SPEAK:
         case PATHS:
         case NEARBY: return_to(room_menu_origin); break;
         case LEARNED_SPELLS:
-            screen = SPEAK;
-            selected = sizeof(speech_options) / sizeof(speech_options[0]);
+            nav.screen = SPEAK;
+            nav.selected = sizeof(speech_options) / sizeof(speech_options[0]);
             break;
-        case ACHIEVEMENT_DETAIL: screen = ACHIEVEMENTS; break;
+        case ACHIEVEMENT_DETAIL: nav.screen = ACHIEVEMENTS; break;
         case ACHIEVEMENTS:
             award_mark_read();
             if (award_from_launcher) {
-                screen = TRILOGY_ACHIEVEMENTS;
-                selected = award_chapter;
+                nav.screen = TRILOGY_ACHIEVEMENTS;
+                nav.selected = award_chapter;
             } else {
-                screen = PAUSE;
-                selected = PAUSE_AWARDS_ROW;
+                nav.screen = PAUSE;
+                nav.selected = PAUSE_AWARDS_ROW;
             }
             break;
-        case STORY_LOG: screen = PAUSE; selected = 1; break;
-        case CONTROLS: screen = PAUSE; selected = 7; break;
-        case AUDIO_SETTINGS: screen = PAUSE; selected = PAUSE_AUDIO_ROW; break;
-        case DESCRIPTION_SETTINGS: screen = PAUSE; selected = PAUSE_DESCRIPTION_ROW; break;
-        case DIFFICULTY_SETTINGS: screen = PAUSE; selected = PAUSE_DIFFICULTY_ROW; break;
-        case HINTS: screen = hint_from_next_steps ? NEXT_STEPS : HINT_BROWSER; break;
-        case NEXT_STEPS: screen = HINT_HOME; selected = NEXT_STEP_HINTS; hint_from_next_steps = false; break;
-        case HINT_HOME: screen = PAUSE; selected = PAUSE_HINTS_ROW; break;
+        case STORY_LOG: nav.screen = PAUSE; nav.selected = 1; break;
+        case CONTROLS: nav.screen = PAUSE; nav.selected = 7; break;
+        case AUDIO_SETTINGS: nav.screen = PAUSE; nav.selected = PAUSE_AUDIO_ROW; break;
+        case DESCRIPTION_SETTINGS: nav.screen = PAUSE; nav.selected = PAUSE_DESCRIPTION_ROW; break;
+        case DIFFICULTY_SETTINGS: nav.screen = PAUSE; nav.selected = PAUSE_DIFFICULTY_ROW; break;
+        case HINTS: nav.screen = hint_from_next_steps ? NEXT_STEPS : HINT_BROWSER; break;
+        case NEXT_STEPS: nav.screen = HINT_HOME; nav.selected = NEXT_STEP_HINTS; hint_from_next_steps = false; break;
+        case HINT_HOME: nav.screen = PAUSE; nav.selected = PAUSE_HINTS_ROW; break;
         case HINT_BROWSER:
             if (hint_menu) {
-                const HintEntry *guide = hint_guide(chapter);
+                const HintEntry *guide = hint_guide(here.chapter);
                 unsigned child = hint_menu;
                 hint_menu = guide[child].parent;
-                selected = child - guide[hint_menu].first;
+                nav.selected = child - guide[hint_menu].first;
             } else {
-                screen = HINT_HOME;
-                selected = hint_local ? ROOM_HINTS : ALL_HINTS;
+                nav.screen = HINT_HOME;
+                nav.selected = hint_local ? ROOM_HINTS : ALL_HINTS;
             }
             break;
-        case TEXT_REVIEW: page = page_before_review; screen = PAUSE; selected = 5; break;
-        case RETURN_CONFIRM: screen = PAUSE; selected = 8; break;
-        case RESTORE_CONFIRM: screen = PAUSE; selected = 3; break;
+        case TEXT_REVIEW: page = page_before_review; nav.screen = PAUSE; nav.selected = 5; break;
+        case RETURN_CONFIRM: nav.screen = PAUSE; nav.selected = 8; break;
+        case RESTORE_CONFIRM: nav.screen = PAUSE; nav.selected = 3; break;
         case FINISHED_MENU:
-            screen = FINISHED;
+            nav.screen = FINISHED;
             page = page_count ? page_count - 1 : 0;
             break;
         default:
             if (story_menu_filter_active()) cancel_menu_filter();
-            screen = EXPLORE;
+            nav.screen = EXPLORE;
             break;
     }
     clamp_action_row();
@@ -2215,123 +2215,123 @@ TRILOGY_INTERNAL void back_out(void) {
 
 TRILOGY_INTERNAL void handle_input(uint16_t pressed) {
     clamp_action_row();
-    if (screen == LAUNCHER) {
-        if (pressed & (KEY_UP | KEY_LEFT)) rotate(&chapter, CHAPTERS, false);
-        else if (pressed & (KEY_DOWN | KEY_RIGHT)) rotate(&chapter, CHAPTERS, true);
+    if (nav.screen == LAUNCHER) {
+        if (pressed & (KEY_UP | KEY_LEFT)) rotate(&here.chapter, CHAPTERS, false);
+        else if (pressed & (KEY_DOWN | KEY_RIGHT)) rotate(&here.chapter, CHAPTERS, true);
         else if (pressed & KEY_SELECT) {
             award_reset_status = AWARD_RESET_NONE;
-            screen = TRILOGY_ACHIEVEMENTS;
-            selected = chapter;
+            nav.screen = TRILOGY_ACHIEVEMENTS;
+            nav.selected = here.chapter;
         } else if (pressed & (KEY_A | KEY_START)) {
-            selected = save_exists(SRAM, chapter) ? 0 : 1;
-            screen = SLOT;
+            nav.selected = save_exists(SRAM, here.chapter) ? 0 : 1;
+            nav.screen = SLOT;
         }
         return;
     }
-    if (screen == TRILOGY_ACHIEVEMENTS) {
+    if (nav.screen == TRILOGY_ACHIEVEMENTS) {
         unsigned last_row = award_total_unlocked() ? CHAPTERS : CHAPTERS - 1;
-        if (pressed & KEY_B) screen = LAUNCHER;
-        else if ((pressed & KEY_UP) && selected) selected--;
-        else if ((pressed & KEY_DOWN) && selected < last_row) selected++;
+        if (pressed & KEY_B) nav.screen = LAUNCHER;
+        else if ((pressed & KEY_UP) && nav.selected) nav.selected--;
+        else if ((pressed & KEY_DOWN) && nav.selected < last_row) nav.selected++;
         else if (pressed & KEY_A) {
-            if (selected < CHAPTERS) {
-                award_chapter = selected;
+            if (nav.selected < CHAPTERS) {
+                award_chapter = nav.selected;
                 award_from_launcher = true;
                 open_menu(ACHIEVEMENTS);
             } else if (last_row == CHAPTERS) open_menu(ACHIEVEMENT_RESET_CONFIRM);
         }
         return;
     }
-    if (screen == ACHIEVEMENT_RESET_CONFIRM) {
+    if (nav.screen == ACHIEVEMENT_RESET_CONFIRM) {
         if (pressed & KEY_B) {
-            screen = TRILOGY_ACHIEVEMENTS;
-            selected = CHAPTERS;
-        } else if (pressed & KEY_UP) selected = 0;
-        else if (pressed & KEY_DOWN) selected = 1;
+            nav.screen = TRILOGY_ACHIEVEMENTS;
+            nav.selected = CHAPTERS;
+        } else if (pressed & KEY_UP) nav.selected = 0;
+        else if (pressed & KEY_DOWN) nav.selected = 1;
         else if (pressed & KEY_A) {
-            screen = TRILOGY_ACHIEVEMENTS;
-            if (selected) {
+            nav.screen = TRILOGY_ACHIEVEMENTS;
+            if (nav.selected) {
                 const uint8_t empty[ACHIEVEMENT_LEDGER_BYTES] = {0};
                 if (save_write_achievements(SRAM, empty)) {
                     award_forget_all();
                     award_reset_status = AWARD_RESET_DONE;
-                    selected = chapter;
+                    nav.selected = here.chapter;
                     return;
                 }
                 award_reset_status = AWARD_RESET_FAILED;
             }
-            selected = CHAPTERS;
+            nav.selected = CHAPTERS;
         }
         return;
     }
-    if (screen == AUDIO_SETTINGS && (pressed & (KEY_LEFT | KEY_RIGHT))) {
+    if (nav.screen == AUDIO_SETTINGS && (pressed & (KEY_LEFT | KEY_RIGHT))) {
         audio_settings_press(pressed, SRAM);
         return;
     }
-    if ((pressed & KEY_START) && pause_subscreen(screen) && !title_achievement_screen(screen)) {
-        if (screen == TEXT_REVIEW) page = page_before_review;
-        if (screen == ACHIEVEMENTS || screen == ACHIEVEMENT_DETAIL) award_mark_read();
+    if ((pressed & KEY_START) && pause_subscreen(nav.screen) && !title_achievement_screen(nav.screen)) {
+        if (nav.screen == TEXT_REVIEW) page = page_before_review;
+        if (nav.screen == ACHIEVEMENTS || nav.screen == ACHIEVEMENT_DETAIL) award_mark_read();
         resume_from_pause();
         return;
     }
-    if ((pressed & KEY_START) && can_pause_from_room(screen)) {
+    if ((pressed & KEY_START) && can_pause_from_room(nav.screen)) {
         award_notice_frames = 0;
-        pause_origin = (MenuCursor){screen, selected};
-        pause_has_save = save_exists(SRAM, chapter);
+        pause_origin = (MenuCursor){nav.screen, nav.selected};
+        pause_has_save = save_exists(SRAM, here.chapter);
         open_menu(PAUSE);
         return;
     }
-    if (screen == ACHIEVEMENTS || screen == ACHIEVEMENT_DETAIL) {
+    if (nav.screen == ACHIEVEMENTS || nav.screen == ACHIEVEMENT_DETAIL) {
         if (pressed & KEY_B) back_out();
-        else if (screen == ACHIEVEMENTS) {
+        else if (nav.screen == ACHIEVEMENTS) {
             unsigned count = award_rows(0);
             if (!award_from_launcher && (pressed & KEY_L) && award_chapter) {
                 award_mark_read();
                 award_chapter--;
-                selected = 0;
+                nav.selected = 0;
             } else if (!award_from_launcher && (pressed & KEY_R) && award_chapter + 1 < CHAPTERS) {
                 award_mark_read();
                 award_chapter++;
-                selected = 0;
-            } else if ((pressed & KEY_UP) && selected) selected--;
-            else if ((pressed & KEY_DOWN) && selected + 1 < count) selected++;
+                nav.selected = 0;
+            } else if ((pressed & KEY_UP) && nav.selected) nav.selected--;
+            else if ((pressed & KEY_DOWN) && nav.selected + 1 < count) nav.selected++;
             else if (pressed & KEY_A) {
                 unsigned rows[AWARDS_PER_CHAPTER];
                 award_rows(rows);
-                if (rows[selected] != AWARD_COUNT) screen = ACHIEVEMENT_DETAIL;
+                if (rows[nav.selected] != AWARD_COUNT) nav.screen = ACHIEVEMENT_DETAIL;
             }
         }
         return;
     }
-    if (screen == EXPLORE) {
+    if (nav.screen == EXPLORE) {
         if (pressed & (KEY_LEFT | KEY_RIGHT)) award_notice_frames = 0;
         explore_pressed(pressed);
         return;
     }
-    if (screen == MAP) { map_pressed(pressed); return; }
-    if (screen == STORY_LOG) {
+    if (nav.screen == MAP) { map_pressed(pressed); return; }
+    if (nav.screen == STORY_LOG) {
         if (pressed & KEY_B) back_out();
         else if ((pressed & (KEY_R | KEY_RIGHT)) && transcript_page + 1 < transcript_page_count()) transcript_page++;
         else if ((pressed & (KEY_L | KEY_LEFT)) && transcript_page) transcript_page--;
         return;
     }
-    if (screen == COMMAND) { keyboard_pressed(pressed); return; }
-    if (screen == NEXT_STEPS) {
+    if (nav.screen == COMMAND) { keyboard_pressed(pressed); return; }
+    if (nav.screen == NEXT_STEPS) {
         NextStep steps[NEXT_STEP_LIMIT];
         unsigned count = story_next_steps(steps);
         if (pressed & KEY_B) back_out();
-        else if ((pressed & KEY_UP) && count > 1) rotate(&selected, count, false);
-        else if ((pressed & KEY_DOWN) && count > 1) rotate(&selected, count, true);
-        else if ((pressed & KEY_A) && selected < count && next_step_topic(&steps[selected])) {
-            hint_topic = next_step_topic(&steps[selected]);
+        else if ((pressed & KEY_UP) && count > 1) rotate(&nav.selected, count, false);
+        else if ((pressed & KEY_DOWN) && count > 1) rotate(&nav.selected, count, true);
+        else if ((pressed & KEY_A) && nav.selected < count && next_step_topic(&steps[nav.selected])) {
+            hint_topic = next_step_topic(&steps[nav.selected]);
             hint_context_label = NULL;
             hint_step = hint_offset = 0;
             hint_from_next_steps = true;
-            screen = HINTS;
+            nav.screen = HINTS;
         }
         return;
     }
-    if (screen == HINTS) {
+    if (nav.screen == HINTS) {
         if (pressed & KEY_B) back_out();
         else if ((pressed & KEY_A) && hint_step < hint_count()) {
             hint_step++;
@@ -2350,21 +2350,21 @@ TRILOGY_INTERNAL void handle_input(uint16_t pressed) {
         }
         return;
     }
-    if (screen == CONTROLS) {
+    if (nav.screen == CONTROLS) {
         if (pressed & KEY_B) back_out();
         else controls_press(pressed);
         return;
     }
-    if (screen == HINT_HOME) {
+    if (nav.screen == HINT_HOME) {
         if (pressed & KEY_B) back_out();
-        else if (pressed & KEY_UP) rotate_enabled(&selected, HINT_HOME_COUNT, false, hint_home_enabled);
-        else if (pressed & KEY_DOWN) rotate_enabled(&selected, HINT_HOME_COUNT, true, hint_home_enabled);
-        else if ((pressed & KEY_A) && hint_home_enabled(selected)) {
-            if (selected == NEXT_STEP_HINTS) {
-                screen = NEXT_STEPS;
-                selected = 0;
+        else if (pressed & KEY_UP) rotate_enabled(&nav.selected, HINT_HOME_COUNT, false, hint_home_enabled);
+        else if (pressed & KEY_DOWN) rotate_enabled(&nav.selected, HINT_HOME_COUNT, true, hint_home_enabled);
+        else if ((pressed & KEY_A) && hint_home_enabled(nav.selected)) {
+            if (nav.selected == NEXT_STEP_HINTS) {
+                nav.screen = NEXT_STEPS;
+                nav.selected = 0;
             } else {
-                hint_local = selected == ROOM_HINTS;
+                hint_local = nav.selected == ROOM_HINTS;
                 hint_from_next_steps = false;
                 hint_menu = 0;
                 open_menu(HINT_BROWSER);
@@ -2372,44 +2372,44 @@ TRILOGY_INTERNAL void handle_input(uint16_t pressed) {
         }
         return;
     }
-    if (screen == HINT_BROWSER) {
+    if (nav.screen == HINT_BROWSER) {
         if (pressed & KEY_B) back_out();
-        else if (pressed & KEY_UP) rotate(&selected, hint_browser_count(), false);
-        else if (pressed & KEY_DOWN) rotate(&selected, hint_browser_count(), true);
+        else if (pressed & KEY_UP) rotate(&nav.selected, hint_browser_count(), false);
+        else if (pressed & KEY_DOWN) rotate(&nav.selected, hint_browser_count(), true);
         else if ((pressed & (KEY_L | KEY_R)) && hint_browser_count() > HINT_BROWSER_ROWS)
             page_selection(hint_browser_count(), HINT_BROWSER_ROWS, (pressed & KEY_R) != 0);
         else if ((pressed & KEY_A) && hint_browser_count()) {
-            const HintEntry *entry = hint_browser_entry(selected);
+            const HintEntry *entry = hint_browser_entry(nav.selected);
             if (entry && !entry->clues) {
-                hint_menu = (unsigned)(entry - hint_guide(chapter));
-                selected = 0;
+                hint_menu = (unsigned)(entry - hint_guide(here.chapter));
+                nav.selected = 0;
             } else {
                 hint_topic = entry;
-                const ContextHint *context = hint_browser_context(selected);
+                const ContextHint *context = hint_browser_context(nav.selected);
                 hint_context_label = context ? context->label : NULL;
                 hint_step = hint_offset = 0;
-                screen = HINTS;
+                nav.screen = HINTS;
             }
         }
         return;
     }
-    if (screen == LETTERS || screen == WORDS) { speech_pressed(pressed); return; }
-    if (screen == DIAL) { dial_pressed(pressed); return; }
-    if (screen == FINISHED_MENU) {
-        if (pressed & KEY_UP) rotate(&selected, sizeof(finished_options) / sizeof(finished_options[0]), false);
-        else if (pressed & KEY_DOWN) rotate(&selected, sizeof(finished_options) / sizeof(finished_options[0]), true);
+    if (nav.screen == LETTERS || nav.screen == WORDS) { speech_pressed(pressed); return; }
+    if (nav.screen == DIAL) { dial_pressed(pressed); return; }
+    if (nav.screen == FINISHED_MENU) {
+        if (pressed & KEY_UP) rotate(&nav.selected, FINISHED_OPTION_COUNT, false);
+        else if (pressed & KEY_DOWN) rotate(&nav.selected, FINISHED_OPTION_COUNT, true);
         else if (pressed & KEY_B) back_out();
         else if (pressed & KEY_A) {
-            if (selected == 0) begin_story(false);
-            else if (selected == 1) restore_saved_game();
+            if (nav.selected == 0) begin_story(false);
+            else if (nav.selected == 1) restore_saved_game();
             else {
-                selected = chapter;
-                screen = LAUNCHER;
+                nav.selected = here.chapter;
+                nav.screen = LAUNCHER;
             }
         }
         return;
     }
-    if (screen == FINISHED) {
+    if (nav.screen == FINISHED) {
         if (pressed) award_notice_frames = 0;
         if (pressed & (KEY_R | KEY_RIGHT) && page + 1 < page_count) page++;
         else if (pressed & (KEY_L | KEY_LEFT) && page) page--;
@@ -2417,44 +2417,44 @@ TRILOGY_INTERNAL void handle_input(uint16_t pressed) {
             if (page + 1 < page_count) {
                 if (pressed & KEY_A) page++;
                 else page = page_count - 1;
-            } else if (finished_prompt) {
+            } else if (status.finished_prompt) {
                 if (pressed & KEY_A) {
-                    selected = 0;
-                    screen = FINISHED_MENU;
+                    nav.selected = 0;
+                    nav.screen = FINISHED_MENU;
                 }
-            } else if (pressed & KEY_A) screen = LAUNCHER;
-        } else if ((pressed & KEY_SELECT) && !finished_prompt) {
-            screen = LAUNCHER;
+            } else if (pressed & KEY_A) nav.screen = LAUNCHER;
+        } else if ((pressed & KEY_SELECT) && !status.finished_prompt) {
+            nav.screen = LAUNCHER;
         }
         return;
     }
     if (pressed & KEY_B) { back_out(); return; }
-    if (screen == TEXT_REVIEW) {
+    if (nav.screen == TEXT_REVIEW) {
         if (pressed & (KEY_R | KEY_RIGHT | KEY_A) && page + 1 < page_count) page++;
         else if (pressed & (KEY_L | KEY_LEFT) && page) page--;
         return;
     }
-    if (screen == PAUSE) {
+    if (nav.screen == PAUSE) {
         PausePress choice = pause_press(pressed);
         if (choice == PAUSE_RESUME) resume_from_pause();
         else if (choice == PAUSE_CHOOSE) handle_pause();
         return;
     }
     unsigned count = list_count();
-    if (screen == SLOT && (pressed & (KEY_UP | KEY_DOWN))) {
-        rotate_enabled(&selected, count, (pressed & KEY_DOWN) != 0, slot_row_enabled);
+    if (nav.screen == SLOT && (pressed & (KEY_UP | KEY_DOWN))) {
+        rotate_enabled(&nav.selected, count, (pressed & KEY_DOWN) != 0, slot_row_enabled);
         return;
     }
-    if (pressed & KEY_UP) { rotate(&selected, count, false); return; }
-    if (pressed & KEY_DOWN) { rotate(&selected, count, true); return; }
-    if (screen != DIFFICULTY_SETTINGS && count > MENU_LINES && (pressed & (KEY_L | KEY_R))) {
+    if (pressed & KEY_UP) { rotate(&nav.selected, count, false); return; }
+    if (pressed & KEY_DOWN) { rotate(&nav.selected, count, true); return; }
+    if (nav.screen != DIFFICULTY_SETTINGS && count > MENU_LINES && (pressed & (KEY_L | KEY_R))) {
         page_selection(count, MENU_LINES, (pressed & KEY_R) != 0);
         return;
     }
     if (!(pressed & KEY_A) || !count) return;
-    switch (screen) {
+    switch (nav.screen) {
         case DIFFICULTY_SETTINGS: {
-            unsigned options = z_difficulty() ^ difficulty_choices[selected].option;
+            unsigned options = z_difficulty() ^ difficulty_choices[nav.selected].option;
             invalidate_primary_menu_cache();
             // Pending object actions may have been filtered with the old difficulty.
             if (pause_origin.screen >= VERBS && pause_origin.screen <= DIAL)
@@ -2465,60 +2465,60 @@ TRILOGY_INTERNAL void handle_input(uint16_t pressed) {
             break;
         }
         case DESCRIPTION_SETTINGS:
-            if (selected != current_description_mode()) {
+            if (nav.selected != current_description_mode()) {
                 invalidate_primary_menu_cache();
                 pause_origin = (MenuCursor){EXPLORE, 0};
-                if (z_submit_player_command(description_modes[selected].command)) {
-                    busy = true;
+                if (z_submit_player_command(description_modes[nav.selected].command)) {
+                    status.busy = true;
                     audio_play_ui_cue(AUDIO_CUE_CONFIRM);
                 } else audio_play_ui_cue(AUDIO_CUE_ERROR);
             }
             break;
         case SLOT:
-            if (selected == 1 || save_exists(SRAM, chapter)) begin_story(selected == 0);
+            if (nav.selected == 1 || save_exists(SRAM, here.chapter)) begin_story(nav.selected == 0);
             break;
-        case BAG: pick_object(carried.id[selected]); break;
-        case NEARBY: focus = selected; pick_object(nearby.id[selected]); break;
+        case BAG: pick_object(carried.id[nav.selected]); break;
+        case NEARBY: focus = nav.selected; pick_object(here.nearby.id[nav.selected]); break;
         case VERBS:
         case GROUP:
         case ORDERS_MENU: handle_verb(); break;
         case CATEGORIES:
-            category_row = selected;
-            choose_action_list(GROUP, groups[selected]);
+            category_row = nav.selected;
+            choose_action_list(GROUP, groups[nav.selected]);
             break;
         case SECOND_OBJECT: {
             char noun[Z_NAME_MAX];
-            story_parser_noun(second.id[selected], noun);
+            story_parser_noun(second.id[nav.selected], noun);
             run_action(pending_action, noun);
             break;
         }
-        case HEADING: run_action(pending_action, path_names[selected]); break;
+        case HEADING: run_action(pending_action, path_names[nav.selected]); break;
         case ROOM_ACTIONS:
-            if (room_options[selected].command) send_command(room_options[selected].command);
-            else if (room_options[selected].destination == LETTERS) open_word_picker(WORDS_COMMAND);
-            else open_room_menu(room_options[selected].destination);
+            if (room_options[nav.selected].command) send_command(room_options[nav.selected].command);
+            else if (room_options[nav.selected].destination == LETTERS) open_word_picker(WORDS_COMMAND);
+            else open_room_menu(room_options[nav.selected].destination);
             break;
         case SPEAK:
-            if (selected == sizeof(speech_options) / sizeof(speech_options[0])) open_menu(LEARNED_SPELLS);
-            else if (speech_options[selected].command) send_command(speech_options[selected].command);
-            else open_word_picker(speech_options[selected].mode);
+            if (nav.selected == sizeof(speech_options) / sizeof(speech_options[0])) open_menu(LEARNED_SPELLS);
+            else if (speech_options[nav.selected].command) send_command(speech_options[nav.selected].command);
+            else open_word_picker(speech_options[nav.selected].mode);
             break;
         case LEARNED_SPELLS: {
             char line[COMMAND_SIZE];
-            const char *spell = learned_spell_at(selected);
+            const char *spell = learned_spell_at(nav.selected);
             if (spell && speech_command(WORDS_SAY, spell, line)) send_command(line);
             break;
         }
         case PATHS: {
-            send_command(path_command(path_options[selected]));
+            send_command(path_command(path_options[nav.selected]));
             break;
         }
         case RETURN_CONFIRM:
-            if (selected) screen = LAUNCHER;
+            if (nav.selected) nav.screen = LAUNCHER;
             else back_out();
             break;
         case RESTORE_CONFIRM:
-            if (selected) restore_saved_game();
+            if (nav.selected) restore_saved_game();
             else back_out();
             break;
         default: break;
@@ -2526,9 +2526,9 @@ TRILOGY_INTERNAL void handle_input(uint16_t pressed) {
 }
 
 TRILOGY_INTERNAL bool update(uint16_t pressed) {
-    Screen before = screen;
+    Screen before = nav.screen;
     unsigned old_controls_tab = controls_tab, old_award_chapter = award_chapter;
-    unsigned row = selected, old_page = page, old_log_page = transcript_page;
+    unsigned row = nav.selected, old_page = page, old_log_page = transcript_page;
     unsigned old_room_text_page = room_text_page;
     unsigned old_hint_step = hint_step, old_hint_offset = hint_offset;
     unsigned old_key = keyboard.cursor, old_letter = speech.letter, old_word = speech.word;
@@ -2545,68 +2545,68 @@ TRILOGY_INTERNAL bool update(uint16_t pressed) {
 
     handle_input(pressed);
     if (save_or_restore) return true;
-    if (!busy && before != screen && (pressed & KEY_B)) {
+    if (!status.busy && before != nav.screen && (pressed & KEY_B)) {
         audio_play_ui_cue(AUDIO_CUE_BACK);
         return true;
     }
-    if (busy && (pressed & KEY_START) && (before == COMMAND || before == LETTERS || before == WORDS)) {
+    if (status.busy && (pressed & KEY_START) && (before == COMMAND || before == LETTERS || before == WORDS)) {
         audio_play_ui_cue(AUDIO_CUE_SEND);
         return true;
     }
-    if ((screen == PAUSE && before != PAUSE && (pressed & KEY_START)) ||
-        (before == EXPLORE && screen == BAG) ||
-        (before == PAUSE && (screen == MAP || screen == HINT_HOME)) ||
-        (before == LAUNCHER && screen == TRILOGY_ACHIEVEMENTS) ||
-        (before == ROOM_ACTIONS && (screen == PATHS || screen == NEARBY))) {
+    if ((nav.screen == PAUSE && before != PAUSE && (pressed & KEY_START)) ||
+        (before == EXPLORE && nav.screen == BAG) ||
+        (before == PAUSE && (nav.screen == MAP || nav.screen == HINT_HOME)) ||
+        (before == LAUNCHER && nav.screen == TRILOGY_ACHIEVEMENTS) ||
+        (before == ROOM_ACTIONS && (nav.screen == PATHS || nav.screen == NEARBY))) {
         audio_play_ui_cue(AUDIO_CUE_PANEL);
         return true;
     }
-    if (busy || before != screen) return false;
-    if ((screen == PAUSE && row != selected && (pressed & (KEY_L | KEY_R))) ||
-        (screen == CONTROLS && old_controls_tab != controls_tab) ||
-        (screen == ACHIEVEMENTS && award_chapter != old_award_chapter)) {
+    if (status.busy || before != nav.screen) return false;
+    if ((nav.screen == PAUSE && row != nav.selected && (pressed & (KEY_L | KEY_R))) ||
+        (nav.screen == CONTROLS && old_controls_tab != controls_tab) ||
+        (nav.screen == ACHIEVEMENTS && award_chapter != old_award_chapter)) {
         audio_play_ui_cue(AUDIO_CUE_PAGE);
         return true;
     }
-    if ((screen == EXPLORE && old_focus != focus && (pressed & (KEY_L | KEY_R))) ||
-        (screen == MAP && old_map_node != world_selected &&
+    if ((nav.screen == EXPLORE && old_focus != focus && (pressed & (KEY_L | KEY_R))) ||
+        (nav.screen == MAP && old_map_node != world_selected &&
          (pressed & (KEY_UP | KEY_DOWN | KEY_LEFT | KEY_RIGHT | KEY_L | KEY_R)))) {
         audio_play_ui_cue(AUDIO_CUE_MOVE);
         return true;
     }
-    if (screen == WORDS && (pressed & (KEY_L | KEY_R)) && old_word / WORD_PAGE != speech.word / WORD_PAGE) {
+    if (nav.screen == WORDS && (pressed & (KEY_L | KEY_R)) && old_word / WORD_PAGE != speech.word / WORD_PAGE) {
         audio_play_ui_cue(AUDIO_CUE_PAGE);
         return true;
     }
     bool picker_moved = (pressed & (KEY_UP | KEY_DOWN | KEY_LEFT | KEY_RIGHT)) &&
-        ((screen == COMMAND && keyboard.cursor != old_key) ||
-         (screen == LETTERS && (speech.letter != old_letter || old_word_delete != speech.delete_focused)) ||
-         (screen == WORDS && (speech.word != old_word || old_word_delete != speech.delete_focused)) ||
-         (screen == DIAL && (dial.cursor != old_dial_cursor || dial.digits[dial.cursor] != old_dial_digit)));
-    bool word_erased = (screen == LETTERS || screen == WORDS) && speech.spoken_count < old_spoken_count;
-    bool word_delete_pressed = (screen == LETTERS || screen == WORDS) && old_word_delete && (pressed & KEY_A);
-    bool keyboard_erase = screen == COMMAND &&
+        ((nav.screen == COMMAND && keyboard.cursor != old_key) ||
+         (nav.screen == LETTERS && (speech.letter != old_letter || old_word_delete != speech.delete_focused)) ||
+         (nav.screen == WORDS && (speech.word != old_word || old_word_delete != speech.delete_focused)) ||
+         (nav.screen == DIAL && (dial.cursor != old_dial_cursor || dial.digits[dial.cursor] != old_dial_digit)));
+    bool word_erased = (nav.screen == LETTERS || nav.screen == WORDS) && speech.spoken_count < old_spoken_count;
+    bool word_delete_pressed = (nav.screen == LETTERS || nav.screen == WORDS) && old_word_delete && (pressed & KEY_A);
+    bool keyboard_erase = nav.screen == COMMAND &&
         !(pressed & (KEY_START | KEY_B | DPAD_KEYS)) &&
         ((pressed & KEY_SELECT) || ((pressed & (KEY_A | KEY_R)) == KEY_A && old_key == KEYBOARD_DELETE));
     if (picker_moved || word_erased || (keyboard_erase && command_had_text))
         audio_play_ui_cue(AUDIO_CUE_MOVE);
     if (picker_moved || word_erased || word_delete_pressed || keyboard_erase) return true;
-    if (screen == HINTS && hint_step > old_hint_step) {
+    if (nav.screen == HINTS && hint_step > old_hint_step) {
         audio_play_ui_cue(AUDIO_CUE_HINT);
         return true;
     }
-    if (screen == EXPLORE && show_room_text && pressed == KEY_B) {
+    if (nav.screen == EXPLORE && show_room_text && pressed == KEY_B) {
         audio_play_ui_cue(AUDIO_CUE_BACK);
         return true;
     }
-    if (((screen == EXPLORE || screen == TEXT_REVIEW || screen == FINISHED) && page != old_page) ||
-        (screen == EXPLORE && show_room_text && room_text_page != old_room_text_page) ||
-        (screen == STORY_LOG && transcript_page != old_log_page) ||
-        (screen == HINTS && (hint_step != old_hint_step || hint_offset != old_hint_offset))) {
+    if (((nav.screen == EXPLORE || nav.screen == TEXT_REVIEW || nav.screen == FINISHED) && page != old_page) ||
+        (nav.screen == EXPLORE && show_room_text && room_text_page != old_room_text_page) ||
+        (nav.screen == STORY_LOG && transcript_page != old_log_page) ||
+        (nav.screen == HINTS && (hint_step != old_hint_step || hint_offset != old_hint_offset))) {
         audio_play_ui_cue(AUDIO_CUE_PAGE);
         return true;
     }
-    return (pressed & KEY_A) && (screen == HINTS || screen == TEXT_REVIEW);
+    return (pressed & KEY_A) && (nav.screen == HINTS || nav.screen == TEXT_REVIEW);
 }
 
 static void remember_primary_menu(void) {
@@ -2624,7 +2624,7 @@ static void remember_primary_menu(void) {
     PrimaryMenuCache *entry = &primary_menu_cache[slot];
     entry->valid = true;
     entry->generation = primary_menu_generation;
-    entry->chapter = (uint8_t)chapter;
+    entry->chapter = (uint8_t)here.chapter;
     entry->carried = menu_filter_key.carried;
     entry->room = menu_filter_key.room;
     entry->object = (uint16_t)menu_filter_key.id;
@@ -2640,26 +2640,26 @@ TRILOGY_INTERNAL uint16_t repeat_dpad(uint16_t held) {
     uint16_t next = held & (KEY_UP | KEY_DOWN | KEY_LEFT | KEY_RIGHT);
     if (next != direction) {
         direction = next;
-        origin = screen;
+        origin = nav.screen;
         countdown = DPAD_REPEAT_DELAY;
         return 0;
     }
-    if (screen != origin) {
-        origin = screen;
+    if (nav.screen != origin) {
+        origin = nav.screen;
         countdown = DPAD_REPEAT_DELAY;
     }
     if (!countdown || !direction || (direction & (direction - 1))) return 0;
-    unsigned shown_pages = screen == EXPLORE && show_room_text ? room_text_pages : page_count;
-    bool paging = (screen == EXPLORE || screen == TEXT_REVIEW || screen == FINISHED) &&
+    unsigned shown_pages = nav.screen == EXPLORE && show_room_text ? room_text_pages : page_count;
+    bool paging = (nav.screen == EXPLORE || nav.screen == TEXT_REVIEW || nav.screen == FINISHED) &&
                   shown_pages > 1 && (direction & (KEY_LEFT | KEY_RIGHT));
-    if (screen == STORY_LOG && transcript_page_count() > 1 &&
+    if (nav.screen == STORY_LOG && transcript_page_count() > 1 &&
         (direction & (KEY_LEFT | KEY_RIGHT))) paging = true;
-    if (screen == HINTS && (direction & (KEY_LEFT | KEY_RIGHT)) &&
+    if (nav.screen == HINTS && (direction & (KEY_LEFT | KEY_RIGHT)) &&
         (hint_offset || next_hint_page(hint_text(), 0) != 0)) paging = true;
-    if (screen == ACHIEVEMENTS) paging = (direction & (KEY_UP | KEY_DOWN)) != 0;
-    if (!paging && !list_count() && screen != LAUNCHER && screen != FINISHED_MENU &&
-        screen != MAP && screen != COMMAND && screen != LETTERS &&
-        screen != WORDS && screen != DIAL) return 0;
+    if (nav.screen == ACHIEVEMENTS) paging = (direction & (KEY_UP | KEY_DOWN)) != 0;
+    if (!paging && !list_count() && nav.screen != LAUNCHER && nav.screen != FINISHED_MENU &&
+        nav.screen != MAP && nav.screen != COMMAND && nav.screen != LETTERS &&
+        nav.screen != WORDS && nav.screen != DIAL) return 0;
     if (--countdown) return 0;
     countdown = DPAD_REPEAT_INTERVAL;
     return direction;
@@ -2693,15 +2693,15 @@ static bool run_menu_filter(unsigned budget) {
     menu_budget_timer_stop();
     story_menu_filter_batch_end();
 
-    bool changed = screen == VERBS && refresh_filter_menu();
+    bool changed = nav.screen == VERBS && refresh_filter_menu();
     if (done) {
         menu_filter_running = false;
         menu_filter_armed = false;
-        if (screen != VERBS && !menu_prefill) primary_menu_refresh_needed = true;
+        if (nav.screen != VERBS && !menu_prefill) primary_menu_refresh_needed = true;
         menu_prefill = false;
         remember_primary_menu();
-        if (screen == VERBS)
-            selected = selected < action_count ? selected :
+        if (nav.screen == VERBS)
+            nav.selected = nav.selected < action_count ? nav.selected :
                        (action_count ? action_count - 1 : 0);
 #ifdef PROFILE
         menu_profile.offers = primary_menu_cache[primary_menu_recent].count;
@@ -2709,7 +2709,7 @@ static bool run_menu_filter(unsigned budget) {
         menu_profile.builds++;
 #endif
     }
-    return changed || (done && screen == VERBS);
+    return changed || (done && nav.screen == VERBS);
 }
 
 TRILOGY_INTERNAL bool step_primary_menu_filter(void) {
@@ -2721,27 +2721,27 @@ TRILOGY_INTERNAL bool step_primary_menu_filter(void) {
 // and wait for a pause so that moving quickly costs nothing.
 
 TRILOGY_INTERNAL bool menu_prefill_screen(void) {
-    return screen == EXPLORE || screen == NEARBY || screen == BAG;
+    return nav.screen == EXPLORE || nav.screen == NEARBY || nav.screen == BAG;
 }
 
 // The object whose menu A would open now, or 0.
 static unsigned highlighted_object(void) {
-    if (screen == EXPLORE) return focus < nearby.count ? nearby.id[focus] : 0;
-    if (screen == NEARBY) return selected < nearby.count ? nearby.id[selected] : 0;
-    if (screen == BAG) return selected < carried.count ? carried.id[selected] : 0;
+    if (nav.screen == EXPLORE) return focus < here.nearby.count ? here.nearby.id[focus] : 0;
+    if (nav.screen == NEARBY) return nav.selected < here.nearby.count ? here.nearby.id[nav.selected] : 0;
+    if (nav.screen == BAG) return nav.selected < carried.count ? carried.id[nav.selected] : 0;
     return 0;
 }
 
 TRILOGY_INTERNAL bool object_is_carried(unsigned object) {
-    return z_parent(object) == chapters[chapter].player;
+    return z_parent(object) == chapters[here.chapter].player;
 }
 
 // Ready, or better left until the player asks for it.
 TRILOGY_INTERNAL bool skip_menu_prefill(unsigned object) {
     Action list[MAX_ACTIONS];
     bool is_carried = object_is_carried(object);
-    return cached_primary_menu(object, is_carried) || story_actions_block(chapter, object, is_carried) ||
-           story_verified_primary_menu(chapter, object, is_carried, list);
+    return cached_primary_menu(object, is_carried) || story_actions_block(here.chapter, object, is_carried) ||
+           story_verified_primary_menu(here.chapter, object, is_carried, list);
 }
 
 static unsigned next_menu_to_prefill(void) {
@@ -2754,8 +2754,8 @@ static unsigned next_menu_to_prefill(void) {
         if (primary_menu_cache[i].valid && primary_menu_cache[i].generation == primary_menu_generation)
             current++;
     if (current == PRIMARY_MENU_CACHE) return 0;
-    for (unsigned i = 0; i < nearby.count; i++)
-        if (!skip_menu_prefill(nearby.id[i])) return nearby.id[i];
+    for (unsigned i = 0; i < here.nearby.count; i++)
+        if (!skip_menu_prefill(here.nearby.id[i])) return here.nearby.id[i];
     for (unsigned i = 0; i < carried.count; i++)
         if (!skip_menu_prefill(carried.id[i])) return carried.id[i];
     return 0;
@@ -2766,7 +2766,7 @@ TRILOGY_INTERNAL bool prefill_menus(void) {
 #ifdef PROFILE
     menu_prefill_finished = true; // Time menus worked out on demand.
 #endif
-    if (busy || !menu_prefill_screen() || menu_prefill_finished) return false;
+    if (status.busy || !menu_prefill_screen() || menu_prefill_finished) return false;
     if (story_menu_filter_active()) {
         if (!menu_prefill) return false;
         run_menu_filter(MENU_PREFILL_BUDGET_TICKS);
@@ -2924,29 +2924,30 @@ static bool zork1_encounter_active(unsigned room) {
 }
 
 TRILOGY_INTERNAL AudioTrack current_audio_track(void) {
-    if (screen == LAUNCHER || screen == SLOT || title_achievement_screen(screen)) return AUDIO_TITLE;
-    if (screen == FINISHED || screen == FINISHED_MENU) return AUDIO_SILENCE;
-    if (chapter == 0 && zork1_barrow_finished()) return AUDIO_SILENCE;
-    if (chapter == 0 && room_object == ZORK1_LOUD_ROOM) {
+    if (nav.screen == LAUNCHER || nav.screen == SLOT || title_achievement_screen(nav.screen)) return AUDIO_TITLE;
+    if (nav.screen == FINISHED || nav.screen == FINISHED_MENU) return AUDIO_SILENCE;
+    if (here.chapter == 0 && zork1_barrow_finished()) return AUDIO_SILENCE;
+    if (here.chapter == 0 && here.room_object == ZORK1_LOUD_ROOM) {
         // Zork I LOUD-FLAG, GATES-OPEN, and LOW-TIDE match LOUD-ROOM-FCN.
         bool quiet = z_global(ZORK1_LOUD_ROOM_QUIET) || (!z_global(ZORK1_SLUICES_OPEN) &&
             z_global(ZORK1_RESERVOIR_DRAINED));
         return quiet ? AUDIO_SILENCE : AUDIO_LOUD_ROOM_ROAR;
     }
-    if (dark) return AUDIO_OMINOUS;
-    if (chapter == 0 && (room_object == ZORK1_RESERVOIR || room_object == ZORK1_RESERVOIR_SOUTH ||
-        room_object == ZORK1_RESERVOIR_NORTH) &&
+    if (here.dark) return AUDIO_OMINOUS;
+    if (here.chapter == 0 && (here.room_object == ZORK1_RESERVOIR || here.room_object == ZORK1_RESERVOIR_SOUTH ||
+        here.room_object == ZORK1_RESERVOIR_NORTH) &&
         z_global(ZORK1_RESERVOIR_DRAINED)) return AUDIO_CAVE; // The reservoir is drained.
-    if (chapter >= CHAPTERS || !room_object || room_object >= 256) return AUDIO_SILENCE;
-    if (chapter == 0 && zork1_encounter_active(room_object)) return AUDIO_ENCOUNTER;
-    if (chapter == 1 && ((room_object == ZORK2_POOL_ROOM && z_parent(ZORK2_POOL_OF_TEARS) != ZORK2_POOL_ROOM) ||
-        (room_object == ZORK2_AQUARIUM_ROOM && z_parent(ZORK2_SERPENT) != ZORK2_AQUARIUM)))
+    if (here.chapter >= CHAPTERS || !here.room_object || here.room_object >= 256) return AUDIO_SILENCE;
+    if (here.chapter == 0 && zork1_encounter_active(here.room_object)) return AUDIO_ENCOUNTER;
+    if (here.chapter == 1 &&
+        ((here.room_object == ZORK2_POOL_ROOM && z_parent(ZORK2_POOL_OF_TEARS) != ZORK2_POOL_ROOM) ||
+         (here.room_object == ZORK2_AQUARIUM_ROOM && z_parent(ZORK2_SERPENT) != ZORK2_AQUARIUM)))
         return AUDIO_CAVE; // Both rooms can lose their visible water.
     // The balloon can share a room with the player while grounded or moored.
-    if (chapter == 1 && z_parent(chapters[chapter].player) == ZORK2_BALLOON &&
-        balloon_flight_room(room_object))
+    if (here.chapter == 1 && z_parent(chapters[here.chapter].player) == ZORK2_BALLOON &&
+        balloon_flight_room(here.room_object))
         return AUDIO_BALLOON;
-    uint8_t track = room_music[chapter][room_object];
+    uint8_t track = room_music[here.chapter][here.room_object];
     return track ? (AudioTrack)track : AUDIO_CAVE;
 }
 
@@ -2979,41 +2980,41 @@ int main(void) {
         uint16_t tapped = audio_take_button_taps();
         uint16_t held_keys = buttons();
         uint16_t pressed = (held_keys | (in_turn ? 0 : tapped)) & ~previous;
-        in_turn = busy;
+        in_turn = status.busy;
         bool fresh_input = pressed != 0;
         previous = held_keys;
         uint16_t repeated = repeat_dpad(held_keys);
         if (!pressed) pressed = repeated;
-        bool animated = !busy && (screen == EXPLORE || screen == FINISHED) &&
-                        room_visuals_animate(chapter, room_object, scene_animation_stage());
+        bool animated = !status.busy && (nav.screen == EXPLORE || nav.screen == FINISHED) &&
+                        room_visuals_animate(here.chapter, here.room_object, scene_animation_stage());
         bool filtering = story_menu_filter_active() && !menu_prefill;
-        if (!busy && !pressed && !animated && !filtering && !notice_expired) {
+        if (!status.busy && !pressed && !animated && !filtering && !notice_expired) {
             if (!held_keys) prefill_menus();
             continue;
         }
         if (pressed) menu_prefill_before_input(pressed);
-        bool redraw = busy || pressed || animated || notice_expired;
-        Screen before = screen;
-        unsigned previous_selection = selected;
-        unsigned previous_chapter = chapter;
-        bool accepted_input = !busy && fresh_input;
+        bool redraw = status.busy || pressed || animated || notice_expired;
+        Screen before = nav.screen;
+        unsigned previous_selection = nav.selected;
+        unsigned previous_chapter = here.chapter;
+        bool accepted_input = !status.busy && fresh_input;
         bool feedback = false;
-        if (!busy) {
+        if (!status.busy) {
             if (!fresh_input && repeated) handle_input(repeated);
             else feedback = update(pressed);
         }
-        if (busy) {
+        if (status.busy) {
             in_turn = true;
             complete_turn();
         }
-        if (!busy) {
+        if (!status.busy) {
             audio_set_track(current_audio_track());
-            bool menu_moved = before == screen &&
-                ((screen == LAUNCHER && chapter != previous_chapter) ||
-                 (screen != EXPLORE && selected != previous_selection));
+            bool menu_moved = before == nav.screen &&
+                ((nav.screen == LAUNCHER && here.chapter != previous_chapter) ||
+                 (nav.screen != EXPLORE && nav.selected != previous_selection));
             if (accepted_input && !feedback && (pressed & (KEY_A | KEY_B))) audio_confirm();
             else if (accepted_input && !feedback && (pressed & (KEY_UP | KEY_DOWN | KEY_LEFT | KEY_RIGHT)) &&
-                     (before != screen || menu_moved)) audio_move();
+                     (before != nav.screen || menu_moved)) audio_move();
         }
         // A press that did not open the prepared menu leaves nothing behind.
         if (menu_prefill && !menu_prefill_screen()) cancel_menu_filter();
@@ -3023,7 +3024,7 @@ int main(void) {
         else {
             // The display is unchanged. Let the next batch start after the
             // next input poll without waiting for another VBlank.
-            continue_filter = screen == VERBS && menu_filter_running && !held_keys;
+            continue_filter = nav.screen == VERBS && menu_filter_running && !held_keys;
             continue;
         }
         present();

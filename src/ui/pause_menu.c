@@ -33,7 +33,7 @@ unsigned pause_tab_for(unsigned option) {
 }
 
 static void settings_banner(const char *name, const char *section, int art_end, int art_top) {
-    const Color *art = dark ? NULL : story_scene(chapter, room_name) + art_top * SCREEN_W;
+    const Color *art = here.dark ? NULL : story_scene(here.chapter, here.room_name) + art_top * SCREEN_W;
     menu_banner(name, section, art_end, art);
 }
 
@@ -41,10 +41,10 @@ void draw_pause(void) {
     enum { TAB_Y = TEXT_Y + 3, TAB_HEIGHT = 13, ROW_Y = TAB_Y + TAB_HEIGHT + 2 };
     static const int tab_x[] = {32, 92, 151};
     static const int tab_width[] = {57, 56, 57};
-    unsigned tab = pause_tab_for(selected);
+    unsigned tab = pause_tab_for(nav.selected);
     char room_label[Z_NAME_MAX];
     const char *location = current_room_label(room_label);
-    settings_banner("Paused", label_width(location) <= 174 ? location : chapters[chapter].title, TEXT_Y, ART_Y);
+    settings_banner("Paused", label_width(location) <= 174 ? location : chapters[here.chapter].title, TEXT_Y, ART_Y);
     for (unsigned i = 0; i < PAUSE_TAB_COUNT; i++) {
         bool active = i == tab;
         Color face = active ? UI_GOLD : UI_PANEL;
@@ -61,7 +61,7 @@ void draw_pause(void) {
         unsigned option = pause_rows[tab][row];
         int x = row % 2 ? 122 : 9;
         int y = ROW_Y + (row / 2) * DRAWER_ROW_HEIGHT;
-        bool active = option == selected;
+        bool active = option == nav.selected;
         if (active) draw_selected_row(x, y, 109, DRAWER_ROW_HEIGHT);
         label(x + 14, y + 1, pause_options[option],
               !pause_option_enabled(option) ? UI_DIM : active ? UI_FOCUS_TEXT : UI_PAPER);
@@ -97,13 +97,13 @@ bool can_pause_from_room(Screen s) {
 // D-pad moves within the tab's two columns, L/R switch tabs, Start resumes and A
 // chooses the selected option.
 PausePress pause_press(uint16_t pressed) {
-    unsigned tab = pause_tab_for(selected);
+    unsigned tab = pause_tab_for(nav.selected);
     unsigned row = 0;
-    while (pause_rows[tab][row] != selected) row++;
+    while (pause_rows[tab][row] != nav.selected) row++;
     if (pressed & KEY_START) return PAUSE_RESUME;
     else if (pressed & (KEY_L | KEY_R)) {
         rotate(&tab, PAUSE_TAB_COUNT, (pressed & KEY_R) != 0);
-        selected = pause_rows[tab][0];
+        nav.selected = pause_rows[tab][0];
     } else if (pressed & (KEY_UP | KEY_DOWN | KEY_LEFT | KEY_RIGHT)) {
         unsigned target = row ^ ((pressed & (KEY_UP | KEY_DOWN)) ? 2u : 1u);
         if (pause_counts[tab] > 4 && (pressed & (KEY_UP | KEY_DOWN))) {
@@ -117,7 +117,7 @@ PausePress pause_press(uint16_t pressed) {
         }
         // Disabled options stay visible but the cursor never lands on them.
         if (target < pause_counts[tab] && pause_option_enabled(pause_rows[tab][target]))
-            selected = pause_rows[tab][target];
-    } else if ((pressed & KEY_A) && pause_option_enabled(selected)) return PAUSE_CHOOSE;
+            nav.selected = pause_rows[tab][target];
+    } else if ((pressed & KEY_A) && pause_option_enabled(nav.selected)) return PAUSE_CHOOSE;
     return PAUSE_STAY;
 }

@@ -23,32 +23,46 @@ typedef enum {
 } Screen;
 
 // Navigation: the screen showing and the row selected on it.
-extern Screen screen;
-extern unsigned selected;
+typedef struct {
+    Screen screen;
+    unsigned selected;
+} Navigation;
+extern Navigation nav;
 
 // Where the player is: the story being played (0, 1 or 2 for Zork I, II and
-// III), the room's object and name, and whether it is dark.
-extern unsigned chapter, room_object;
-extern char room_name[Z_NAME_MAX];
-extern bool dark;
+// III), the room's object and name, whether it is dark, and the targets the
+// player can act on there, in story order.
+typedef struct {
+    unsigned chapter, room_object;
+    char room_name[Z_NAME_MAX];
+    bool dark;
+    Targets nearby;
+} Location;
+extern Location here;
 
-// What the player has learned of the world: the rooms visited, the exits seen,
-// and the room where each item was last seen.
+// What the player has learned of the world: the rooms visited, the room where
+// each item was last seen, and the Royal Puzzle's tiles as the player has seen
+// them in Zork III.
+typedef struct {
+    uint8_t visited[VISITED_BYTES];
+    uint8_t last_seen_item_room[ITEM_ROOM_COUNT];
+    PuzzleMap puzzle_map;
+} WorldKnowledge;
+extern WorldKnowledge world;
+// The exits the player has seen. It stays apart from the rest because it
+// lives in IWRAM.
 extern WorldGraph graph;
-extern uint8_t visited[VISITED_BYTES];
-extern uint8_t last_seen_item_room[ITEM_ROOM_COUNT];
-// The targets the player can act on in the room, in story order.
-extern Targets nearby;
-// The Royal Puzzle's tiles as the player has seen them, in Zork III.
-extern PuzzleMap puzzle_map;
 
 // How the last turn left things: whether the story is still working on a
 // command, whether the chapter has ended (and, for Zork III, ended well), and
-// whether the room has a hint worth pointing out.
-extern bool busy, finished_prompt, successful_ending, hint_nudge;
+// whether the room has had full attention and has an open, hinted goal.
+typedef struct {
+    bool busy, finished_prompt, successful_ending, hint_nudge;
+} TurnStatus;
+extern TurnStatus status;
 
 static inline bool room_seen(unsigned id) {
-    return visited_has(visited, id);
+    return visited_has(world.visited, id);
 }
 
 #endif
