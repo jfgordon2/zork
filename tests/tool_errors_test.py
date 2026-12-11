@@ -14,6 +14,7 @@ sys.path.insert(0, str(ROOT))
 from tools.rom import fix  # noqa: E402
 from tools.scene import convert  # noqa: E402
 from tools.encounters import make_pose  # noqa: E402
+from tools.scenes import COLUMNS, ManifestError, read_scenes  # noqa: E402
 
 
 def test_scene_rejects_wrong_size():
@@ -50,8 +51,35 @@ def test_encounters_rejects_empty_sprite():
         raise AssertionError("an empty sprite did not raise")
 
 
+def test_scenes_rejects_bad_rows():
+    header = "\t".join(COLUMNS)
+    bad_rows = {
+        "duplicate": ["west\t\t\t\t\t\t\t", "west\t\t\t\t\t\t\t"],
+        "partial floor": ["west\t\t\t\t63\t85\t\t"],
+        "unknown flip": ["west\t\tvertical\t\t\t\t\t"],
+    }
+    for label, rows in bad_rows.items():
+        with tempfile.TemporaryDirectory() as directory:
+            path = pathlib.Path(directory) / "scenes.tsv"
+            path.write_text("\n".join([header, *rows]) + "\n", encoding="utf-8")
+            try:
+                read_scenes(path)
+            except ManifestError:
+                pass
+            else:
+                raise AssertionError(f"a scene manifest with a {label} row did not raise")
+
+
+def test_scene_manifest_sources_exist():
+    for row in read_scenes():
+        source = ROOT / "assets" / f"{row['source']}.png"
+        assert source.is_file(), f"{row['name']}: missing {source}"
+
+
 if __name__ == "__main__":
     test_scene_rejects_wrong_size()
     test_rom_rejects_missing_header()
     test_encounters_rejects_empty_sprite()
+    test_scenes_rejects_bad_rows()
+    test_scene_manifest_sources_exist()
     print("tool error-path tests passed.")

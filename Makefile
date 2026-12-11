@@ -4,33 +4,14 @@ HOST_CC ?= cc
 CC = $(CROSS)gcc
 OBJCOPY = $(CROSS)objcopy
 
-SCENES = west north south rear kitchen living living_moved cellar
-EXTRA_SCENES = barrow stairway cavern water hall forest troll_room riddle_room riddle_room_open mirror_room_v2 \
-               canyon dam egyptian carousel tea lake_shore jewel_room \
-               treasure_room atlantis great_cavern workroom cliff_ledge_upper_shelf flathead_ocean \
-               cyclops_room aragain_falls end_of_rainbow pentagram_room menhir_room flathead_ship \
-               dragon_room robot_machine land_of_shadow dungeon_entrance aquarium aquarium_broken \
-               bank_vault bank_small_room bank_depository cerberus_room crypt_anteroom crypt_anteroom_open \
-               hades hades_inside engravings cliff_top cliff_base junction technology_museum \
-               museum_entrance museum_entrance_open
-ART = $(SCENES:%=build/%.rgb555)
-EXTRA_SCENES += $(patsubst assets/%.png,%,$(wildcard assets/z1_*.png assets/z2_*.png assets/z3_*.png))
-Z3_SCENES = z3_aqueduct z3_aqueduct_view z3_barren_area z3_beam_room z3_button_room \
-            z3_creepy_crawl z3_crystal_grotto z3_damp_passage z3_dead_end z3_east_corridor \
-            z3_endless_stair z3_foggy_room z3_great_door z3_guardian_hallway_v3 \
-            z3_hairpin_loop z3_high_arch z3_jewel_unfinished z3_key_room z3_ladder_bottom \
-            z3_ladder_top z3_lake_surface z3_marble_hall z3_marble_hall_prison_open \
-            z3_mine_dead_end z3_mirror_hall_closed z3_mirror_hall_open z3_narrow_corridor z3_narrow_mirror \
-            z3_narrow_mirror_guardians z3_narrow_mirror_guardians_north z3_parapet \
-            z3_prison_cell_bronze z3_prison_cell_closed z3_prison_cell_open z3_puzzle_room \
-            z3_royal_hall z3_royal_puzzle_entrance z3_scenic_vista z3_shadow_cliff z3_land_of_shadow_69 \
-            z3_land_of_shadow_30 z3_land_of_shadow_63 z3_land_of_shadow_123 z3_museum_cleft z3_museum_cleft_open z3_great_door_cleft \
-            z3_side_room z3_south_corridor z3_south_shore z3_technology_unfinished \
-            z3_tight_squeeze z3_timber_room z3_treasury z3_underwater z3_water_slide z3_west_shore
-EXTRA_SCENES += $(Z3_SCENES)
-MIRROR_SCENES = z3_narrow_mirror_west z3_narrow_mirror_guardians_west z3_narrow_mirror_guardians_north_west z3_west_corridor
-EXTRA_SCENES += $(MIRROR_SCENES)
-EXTRA_ART = $(EXTRA_SCENES:%=build/%.rgb555)
+# Every background is a row of data/scenes.tsv. tools/scenes.py turns the rows
+# into SCENE_RGB and the rules for mirrored art (build/scenes.mk), the scene list
+# the C and assembly include (build/scenes.def), and the host test assembly.
+SCENE_MANIFEST = data/scenes.tsv
+SCENE_LIST = build/scenes.def
+ifeq ($(filter clean distclean,$(MAKECMDGOALS)),)
+include build/scenes.mk
+endif
 ENCOUNTER_ART = assets/encounter-options/imagegen-sprites
 ITEM_ART = assets/items
 TRILOGY = build/start.o build/trilogy.o build/chapter.o build/text.o build/interaction.o build/save.o build/zmachine.o \
@@ -119,10 +100,10 @@ test-button-screens: build/button-replay-test build/trilogy.elf $(STORY_DUMP_STA
 		build/button-object-action-results.tsv > build/button-screen-results.tsv
 
 TEST_SOURCES = tests/story_test.c src/zmachine.c src/save.c src/chapter.c src/text.c src/interaction.c src/puzzle_map.c src/world_graph.c src/world_map.c src/video.c src/visual_state.c src/transcript_codec.c
-TEST_SOURCES += tests/scene_stubs.c tests/z3_scene_stubs.c
+TEST_SOURCES += tests/scene_stubs.c
 STORY_IDS = src/story/attributes.h src/story/zork1/ids.h src/story/zork2/ids.h src/story/zork3/ids.h
 TEST_HEADERS = $(STORY_IDS) src/zmachine.h src/save.h src/chapter.h src/text.h src/interaction.h src/action_probe_verbs.def src/puzzle_map.h src/video.h src/world_graph.h src/world_map.h src/visual_state.h src/transcript_codec.h
-TEST_HEADERS += src/ui/theme.h src/zork1_scenes.h src/zork1_scenes.def src/zork2_scenes.h src/zork2_scenes.def src/difficulty.h
+TEST_HEADERS += src/ui/theme.h src/scenes.h $(SCENE_LIST) src/difficulty.h
 
 build/world-graph-test: tests/world_graph_test.c src/world_graph.c src/world_graph.h | build
 	$(HOST_CC) -O2 -std=c11 -Wall -Wextra -Werror -Isrc tests/world_graph_test.c src/world_graph.c -o $@
@@ -138,7 +119,7 @@ build/transcript-replay-test: tests/transcript_replay_test.c tests/fixtures/zork
 	                             build/action_profiles.inc \
 	                             src/zmachine.c src/zmachine.h src/chapter.c src/chapter.h src/text.c src/text.h $(STORY_IDS) src/interaction.c src/interaction.h src/action_probe_verbs.def \
 	                             src/save.c src/difficulty.h src/puzzle_map.c src/world_graph.c src/world_map.c build/trilogy-qa.o \
-	                             src/room_visuals.c src/room_visuals.h src/visual_state.c src/visual_state.h \
+	                             src/room_visuals.c src/room_visuals.h src/scenes.h $(SCENE_LIST) src/visual_state.c src/visual_state.h \
 	                             src/video.c src/video.h src/transcript_codec.c src/transcript_codec.h \
 	                             tests/story_stubs.c src/audio.c src/audio.h build/trilogy-scenes-host.o build/encounter_art.h build/item_art.h \
 	                             vendor/mojozork/mojozork.c \
@@ -256,7 +237,9 @@ build/action_profiles.inc: data/action-profiles.tsv tools/action_profiles.py src
 	$(PYTHON) tools/action_profiles.py data/action-profiles.tsv $@ src/action_probe_verbs.def
 
 build/room_visuals.o: CFLAGS += -Ibuild
-build/room_visuals.o: build/encounter_art.h build/item_art.h
+build/room_visuals.o: build/encounter_art.h build/item_art.h $(SCENE_LIST)
+build/chapter.o: CFLAGS += -Ibuild
+build/chapter.o: $(SCENE_LIST)
 
 build/encounter_art.h: $(ENCOUNTER_ART)/frames.json $(wildcard $(ENCOUNTER_ART)/*.png) tools/encounters.py | build
 	$(PYTHON) tools/encounters.py $< $@
@@ -264,10 +247,15 @@ build/encounter_art.h: $(ENCOUNTER_ART)/frames.json $(wildcard $(ENCOUNTER_ART)/
 build/item_art.h: $(ITEM_ART)/frames.json $(wildcard $(ITEM_ART)/*.png) tools/encounters.py | build
 	$(PYTHON) tools/encounters.py $< $@
 
-build/trilogy-scenes.o: src/scenes.S Makefile src/zork1_scenes.def src/zork2_scenes.def $(ART) $(EXTRA_ART) | build
-	$(CC) -mcpu=arm7tdmi -marm -c $< -o $@
-build/trilogy-scenes-host.S: tools/host_scenes.py src/scenes.S src/zork1_scenes.def src/zork2_scenes.def $(ART) $(EXTRA_ART) Makefile | build
-	$(PYTHON) tools/host_scenes.py $@
+build/scenes.mk: tools/scenes.py $(SCENE_MANIFEST) | build
+	$(PYTHON) tools/scenes.py make $@
+build/scenes.def: tools/scenes.py $(SCENE_MANIFEST) | build
+	$(PYTHON) tools/scenes.py def $@
+
+build/trilogy-scenes.o: src/scenes.S $(SCENE_LIST) $(SCENE_RGB) | build
+	$(CC) -mcpu=arm7tdmi -marm -Ibuild -c $< -o $@
+build/trilogy-scenes-host.S: tools/scenes.py $(SCENE_MANIFEST) $(SCENE_RGB) | build
+	$(PYTHON) tools/scenes.py host $@
 build/trilogy-scenes-host.o: build/trilogy-scenes-host.S
 	$(HOST_CC) -c $< -o $@
 
@@ -275,18 +263,6 @@ build/stories.o: stories/zork1.z3 stories/zork2.z3 stories/zork3.z3
 
 build/%.rgb555: assets/%.png tools/scene.py Makefile | build
 	$(PYTHON) tools/scene.py $< $@
-
-build/z3_narrow_mirror_west.rgb555: assets/z3_narrow_mirror.png tools/scene.py Makefile | build
-	$(PYTHON) tools/scene.py --flip-horizontal $< $@
-
-build/z3_narrow_mirror_guardians_west.rgb555: assets/z3_narrow_mirror_guardians.png tools/scene.py Makefile | build
-	$(PYTHON) tools/scene.py --flip-horizontal $< $@
-
-build/z3_narrow_mirror_guardians_north_west.rgb555: assets/z3_narrow_mirror_guardians_north.png tools/scene.py Makefile | build
-	$(PYTHON) tools/scene.py --flip-horizontal $< $@
-
-build/z3_west_corridor.rgb555: assets/z3_east_corridor.png tools/scene.py Makefile | build
-	$(PYTHON) tools/scene.py --flip-horizontal $< $@
 
 build:
 	mkdir -p $@

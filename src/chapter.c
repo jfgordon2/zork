@@ -1,49 +1,8 @@
 #include "chapter.h"
-#include "zork1_scenes.h"
-#include "zork2_scenes.h"
+#include "scenes.h"
 #include "visual_state.h"
 
 extern const uint8_t story_zork1[], story_zork1_end[], story_zork2[], story_zork2_end[], story_zork3[], story_zork3_end[];
-extern const Color art_north[], art_south[], art_rear[], art_kitchen[], art_living[], art_living_moved[], art_cellar[];
-extern const Color art_barrow[], art_stairway[], art_cavern[], art_water[], art_hall[], art_forest[];
-
-extern const Color art_troll_room[], art_riddle_room[], art_riddle_room_open[], art_mirror_room_v2[];
-extern const Color art_z2_riddle_room_238[], art_z2_riddle_room_238_open[];
-extern const Color art_canyon[], art_dam[], art_egyptian[], art_carousel[], art_tea[];
-extern const Color art_lake_shore[], art_jewel_room[];
-extern const Color art_treasure_room[], art_atlantis[], art_great_cavern[], art_workroom[];
-extern const Color art_cliff_ledge_upper_shelf[], art_flathead_ocean[];
-extern const Color art_cyclops_room[], art_aragain_falls[], art_end_of_rainbow[], art_pentagram_room[];
-extern const Color art_menhir_room[], art_flathead_ship[];
-extern const Color art_dragon_room[], art_robot_machine[], art_land_of_shadow[], art_dungeon_entrance[];
-extern const Color art_aquarium[], art_aquarium_broken[];
-extern const Color art_bank_vault[], art_cerberus_room[], art_hades[], art_engravings[], art_cliff_top[];
-extern const Color art_bank_small_room[], art_bank_depository[], art_crypt_anteroom[], art_crypt_anteroom_open[];
-extern const Color art_hades_inside[], art_cliff_base[];
-extern const Color art_junction[], art_technology_museum[], art_museum_entrance[], art_museum_entrance_open[];
-extern const Color art_z3_underwater[], art_z3_lake_surface[], art_z3_west_shore[], art_z3_south_shore[];
-extern const Color art_z3_aqueduct[], art_z3_high_arch[], art_z3_water_slide[], art_z3_damp_passage[];
-extern const Color art_z3_aqueduct_view[], art_z3_scenic_vista[];
-extern const Color art_z3_technology_unfinished[], art_z3_jewel_unfinished[], art_z3_treasury[];
-extern const Color art_z3_crystal_grotto[], art_z3_foggy_room[], art_z3_great_door[];
-extern const Color art_z3_endless_stair[], art_z3_marble_hall[], art_z3_marble_hall_prison_open[];
-extern const Color art_z3_beam_room[], art_z3_button_room[], art_z3_timber_room[];
-extern const Color art_z3_royal_puzzle_entrance[], art_z3_royal_hall[];
-extern const Color art_z3_mirror_hall_closed[], art_z3_mirror_hall_open[];
-extern const Color art_z3_narrow_mirror[], art_z3_parapet[];
-extern const Color art_z3_narrow_mirror_guardians[], art_z3_narrow_mirror_guardians_north[];
-extern const Color art_z3_narrow_mirror_west[], art_z3_narrow_mirror_guardians_west[];
-extern const Color art_z3_narrow_mirror_guardians_north_west[];
-extern const Color art_z3_prison_cell_open[], art_z3_prison_cell_closed[];
-extern const Color art_z3_ladder_top[], art_z3_ladder_bottom[], art_z3_mine_dead_end[], art_z3_side_room[];
-extern const Color art_z3_barren_area[], art_z3_dead_end[], art_z3_east_corridor[];
-extern const Color art_z3_guardian_hallway_v3[], art_z3_hairpin_loop[], art_z3_key_room[];
-extern const Color art_z3_narrow_corridor[], art_z3_puzzle_room[], art_z3_south_corridor[];
-extern const Color art_z3_tight_squeeze[], art_z3_west_corridor[];
-extern const Color art_z3_creepy_crawl[], art_z3_prison_cell_bronze[], art_z3_shadow_cliff[];
-extern const Color art_z3_land_of_shadow_69[];
-extern const Color art_z3_land_of_shadow_30[], art_z3_land_of_shadow_63[], art_z3_land_of_shadow_123[];
-extern const Color art_z3_museum_cleft[];
 
 const Chapter chapters[3] = {
     {"Zork I", "The Great Underground Empire", story_zork1, story_zork1_end, 44, 5, art_west},
@@ -342,12 +301,11 @@ static const Color *zork2_location_art(void) {
         default: break;
     }
     static const struct { unsigned room; const Color *art; } scenes[] = {
-#define ZORK2_SCENE(name, room, lx, ly, rx, ry) {room, art_z2_##name},
-#include "zork2_scenes.def"
-#undef ZORK2_SCENE
+#define SCENE_ZORK2_ROOM(name, room) {room, art_##name},
+#include "scenes.def"
     };
     for (unsigned i = 0; i < sizeof(scenes) / sizeof(*scenes); i++)
-        if (scenes[i].room && scenes[i].room == room) return scenes[i].art;
+        if (scenes[i].room == room) return scenes[i].art;
     return NULL;
 }
 

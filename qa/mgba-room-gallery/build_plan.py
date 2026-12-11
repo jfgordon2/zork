@@ -73,11 +73,10 @@ Z1_FIXED_SCENES.update({
 Z1_STATEFUL_ROOMS = {27, 33, 75, 85, 95, 123, 178, 191, 244}
 
 Z2_SCENE_BY_ROOM = {}
-for match in re.finditer(r'^ZORK2_SCENE\((\w+),\s*(\d+),',
-                         (ROOT / 'src' / 'zork2_scenes.def').read_text(), re.M):
-    name, room = match.groups()
-    if int(room):
-        Z2_SCENE_BY_ROOM[int(room)] = f'z2_{name}'
+with open(ROOT / 'data' / 'scenes.tsv', newline='', encoding='utf-8') as scenes:
+    for row in csv.DictReader(scenes, delimiter='\t'):
+        if row['zork2_room']:
+            Z2_SCENE_BY_ROOM[int(row['zork2_room'])] = row['name']
 Z2_STATEFUL_ROOMS = {8, 13, 19, 28, 30, 45, 46, 59, 69, 82, 125, 161, 182}
 
 Z3_FIXED_SCENES = {

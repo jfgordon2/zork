@@ -63,11 +63,11 @@ Apply these rules to new backgrounds, edits, connected-room sets, and state vari
 
 ## Asset wiring and shared locations
 
-- Every production background must have a route to the screen: a scene symbol in `src/scenes.S`, a room or state mapping in `src/chapter.c` or the Zork I/II scene registries, and any needed floor-contact entry in `src/room_visuals.c`.
+- Every production background must have a route to the screen: a row in `data/scenes.tsv` (with its floor contacts when figures stand in it), and a room or state mapping in `src/chapter.c`, or a `zork2_room` in that row for a plain Zork II room.
 - Before keeping a new PNG, confirm the game selects it for a reachable room or a real story state. Build inclusion alone does not make an image usable.
 - Do not retain alternate drafts as production art when the story has no corresponding state. Keep comparison material under a clearly non-production location, rather than beside bundled backgrounds. `assets/encounter-options/imagegen-sprites/` is the intentional exception: it is the active, Makefile-wired character sprite atlas. Store alternate character studies outside that production subfolder, such as in `docs/art-history/encounter-options/` itself or `retired-sprites/`; reserve `retired-backgrounds/` for scene drafts.
 - When a room is intentionally identical across chapters, point both room mappings at one canonical background. Record the shared room IDs and do not keep stale duplicate copies.
-- Generated mirror views should be declared as derived scenes and name their source image and transform in the Makefile. Do not add a redundant PNG for a pure horizontal mirror.
+- Generated mirror views should be declared as derived scenes: give the row its source image and `horizontal` in the `flip` column of `data/scenes.tsv`. Do not add a redundant PNG for a pure horizontal mirror.
 - When removing an image, remove stale symbol declarations and test stubs, update audit notes, and check that no production mapping or document still points at it.
 
 ## Prompt requirements
