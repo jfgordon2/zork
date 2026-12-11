@@ -1,0 +1,89 @@
+#include "../actions.h"
+
+// Zork III's additions to the action menus (the time machine, the sundial,
+// the dungeon door) and its scoped refusals.
+
+static bool zork3_refusal(unsigned id, const char *verb, const char *reply) {
+    if (verb && (text_equal(verb, "pull") || text_equal(verb, "move")) &&
+        text_has(reply, "You might be able to move the machine by pushing it.")) return true;
+    if (id == ZORK3_DUNGEON_MASTER_11 && (text_has(reply, "The dungeon master isn't here.") ||
+                     text_has(reply, "He is not here."))) return true;
+    if (id == ZORK3_LADDER && text_has(reply, "Come, come!")) return true;
+    if (id == ZORK3_CLIFF_220 && text_has(reply, "The cliff is above you!")) return true;
+    if (id == ZORK3_MIRROR && text_has(reply, "You don't see a way to open the mirror here.")) return true;
+    if (id == ZORK3_PANEL_29 && text_has(reply, "You don't see a way to open the panel here.")) return true;
+    if ((id == ZORK3_GREY_MACHINE || id == ZORK3_BLACK_MACHINE) &&
+        (text_has(reply, "It's massive and cannot even be moved.") ||
+                                   text_has(reply, "It's too heavy to be pushed."))) return true;
+    if (id == 2 && text_has(reply, "The pole cannot be lowered further.")) return true;
+    if (id == ZORK3_SWORD_ROCK && text_has(reply, "The stone is far too massive to be moved.")) return true;
+    // The grotto formation is fixed scenery. TAKE returns a fragment
+    // of a refusal and leaves it where it is.
+    if (id == ZORK3_ROCK_STRUCTURE && verb && text_equal(verb, "take")) return true;
+    // These two replies are refusals for Move/Press on the Royal Puzzle walls,
+    // but Push uses a different reply and the same text can be a real outcome
+    // elsewhere. Keep both the target and the verb in the scope.
+    if (id < 257 || id > 260 || !verb) return false;
+    if (!text_equal(verb, "move") && !text_equal(verb, "press")) return false;
+    return text_has(reply, "the wall doesn't budge") || text_has(reply, "kckhfb");
+}
+
+static bool is_time_machine_seat(unsigned id) {
+    return (id == ZORK3_MACHINE_SEAT || id == ZORK3_SEAT_121) && z_parent(id) == ZORK3_GOLD_MACHINE;
+}
+
+static unsigned zork3_early_actions(unsigned id, const char *name, Action list[MAX_ACTIONS], unsigned count) {
+    bool aboard = z_parent(chapters[2].player) == ZORK3_GOLD_MACHINE;
+    if (text_equal(name, "dungeon master")) STORY_ADD(MENU("Give orders...", SHOW_ORDERS));
+    if (id == ZORK3_SUNDIAL) STORY_ADD(NUMBER("Turn dial...", "turn dial to", PICK_DIGIT));
+    if (id == ZORK3_SHINY_OBJECT) STORY_ADD(OBJECT("Take", "take"));
+    if (id == ZORK3_DIAL) STORY_ADD(NUMBER("Set dial...", "set dial to", PICK_YEAR));
+    if (id == ZORK3_GOLD_MACHINE) {
+        if (aboard) STORY_ADD(OBJECT("Get out", "get out of"));
+        else STORY_ADD(OBJECT("Enter", "enter"));
+        STORY_ADD(DIRECTION("Push toward...", "push"));
+    }
+    // The seat is a visible focus target in the time machine rooms. The story
+    // accepts GET IN SEAT and places the player inside the machine, so expose
+    // that route directly when the seat is focused. While seated, the machine
+    // itself remains the exit target and offers GET OUT OF GOLD MACHINE.
+    if (text_equal(name, "seat") && z_parent(id) == ZORK3_GOLD_MACHINE && !aboard)
+        STORY_ADD(OBJECT("Enter", "get in"));
+    if (is_time_machine_seat(id)) STORY_ADD(OBJECT("Look under", "look under"));
+    return count;
+}
+
+static unsigned zork3_menu(unsigned id, const char *name, StoryActionSlot slot, Action list[MAX_ACTIONS],
+                           unsigned count) {
+    unsigned room = z_global(Z_GLOBAL_LOCATION);
+    switch (slot) {
+        case STORY_ACTIONS_EARLY: return zork3_early_actions(id, name, list, count);
+        case STORY_ACTIONS_DOOR:
+            if (id == ZORK3_DUNGEON_DOOR && room == ZORK3_DUNGEON_ENTRANCE) STORY_ADD(OBJECT("Knock on", "knock on"));
+            return count;
+        case STORY_ACTIONS_LATE:
+            if (id == ZORK3_VIKING_SHIP) STORY_ADD(SENTENCE("Hail sailor", "hello sailor"));
+            if (text_equal(name, "pedestal") && (room == ZORK3_JEWEL_PRESENT || room == ZORK3_JEWEL_947))
+                STORY_ADD(SENTENCE("Read plaque", "read plaque"));
+            if (id == ZORK3_OLD_MAN) STORY_ADD(SENTENCE("Wake", "wake man"));
+            if (id == ZORK3_HOODED_FIGURE && story_figure_defenseless() && z_parent(ZORK3_HOOD) == id)
+                STORY_ADD(SENTENCE("Remove hood", "take hood"));
+            return count;
+    }
+    return count;
+}
+
+// TM-SEAT-F sends these three forms through the same branch as Look under,
+// including when it retrieves the concealed ring.
+static bool zork3_probe_skipped(unsigned id, unsigned parent, uint32_t attributes, const char *verb) {
+    (void)parent;
+    (void)attributes;
+    return is_time_machine_seat(id) &&
+           (text_equal(verb, "pull") || text_equal(verb, "lift") || text_equal(verb, "move"));
+}
+
+const StoryActions zork3_actions = {
+    .refusal = zork3_refusal,
+    .actions = zork3_menu,
+    .probe_skipped = zork3_probe_skipped,
+};

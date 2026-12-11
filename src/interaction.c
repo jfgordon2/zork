@@ -1,13 +1,10 @@
 #include "interaction.h"
+#include "story/actions.h"
 
-#define OBJECT(label, verb) {label, verb, NULL, DO_OBJECT}
-#define TARGET(label, verb, prep) {label, verb, prep, PICK_TARGET}
-#define SELF(label, verb, prep) {label, verb, prep, PICK_SELF}
-#define OFFER(label, verb, prep) {label, verb, prep, PICK_ITEM}
-#define SENTENCE(label, verb) {label, verb, NULL, DO_LITERAL}
-#define DIRECTION(label, prefix) {label, prefix, NULL, PICK_DIRECTION}
-#define MENU(label, kind) {label, NULL, NULL, kind}
-#define NUMBER(label, verb, kind) {label, verb, NULL, kind}
+static const StoryActions *story_rules(unsigned chapter) {
+    static const StoryActions *const rules[] = {&zork1_actions, &zork2_actions, &zork3_actions};
+    return rules[chapter];
+}
 
 enum {
     ACTION_REPLY_SIZE = 512,
@@ -209,70 +206,8 @@ bool story_action_reply_is_no_effect(unsigned chapter, unsigned id, const char *
                                      const char *reply) {
     if (action_reply_is_no_effect(reply)) return true;
     // These story handlers return prose for declined actions, sometimes
-    // followed by unrelated turn events. Keep the refusals scoped to targets.
-    if (chapter == 0) {
-        if (verb && text_equal(verb, "climb") &&
-            text_has(reply, "You can't get up there with what you're carrying.")) return true;
-        if (id == ZORK1_MAGIC_BOAT && verb && text_equal(verb, "light") &&
-            text_has(reply, "If you wish to burn the magic boat, you should say so.")) return true;
-        // The house parser accepts OPEN as a synonym for ENTER at the window.
-        if (id == ZORK1_WHITE_HOUSE && verb && text_equal(verb, "open") &&
-            z_global(Z_GLOBAL_LOCATION) == ZORK1_BEHIND_HOUSE)
-            return true;
-    } else if (chapter == 1) {
-        if (id == ZORK2_WAND && verb && text_equal(verb, "wave") &&
-            (text_has(reply, "At what?") ||
-             text_has(reply, "A magic wand takes a while to recharge after use!"))) return true;
-        if ((id == ZORK2_BUCKET || id == ZORK2_BALLOON) && verb && text_equal(verb, "take") &&
-            text_has(reply, "You're inside of it!")) return true;
-        if (id == ZORK2_CERBERUS && text_has(reply, "The three-headed dog snaps at you viciously!")) return true;
-        if (id == ZORK2_PRINCESS && text_has(reply, "She's in a trance!")) return true;
-        if (id == ZORK2_UNICORN_154 && (text_has(reply, "Unicorn? What unicorn?") ||
-                         text_has(reply, "The unicorn is way up at the north end of the garden.")))
-            return true;
-        // The initial in the portrait's name terminates first-sentence matching.
-        if (id == ZORK2_BANK_PORTRAIT &&
-            (text_has(reply, "Pushing the portrait of J. Pierpont Flathead has no effect.") ||
-                         text_has(reply, "Pushing the portrait of J. Pierpont Flathead doesn't seem to work.") ||
-                         text_has(reply, "Moving the portrait of J. Pierpont Flathead reveals nothing.") ||
-                         text_has(reply, "The portrait of J. Pierpont Flathead makes no sound."))) return true;
-        if (id == ZORK2_CURTAIN_OF_LIGHT && text_has(reply, "Your hand seems to go through it")) return true;
-        if (id == ZORK2_SAFETY_DEPOSIT_BOX && text_has(reply, "The gnome clutches it possessively.")) return true;
-        if (id == ZORK2_GNOME_OF_ZURICH && text_has(reply, "The gnome appears increasingly impatient.")) return true;
-        if (id == ZORK2_VOLCANO_GNOME && text_has(reply, "The gnome appears increasingly nervous.")) return true;
-        if (id == ZORK2_CANDY && verb) {
-            // Eating can implicitly pick up the candy before the refusal.
-            if (text_equal(verb, "open") &&
-                text_has(reply, "Such rich food would probably not be good for you")) return true;
-            if (text_equal(verb, "eat") && z_parent(id) == chapters[chapter].player &&
-                text_has(reply, "Such rich food would probably not be good for you")) return true;
-            if (text_equal(verb, "drink") && (text_has(reply, "How can you drink that?") ||
-                                             text_has(reply, "You're not holding that."))) return true;
-        }
-    } else if (chapter == 2) {
-        if (verb && (text_equal(verb, "pull") || text_equal(verb, "move")) &&
-            text_has(reply, "You might be able to move the machine by pushing it.")) return true;
-        if (id == ZORK3_DUNGEON_MASTER_11 && (text_has(reply, "The dungeon master isn't here.") ||
-                         text_has(reply, "He is not here."))) return true;
-        if (id == ZORK3_LADDER && text_has(reply, "Come, come!")) return true;
-        if (id == ZORK3_CLIFF_220 && text_has(reply, "The cliff is above you!")) return true;
-        if (id == ZORK3_MIRROR && text_has(reply, "You don't see a way to open the mirror here.")) return true;
-        if (id == ZORK3_PANEL_29 && text_has(reply, "You don't see a way to open the panel here.")) return true;
-        if ((id == ZORK3_GREY_MACHINE || id == ZORK3_BLACK_MACHINE) &&
-            (text_has(reply, "It's massive and cannot even be moved.") ||
-                                       text_has(reply, "It's too heavy to be pushed."))) return true;
-        if (id == 2 && text_has(reply, "The pole cannot be lowered further.")) return true;
-        if (id == ZORK3_SWORD_ROCK && text_has(reply, "The stone is far too massive to be moved.")) return true;
-        // The grotto formation is fixed scenery. TAKE returns a fragment
-        // of a refusal and leaves it where it is.
-        if (id == ZORK3_ROCK_STRUCTURE && verb && text_equal(verb, "take")) return true;
-    }
-    // These two replies are refusals for Move/Press on the Royal Puzzle walls,
-    // but Push uses a different reply and the same text can be a real outcome
-    // elsewhere. Keep both the target and the verb in the scope.
-    if (chapter != 2 || id < 257 || id > 260 || !verb) return false;
-    if (!text_equal(verb, "move") && !text_equal(verb, "press")) return false;
-    return text_has(reply, "the wall doesn't budge") || text_has(reply, "kckhfb");
+    // followed by unrelated turn events. Each story keeps its refusals scoped to targets.
+    return story_rules(chapter)->refusal(id, verb, reply);
 }
 
 static bool reply_has_no_matching_target(const char *reply) {
@@ -433,10 +368,6 @@ static bool is_vertical_route_action(Action action) {
     return action.verb && (text_equal(action.verb, "up") || text_equal(action.verb, "down"));
 }
 
-static bool is_time_machine_seat(unsigned game, unsigned id) {
-    return game == 2 && (id == ZORK3_MACHINE_SEAT || id == ZORK3_SEAT_121) && z_parent(id) == ZORK3_GOLD_MACHINE;
-}
-
 static const Action inspect[] = {
     OBJECT("Look under", "look under"), OBJECT("Look inside", "look in"),
     OBJECT("Search", "search"), OBJECT("Smell", "smell"), OBJECT("Listen to", "listen to"),
@@ -478,12 +409,6 @@ static const Action travel[] = {
     OBJECT("Walk through", "walk through"), OBJECT("Cross", "cross"), OBJECT("Get out of", "get out of"),
     SENTENCE("Stand up", "stand"), SENTENCE("Land", "land"),
     DIRECTION("Push toward...", "push")
-};
-static const Action robot[] = {
-    DIRECTION("Go toward...", "robot, go"), SENTENCE("Lift cage", "robot, lift cage"),
-    SENTENCE("Push round button", "robot, push round button"),
-    SENTENCE("Push square button", "robot, push square button"),
-    SENTENCE("Push triangle button", "robot, push triangular button")
 };
 static const Action master[] = {
     DIRECTION("Go toward...", "master, go"), SENTENCE("Follow me", "master, follow me"),
@@ -747,14 +672,9 @@ static unsigned story_actions_internal(unsigned chapter, unsigned id, bool carri
             return count;
         }
         case ORDERS:
-            if (chapter == 1 && text_equal(name, "robot")) {
-                if (z_global(Z_GLOBAL_LOCATION) == ZORK2_GAS_CAGE) return copy_actions(list, robot + 1, 1);
-                unsigned count = 0;
-                list[count++] = robot[0];
-                if (z_global(Z_GLOBAL_LOCATION) == ZORK2_MACHINE_ROOM) {
-                    for (unsigned i = 2; i < sizeof(robot) / sizeof(robot[0]); i++) list[count++] = robot[i];
-                }
-                return count;
+            if (story_rules(chapter)->orders) {
+                unsigned count = story_rules(chapter)->orders(name, list);
+                if (count) return count;
             }
             if (text_equal(name, "dungeon master")) return COPY(master);
             if (text_equal(name, "demon")) return COPY(demon);
@@ -768,41 +688,23 @@ static unsigned story_actions_internal(unsigned chapter, unsigned id, bool carri
     ADD(OBJECT("Examine", "examine"));
     unsigned vertical_routes = append_vertical_route_actions(chapter, id, carried, list, count);
     count += vertical_routes;
-    if ((chapter == 1 && (text_equal(name, "robot") || text_equal(name, "demon"))) ||
-        (chapter == 2 && text_equal(name, "dungeon master")))
-        ADD(MENU("Give orders...", SHOW_ORDERS));
-    if (chapter == 2 && id == ZORK3_SUNDIAL)
-        ADD(NUMBER("Turn dial...", "turn dial to", PICK_DIGIT));
-    if (chapter == 2 && id == ZORK3_SHINY_OBJECT) ADD(OBJECT("Take", "take"));
-    if (chapter == 2 && id == ZORK3_DIAL)
-        ADD(NUMBER("Set dial...", "set dial to", PICK_YEAR));
-    if (chapter == 2 && id == ZORK3_GOLD_MACHINE) {
-        if (z_parent(chapters[chapter].player) == id) ADD(OBJECT("Get out", "get out of"));
-        else ADD(OBJECT("Enter", "enter"));
-        ADD(DIRECTION("Push toward...", "push"));
-    }
-    // The seat is a visible focus target in the time machine rooms. The story
-    // accepts GET IN SEAT and places the player inside the machine, so expose
-    // that route directly when the seat is focused. While seated, the machine
-    // itself remains the exit target and offers GET OUT OF GOLD MACHINE.
-    if (chapter == 2 && text_equal(name, "seat") && z_parent(id) == ZORK3_GOLD_MACHINE &&
-        z_parent(chapters[chapter].player) != ZORK3_GOLD_MACHINE)
-        ADD(OBJECT("Enter", "get in"));
-    if (is_time_machine_seat(chapter, id)) ADD(OBJECT("Look under", "look under"));
-    if (!(chapter == 2 && id == ZORK3_GOLD_MACHINE) && text_has(name, "boat")) {
+    count = story_rules(chapter)->actions(id, name, STORY_ACTIONS_EARLY, list, count);
+    if (text_has(name, "boat")) {
         if (z_parent(chapters[chapter].player) == id) ADD(OBJECT("Get out", "get out of"));
         else ADD(OBJECT("Enter", "enter"));
     }
-    if (!(chapter == 2 && id == ZORK3_GOLD_MACHINE) && (text_has(name, "bucket") || text_has(name, "basket"))) {
+    if (text_has(name, "bucket") || text_has(name, "basket")) {
         if (z_parent(chapters[chapter].player) == id) ADD(SENTENCE("Stand up", "stand"));
         else ADD(OBJECT("Enter", "enter"));
     }
     if (text_equal(name, "teapot")) ADD(OBJECT("Fill", "fill"));
     if (text_has(name, "panel") || text_has(name, "button")) ADD(OBJECT("Push", "push"));
     if (id >= TARGET_NORTH_WALL && id <= TARGET_WEST_WALL) ADD(OBJECT("Push", "push"));
-    if (chapter == 2 && id == ZORK3_DUNGEON_DOOR && z_global(Z_GLOBAL_LOCATION) == ZORK3_DUNGEON_ENTRANCE) {
-        ADD(OBJECT("Knock on", "knock on"));
-    } else if (z_attr(id, ATTR_CONTAINER) || z_attr(id, ATTR_DOOR) || text_has(name, "window") || text_has(name, "door")) {
+    // A story can replace Open and Close (Zork III's dungeon door takes a knock).
+    unsigned before_door = count;
+    count = story_rules(chapter)->actions(id, name, STORY_ACTIONS_DOOR, list, count);
+    if (count == before_door &&
+        (z_attr(id, ATTR_CONTAINER) || z_attr(id, ATTR_DOOR) || text_has(name, "window") || text_has(name, "door"))) {
         if (z_attr(id, ATTR_OPEN)) {
             ADD(OBJECT("Close", "close"));
             if (z_attr(id, ATTR_DOOR) || text_has(name, "window"))
@@ -814,22 +716,7 @@ static unsigned story_actions_internal(unsigned chapter, unsigned id, bool carri
     if (text_equal(name, "vial")) ADD(OBJECT("Drink from", "drink from"));
     if (text_equal(name, "rainbow")) ADD(OBJECT("Cross", "cross"));
     if (text_equal(name, "punctured boat")) ADD(TARGET("Patch with...", "plug", "with"));
-    if (chapter == 2 && id == ZORK3_VIKING_SHIP) ADD(SENTENCE("Hail sailor", "hello sailor"));
-    if (chapter == 2 && text_equal(name, "pedestal") &&
-        (z_global(Z_GLOBAL_LOCATION) == ZORK3_JEWEL_PRESENT || z_global(Z_GLOBAL_LOCATION) == ZORK3_JEWEL_947))
-        ADD(SENTENCE("Read plaque", "read plaque"));
-    if (chapter == 0 && id == ZORK1_PILE_OF_LEAVES) ADD(OBJECT("Move", "move"));
-    if (chapter == 0 && id == ZORK1_GRATING) {
-        if (z_attr(id, ATTR_OPEN)) {
-            if (z_global(Z_GLOBAL_LOCATION) == ZORK1_GRATING_ROOM) ADD(SENTENCE("Climb up", "up"));
-            else ADD(SENTENCE("Descend", "down"));
-        } else ADD(TARGET("Unlock with...", "unlock", "with"));
-    }
-    if (chapter == 0 && id == ZORK1_TROLL) ADD(OFFER("Throw item...", "throw", "at"));
-    if (chapter == 1 && id == ZORK2_DRAGON) ADD(OBJECT("Kick", "kick"));
-    if (chapter == 2 && id == ZORK3_OLD_MAN) ADD(SENTENCE("Wake", "wake man"));
-    if (chapter == 2 && id == ZORK3_HOODED_FIGURE && story_figure_defenseless() && z_parent(ZORK3_HOOD) == id)
-        ADD(SENTENCE("Remove hood", "take hood"));
+    count = story_rules(chapter)->actions(id, name, STORY_ACTIONS_LATE, list, count);
     if (text_has(name, "candles")) ADD(TARGET("Light with...", "light", "with"));
     if (text_has(name, "pole") || text_has(name, "basket")) {
         ADD(OBJECT("Lift", "lift"));
@@ -987,22 +874,8 @@ static bool action_state_allows(unsigned game, unsigned id, const ActionStateSna
 static bool probe_verb_allowed(unsigned game, unsigned id,
                                const ActionStateSnapshot *state, const char *verb) {
     if (!action_state_allows(game, id, state, verb)) return false;
-    // TM-SEAT-F sends these three forms through the same branch as Look under,
-    // including when it retrieves the concealed ring.
-    if (is_time_machine_seat(game, id) &&
-        (text_equal(verb, "pull") || text_equal(verb, "lift") || text_equal(verb, "move")))
-        return false;
-    // PLID-FCN uses Open/Raise/Move for opening and Close/Lower for closing.
-    // Keep the canonical Open or Close command and its live state check.
-    if (game == 1 && ((id == ZORK2_METAL_LID_112 && state->object_parent == ZORK2_TINY_ROOM) ||
-                      (id == ZORK2_METAL_LID_109 && state->object_parent == ZORK2_DREARY_ROOM)) &&
-        (text_equal(verb, "pull") || text_equal(verb, "lift") ||
-         text_equal(verb, "move") || text_equal(verb, "lower"))) return false;
-    // In Zork II the Gazebo table has no action handler or TAKEBIT.
-    // ITAKE picks a random refusal for it, which can resemble a successful reply.
-    if (game == 1 && id == ZORK2_TABLE_178 && state->object_parent == ZORK2_GAZEBO_16 &&
-        z_global(Z_GLOBAL_LOCATION) == ZORK2_GAZEBO_16 &&
-        !(state->attributes & (1u << ATTR_PORTABLE)) && text_equal(verb, "take")) return false;
+    if (story_rules(game)->probe_skipped &&
+        story_rules(game)->probe_skipped(id, state->object_parent, state->attributes, verb)) return false;
     if (text_equal(verb, "climb") && state->vertical_routes_known) return false;
     if (state->vertical_routes_profiled &&
         (text_equal(verb, "up") || text_equal(verb, "down")))

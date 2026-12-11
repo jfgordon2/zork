@@ -1,0 +1,35 @@
+#include "../actions.h"
+
+// Zork I's additions to the action menus and its scoped refusals.
+
+static bool zork1_refusal(unsigned id, const char *verb, const char *reply) {
+    if (verb && text_equal(verb, "climb") &&
+        text_has(reply, "You can't get up there with what you're carrying.")) return true;
+    if (id == ZORK1_MAGIC_BOAT && verb && text_equal(verb, "light") &&
+        text_has(reply, "If you wish to burn the magic boat, you should say so.")) return true;
+    // The house parser accepts OPEN as a synonym for ENTER at the window.
+    if (id == ZORK1_WHITE_HOUSE && verb && text_equal(verb, "open") &&
+        z_global(Z_GLOBAL_LOCATION) == ZORK1_BEHIND_HOUSE)
+        return true;
+    return false;
+}
+
+static unsigned zork1_menu(unsigned id, const char *name, StoryActionSlot slot, Action list[MAX_ACTIONS],
+                           unsigned count) {
+    (void)name;
+    if (slot != STORY_ACTIONS_LATE) return count;
+    if (id == ZORK1_PILE_OF_LEAVES) STORY_ADD(OBJECT("Move", "move"));
+    if (id == ZORK1_GRATING) {
+        if (z_attr(id, ATTR_OPEN)) {
+            if (z_global(Z_GLOBAL_LOCATION) == ZORK1_GRATING_ROOM) STORY_ADD(SENTENCE("Climb up", "up"));
+            else STORY_ADD(SENTENCE("Descend", "down"));
+        } else STORY_ADD(TARGET("Unlock with...", "unlock", "with"));
+    }
+    if (id == ZORK1_TROLL) STORY_ADD(OFFER("Throw item...", "throw", "at"));
+    return count;
+}
+
+const StoryActions zork1_actions = {
+    .refusal = zork1_refusal,
+    .actions = zork1_menu,
+};

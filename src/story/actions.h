@@ -1,0 +1,43 @@
+#ifndef ZORK_STORY_ACTIONS_H
+#define ZORK_STORY_ACTIONS_H
+
+#include "../interaction.h"
+
+// Each story's additions to the shared action menus and reply checks
+// (interaction.c), in story/zorkN/actions.c. Like the scenes, these are linked
+// wherever interaction.c is, without the rest of the story rules.
+
+#define OBJECT(label, verb) {label, verb, NULL, DO_OBJECT}
+#define TARGET(label, verb, prep) {label, verb, prep, PICK_TARGET}
+#define SELF(label, verb, prep) {label, verb, prep, PICK_SELF}
+#define OFFER(label, verb, prep) {label, verb, prep, PICK_ITEM}
+#define SENTENCE(label, verb) {label, verb, NULL, DO_LITERAL}
+#define DIRECTION(label, prefix) {label, prefix, NULL, PICK_DIRECTION}
+#define MENU(label, kind) {label, NULL, NULL, kind}
+#define NUMBER(label, verb, kind) {label, verb, NULL, kind}
+
+// Adds an action to list while leaving room for "More actions...".
+#define STORY_ADD(action) do { if (count < MAX_ACTIONS - 1) list[count++] = (Action)action; } while (0)
+
+// Where in an object's menu a story adds its own actions.
+typedef enum {
+    STORY_ACTIONS_EARLY, // after Examine and the object's routes
+    STORY_ACTIONS_DOOR,  // in place of Open and Close; adding any skips those
+    STORY_ACTIONS_LATE,  // after the shared verbs for named things
+} StoryActionSlot;
+
+typedef struct {
+    // Whether a reply that reads like a result is the story declining the action.
+    bool (*refusal)(unsigned id, const char *verb, const char *reply);
+    // Adds the story's actions for one slot of the menu and returns the new count.
+    unsigned (*actions)(unsigned id, const char *name, StoryActionSlot slot, Action list[MAX_ACTIONS],
+                        unsigned count);
+    // A character's orders, or 0 for the shared ones.
+    unsigned (*orders)(const char *name, Action list[MAX_ACTIONS]);
+    // Whether probing this verb on the object would mislead, so the menu skips it.
+    bool (*probe_skipped)(unsigned id, unsigned parent, uint32_t attributes, const char *verb);
+} StoryActions;
+
+extern const StoryActions zork1_actions, zork2_actions, zork3_actions;
+
+#endif
