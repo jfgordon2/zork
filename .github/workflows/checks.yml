@@ -1,0 +1,60 @@
+name: Check pull requests
+
+# The same checks the release build runs, on every pull request, plus a memory
+# budget comparison with the pull request's base. Releases still come only from
+# pushes to main (release.yml).
+on:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    # Same toolchain image as the Dockerfile's documented local build.
+    container: devkitpro/devkitarm:20260610
+    env:
+      CROSS: /opt/devkitpro/devkitARM/bin/arm-none-eabi-
+      PYTHON: python3
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Install host tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends python3-pil gcc libc6-dev git
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      # Includes the golden trace of every frame, reply, and save along the six routes.
+      - name: Test
+        run: make test
+
+      - name: Check action profiles
+        run: make test-action-profiles
+
+      - name: Build trilogy ROM
+        run: make all
+
+      - name: Check ROM header
+        run: make test-roms
+
+      - name: Check button screens
+        run: make test-button-screens
+
+      - name: Compare memory budget with the base branch
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          make build/rom-budget.json
+          git worktree add --detach /tmp/base "$BASE_SHA"
+          make -C /tmp/base build/trilogy.elf
+          python3 tools/rom_budget.py report /tmp/base/build/trilogy.elf /tmp/base-budget.json
+          python3 tools/rom_budget.py compare /tmp/base-budget.json build/rom-budget.json \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash
