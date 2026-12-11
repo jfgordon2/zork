@@ -40,7 +40,7 @@ static unsigned guardian_passage_destination(unsigned room, unsigned direction) 
 static unsigned protected_guardian_destination(unsigned room, unsigned direction) {
     unsigned destination = guardian_passage_destination(room, direction);
     if (!destination) return 0;
-    unsigned turns = z_guardian_protection_turns_remaining();
+    unsigned turns = zork3_guardian_protection_turns_remaining();
     unsigned current = z_global(Z_GLOBAL_LOCATION);
     if (room == current && turns) return destination;
     // A two-step crossing must enter the middle room immediately. Replan
@@ -123,7 +123,7 @@ bool dungeon_admission(unsigned chapter, unsigned from, unsigned to) {
 
 unsigned scenic_vista_turns_remaining(unsigned chapter, unsigned room) {
     return chapter == 2 && room != ZORK3_SCENIC_VISTA
-        ? z_scenic_vista_turns_remaining() : 0;
+        ? zork3_vista_return_turns_remaining() : 0;
 }
 
 // Refusals worth reading: a joke, a clue, or a piece of the story. Paths keeps these.
@@ -144,7 +144,7 @@ static bool zork3_refusal_worth_reading(unsigned room, unsigned direction) {
 }
 
 static const char *zork3_path_restriction(unsigned room, unsigned direction, unsigned fixed) {
-    if (room == ZORK3_UNDERWATER && direction == GRAPH_DIR_UP && z_lake_roc_pending()) return "Dangerous";
+    if (room == ZORK3_UNDERWATER && direction == GRAPH_DIR_UP && zork3_lake_roc_pending()) return "Dangerous";
     if ((fixed == ZORK3_GUARDIANS_HALL || room == ZORK3_GUARDIANS_HALL ||
          room == ZORK3_GUARDIANS_SOUTH || room == ZORK3_GUARDIANS_NORTH) &&
         guardian_passage_destination(room, direction) && !protected_guardian_destination(room, direction))

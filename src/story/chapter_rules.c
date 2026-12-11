@@ -5,6 +5,7 @@
 #include "zork1/rules.h"
 #include "zork2/rules.h"
 #include "zork3/rules.h"
+#include "../zmachine.h"
 
 const ChapterRules chapter_rules[CHAPTERS] = {
     {
@@ -24,6 +25,8 @@ const ChapterRules chapter_rules[CHAPTERS] = {
         .lantern = ZORK1_BRASS_LANTERN, .lantern_turns = 385,
         .matchbook = ZORK1_MATCHBOOK, .match_count = ZORK1_MATCH_COUNT,
         .candles = ZORK1_CANDLES, .candle_turns = ZORK1_CANDLE_TURNS,
+        .candle_turns_remaining = zork1_candle_turns_remaining,
+        .sees_in_darkness = zork1_player_is_ghost,
         .glowing_sword = true,
     },
     {
@@ -43,6 +46,7 @@ const ChapterRules chapter_rules[CHAPTERS] = {
         .distant_targets = zork2_distant_targets,
         .lantern = ZORK2_LAMP, .lantern_turns = 650,
         .matchbook = ZORK2_MATCHBOOK, .match_count = ZORK2_MATCH_COUNT,
+        .sees_in_darkness = zork2_player_always_lit,
         .glowing_sword = true,
     },
     {
@@ -61,3 +65,19 @@ const ChapterRules chapter_rules[CHAPTERS] = {
         .trilogy_won = "Your potential is",
     },
 };
+
+unsigned matches_remaining(unsigned chapter) {
+    unsigned global = chapter < CHAPTERS ? chapter_rules[chapter].match_count : 0;
+    unsigned count = global ? z_global(global) : 0;
+    return count ? count - 1 : 0;
+}
+
+unsigned candle_turns_remaining(unsigned chapter) {
+    return chapter < CHAPTERS && chapter_rules[chapter].candle_turns_remaining
+        ? chapter_rules[chapter].candle_turns_remaining() : 0;
+}
+
+bool sees_in_darkness(unsigned chapter) {
+    return chapter < CHAPTERS && chapter_rules[chapter].sees_in_darkness &&
+           chapter_rules[chapter].sees_in_darkness();
+}

@@ -320,7 +320,7 @@ typedef struct {
     uint16_t release, checksum;
     uint16_t take_limit, take_fumble, clock_tick;
     uint16_t lantern_timer, hazard_timer[2];
-    uint16_t lantern_clock_entry, air_clock_entry;
+    uint16_t lantern_clock_entry;
     uint32_t combat;
     uint8_t winner_global, player, lamp_table_global;
     uint16_t candle_timer, match_timer;
@@ -333,22 +333,29 @@ typedef struct {
 // Zork III's JIGS-UP also sends the lamp back to the Endless Stair first.
 static const StoryDifficulty story_difficulty[] = {
     // I: lantern, maintenance flood, river current, VILLAIN-BLOW result; I-CANDLES, I-MATCH.
-    {119, 0xbf44, 0x9955, 0x9999, 0x567f, 0x7316, {0x6386, 0x789b}, 0x2448, 0, 0x10316, 130, 44, 58,
+    {119, 0xbf44, 0x9955, 0x9999, 0x567f, 0x7316, {0x6386, 0x789b}, 0x2448, 0x10316, 130, 44, 58,
      0x732b, 0x7307, 0x10fe2, 0},
     // II: lantern, gas cage, ledge collapse, Wizard spell chance; match.
-    {63, 0x4492, 0x9b65, 0x9ba7, 0x562b, 0x6d26, {0x6152, 0x5608}, 0x250f, 0, 0x1191f, 134, 40, 60,
+    {63, 0x4492, 0x9b65, 0x9ba7, 0x562b, 0x6d26, {0x6152, 0x5608}, 0x250f, 0x1191f, 134, 40, 60,
      0, 0x6cb4, 0x12433, 0},
     // III: lantern, lake dive, pine wall, shadow's heavy wound chance.
-    {25, 0xf645, 0x989a, 0x98de, 0x4ef7, 0x4f77, {0x8a11, 0x5f3d}, 0x221a, 0x2208, 0xfc3f, 167, 35, 72,
+    {25, 0xf645, 0x989a, 0x98de, 0x4ef7, 0x4f77, {0x8a11, 0x5f3d}, 0x221a, 0xfc3f, 167, 35, 72,
      0, 0, 0x0dcc1, 0x0dca0},
 };
 static const StoryDifficulty *difficulty_story;
 static unsigned difficulty_options;
 
 // A clock entry holds an enabled word, signed tick count, then packed routine.
-static unsigned clock_turns_remaining(unsigned entry, unsigned routine, bool require_enabled) {
-    if (!entry || entry + 2 > vm.header.staticmem_addr || read_word(memory + entry) != routine ||
-        (require_enabled && !read_word(memory + entry - 4)))
+static bool clock_entry_runs(unsigned entry, unsigned routine) {
+    return entry && entry + 2 <= vm.header.staticmem_addr && read_word(memory + entry) == routine;
+}
+
+bool z_clock_enabled(unsigned entry, unsigned routine) {
+    return clock_entry_runs(entry, routine) && read_word(memory + entry - 4);
+}
+
+unsigned z_clock_turns_remaining(unsigned entry, unsigned routine, bool require_enabled) {
+    if (!clock_entry_runs(entry, routine) || (require_enabled && !read_word(memory + entry - 4)))
         return 0;
     unsigned ticks = read_word(memory + entry - 2);
     return ticks <= INT16_MAX ? ticks : 0;
@@ -357,15 +364,15 @@ static unsigned clock_turns_remaining(unsigned entry, unsigned routine, bool req
 bool z_lantern_has_fuel(void) {
     // The lantern schedules several warnings before it finally goes out.
     return difficulty_story &&
-           clock_turns_remaining(difficulty_story->lantern_clock_entry,
+           z_clock_turns_remaining(difficulty_story->lantern_clock_entry,
                                  difficulty_story->lantern_timer, false) != 0;
 }
 
 // A light that burns down in stages: a clock entry counts down to the next
 // stage, and a table of {ticks, message} pairs ending at 0 lists the stages
 // after it. The table global points at the next pair.
-static unsigned staged_light_turns(unsigned clock_entry, unsigned timer, unsigned table_global) {
-    unsigned turns = clock_turns_remaining(clock_entry, timer, false);
+unsigned z_staged_light_turns(unsigned clock_entry, unsigned timer, unsigned table_global) {
+    unsigned turns = z_clock_turns_remaining(clock_entry, timer, false);
     if (!turns) return 0;
     // The stage tables are constant, and some sit above high memory, so read
     // them through the interpreter's view of the whole story.
@@ -378,83 +385,9 @@ static unsigned staged_light_turns(unsigned clock_entry, unsigned timer, unsigne
 }
 
 unsigned z_lantern_turns_remaining(void) {
-    return difficulty_story ? staged_light_turns(difficulty_story->lantern_clock_entry,
+    return difficulty_story ? z_staged_light_turns(difficulty_story->lantern_clock_entry,
                                                  difficulty_story->lantern_timer,
                                                  difficulty_story->lamp_table_global) : 0;
-}
-
-unsigned z_candle_turns_remaining(void) {
-    // Only Zork I has candles: I-CANDLES and CANDLE-TABLE.
-    enum { CANDLE_CLOCK = 0x244e, CANDLE_TIMER = 0x732b, CANDLE_TABLE = 106 };
-    return difficulty_story == &story_difficulty[0] ? staged_light_turns(CANDLE_CLOCK, CANDLE_TIMER, CANDLE_TABLE) : 0;
-}
-
-unsigned z_matches_remaining(void) {
-    // MATCH-COUNT refuses to light the last one, so a fresh book of 6 lights 5.
-    unsigned count = difficulty_story == &story_difficulty[0] ? z_global(ZORK1_MATCH_COUNT) :
-                     difficulty_story == &story_difficulty[1] ? z_global(ZORK2_MATCH_COUNT) : 0;
-    return count ? count - 1 : 0;
-}
-
-bool z_zork1_player_is_ghost(void) {
-    enum { DEAD = 96 };
-    return difficulty_story == &story_difficulty[0] && z_global(DEAD) != 0;
-}
-
-bool z_player_can_see_in_darkness(void) {
-    // Zork II's Fluoresce spell sets ALWAYS-LIT for the rest of the game.
-    enum { ALWAYS_LIT = 26 };
-    return z_zork1_player_is_ghost() ||
-           (difficulty_story == &story_difficulty[1] && z_global(ALWAYS_LIT));
-}
-
-bool z_treasure_room_thief_attack(void) {
-    // Zork I release 119 summons the Thief on entry while I-THIEF is
-    // enabled and the player is alive. This clock runs indefinitely.
-    enum { THIEF_CLOCK = 0x2454, THIEF_TIMER = 0x8481 };
-    return difficulty_story == &story_difficulty[0] && !z_zork1_player_is_ghost() &&
-           read_word(memory + THIEF_CLOCK) == THIEF_TIMER &&
-           read_word(memory + THIEF_CLOCK - 4) == 1;
-}
-
-unsigned z_lake_air_turns_remaining(void) {
-    return difficulty_story
-        ? clock_turns_remaining(difficulty_story->air_clock_entry, difficulty_story->hazard_timer[0], true)
-        : 0;
-}
-
-unsigned z_guardian_protection_turns_remaining(void) {
-    // Zork III release 25 checks invisibility before ticking the potion clock.
-    enum { INVISIBLE = 20, POTION_CLOCK = 0x219c, POTION_TIMER = 0x91d5 };
-    return difficulty_story == &story_difficulty[2] && z_global(INVISIBLE)
-        ? clock_turns_remaining(POTION_CLOCK, POTION_TIMER, true) : 0;
-}
-
-bool z_lake_roc_pending(void) {
-    // The attack clock also expires while the player is underwater.
-    enum { ROC_CLOCK = 0x21fc, ROC_TIMER = 0x8b26 };
-    return difficulty_story == &story_difficulty[2] &&
-           clock_turns_remaining(ROC_CLOCK, ROC_TIMER, true) != 0;
-}
-
-unsigned z_scenic_vista_turns_remaining(void) {
-    enum { VISTA_RETURN_CLOCK = 0x21f6, VISTA_RETURN_TIMER = 0x8bbe };
-    return difficulty_story == &story_difficulty[2]
-        ? clock_turns_remaining(VISTA_RETURN_CLOCK, VISTA_RETURN_TIMER, true) : 0;
-}
-
-unsigned z_dusty_room_collapse_turns_remaining(void) {
-    enum { BLAST_ROOM = 50, DUSTY_ROOM = 182, COLLAPSE_CLOCK = 0x24c7, COLLAPSE_TIMER = 0x55c8 };
-    return difficulty_story == &story_difficulty[1] && z_global(BLAST_ROOM) == DUSTY_ROOM
-        ? clock_turns_remaining(COLLAPSE_CLOCK, COLLAPSE_TIMER, true) : 0;
-}
-
-bool z_wide_ledge_collapse_pending(void) {
-    enum { LEDGE_CLOCK = 0x24c1 };
-    // The Dusty Room collapse starts the ledge's second clock.
-    return difficulty_story == &story_difficulty[1] &&
-           (z_dusty_room_collapse_turns_remaining() ||
-            clock_turns_remaining(LEDGE_CLOCK, difficulty_story->hazard_timer[1], true));
 }
 
 enum { JG_SMALL_VARIABLE = 0x23, JG_TWO_VARIABLES = 0x63, TEST_ATTR_VARIABLE_SMALL = 0x4a,

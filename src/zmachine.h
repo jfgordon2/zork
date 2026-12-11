@@ -63,17 +63,15 @@ unsigned z_difficulty(void);
 unsigned z_carrying_capacity_bonus(void);
 bool z_lantern_has_fuel(void);
 unsigned z_lantern_turns_remaining(void);
-unsigned z_candle_turns_remaining(void);
-unsigned z_matches_remaining(void);
-bool z_zork1_player_is_ghost(void);
-bool z_player_can_see_in_darkness(void);
-bool z_treasure_room_thief_attack(void);
-unsigned z_lake_air_turns_remaining(void);
-unsigned z_guardian_protection_turns_remaining(void);
-bool z_lake_roc_pending(void);
-unsigned z_scenic_vista_turns_remaining(void);
-unsigned z_dusty_room_collapse_turns_remaining(void);
-bool z_wide_ledge_collapse_pending(void);
+// The story's own clocks, for the story code that knows where they are. A
+// clock entry is the address of its routine word in the clock table; routine
+// is the packed address it calls. Each reads 0 or false unless that routine
+// is scheduled there (and, where asked, enabled).
+bool z_clock_enabled(unsigned entry, unsigned routine);
+unsigned z_clock_turns_remaining(unsigned entry, unsigned routine, bool require_enabled);
+// A light that burns down in stages: its clock's ticks plus the stages left in
+// the table the global points at.
+unsigned z_staged_light_turns(unsigned clock_entry, unsigned timer, unsigned table_global);
 void z_name(unsigned object, char *text, size_t capacity);
 unsigned z_dictionary_size(void);
 unsigned z_story_generation(void);

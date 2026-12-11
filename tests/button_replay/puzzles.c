@@ -742,8 +742,8 @@ void check_light_meters(void) {
     for (unsigned game = 0; game < 3; game++) {
         start_story(game, 7);
         require(z_lantern_turns_remaining() == chapter_rules[game].lantern_turns, "a fresh lantern did not start full");
-        require(z_matches_remaining() == (game < 2 ? 5u : 0u), "a fresh matchbook did not hold five matches");
-        require(z_candle_turns_remaining() == (game ? 0u : (unsigned)ZORK1_CANDLE_TURNS),
+        require(matches_remaining(game) == (game < 2 ? 5u : 0u), "a fresh matchbook did not hold five matches");
+        require(zork1_candle_turns_remaining() == (game ? 0u : (unsigned)ZORK1_CANDLE_TURNS),
                 "fresh candles did not start full");
     }
     require(light_meter_segments(0, 385) == 0 && light_meter_segments(1, 385) == 1 &&
@@ -752,8 +752,8 @@ void check_light_meters(void) {
 
     // At the Entrance to Hades the candles burn, the lantern is off, and one match is used.
     replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "read black book", 2);
-    unsigned lantern = z_lantern_turns_remaining(), candles = z_candle_turns_remaining();
-    require(lantern && lantern < 385 && candles && candles < 75 && z_matches_remaining() == 4,
+    unsigned lantern = z_lantern_turns_remaining(), candles = zork1_candle_turns_remaining();
+    require(lantern && lantern < 385 && candles && candles < 75 && matches_remaining(0) == 4,
             "the route did not burn the lantern, candles, and a match");
     tap_button('s');
     expect_screen(BAG);
@@ -797,9 +797,9 @@ static unsigned zork1_match_turns(unsigned options) {
 static unsigned zork1_candle_burn(unsigned options) {
     save_write_difficulty(SRAM, options);
     replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "read black book", 2);
-    unsigned before = z_candle_turns_remaining();
+    unsigned before = zork1_candle_turns_remaining();
     for (unsigned i = 0; i < 20; i++) award_command("wait"); // Each wait passes three turns.
-    return before - z_candle_turns_remaining();
+    return before - zork1_candle_turns_remaining();
 }
 
 void check_longer_light_sources(void) {
@@ -856,7 +856,7 @@ static bool carried_after_death(unsigned game, unsigned options) {
         replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "read black book", 1);
         static const char *const die[] = {"down", "turn off brass lantern", "north", "north", "north"};
         for (unsigned i = 0; i < sizeof die / sizeof *die; i++) award_command(die[i]);
-        require(z_zork1_player_is_ghost(), "the grue did not leave the player a spirit");
+        require(zork1_player_is_ghost(), "the grue did not leave the player a spirit");
     } else {
         start_story(game, 7);
         award_command("take lamp");
@@ -882,7 +882,7 @@ void check_keep_belongings(void) {
         static const char *const walk[] = {"up", "north", "north", "north", "southeast", "east", "down",
                                            "south", "south", "pray"};
         for (unsigned i = 0; i < sizeof walk / sizeof *walk; i++) award_command(walk[i]);
-        require(!z_zork1_player_is_ghost() && z_parent(chapter_rules[0].lantern) == 44,
+        require(!zork1_player_is_ghost() && z_parent(chapter_rules[0].lantern) == 44,
                 "the resurrected player lost the lantern");
     }
     save_write_difficulty(SRAM, 0);

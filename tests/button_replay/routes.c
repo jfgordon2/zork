@@ -115,7 +115,7 @@ void run_route(unsigned game, const char *route, unsigned seed,
             AudioCue cue = audio_take_story_cue();
             if (text_has(response, "the thief breathes his last breath")) {
                 require(cue == AUDIO_CUE_THIEF_DEFEAT, "defeating the thief did not play its cue");
-                require(!z_treasure_room_thief_attack(), "defeating the thief left his entry attack enabled");
+                require(!zork1_treasure_room_thief_attack(), "defeating the thief left his entry attack enabled");
                 checked_thief_defeat = true;
             } else if (text_has(response, "The thief is staggered") ||
                        text_has(response, "The thief is struck on the arm") ||
@@ -544,7 +544,7 @@ void check_underwater_route_guidance(void) {
     fixture = "low air guidance and forced surfacing";
     restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/route-184-lit.sav");
     walk_to(9, ZORK3_UNDERWATER);
-    require(z_lake_air_turns_remaining() == 2 && urgent_route_direction() == GRAPH_DIR_OTHER,
+    require(zork3_lake_air_turns_remaining() == 2 && urgent_route_direction() == GRAPH_DIR_OTHER,
             "the initial dive showed a premature low-air warning");
     render();
     require(!room_warning_visible(low_air_warning), "the room warned before air was low");
@@ -568,7 +568,7 @@ void check_underwater_route_guidance(void) {
     walk_to(9, ZORK3_UNDERWATER);
     send_command("wait"); finish_turn();
     world_graph_reset(&graph);
-    require(z_lake_air_turns_remaining() == 1, "expected the last turn of air");
+    require(zork3_lake_air_turns_remaining() == 1, "expected the last turn of air");
     send_command("wait"); finish_turn();
     require(here.room_object == ZORK3_LAKE && !world_graph_destination(&graph, ZORK3_UNDERWATER, 8) &&
             world_graph_destination(&graph, ZORK3_UNDERWATER, GRAPH_DIR_OTHER) == ZORK3_LAKE,
@@ -640,11 +640,11 @@ void check_route_hazard_restrictions(void) {
     route_destination = ZORK3_LAKE;
     refresh_route_guidance();
     render();
-    require(z_lake_roc_pending() && room_warning_visible("Roc above") && !world_route_len,
+    require(zork3_lake_roc_pending() && room_warning_visible("Roc above") && !world_route_len,
             "the roc did not suppress the surfacing route and warn the player");
     send_command("look"); finish_turn();
     render();
-    require(!z_lake_roc_pending() && room_warning_visible(low_air_warning) &&
+    require(!zork3_lake_roc_pending() && room_warning_visible(low_air_warning) &&
             world_route_len == 1 && urgent_route_direction() == 8,
             "safe surfacing did not return after the roc passed");
     walk_to(8, ZORK3_LAKE);
@@ -714,13 +714,13 @@ void check_collapse_guidance_and_banker_escort(void) {
     send_command("wait"); finish_turn();
     send_command("look"); finish_turn();
     send_command("look"); finish_turn();
-    require(z_dusty_room_collapse_turns_remaining() == 1 &&
+    require(zork2_dusty_room_collapse_turns_remaining() == 1 &&
             !z_attr(ZORK2_DUSTY_ROOM, ZORK2_ATTR_ROOM_COLLAPSED) &&
             route_destination == ZORK2_DUSTY_ROOM && !world_route_len,
             "guidance led into the Dusty Room on the fatal tick");
     send_command("look"); finish_turn();
     require(z_attr(ZORK2_DUSTY_ROOM, ZORK2_ATTR_ROOM_COLLAPSED) &&
-            z_wide_ledge_collapse_pending() && !world_route_len,
+            zork2_wide_ledge_collapse_pending() && !world_route_len,
             "guidance retained the route once rubble blocked it");
     walk_to(2, ZORK2_WIDE_LEDGE);
     require(text_has(response, "blocked by debris"), "South was not blocked after the collapse");
@@ -757,21 +757,21 @@ void check_guardian_route_guidance(void) {
     fixture = "Zork III timed Guardian guidance";
     const char *save = "qa/mgba-room-gallery/route-data/zork-iii-audit/guardians-after-potion.sav";
     restore_checkpoint(2, save);
-    require(z_guardian_protection_turns_remaining() == 2, "expected two protected moves");
+    require(zork3_guardian_protection_turns_remaining() == 2, "expected two protected moves");
     send_command("northeast"); finish_turn();
     require(here.room_object == ZORK3_GUARDIANS_HALL &&
             world_graph_destination(&graph, ZORK3_GUARDIANS_SOUTH, 0) == ZORK3_GUARDIANS_HALL,
             "Northeast did not record a canonical North crossing");
     route_destination = ZORK3_GUARDIANS_SOUTH;
     refresh_route_guidance();
-    require(z_guardian_protection_turns_remaining() == 1 &&
+    require(zork3_guardian_protection_turns_remaining() == 1 &&
             world_route_len == 1 && displayed_route_direction() == 2,
             "guidance omitted the safe last-turn return");
     walk_to(2, ZORK3_GUARDIANS_SOUTH);
     route_destination = ZORK3_GUARDIANS_HALL;
     refresh_route_guidance();
     GraphEdge crossing = {ZORK3_GUARDIANS_SOUTH, 0, ZORK3_GUARDIANS_HALL};
-    require(!z_guardian_protection_turns_remaining() && !world_route_len &&
+    require(!zork3_guardian_protection_turns_remaining() && !world_route_len &&
             map_connection_style(&crossing) == MAP_STYLE_CONDITIONAL,
             "an expired crossing stayed active or disappeared from the map");
     walk_to(0, ZORK3_ENDLESS_STAIR);
@@ -1185,7 +1185,7 @@ void check_ghost_altar_guidance(void) {
     send_command("untie rope"); finish_turn();
     Targets before_death = carried;
     send_command("jump"); finish_turn();
-    require(here.room_object == ZORK1_HADES_GATE && z_zork1_player_is_ghost() &&
+    require(here.room_object == ZORK1_HADES_GATE && zork1_player_is_ghost() &&
             !here.dark && !z_child(chapters[0].player) && !z_global(ZORK1_DOME_ROPE_TIED),
             "jumping from the Dome Room did not make the player a ghost");
     for (unsigned i = 0; i < before_death.count; i++) {
@@ -1214,7 +1214,7 @@ void check_ghost_altar_guidance(void) {
     }
     require(!route_destination, "guidance did not clear the Altar mark");
     send_command("pray"); finish_turn();
-    require(!z_zork1_player_is_ghost() && text_has(response, "deep in the woods"),
+    require(!zork1_player_is_ghost() && text_has(response, "deep in the woods"),
             "praying at the Altar did not revive the player");
     puts("Hades to Altar ghost guidance passed.");
 }

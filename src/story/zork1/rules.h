@@ -37,6 +37,12 @@ uint16_t zork1_trophy_score_before(void);
 bool zork1_clue_found(const char *response);
 bool zork1_word_hidden(const char *word);
 
+// Zork I's clocks and flags (clocks.c).
+unsigned zork1_candle_turns_remaining(void);
+bool zork1_player_is_ghost(void);
+// The Thief will attack when the player next enters the Treasure Room.
+bool zork1_treasure_room_thief_attack(void);
+
 // Zork I's travel helpers (travel.c), for its own rules and the tests.
 bool river_drift(unsigned chapter, unsigned from, unsigned to);
 bool boat_occupied_at(unsigned room);

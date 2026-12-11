@@ -989,7 +989,7 @@ static void draw_light_meter(unsigned id, int y) {
     const ChapterRules *rules = &chapter_rules[here.chapter];
     if (id == rules->matchbook) {
         char text[12];
-        number(text, z_matches_remaining());
+        number(text, matches_remaining(here.chapter));
         append_text(text, sizeof text, " left");
         label(LIGHT_METER_RIGHT - label_width(text), y, text, UI_DIM);
         return;
@@ -999,7 +999,7 @@ static void draw_light_meter(unsigned id, int y) {
         remaining = z_lantern_turns_remaining();
         full = rules->lantern_turns;
     } else if (id == rules->candles) {
-        remaining = z_candle_turns_remaining();
+        remaining = candle_turns_remaining(here.chapter);
         full = rules->candle_turns;
     } else return;
     unsigned filled = light_meter_segments(remaining, full);

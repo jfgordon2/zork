@@ -16,7 +16,7 @@ static const uint8_t zork1_treasures[] = {
 
 void zork1_next_steps(NextStepList *list, unsigned player) {
     // A spirit can do nothing else until it returns to life.
-    if (z_zork1_player_is_ghost()) {
+    if (zork1_player_is_ghost()) {
         suggest(list, true, ZORK1_ALTAR, "Find a way to resurrect yourself.", "What happens when you die in Zork I?");
         return;
     }

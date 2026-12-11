@@ -32,6 +32,13 @@ typedef struct {
 enum { MUSEUM_ERA_COUNT = 3 };
 extern const MuseumEra museum_eras[MUSEUM_ERA_COUNT];
 
+// Zork III's clocks (clocks.c).
+unsigned zork3_lake_air_turns_remaining(void);
+unsigned zork3_guardian_protection_turns_remaining(void);
+bool zork3_lake_roc_pending(void);
+// Turns before the Scenic Vista takes the player back to it.
+unsigned zork3_vista_return_turns_remaining(void);
+
 // Zork III's travel helpers (travel.c), for its own rules and the tests.
 bool museum_time_jump(unsigned chapter, unsigned from, unsigned to);
 bool scenic_vista_return_edge(unsigned chapter, const GraphEdge *edge);
