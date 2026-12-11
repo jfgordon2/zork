@@ -36,7 +36,6 @@ typedef enum {
 } SpeechResult;
 
 void speech_open(SpeechPicker *speech, WordMode mode);
-unsigned speech_word_limit(const SpeechPicker *speech);
 void speech_phrase(const SpeechPicker *speech, char phrase[WORDS_PER_COMMAND * Z_WORD_MAX]);
 // word_allowed may hide words the player should not see yet; NULL allows all.
 SpeechResult speech_press(SpeechPicker *speech, uint16_t pressed, bool showing_words,

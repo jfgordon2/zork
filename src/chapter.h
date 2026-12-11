@@ -33,7 +33,6 @@ extern const Color art_west[];
 
 // Attributes Infocom numbered differently in each game.
 bool story_touched(unsigned chapter, unsigned object);
-bool story_invisible(unsigned chapter, unsigned object);
 bool story_transparent(unsigned chapter, unsigned object);
 bool story_dark(unsigned chapter);
 unsigned story_item_weight(unsigned chapter, unsigned object);

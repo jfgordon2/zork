@@ -55,7 +55,7 @@ static bool restored_snapshot;
 TRILOGY_INTERNAL unsigned award_chapter;
 TRILOGY_INTERNAL bool award_from_launcher;
 TRILOGY_INTERNAL AwardResetStatus award_reset_status;
-TRILOGY_INTERNAL unsigned entropy_state;
+static unsigned entropy_state;
 // Hint nudges: two bits per room count the attention it has had (see
 // ROOM_ATTENTION_FULL and HINT_NUDGE_TURNS in trilogy_internal.h).
 static unsigned room_attention_turns;
@@ -82,7 +82,7 @@ static unsigned menu_prefill_idle;
 TRILOGY_INTERNAL bool primary_menu_refresh_needed;
 static uint32_t menu_filter_ticks;
 TRILOGY_INTERNAL MenuFilterKey menu_filter_key;
-TRILOGY_INTERNAL void cancel_menu_filter(void) {
+static void cancel_menu_filter(void) {
     if (story_menu_filter_active()) story_menu_filter_cancel();
     menu_filter_running = false;
     menu_filter_armed = false;
@@ -999,7 +999,7 @@ static void draw_light_meter(unsigned id, int y) {
         fill(x + (int)i * 4, y + 1, 3, 5, i < filled ? lit : UI_LINE);
 }
 
-TRILOGY_INTERNAL void draw_drawer(void) {
+static void draw_drawer(void) {
     char object[Z_NAME_MAX], item[Z_NAME_MAX];
     const char *title_text = "";
     unsigned count = list_count(), first = view_start(count);
@@ -1842,7 +1842,7 @@ TRILOGY_INTERNAL void back_out(void) {
     clamp_action_row();
 }
 
-TRILOGY_INTERNAL void handle_input(uint16_t pressed) {
+static void handle_input(uint16_t pressed) {
     clamp_action_row();
     if (nav.screen == LAUNCHER) {
         if (pressed & (KEY_UP | KEY_LEFT)) rotate(&here.chapter, CHAPTERS, false);
@@ -2348,7 +2348,7 @@ TRILOGY_INTERNAL bool step_primary_menu_filter(void) {
 // menus they might open next. Batches are short so animation and input keep up,
 // and wait for a pause so that moving quickly costs nothing.
 
-TRILOGY_INTERNAL bool menu_prefill_screen(void) {
+static bool menu_prefill_screen(void) {
     return nav.screen == EXPLORE || nav.screen == NEARBY || nav.screen == BAG;
 }
 

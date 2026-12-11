@@ -193,7 +193,6 @@ void draw_scaled_scene_sprite(const SceneSprite *art, int x, int y, int width, i
 void draw_hanging_rope(int x, int top, int end);
 void draw_fuse_spark(int x, int y);
 void scene_segment(ScenePoint a, ScenePoint b, Color color);
-void content_pixel(int x, int y, Color color);
 
 // Focus boxes: report where the focused object is drawn, and frame it.
 void report_focused(unsigned object, int x, int y, int width, int height);

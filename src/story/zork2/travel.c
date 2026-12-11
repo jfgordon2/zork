@@ -74,66 +74,69 @@ static bool zork2_refusal_worth_reading(unsigned room, unsigned direction) {
 
 static const char *zork2_path_restriction(unsigned room, unsigned direction, unsigned fixed) {
     (void)fixed;
-    if ((room == ZORK2_WIDE_LEDGE && direction == 2) ||
-        (room == ZORK2_DUSTY_ROOM && direction == 0)) {
+    if ((room == ZORK2_WIDE_LEDGE && direction == GRAPH_DIR_SOUTH) ||
+        (room == ZORK2_DUSTY_ROOM && direction == GRAPH_DIR_NORTH)) {
         if (z_attr(ZORK2_DUSTY_ROOM, ZORK2_ATTR_ROOM_COLLAPSED) ||
             z_attr(ZORK2_WIDE_LEDGE, ZORK2_ATTR_ROOM_COLLAPSED))
             return "Debris";
         if (room == ZORK2_WIDE_LEDGE && z_dusty_room_collapse_turns_remaining() == 1)
             return "Collapse due";
     }
-    if (room == ZORK2_DEPOSITORY && (direction == 1 || direction == 3) &&
+    if (room == ZORK2_DEPOSITORY && (direction == GRAPH_DIR_EAST || direction == GRAPH_DIR_WEST) &&
         bank_alarm_blocks_exit(1)) return "Bank alarm";
-    if (room == ZORK2_STONE_BRIDGE && direction == 0 && z_parent(ZORK2_DRAGON) == room)
+    if (room == ZORK2_STONE_BRIDGE && direction == GRAPH_DIR_NORTH && z_parent(ZORK2_DRAGON) == room)
         return "Dragon";
-    if (room == ZORK2_AQUARIUM_ROOM && direction == 10) return "Dangerous";
+    if (room == ZORK2_AQUARIUM_ROOM && direction == GRAPH_DIR_IN) return "Dangerous";
     return NULL;
 }
 
 static unsigned zork2_passage_destination(unsigned room, unsigned direction) {
-    if (room == ZORK2_NARROW_LEDGE && direction == 3 && zork2_volcano_escape_open())
+    if (room == ZORK2_NARROW_LEDGE && direction == GRAPH_DIR_WEST && zork2_volcano_escape_open())
         return ZORK2_VOLCANO_BOTTOM;
-    if (room == ZORK2_DEPOSITORY && (direction == 1 || direction == 3) &&
+    if (room == ZORK2_DEPOSITORY && (direction == GRAPH_DIR_EAST || direction == GRAPH_DIR_WEST) &&
         !bank_alarm_blocks_exit(1))
-        return direction == 1 ? ZORK2_EAST_TELLER : ZORK2_WEST_TELLER;
-    if ((room == ZORK2_EAST_TELLER && direction == 1) ||
-        (room == ZORK2_WEST_TELLER && direction == 3))
+        return direction == GRAPH_DIR_EAST ? ZORK2_EAST_TELLER : ZORK2_WEST_TELLER;
+    if ((room == ZORK2_EAST_TELLER && direction == GRAPH_DIR_EAST) ||
+        (room == ZORK2_WEST_TELLER && direction == GRAPH_DIR_WEST))
         return ZORK2_DEPOSITORY;
     if (room == ZORK2_LOW_ROOM && !carousel_stopped(1)) {
-        if (direction == 1) return ZORK2_MACHINE_ROOM;
-        if (direction == 5 || direction == 11) return ZORK2_TEA_ROOM;
+        if (direction == GRAPH_DIR_EAST) return ZORK2_MACHINE_ROOM;
+        if (direction == GRAPH_DIR_SOUTHEAST || direction == GRAPH_DIR_OUT) return ZORK2_TEA_ROOM;
     }
-    if (room == ZORK2_GUARDED_ROOM && (direction == 2 || direction == 10) &&
+    if (room == ZORK2_GUARDED_ROOM && (direction == GRAPH_DIR_SOUTH || direction == GRAPH_DIR_IN) &&
         z_attr(ZORK2_COBWEB_DOOR, ATTR_OPEN))
         return ZORK2_WORKSHOP;
-    if (room == ZORK2_WORKSHOP && (direction == 0 || direction == 11) &&
+    if (room == ZORK2_WORKSHOP && (direction == GRAPH_DIR_NORTH || direction == GRAPH_DIR_OUT) &&
         z_attr(ZORK2_COBWEB_DOOR, ATTR_OPEN))
         return ZORK2_GUARDED_ROOM;
-    if (room == ZORK2_CERBERUS_ROOM && (direction == 1 || direction == 10) &&
+    if (room == ZORK2_CERBERUS_ROOM && (direction == GRAPH_DIR_EAST || direction == GRAPH_DIR_IN) &&
         z_global(ZORK2_CERBERUS_COLLARED))
         return ZORK2_CRYPT_ANTEROOM;
     if (z_global(ZORK2_MENHIR_POSITION)) {
-        if (room == ZORK2_MENHIR_ROOM && direction == 6) return ZORK2_KENNEL;
-        if (room == ZORK2_KENNEL && (direction == 4 || direction == 11)) return ZORK2_MENHIR_ROOM;
+        if (room == ZORK2_MENHIR_ROOM && direction == GRAPH_DIR_SOUTHWEST) return ZORK2_KENNEL;
+        if (room == ZORK2_KENNEL && (direction == GRAPH_DIR_NORTHEAST || direction == GRAPH_DIR_OUT))
+            return ZORK2_MENHIR_ROOM;
     }
-    if (room == ZORK2_ANGLED_ENTRY && direction == 9 && z_global(ZORK2_DIAMOND_SOLVED))
+    if (room == ZORK2_ANGLED_ENTRY && direction == GRAPH_DIR_DOWN && z_global(ZORK2_DIAMOND_SOLVED))
         return ZORK2_CERBERUS_ROOM;
     if (z_global(ZORK2_MARBLE_SHORTCUT_OPEN)) {
-        if (room == ZORK2_MARBLE_HALL && direction == 1) return ZORK2_PATH_NEAR_STREAM;
-        if (room == ZORK2_PATH_NEAR_STREAM && direction == 3) return ZORK2_MARBLE_HALL;
+        if (room == ZORK2_MARBLE_HALL && direction == GRAPH_DIR_EAST) return ZORK2_PATH_NEAR_STREAM;
+        if (room == ZORK2_PATH_NEAR_STREAM && direction == GRAPH_DIR_WEST) return ZORK2_MARBLE_HALL;
     }
-    if (room == ZORK2_RIDDLE_ROOM && direction == 1 && z_attr(ZORK2_RIDDLE_DOOR, ATTR_OPEN))
+    if (room == ZORK2_RIDDLE_ROOM && direction == GRAPH_DIR_EAST && z_attr(ZORK2_RIDDLE_DOOR, ATTR_OPEN))
         return ZORK2_PEARL_ROOM;
-    if (room == ZORK2_ICE_ROOM && direction == 3 && z_global(ZORK2_GLACIER_MELTED))
+    if (room == ZORK2_ICE_ROOM && direction == GRAPH_DIR_WEST && z_global(ZORK2_GLACIER_MELTED))
         return ZORK2_LAVA_ROOM;
     if (z_attr(ZORK2_CRYPT_DOOR, ATTR_OPEN)) {
-        if (room == ZORK2_CRYPT_ANTEROOM && (direction == 2 || direction == 10))
+        if (room == ZORK2_CRYPT_ANTEROOM && (direction == GRAPH_DIR_SOUTH || direction == GRAPH_DIR_IN))
             return ZORK2_CRYPT;
-        if (room == ZORK2_CRYPT && direction == 0) return ZORK2_CRYPT_ANTEROOM;
+        if (room == ZORK2_CRYPT && direction == GRAPH_DIR_NORTH) return ZORK2_CRYPT_ANTEROOM;
     }
-    if (room == ZORK2_TINY_ROOM && direction == 10 && z_attr(ZORK2_OAK_DOOR, ATTR_OPEN)) return ZORK2_DREARY_ROOM;
-    if (room == ZORK2_DREARY_ROOM && direction == 11 && z_attr(ZORK2_OAK_DOOR, ATTR_OPEN)) return ZORK2_TINY_ROOM;
-    if (carousel_room(1, room) && carousel_stopped(1) && direction < 8)
+    if (room == ZORK2_TINY_ROOM && direction == GRAPH_DIR_IN && z_attr(ZORK2_OAK_DOOR, ATTR_OPEN))
+        return ZORK2_DREARY_ROOM;
+    if (room == ZORK2_DREARY_ROOM && direction == GRAPH_DIR_OUT && z_attr(ZORK2_OAK_DOOR, ATTR_OPEN))
+        return ZORK2_TINY_ROOM;
+    if (carousel_room(1, room) && carousel_stopped(1) && direction < GRAPH_DIR_UP)
         return fixed_exit_destination(room, direction);
     return 0;
 }
@@ -161,7 +164,7 @@ static unsigned zork2_known_destination(unsigned room, unsigned direction, unsig
     unsigned passage = stateful_passage_destination(1, room, direction);
     if (passage) return passage;
     // Maze observations stay historical. Only the entry's stable stairs are routable.
-    if (angled_room_number(1, room) && !(room == ZORK2_ANGLED_ENTRY && direction == 8)) return 0;
+    if (angled_room_number(1, room) && !(room == ZORK2_ANGLED_ENTRY && direction == GRAPH_DIR_UP)) return 0;
     return destination;
 }
 
@@ -184,8 +187,8 @@ static unsigned zork2_routine_path(unsigned room, unsigned direction) {
 static unsigned zork2_fixed_traversal(unsigned room, unsigned direction, unsigned destination) {
     if (angled_room_number(1, room) || carousel_room(1, room)) return direction;
     if (room == ZORK2_LOW_ROOM) {
-        if (destination == ZORK2_MACHINE_ROOM) return 1;
-        if (destination == ZORK2_TEA_ROOM) return 5;
+        if (destination == ZORK2_MACHINE_ROOM) return GRAPH_DIR_EAST;
+        if (destination == ZORK2_TEA_ROOM) return GRAPH_DIR_SOUTHEAST;
     }
     return GRAPH_DIR_OTHER;
 }

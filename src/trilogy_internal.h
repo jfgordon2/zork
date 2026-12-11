@@ -99,7 +99,6 @@ extern bool has_progress;
 extern unsigned award_chapter;
 extern bool award_from_launcher;
 extern AwardResetStatus award_reset_status;
-extern unsigned entropy_state;
 extern uint8_t room_attention[ROOM_ATTENTION_BYTES];
 extern uint8_t travel_room, travel_direction;
 extern Targets carried, second;
@@ -144,10 +143,8 @@ unsigned room_attention_level(unsigned room);
 // Action menus and their filtering.
 bool action_equal(Action a, Action b);
 PrimaryMenuCache *cached_primary_menu(unsigned object, bool is_carried);
-void cancel_menu_filter(void);
 void invalidate_primary_menu_cache(void);
 bool step_primary_menu_filter(void);
-bool menu_prefill_screen(void);
 bool skip_menu_prefill(unsigned object);
 bool prefill_menus(void);
 void menu_prefill_before_input(uint16_t pressed);
@@ -163,7 +160,6 @@ const char *learned_spell_at(unsigned row);
 unsigned first_enabled(unsigned count, bool (*enabled)(unsigned));
 bool slot_row_enabled(unsigned row);
 unsigned light_meter_segments(unsigned remaining, unsigned full);
-void draw_drawer(void);
 bool award_revealed(unsigned id);
 
 // Hints and next steps.
@@ -186,7 +182,6 @@ void next_step_amount(const NextStep *step, char amount[16]);
 uint16_t repeat_dpad(uint16_t held);
 void explore_pressed(uint16_t pressed);
 void back_out(void);
-void handle_input(uint16_t pressed);
 bool update(uint16_t pressed);
 void render(void);
 

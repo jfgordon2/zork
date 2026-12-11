@@ -52,7 +52,10 @@ unsigned displayed_route_direction(void) {
 }
 
 void collect_paths(void) {
-    static const uint8_t clockwise[] = {0, 4, 1, 5, 2, 6, 3, 7, 8, 9, 10, 11};
+    static const uint8_t clockwise[] = {
+        GRAPH_DIR_NORTH, GRAPH_DIR_NORTHEAST, GRAPH_DIR_EAST, GRAPH_DIR_SOUTHEAST, GRAPH_DIR_SOUTH,
+        GRAPH_DIR_SOUTHWEST, GRAPH_DIR_WEST, GRAPH_DIR_NORTHWEST, GRAPH_DIR_UP, GRAPH_DIR_DOWN,
+        GRAPH_DIR_IN, GRAPH_DIR_OUT};
     path_count = 0;
     const uint8_t *exit;
     for (unsigned i = 0; i < sizeof(path_alias); i++) path_alias[i] = i;
@@ -67,7 +70,7 @@ void collect_paths(void) {
     static const uint8_t puzzle_neighbor[8] = {1, 5, 7, 3, 2, 8, 6, 0};
     bool royal_puzzle = puzzle_room(here.room_object);
     unsigned available = 0;
-    for (unsigned direction = 0; direction < 12; direction++) {
+    for (unsigned direction = 0; direction < GRAPH_DIR_OTHER; direction++) {
         if (instruction_exit(here.chapter, here.room_object, direction)) {
             path_alias[direction] = GRAPH_DIR_OTHER;
             continue;
@@ -79,7 +82,7 @@ void collect_paths(void) {
         if (screens()->hides_loops && size == 1 && exit[0] == here.room_object) continue;
         // Exit routines can still reject a candidate based on story state.
         if (royal_puzzle && world.puzzle_map.valid &&
-            direction < 8 && world.puzzle_map.tiles[puzzle_neighbor[direction]] == PUZZLE_UNKNOWN)
+            direction < GRAPH_DIR_UP && world.puzzle_map.tiles[puzzle_neighbor[direction]] == PUZZLE_UNKNOWN)
             continue;
         if (!royal_puzzle && !spinning_room(here.chapter, here.room_object))
             path_alias[direction] = size == 1
@@ -88,7 +91,7 @@ void collect_paths(void) {
         if (size) {
             available |= 1u << direction;
         } else if (spinning_room(here.chapter, here.room_object) &&
-                   (direction == 10 || direction == 11)) {
+                   (direction == GRAPH_DIR_IN || direction == GRAPH_DIR_OUT)) {
             // A spinning room's In/Out commands choose a random passage in the story.
             available |= 1u << direction;
         }
@@ -137,10 +140,10 @@ void draw_path_destination(void) {
 }
 
 // What to warn about an exit that might not go where it seems to right now.
-const char *path_uncertainty(unsigned direction) {
+static const char *path_uncertainty(unsigned direction) {
     // A spinning room picks a passage, as its In and Out always do.
     if (spinning_room(here.chapter, here.room_object))
-        return spin_stopped(here.chapter) && direction < 8 ? NULL : "Random";
+        return spin_stopped(here.chapter) && direction < GRAPH_DIR_UP ? NULL : "Random";
     // These have no condition to meet, or explain themselves on screen.
     if (angled_room_number(here.chapter, here.room_object) ||
         (screens()->scrambled_room && screens()->scrambled_room(here.room_object)) ||

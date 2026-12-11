@@ -44,7 +44,7 @@ static bool zork1_hidden_link(unsigned from, unsigned direction, unsigned to) {
 
 // The trapdoor above the cellar (8 is up).
 static bool zork1_stateful_vertical(unsigned room, unsigned direction) {
-    return room == ZORK1_CELLAR && direction == 8;
+    return room == ZORK1_CELLAR && direction == GRAPH_DIR_UP;
 }
 
 static bool zork1_climb_above(unsigned room, unsigned destination) {
@@ -59,7 +59,7 @@ static unsigned zork1_rope_landing(const uint8_t visited[VISITED_BYTES]) {
 }
 
 static const char *zork1_entry_warning(unsigned room, unsigned direction) {
-    if (room == ZORK1_CYCLOPS_ROOM && direction == 8 && z_global(ZORK1_CYCLOPS_PASSABLE) &&
+    if (room == ZORK1_CYCLOPS_ROOM && direction == GRAPH_DIR_UP && z_global(ZORK1_CYCLOPS_PASSABLE) &&
         z_treasure_room_thief_attack())
         return "Danger ahead";
     return NULL;
@@ -110,7 +110,7 @@ const char flood_warning[] = "Flood - go S";
 
 static const char *zork1_hazard(unsigned room, unsigned *escape) {
     if (room == ZORK1_MAINTENANCE_ROOM && z_global(ZORK1_MAINTENANCE_WATER_LEVEL) >= ZORK1_FLOOD_CHEST_HIGH) {
-        if (escape) *escape = 2; // South and West reach the same lobby. Paths lists South.
+        if (escape) *escape = GRAPH_DIR_SOUTH; // South and West reach the same lobby. Paths lists South.
         return flood_warning;
     }
     return NULL;

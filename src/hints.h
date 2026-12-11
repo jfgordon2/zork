@@ -40,7 +40,6 @@ typedef struct {
 
 const HintEntry *hint_guide(unsigned chapter);
 // The guide question with this exact title, or NULL.
-const HintEntry *hint_find_topic(unsigned chapter, const char *title);
 const RoomHint *room_hint(unsigned chapter, unsigned room);
 // The row-th guide question offered in room, counting only those whose
 // target is in nearby. NULL past the last one.

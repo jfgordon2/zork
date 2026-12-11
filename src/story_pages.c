@@ -7,7 +7,7 @@ char response[RESPONSE_CAPACITY];
 unsigned response_size;
 uint16_t page_offsets[STORY_PAGES_MAX];
 unsigned page_count, page;
-bool text_truncated;
+static bool text_truncated;
 
 void story_pages_clear(void) {
     response_size = 0;
