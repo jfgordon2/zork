@@ -8,6 +8,8 @@
 #include "ui/pickers.h"
 #include "ui/widgets.h"
 #include "save.h"
+#include "iwram.h"
+#include "transcript.h"
 #include "transcript_codec.h"
 #include "visual_state.h"
 #include "world_map.h"
@@ -23,10 +25,8 @@ static unsigned angled_room_number(unsigned room);
 static bool dome_rope_available(void);
 
 enum {
-    STORY_LINES = 4, MENU_LINES = 4, DRAWER_ROW_HEIGHT = 10, LOG_SCREEN_LINES = 11,
-    DPAD_REPEAT_DELAY = 20, DPAD_REPEAT_INTERVAL = 5,
-    TRANSCRIPT_CAPACITY = 24576, TRANSCRIPT_ENTRY_CAPACITY = 8192,
-    TRANSCRIPT_ENTRIES = 1024
+    STORY_LINES = 4, MENU_LINES = 4, DRAWER_ROW_HEIGHT = 10,
+    DPAD_REPEAT_DELAY = 20, DPAD_REPEAT_INTERVAL = 5
 };
 #ifdef VISUAL_QA
 static uint8_t qa_sram[SRAM_SIZE];
@@ -73,11 +73,7 @@ enum { ROOM_ATTENTION_FULL = 3, HINT_NUDGE_TURNS = 5 };
 static unsigned room_attention_turns;
 static bool hint_nudge; // The current room has had full attention and an open, hinted goal.
 static void update_hint_nudge(void);
-#if defined(__arm__) && !defined(__aarch64__)
-#define GRAPH_STATE_SECTION __attribute__((section(".iwram")))
-#else
-#define GRAPH_STATE_SECTION
-#endif
+#define GRAPH_STATE_SECTION IWRAM_DATA
 static WorldGraph graph GRAPH_STATE_SECTION;
 static uint8_t path_alias[12] GRAPH_STATE_SECTION;
 // EWRAM is full; IWRAM had exactly this much room left above the stack reserve.
@@ -169,16 +165,7 @@ static char response[7168];
 static uint16_t page_offsets[256];
 static unsigned response_size, page_count, page, page_before_review;
 static bool text_truncated;
-static char transcript[TRANSCRIPT_CAPACITY];
-static char transcript_expanded[TRANSCRIPT_ENTRY_CAPACITY];
-static uint16_t transcript_start[TRANSCRIPT_ENTRIES], transcript_length[TRANSCRIPT_ENTRIES];
-// Cache short entries; zero also lets long entries be counted on demand.
-static uint8_t transcript_rows[TRANSCRIPT_ENTRIES];
-static unsigned transcript_used, transcript_count, transcript_page;
 static char pending_command[COMMAND_SIZE];
-static bool transcript_trimmed;
-// One-based index of the pinned room description, or zero if absent.
-static unsigned room_entry GRAPH_STATE_SECTION;
 static unsigned room_text_page GRAPH_STATE_SECTION, room_text_pages GRAPH_STATE_SECTION;
 static bool show_room_text GRAPH_STATE_SECTION;
 static PuzzleMap puzzle_map;
@@ -1075,13 +1062,11 @@ static void text_pages(void) {
     }
 }
 
+
 static void transcript_clear(void) {
-    transcript_used = transcript_count = transcript_page = 0;
-    room_entry = 0;
+    transcript_log_clear();
     show_room_text = false;
-    transcript_trimmed = false;
     pending_command[0] = 0;
-    transcript[0] = 0;
 }
 
 static void reset_run_state(bool clear_text) {
@@ -1117,125 +1102,19 @@ static void story_restarted(void) {
     reset_run_state(false);
 }
 
-static void transcript_load_saved(unsigned size, bool trimmed) {
-    if (size > sizeof(transcript)) size = sizeof(transcript);
-    if (size && transcript[size - 1] != 0) {
-        if (size < sizeof(transcript)) transcript[size++] = 0;
-        else transcript[size - 1] = 0;
-    }
-    if (!size) transcript[0] = 0;
-    transcript_count = transcript_page = 0;
-    room_entry = 0;
-    show_room_text = false;
-    transcript_trimmed = trimmed;
-    pending_command[0] = 0;
-    // Keep only the newest TRANSCRIPT_ENTRIES non-empty entries, packed from offset 0, so
-    // every byte in transcript_used belongs to an indexed entry (discarding relies on it).
-    unsigned entries = 0;
-    for (unsigned pos = 0; pos < size; pos++) {
-        if (transcript[pos] && (pos == 0 || !transcript[pos - 1])) entries++;
-    }
-    unsigned skip = entries > TRANSCRIPT_ENTRIES ? entries - TRANSCRIPT_ENTRIES : 0;
-    if (skip) transcript_trimmed = true;
-    unsigned write = 0;
-    for (unsigned pos = 0; pos < size;) {
-        unsigned start = pos;
-        while (pos < size && transcript[pos]) pos++;
-        unsigned length = pos - start;
-        pos++;
-        if (!length) continue;
-        if (skip) { skip--; continue; }
-        for (unsigned i = 0; i < length; i++) transcript[write + i] = transcript[start + i];
-        transcript_start[transcript_count] = (uint16_t)write;
-        transcript_rows[transcript_count] = 0;
-        transcript_length[transcript_count++] = (uint16_t)length;
-        if (transcript_room_marker(transcript[start])) room_entry = transcript_count;
-        write += length;
-        transcript[write++] = 0;
-    }
-    transcript_used = write;
-    if (!write) transcript[0] = 0;
-}
 
-static void transcript_discard_oldest(void) {
-    if (!transcript_count) return;
-    // Keep the pinned room description even during an extended stay.
-    unsigned entry = room_entry == 1 && transcript_count > 1 ? 1 : 0;
-    unsigned removed = transcript_length[entry] + 1;
-    for (unsigned i = transcript_start[entry] + removed; i < transcript_used; i++)
-        transcript[i - removed] = transcript[i];
-    transcript_used -= removed;
-    for (unsigned i = entry + 1; i < transcript_count; i++) {
-        transcript_start[i - 1] = transcript_start[i] - removed;
-        transcript_length[i - 1] = transcript_length[i];
-        transcript_rows[i - 1] = transcript_rows[i];
-    }
-    transcript_count--;
-    if (room_entry > entry) room_entry--;
-    transcript_trimmed = true;
+
+
+
+
+static void transcript_load_saved(unsigned size, bool trimmed) {
+    transcript_log_load(size, trimmed);
+    show_room_text = false;
+    pending_command[0] = 0;
 }
 
 static void transcript_record_entry(uint8_t room_marker) {
-    unsigned command_length = 0;
-    while (pending_command[command_length]) command_length++;
-    unsigned response_length = 0;
-    while (response[response_length]) response_length++;
-    if (!room_marker && !command_length && !response_length) {
-        pending_command[0] = 0;
-        return;
-    }
-
-    char command_line[COMMAND_SIZE + 4];
-    unsigned command_line_length = 0;
-    if (command_length) {
-        command_line[command_line_length++] = '>';
-        command_line[command_line_length++] = ' ';
-        for (unsigned i = 0; i < command_length; i++) command_line[command_line_length++] = pending_command[i];
-        command_line[command_line_length++] = '\n';
-    }
-    // Encode once into the expansion scratch buffer, then copy into the log once room is made.
-    uint8_t *encoded = (uint8_t *)transcript_expanded;
-    unsigned command_size = 0, response_encoded_size = 0;
-    if (command_line_length &&
-        !transcript_codec_encode(command_line, command_line_length, encoded,
-                                 sizeof(transcript_expanded), &command_size)) {
-        pending_command[0] = 0;
-        return;
-    }
-    if (!transcript_codec_encode(response, response_length, encoded + command_size,
-                                 sizeof(transcript_expanded) - command_size, &response_encoded_size)) {
-        pending_command[0] = 0;
-        return;
-    }
-    unsigned encoded_size = command_size + response_encoded_size;
-    unsigned entry_size = encoded_size + (room_marker != 0);
-    unsigned needed = entry_size + 1;
-    if (needed > sizeof(transcript)) {
-        pending_command[0] = 0;
-        return;
-    }
-    while (transcript_count == TRANSCRIPT_ENTRIES || transcript_used + needed > sizeof(transcript)) {
-        // Every stored byte belongs to an indexed entry; if none remain, start the log afresh
-        // instead of looping forever.
-        if (!transcript_count) {
-            bool trimmed = transcript_used != 0 || transcript_trimmed;
-            transcript_used = 0;
-            transcript[0] = 0;
-            transcript_trimmed = trimmed;
-            break;
-        }
-        transcript_discard_oldest();
-    }
-
-    unsigned start = transcript_used;
-    if (room_marker) transcript[transcript_used++] = room_marker;
-    for (unsigned i = 0; i < encoded_size; i++) transcript[transcript_used + i] = (char)encoded[i];
-    transcript_used += encoded_size;
-    transcript_length[transcript_count] = (uint16_t)entry_size;
-    transcript_rows[transcript_count] = 0;
-    transcript_start[transcript_count++] = (uint16_t)start;
-    if (room_marker) room_entry = transcript_count;
-    transcript[transcript_used++] = 0;
+    transcript_log_record(pending_command, response, room_marker);
     pending_command[0] = 0;
 }
 
@@ -1243,75 +1122,8 @@ static void transcript_record_current(void) {
     transcript_record_entry(0);
 }
 
-static bool transcript_expand_entry(unsigned entry) {
-    const uint8_t *encoded = (const uint8_t *)transcript + transcript_start[entry];
-    unsigned marker = transcript_room_marker(*encoded);
-    unsigned expanded_length;
-    return transcript_codec_expand(encoded + marker, transcript_length[entry] - marker,
-                                   transcript_expanded, sizeof(transcript_expanded), &expanded_length);
-}
-
-static const char *after_text_prefix(const char *line, const char *prefix) {
-    while (*prefix && *line == *prefix) { line++; prefix++; }
-    return *prefix ? NULL : line;
-}
-
-static const char *room_description_start(const char *line, uint8_t marker) {
-    while (*line) {
-        if (marker == TRANSCRIPT_ROOM_DARKNESS) {
-            if (after_text_prefix(line, "It is pitch black.") ||
-                after_text_prefix(line, "It is now pitch black."))
-                return line;
-        } else {
-            const char *tail = room_name[0] ? after_text_prefix(line, room_name) : NULL;
-            // Brief descriptions may end at the room name. Vehicles add a suffix.
-            if (tail && (!*tail || *tail == '\n' || after_text_prefix(tail, ", in the ")))
-                return line;
-        }
-        while (*line && *line != '\n') line++;
-        if (*line) line++;
-    }
-    return NULL;
-}
-
 static const char *room_entry_text(void) {
-    if (!room_entry || !transcript_expand_entry(room_entry - 1))
-        return "Room description unavailable. Choose Look in Room actions for a fresh description.";
-    const char *line = transcript_expanded;
-    if (line[0] == '>' && line[1] == ' ')
-        while (*line && *line != '\n') line++;
-    while (*line == '\n') line++;
-    uint8_t marker = transcript[transcript_start[room_entry - 1]];
-    if (marker == TRANSCRIPT_ROOM_DESCRIPTION || marker == TRANSCRIPT_ROOM_DARKNESS) {
-        const char *heading = room_description_start(line, marker);
-        if (heading) return heading;
-    }
-    return line;
-}
-
-static unsigned transcript_entry_rows(unsigned entry) {
-    if (transcript_rows[entry]) return transcript_rows[entry];
-    if (!transcript_expand_entry(entry)) return 1;
-    const char *line = transcript_expanded;
-    unsigned rows = 0;
-    while (*line) {
-        const char *end;
-        line = wrap_line(line, 224, &end);
-        rows++;
-    }
-    if (!rows) rows = 1;
-    if (rows <= UINT8_MAX) transcript_rows[entry] = (uint8_t)rows;
-    return rows;
-}
-
-static unsigned transcript_page_count(void) {
-    unsigned rows = transcript_trimmed ? 1 : 0;
-    for (unsigned i = 0; i < transcript_count; i++) {
-        rows += transcript_entry_rows(i);
-        if (i) rows++;
-    }
-    if (!rows) rows = 1;
-    return (rows + LOG_SCREEN_LINES - 1) / LOG_SCREEN_LINES;
+    return transcript_room_text(room_name);
 }
 
 static void remove_finished_parser_prompt(void) {
@@ -2103,7 +1915,7 @@ static void complete_turn(void) {
         room_marker = TRANSCRIPT_ROOM_ENTRY;
     else if (result == Z_PROMPT && screen != FINISHED && !restore_completed && (!dark || !was_dark)) {
         uint8_t automatic = dark ? TRANSCRIPT_ROOM_DARKNESS : TRANSCRIPT_ROOM_DESCRIPTION;
-        if (room_description_start(response, automatic)) room_marker = automatic;
+        if (transcript_room_heading(response, automatic, room_name)) room_marker = automatic;
     }
     transcript_record_entry(room_marker);
     if (cue != AUDIO_CUE_NONE) {
@@ -3026,75 +2838,6 @@ static void draw_explore(bool reviewing) {
     }
 }
 
-static void draw_transcript_row(const char *start, const char *end, int y, Color color) {
-    char line[225];
-    unsigned length = (unsigned)(end - start);
-    if (length > sizeof(line) - 1) length = sizeof(line) - 1;
-    for (unsigned i = 0; i < length; i++) line[i] = start[i];
-    line[length] = 0;
-    label(8, y, line, color);
-}
-
-static void draw_story_log(void) {
-    unsigned pages = transcript_page_count();
-    if (transcript_page >= pages) transcript_page = pages - 1;
-    char position[16];
-    counter_text(position, transcript_page + 1, pages);
-    draw_header("Story so far", "Story", false, false);
-    fill(0, ART_Y, SCREEN_W, FOOT_Y - ART_Y, UI_PANEL);
-    label(8, 19, "Most recent first", UI_BACK);
-    label(232 - label_width(position), 19, position, UI_DIM);
-
-    unsigned skip = transcript_page * LOG_SCREEN_LINES, row = 0;
-    int y = 30;
-    for (unsigned item = transcript_count; item > 0 && row < LOG_SCREEN_LINES; item--) {
-        // Entries wholly before this page are skipped by their cached row count, unexpanded.
-        unsigned entry_rows = transcript_entry_rows(item - 1) + (item > 1 ? 1 : 0);
-        if (skip >= entry_rows) {
-            skip -= entry_rows;
-            continue;
-        }
-        if (!transcript_expand_entry(item - 1)) {
-            if (!skip) {
-                label(8, y, "[Story text could not be expanded]", UI_PAPER);
-                y += 10;
-                row++;
-            } else skip--;
-            continue;
-        }
-        const char *line = transcript_expanded;
-        const char *command_end = line;
-        if (line[0] == '>' && line[1] == ' ')
-            while (*command_end && *command_end != '\n') command_end++;
-        while (*line && row < LOG_SCREEN_LINES) {
-            const char *end;
-            const char *next = wrap_line(line, 224, &end);
-            if (skip) skip--;
-            else {
-                draw_transcript_row(line, end, y, line < command_end ? UI_GOLD : UI_PAPER);
-                y += 10;
-                row++;
-            }
-            line = next;
-        }
-        if (item > 1 && row < LOG_SCREEN_LINES) {
-            if (skip) skip--;
-            else {
-                y += 10;
-                row++;
-            }
-        }
-    }
-    if (transcript_trimmed && row < LOG_SCREEN_LINES) {
-        if (skip) skip--;
-        else label(8, y, "Earlier text trimmed.", UI_DIM);
-    }
-    if (!transcript_count) label(8, 30, "No story text yet.", UI_DIM);
-
-    FOOTER({KEY_LEFT, "Newer", DIM_IF(transcript_page == 0, KEY_LEFT)},
-           {KEY_RIGHT, "Older", DIM_IF(transcript_page + 1 >= pages, KEY_RIGHT)},
-           {KEY_B, "Back", 0});
-}
 
 
 static void draw_finished_menu(void) {
@@ -4384,7 +4127,7 @@ static void render(void) {
     else if (screen == HINT_BROWSER) draw_hint_browser();
     else if (screen == NEXT_STEPS) draw_next_steps();
     else if (screen == MAP) draw_map();
-    else if (screen == STORY_LOG) draw_story_log();
+    else if (screen == STORY_LOG) story_log_draw();
     else if (screen == LETTERS || screen == WORDS) speech_draw(&speech, screen == WORDS);
     else if (screen == DIAL) dial_draw(&dial, pending_action.name);
     else if (screen == FINISHED_MENU) draw_finished_menu();
