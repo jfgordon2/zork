@@ -1,16 +1,8 @@
 #include "world_map.h"
 
 #include "video.h"
+#include "ui/theme.h"
 
-#define INK RGB(18, 25, 23)
-#define PANEL RGB(27, 43, 36)
-#define ROOM RGB(34, 45, 39)
-#define GRID_DOT RGB(48, 66, 56)
-#define LINE RGB(101, 112, 88)
-#define GOLD RGB(249, 195, 109)
-#define PAPER RGB(250, 233, 201)
-#define DIM RGB(170, 184, 160)
-#define HERE RGB(115, 208, 196)
 
 enum { WORLD_PANEL_Y = 15, WORLD_CELL_W = 62, WORLD_CELL_H = 34, WORLD_CELL_H_PIXELS = 30,
        WORLD_STEP_X = 81, WORLD_STEP_Y = 40, WORLD_SHADOW_Y = 4 };
@@ -335,11 +327,11 @@ static void draw_shadow_copies(const WorldNode *nodes, unsigned count,
         bool lower = (nodes[i].flags & (1u << 1)) || (nodes[i].flags & (1u << 2));
         bool upper = (nodes[i].flags & (1u << 0)) || (nodes[i].flags & (1u << 3));
         if (lower && x + 5 + WORLD_CELL_W <= SCREEN_W && y + WORLD_SHADOW_Y + WORLD_CELL_H_PIXELS <= 143)
-            box(x + 5, y + WORLD_SHADOW_Y, WORLD_CELL_W, WORLD_CELL_H_PIXELS, PAPER, PAPER);
+            box(x + 5, y + WORLD_SHADOW_Y, WORLD_CELL_W, WORLD_CELL_H_PIXELS, UI_PAPER, UI_PAPER);
         // The top row sits a pixel too close to the header for the full offset.
         int upper_y = y - WORLD_SHADOW_Y < WORLD_PANEL_Y ? WORLD_PANEL_Y : y - WORLD_SHADOW_Y;
         if (upper && x - 5 >= 0)
-            box(x - 5, upper_y, WORLD_CELL_W, WORLD_CELL_H_PIXELS, PANEL, DIM);
+            box(x - 5, upper_y, WORLD_CELL_W, WORLD_CELL_H_PIXELS, MAP_PANEL, UI_DIM);
     }
 }
 
@@ -348,10 +340,10 @@ void draw_world_map(const WorldGraph *graph, const WorldNode *nodes, unsigned co
                     WorldLabelFn label_fn, WorldMapDirectionFn map_direction, WorldMapStyleFn style_fn,
                     uint8_t route_from, const uint8_t *route_rooms, const uint8_t *route_directions,
                     unsigned route_len) {
-    fill(0, WORLD_PANEL_Y, SCREEN_W, 130, PANEL);
+    fill(0, WORLD_PANEL_Y, SCREEN_W, 130, MAP_PANEL);
     for (int y = WORLD_PANEL_Y + 7; y < WORLD_PANEL_Y + 130; y += 8)
         for (int x = 4; x < SCREEN_W; x += 8)
-            pixel(x, y, GRID_DOT);
+            pixel(x, y, MAP_GRID_DOT);
     if (!count) {
         return;
     }
@@ -373,7 +365,7 @@ void draw_world_map(const WorldGraph *graph, const WorldNode *nodes, unsigned co
         unsigned b = NODE_SLOT(edge->to);
         if (a == count || b == count || connection_offscreen(&nodes[a], &nodes[b], pan_x, pan_y)) continue;
         Color color = style == MAP_STYLE_ONE_WAY ? UI_WARNING :
-                      style == MAP_STYLE_TRANSFER ? HERE : LINE;
+                      style == MAP_STYLE_TRANSFER ? MAP_HERE : MAP_LINE;
         draw_connection(&nodes[a], &nodes[b], pan_x, pan_y, color, style);
     }
 
@@ -381,7 +373,7 @@ void draw_world_map(const WorldGraph *graph, const WorldNode *nodes, unsigned co
         if (!nodes[i].frontier || !nodes[i].from) continue;
         unsigned a = NODE_SLOT(nodes[i].from);
         if (a == count || connection_offscreen(&nodes[a], &nodes[i], pan_x, pan_y)) continue;
-        draw_connection(&nodes[a], &nodes[i], pan_x, pan_y, DIM, MAP_STYLE_UNRETURNED);
+        draw_connection(&nodes[a], &nodes[i], pan_x, pan_y, UI_DIM, MAP_STYLE_UNRETURNED);
     }
 
     if (route_from && route_len) {
@@ -393,7 +385,7 @@ void draw_world_map(const WorldGraph *graph, const WorldNode *nodes, unsigned co
             unsigned a = NODE_SLOT(from);
             unsigned b = NODE_SLOT(to);
             if (a < count && b < count && (direction < 8 || direction == GRAPH_DIR_OTHER))
-                draw_connection(&nodes[a], &nodes[b], pan_x, pan_y, GOLD, MAP_STYLE_TWO_WAY);
+                draw_connection(&nodes[a], &nodes[b], pan_x, pan_y, UI_GOLD, MAP_STYLE_TWO_WAY);
             from = to;
         }
     }
@@ -407,24 +399,24 @@ void draw_world_map(const WorldGraph *graph, const WorldNode *nodes, unsigned co
             y + WORLD_CELL_H_PIXELS > 143) continue;
         bool here = nodes[i].room == current;
         bool chosen = nodes[i].room == selected;
-        Color background = nodes[i].frontier ? PANEL : (here ? INK : ROOM);
-        Color edge = chosen ? GOLD : here ? HERE : nodes[i].frontier ? DIM : LINE;
+        Color background = nodes[i].frontier ? MAP_PANEL : (here ? UI_INK : MAP_ROOM);
+        Color edge = chosen ? UI_GOLD : here ? MAP_HERE : nodes[i].frontier ? UI_DIM : MAP_LINE;
         box(x, y, WORLD_CELL_W, WORLD_CELL_H_PIXELS, background, edge);
         char text[48];
         if (nodes[i].frontier) {
             text[0] = '?'; text[1] = 0;
         } else label_fn(nodes[i].room, text);
         paragraph(x + 7, y + 3, WORLD_CELL_W - 11, 3, text,
-                  here ? HERE : nodes[i].frontier ? DIM : PAPER);
+                  here ? MAP_HERE : nodes[i].frontier ? UI_DIM : UI_PAPER);
         bool has_items = !nodes[i].frontier && (nodes[i].flags & WORLD_NODE_ITEMS);
-        if (here) fill(x + 1, y + 2, 2, has_items ? WORLD_CELL_H_PIXELS - 12 : WORLD_CELL_H_PIXELS - 4, HERE);
+        if (here) fill(x + 1, y + 2, 2, has_items ? WORLD_CELL_H_PIXELS - 12 : WORLD_CELL_H_PIXELS - 4, MAP_HERE);
         if (has_items) {
             // Five-pixel satchel fits in the margin to the left of the room name.
             int bag_x = x + 2, bag_y = y + WORLD_CELL_H_PIXELS - 8;
-            fill(bag_x + 1, bag_y, 3, 1, GOLD);
-            fill(bag_x, bag_y + 1, 5, 4, GOLD);
+            fill(bag_x + 1, bag_y, 3, 1, UI_GOLD);
+            fill(bag_x, bag_y + 1, 5, 4, UI_GOLD);
             pixel(bag_x + 2, bag_y + 2, background);
-            fill(bag_x + 1, bag_y + 5, 3, 1, GOLD);
+            fill(bag_x + 1, bag_y + 5, 3, 1, UI_GOLD);
         }
     }
 #undef NODE_SLOT

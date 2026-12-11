@@ -122,7 +122,7 @@ TEST_SOURCES = tests/story_test.c src/zmachine.c src/save.c src/chapter.c src/te
 TEST_SOURCES += tests/scene_stubs.c tests/z3_scene_stubs.c
 STORY_IDS = src/story/attributes.h src/story/zork1/ids.h src/story/zork2/ids.h src/story/zork3/ids.h
 TEST_HEADERS = $(STORY_IDS) src/zmachine.h src/save.h src/chapter.h src/text.h src/interaction.h src/action_probe_verbs.def src/puzzle_map.h src/video.h src/world_graph.h src/world_map.h src/visual_state.h src/transcript_codec.h
-TEST_HEADERS += src/zork1_scenes.h src/zork1_scenes.def src/zork2_scenes.h src/zork2_scenes.def src/difficulty.h
+TEST_HEADERS += src/ui/theme.h src/zork1_scenes.h src/zork1_scenes.def src/zork2_scenes.h src/zork2_scenes.def src/difficulty.h
 
 build/world-graph-test: tests/world_graph_test.c src/world_graph.c src/world_graph.h | build
 	$(HOST_CC) -O2 -std=c11 -Wall -Wextra -Werror -Isrc tests/world_graph_test.c src/world_graph.c -o $@
@@ -148,7 +148,7 @@ build/transcript-replay-test: tests/transcript_replay_test.c tests/fixtures/zork
 		src/save.c src/puzzle_map.c src/world_graph.c src/world_map.c src/video.c src/transcript_codec.c \
 		tests/story_stubs.c src/audio.c build/trilogy-scenes-host.o build/trilogy-qa.o -o $@
 
-build/trilogy-qa.o: src/trilogy.c src/audio.h src/room_visuals.h src/chapter.h $(STORY_IDS) src/interaction.h src/video.h \
+build/trilogy-qa.o: src/trilogy.c src/text.h src/ui/theme.h src/audio.h src/room_visuals.h src/chapter.h $(STORY_IDS) src/interaction.h src/video.h \
 	                  src/save.h src/world_graph.h src/world_map.h src/puzzle_map.h src/visual_state.h \
 	                  src/transcript_codec.h | build
 	$(HOST_CC) -O2 -std=c11 -Wall -Wextra -Werror -fno-builtin -DVISUAL_QA \

@@ -2,6 +2,7 @@
 #include "difficulty.h"
 #include "interaction.h"
 #include "room_visuals.h"
+#include "ui/theme.h"
 #include "save.h"
 #include "transcript_codec.h"
 #include "visual_state.h"
@@ -24,16 +25,6 @@ enum {
     TRANSCRIPT_CAPACITY = 24576, TRANSCRIPT_ENTRY_CAPACITY = 8192,
     TRANSCRIPT_ENTRIES = 1024
 };
-#define BLACK RGB(12, 17, 17)
-#define INK RGB(18, 25, 23)
-#define PANEL RGB(34, 45, 39)
-#define LINE RGB(96, 104, 77)
-#define GOLD RGB(249, 195, 109)
-#define PAPER RGB(250, 233, 201)
-#define FOCUS_TEXT RGB(255, 251, 235)
-#define DIM RGB(170, 184, 160)
-#define BACK RGB(115, 208, 196)
-#define CURSOR_FILL RGB(37, 52, 42) // Behind the cursor row or cell, and nowhere else.
 #ifdef VISUAL_QA
 static uint8_t qa_sram[SRAM_SIZE];
 #define SRAM qa_sram
@@ -1022,15 +1013,15 @@ static int score_status(int right, bool draw) {
     char score[8], moves[8];
     number(score, (int16_t)z_global(Z_GLOBAL_SCORE));
     number(moves, z_global(Z_GLOBAL_MOVES));
-    int width = draw_icon(0, 0, score_icon, DIM, false) + 2 + label_width(score) + 6 +
-                draw_icon(0, 0, moves_icon, DIM, false) + 2 + label_width(moves);
+    int width = draw_icon(0, 0, score_icon, UI_DIM, false) + 2 + label_width(score) + 6 +
+                draw_icon(0, 0, moves_icon, UI_DIM, false) + 2 + label_width(moves);
     if (draw) {
         int x = right - width;
-        x += draw_icon(x, 4, score_icon, DIM, true) + 2;
-        label(x, 4, score, DIM);
+        x += draw_icon(x, 4, score_icon, UI_DIM, true) + 2;
+        label(x, 4, score, UI_DIM);
         x += label_width(score) + 6;
-        x += draw_icon(x, 4, moves_icon, DIM, true) + 2;
-        label(x, 4, moves, DIM);
+        x += draw_icon(x, 4, moves_icon, UI_DIM, true) + 2;
+        label(x, 4, moves, UI_DIM);
     }
     return width;
 }
@@ -1039,9 +1030,9 @@ static int score_status(int right, bool draw) {
 // the right. Room screens put exits and score/moves there; other screens name their
 // parent menu (or another short piece of context) in `right`.
 static void draw_header(const char *name, const char *right, bool show_exits, bool show_score) {
-    fill(0, 0, SCREEN_W, ART_Y, INK);
-    fill(0, ART_Y - 1, SCREEN_W, 1, LINE);
-    fill(6, 4, 2, 7, GOLD);
+    fill(0, 0, SCREEN_W, ART_Y, UI_INK);
+    fill(0, ART_Y - 1, SCREEN_W, 1, UI_LINE);
+    fill(6, 4, 2, 7, UI_GOLD);
     static const char *const directions[12] = {
         "N", "E", "S", "W", "NE", "SE", "SW", "NW", "U", "D", "I", "O"
     };
@@ -1066,8 +1057,8 @@ static void draw_header(const char *name, const char *right, bool show_exits, bo
     int status_x = show_status ? 233 - status_width : 233;
     if (show_status && show_score) {
         score_status(233, true);
-        if (divider) fill(status_x + 5, 3, 1, 9, LINE);
-    } else if (show_status) label(status_x, 4, right, DIM);
+        if (divider) fill(status_x + 5, 3, 1, 9, UI_LINE);
+    } else if (show_status) label(status_x, 4, right, UI_DIM);
     int path_right = show_status ? (divider ? status_x : status_x - 6) : 233;
     int path_x = path_right - path_width;
     int available_name = (show_exits && path_count ? path_x - 6 : path_right - 6) - 12;
@@ -1082,13 +1073,13 @@ static void draw_header(const char *name, const char *right, bool show_exits, bo
             bool back = direction == back_direction;
             bool guide = direction == route_direction;
             draw_direction_label(x, 4, direction, directions,
-                                 back ? BACK : always_refused(room_object, direction) ? DIM : GOLD);
-            if (guide) fill(x, 12, width, 1, BACK);
+                                 back ? UI_BACK : always_refused(room_object, direction) ? UI_DIM : UI_GOLD);
+            if (guide) fill(x, 12, width, 1, UI_BACK);
             x += width + 4;
         }
     }
 
-    paragraph(12, 4, available_name, 1, name, PAPER);
+    paragraph(12, 4, available_name, 1, name, UI_PAPER);
 }
 
 static void header(const char *name, const char *right) {
@@ -1096,8 +1087,8 @@ static void header(const char *name, const char *right) {
 }
 
 static void footer(void) {
-    fill(0, FOOT_Y, SCREEN_W, SCREEN_H - FOOT_Y, INK);
-    fill(0, FOOT_Y, SCREEN_W, 1, LINE);
+    fill(0, FOOT_Y, SCREEN_W, SCREEN_H - FOOT_Y, UI_INK);
+    fill(0, FOOT_Y, SCREEN_W, 1, UI_LINE);
 }
 
 // Button hints in footers and the Controls reference share one renderer, so
@@ -1127,7 +1118,7 @@ static const char *button_text(uint16_t keys) {
 }
 
 static void dpad_cross_badge(int x, int y, Color ink) {
-    box(x, y, BADGE_SIZE, BADGE_SIZE, PANEL, LINE);
+    box(x, y, BADGE_SIZE, BADGE_SIZE, UI_PANEL, UI_LINE);
     fill(x + 5, y + 2, 1, 7, ink);
     fill(x + 2, y + 5, 7, 1, ink);
 }
@@ -1138,13 +1129,13 @@ static int key_badges(int x, int y, uint16_t keys, uint16_t dim, bool draw) {
     int start = x;
     uint16_t arrows = ARROW_KEYS(keys);
     if (arrows == DPAD_KEYS) {
-        if (draw) dpad_cross_badge(x, y, ARROW_KEYS(dim) == DPAD_KEYS ? DIM : GOLD);
+        if (draw) dpad_cross_badge(x, y, ARROW_KEYS(dim) == DPAD_KEYS ? UI_DIM : UI_GOLD);
         x += BADGE_SIZE + 2;
     } else {
         static const uint16_t order[] = {KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT};
         for (unsigned i = 0; i < 4; i++) {
             if (!(arrows & order[i])) continue;
-            if (draw) dpad_badge(x, y, BADGE_SIZE, order[i], PANEL, LINE, dim & order[i] ? DIM : GOLD);
+            if (draw) dpad_badge(x, y, BADGE_SIZE, order[i], UI_PANEL, UI_LINE, dim & order[i] ? UI_DIM : UI_GOLD);
             x += BADGE_SIZE + 2;
         }
     }
@@ -1153,8 +1144,8 @@ static int key_badges(int x, int y, uint16_t keys, uint16_t dim, bool draw) {
         const char *text = button_text(others);
         int width = label_width(text) + 6;
         if (draw) {
-            box(x, y, width, BADGE_SIZE, PANEL, LINE);
-            label(x + 3, y + 2, text, (dim & others) == others ? DIM : GOLD);
+            box(x, y, width, BADGE_SIZE, UI_PANEL, UI_LINE);
+            label(x + 3, y + 2, text, (dim & others) == others ? UI_DIM : UI_GOLD);
         }
         x += width + 2;
     }
@@ -1179,7 +1170,7 @@ static void draw_hint(int x, const FootHint *hint, int badge_gap) {
     int badges = key_badges(x, 148, hint->keys, hint->dim, true);
     if (hint->action && *hint->action)
         label(x + badges + badge_gap, 150, hint->action,
-              (hint->dim & hint->keys) == hint->keys ? DIM : PAPER);
+              (hint->dim & hint->keys) == hint->keys ? UI_DIM : UI_PAPER);
 }
 
 // Order is fixed: D-pad, L/R, A, Select, Start, then B in the bottom-right
@@ -1230,8 +1221,8 @@ static void footer_hints(const FootHint *hints, unsigned count) {
 // Matching chevrons beside a scrolling list's title: gold where more rows exist.
 static void scroll_arrows(int x, int y, bool above, bool below) {
     for (int step = 0; step <= 2; step++) {
-        fill(x + 2 - step, y + step, 1 + step * 2, 1, above ? GOLD : DIM);
-        fill(x + 10 + step, y + step, 5 - step * 2, 1, below ? GOLD : DIM);
+        fill(x + 2 - step, y + step, 1 + step * 2, 1, above ? UI_GOLD : UI_DIM);
+        fill(x + 10 + step, y + step, 5 - step * 2, 1, below ? UI_GOLD : UI_DIM);
     }
 }
 
@@ -1557,9 +1548,9 @@ static const char *finished_title(void) {
 
 static void fatal_error(const char *message, unsigned pc, unsigned opcode) {
     audio_shutdown();
-    fill(0, 0, SCREEN_W, SCREEN_H, PANEL);
+    fill(0, 0, SCREEN_W, SCREEN_H, UI_PANEL);
     header("Story error", NULL);
-    paragraph(8, 27, 224, 3, message, PAPER);
+    paragraph(8, 27, 224, 3, message, UI_PAPER);
     char detail[48] = "Story address ";
     char digits[8];
     number(digits, pc);
@@ -1567,7 +1558,7 @@ static void fatal_error(const char *message, unsigned pc, unsigned opcode) {
     append_text(detail, sizeof(detail), ", opcode ");
     number(digits, opcode);
     append_text(detail, sizeof(detail), digits);
-    label(8, 65, detail, DIM);
+    label(8, 65, detail, UI_DIM);
     FOOTER({KEY_A, "Return to trilogy", 0});
     present();
     while (buttons() & KEY_A) wait_frame();
@@ -3071,10 +3062,10 @@ static void draw_map(void) {
     }
     if (status) {
         int divider = 233 - label_width("Story") - 6;
-        fill(divider, 3, 1, 9, LINE);
+        fill(divider, 3, 1, 9, UI_LINE);
         int width = label_width(status);
         int right = divider - 5;
-        Color color = warning ? UI_WARNING : BACK;
+        Color color = warning ? UI_WARNING : UI_BACK;
         if (width <= right - 86) label(right - width, 4, status, color);
         else paragraph(86, 4, right - 86, 1, status, color);
     }
@@ -3127,7 +3118,7 @@ static void draw_award_star(int x, int y) {
     static const uint8_t rows[] = {0x04, 0x04, 0x1f, 0x0e, 0x0a, 0x11};
     for (unsigned row = 0; row < sizeof rows; row++)
         for (unsigned col = 0; col < 5; col++)
-            if (rows[row] & (1u << col)) pixel(x + col, y + row, GOLD);
+            if (rows[row] & (1u << col)) pixel(x + col, y + row, UI_GOLD);
 }
 
 static void draw_explore(bool reviewing) {
@@ -3149,7 +3140,7 @@ static void draw_explore(bool reviewing) {
     }
 
     if (dark) {
-        fill(0, ART_Y, SCREEN_W, ART_HEIGHT, BLACK);
+        fill(0, ART_Y, SCREEN_W, ART_HEIGHT, UI_BLACK);
         if (chapter == 1 && room_object == ZORK2_CRYPT)
             draw_room_details(chapter, room_object, story_scene(chapter, room_name), &nearby, focused);
     }
@@ -3166,20 +3157,20 @@ static void draw_explore(bool reviewing) {
     if (screen == FINISHED && chapter == 2 && room_object == ZORK3_TREASURY && successful_ending)
         draw_z3_ending_cue(scene_animation_stage());
     if (!reviewing && !busy && award_notice_frames && (screen == EXPLORE || screen == FINISHED)) {
-        box(8, 51, 224, 31, INK, GOLD);
+        box(8, 51, 224, 31, UI_INK, UI_GOLD);
         draw_award_star(16, 62);
-        label(29, 55, "Achievement Unlocked", GOLD);
-        label(29, 68, awards[award_notice].name, FOCUS_TEXT);
+        label(29, 55, "Achievement Unlocked", UI_GOLD);
+        label(29, 68, awards[award_notice].name, UI_FOCUS_TEXT);
     }
 
-    fill(0, TEXT_Y, SCREEN_W, FOOT_Y - TEXT_Y, PANEL);
-    fill(0, TEXT_Y, SCREEN_W, 1, LINE);
+    fill(0, TEXT_Y, SCREEN_W, FOOT_Y - TEXT_Y, UI_PANEL);
+    fill(0, TEXT_Y, SCREEN_W, 1, UI_LINE);
     bool room_strip = reviewing || (!barrow_ending && screen != FINISHED);
     bool page_control = !busy && shown_pages > 1;
     bool response_strip = room_strip || (screen == FINISHED && page_control);
     if (response_strip) {
         int text_right = 232;
-        fill(0, TEXT_Y + 1, SCREEN_W, 11, INK);
+        fill(0, TEXT_Y + 1, SCREEN_W, 11, UI_INK);
         if (page_control) {
             char counter[16];
             counter_text(counter, shown_page + 1, shown_pages);
@@ -3187,26 +3178,26 @@ static void draw_explore(bool reviewing) {
             int next_x = text_right - arrow_width;
             int counter_x = next_x - 4 - label_width(counter);
             int previous_x = counter_x - 4 - arrow_width;
-            Color previous_color = shown_page ? GOLD : DIM;
-            Color next_color = shown_page + 1 < shown_pages ? GOLD : DIM;
-            dpad_badge(previous_x, TEXT_Y + 2, arrow_width, KEY_LEFT, PANEL, LINE, previous_color);
-            label(counter_x, TEXT_Y + 3, counter, PAPER);
-            dpad_badge(next_x, TEXT_Y + 2, arrow_width, KEY_RIGHT, PANEL, LINE, next_color);
+            Color previous_color = shown_page ? UI_GOLD : UI_DIM;
+            Color next_color = shown_page + 1 < shown_pages ? UI_GOLD : UI_DIM;
+            dpad_badge(previous_x, TEXT_Y + 2, arrow_width, KEY_LEFT, UI_PANEL, UI_LINE, previous_color);
+            label(counter_x, TEXT_Y + 3, counter, UI_PAPER);
+            dpad_badge(next_x, TEXT_Y + 2, arrow_width, KEY_RIGHT, UI_PANEL, UI_LINE, next_color);
             text_right = previous_x - 6;
         }
         const char *warning = !busy && (screen == EXPLORE || reviewing) ? room_warning() : NULL;
         if (warning) {
             int warning_x = text_right - label_width(warning);
             label(warning_x, TEXT_Y + 3, warning, UI_WARNING);
-            fill(warning_x - 5, TEXT_Y + 3, 1, 7, LINE);
+            fill(warning_x - 5, TEXT_Y + 3, 1, 7, UI_LINE);
             text_right = warning_x - 8;
         }
         if (!warning && hint_nudge && !busy && !reviewing && screen == EXPLORE &&
             (z_difficulty() & DIFFICULTY_HINTS)) {
             static const char nudge[] = "Hint available";
             int nudge_x = text_right - label_width(nudge);
-            label(nudge_x, TEXT_Y + 3, nudge, BACK);
-            fill(nudge_x - 5, TEXT_Y + 3, 1, 7, LINE);
+            label(nudge_x, TEXT_Y + 3, nudge, UI_BACK);
+            fill(nudge_x - 5, TEXT_Y + 3, 1, 7, UI_LINE);
             text_right = nudge_x - 8;
         }
         if (room_strip) {
@@ -3222,18 +3213,18 @@ static void draw_explore(bool reviewing) {
                 }
             }
             int text_x = focused ? 22 : 8;
-            paragraph(text_x, TEXT_Y + 3, text_right - text_x, 1, reviewing ? "Last response" : item, GOLD);
+            paragraph(text_x, TEXT_Y + 3, text_right - text_x, 1, reviewing ? "Last response" : item, UI_GOLD);
         }
     }
     int story_y = TEXT_Y + (response_strip ? 15 : 5);
-    if (busy) label(8, story_y, "One moment...", DIM);
+    if (busy) label(8, story_y, "One moment...", UI_DIM);
     else {
         const char *line = response + page_offsets[page];
         if (room_text) {
             line = room_entry_text();
             for (unsigned i = 0; i < shown_page; i++) line = next_story_page(line);
         }
-        paragraph(8, story_y, 224, STORY_LINES, line, PAPER);
+        paragraph(8, story_y, 224, STORY_LINES, line, UI_PAPER);
     }
     if (reviewing) {
         FOOTER({KEY_B, "Back", 0});
@@ -3266,9 +3257,9 @@ static void draw_story_log(void) {
     char position[16];
     counter_text(position, transcript_page + 1, pages);
     draw_header("Story so far", "Story", false, false);
-    fill(0, ART_Y, SCREEN_W, FOOT_Y - ART_Y, PANEL);
-    label(8, 19, "Most recent first", BACK);
-    label(232 - label_width(position), 19, position, DIM);
+    fill(0, ART_Y, SCREEN_W, FOOT_Y - ART_Y, UI_PANEL);
+    label(8, 19, "Most recent first", UI_BACK);
+    label(232 - label_width(position), 19, position, UI_DIM);
 
     unsigned skip = transcript_page * LOG_SCREEN_LINES, row = 0;
     int y = 30;
@@ -3281,7 +3272,7 @@ static void draw_story_log(void) {
         }
         if (!transcript_expand_entry(item - 1)) {
             if (!skip) {
-                label(8, y, "[Story text could not be expanded]", PAPER);
+                label(8, y, "[Story text could not be expanded]", UI_PAPER);
                 y += 10;
                 row++;
             } else skip--;
@@ -3296,7 +3287,7 @@ static void draw_story_log(void) {
             const char *next = wrap_line(line, 224, &end);
             if (skip) skip--;
             else {
-                draw_transcript_row(line, end, y, line < command_end ? GOLD : PAPER);
+                draw_transcript_row(line, end, y, line < command_end ? UI_GOLD : UI_PAPER);
                 y += 10;
                 row++;
             }
@@ -3312,9 +3303,9 @@ static void draw_story_log(void) {
     }
     if (transcript_trimmed && row < LOG_SCREEN_LINES) {
         if (skip) skip--;
-        else label(8, y, "Earlier text trimmed.", DIM);
+        else label(8, y, "Earlier text trimmed.", UI_DIM);
     }
-    if (!transcript_count) label(8, 30, "No story text yet.", DIM);
+    if (!transcript_count) label(8, 30, "No story text yet.", UI_DIM);
 
     FOOTER({KEY_LEFT, "Newer", DIM_IF(transcript_page == 0, KEY_LEFT)},
            {KEY_RIGHT, "Older", DIM_IF(transcript_page + 1 >= pages, KEY_RIGHT)},
@@ -3322,14 +3313,14 @@ static void draw_story_log(void) {
 }
 
 static void draw_selected_row(int x, int y, int width, int height) {
-    fill(x, y, width, height, CURSOR_FILL);
-    fill(x, y + 2, 2, height - 4, GOLD);
+    fill(x, y, width, height, UI_CURSOR_FILL);
+    fill(x, y + 2, 2, height - 4, UI_GOLD);
 }
 
 static void draw_finished_menu(void) {
     draw_header(finished_title(), NULL, false, true);
 
-    if (dark) fill(0, ART_Y, SCREEN_W, ART_HEIGHT, BLACK);
+    if (dark) fill(0, ART_Y, SCREEN_W, ART_HEIGHT, UI_BLACK);
     else {
         const Color *art = story_scene(chapter, room_name);
         scene_rows(ART_Y, art + 10 * SCREEN_W, ART_HEIGHT);
@@ -3339,14 +3330,14 @@ static void draw_finished_menu(void) {
     if (chapter == 2 && room_object == ZORK3_TREASURY && successful_ending)
         draw_z3_ending_cue(2);
 
-    fill(0, TEXT_Y, SCREEN_W, FOOT_Y - TEXT_Y, PANEL);
-    fill(0, TEXT_Y, SCREEN_W, 1, LINE);
-    paragraph(8, TEXT_Y + 3, 224, 1, "Choose what to do next", GOLD);
-    fill(8, TEXT_Y + 13, SCREEN_W - 16, 1, LINE);
+    fill(0, TEXT_Y, SCREEN_W, FOOT_Y - TEXT_Y, UI_PANEL);
+    fill(0, TEXT_Y, SCREEN_W, 1, UI_LINE);
+    paragraph(8, TEXT_Y + 3, 224, 1, "Choose what to do next", UI_GOLD);
+    fill(8, TEXT_Y + 13, SCREEN_W - 16, 1, UI_LINE);
     for (unsigned i = 0; i < sizeof(finished_options) / sizeof(finished_options[0]); i++) {
         int y = TEXT_Y + 16 + (int)i * 10;
         if (i == selected) draw_selected_row(7, y, 226, 10);
-        paragraph(14, y + 1, 216, 1, finished_options[i], i == selected ? FOCUS_TEXT : PAPER);
+        paragraph(14, y + 1, 216, 1, finished_options[i], i == selected ? UI_FOCUS_TEXT : UI_PAPER);
     }
     FOOTER({KEY_UP | KEY_DOWN, "Choose", 0}, {KEY_A, "Select", 0}, {KEY_B, "Back", 0});
 }
@@ -3548,10 +3539,10 @@ static void open_room_menu(Screen next) {
 }
 
 static void drawer_frame(const char *name, unsigned count, unsigned first) {
-    fill(0, TEXT_Y, SCREEN_W, FOOT_Y - TEXT_Y, INK);
-    fill(0, TEXT_Y, SCREEN_W, 1, LINE);
-    paragraph(8, TEXT_Y + 3, 208, 1, name, GOLD);
-    fill(8, TEXT_Y + 12, SCREEN_W - 16, 1, LINE);
+    fill(0, TEXT_Y, SCREEN_W, FOOT_Y - TEXT_Y, UI_INK);
+    fill(0, TEXT_Y, SCREEN_W, 1, UI_LINE);
+    paragraph(8, TEXT_Y + 3, 208, 1, name, UI_GOLD);
+    fill(8, TEXT_Y + 12, SCREEN_W - 16, 1, UI_LINE);
     bool paged = count > MENU_LINES;
     if (paged) scroll_arrows(217, TEXT_Y + 5, first != 0, first + MENU_LINES < count);
     FootHint hints[4] = {
@@ -3570,8 +3561,8 @@ static void draw_path_destination(void) {
     if (!hint && chapter == 1 && room_object == ZORK2_LOW_ROOM && carousel_stopped())
         hint = "Directions scrambled";
     if (hint) {
-        fill(42, TEXT_Y + 3, 1, 7, LINE);
-        label(48, TEXT_Y + 3, hint, warning ? UI_WARNING : PAPER);
+        fill(42, TEXT_Y + 3, 1, 7, UI_LINE);
+        label(48, TEXT_Y + 3, hint, warning ? UI_WARNING : UI_PAPER);
         return;
     }
     if (selected >= path_count || dark ||
@@ -3595,8 +3586,8 @@ static void draw_path_destination(void) {
         name[end - name] = 0;
         append_text(name, sizeof(name), suffix);
     }
-    fill(42, TEXT_Y + 3, 1, 7, LINE);
-    label(NAME_X, TEXT_Y + 3, name, PAPER);
+    fill(42, TEXT_Y + 3, 1, 7, UI_LINE);
+    label(NAME_X, TEXT_Y + 3, name, UI_PAPER);
 }
 
 // What to warn about an exit that might not go where it seems to right now.
@@ -3678,10 +3669,10 @@ static void drawer_row(unsigned first, unsigned i, const char *name, unsigned ob
     int text_right = 231;
     if (weight) {
         int weight_x = 229 - label_width(weight);
-        label(weight_x, y + 1, weight, i == selected ? GOLD : DIM);
+        label(weight_x, y + 1, weight, i == selected ? UI_GOLD : UI_DIM);
         text_right = weight_x - 8;
     }
-    paragraph(text_x, y + 1, text_right - text_x, 1, name, i == selected ? FOCUS_TEXT : PAPER);
+    paragraph(text_x, y + 1, text_right - text_x, 1, name, i == selected ? UI_FOCUS_TEXT : UI_PAPER);
 }
 
 static const char *learned_spell_at(unsigned row) {
@@ -3747,8 +3738,8 @@ static void draw_menu_profile(void) {
     append_text(text, sizeof(text), n);
     append_text(text, sizeof(text), "a");
     if (menu_profile.cache_hit) append_text(text, sizeof(text), " cache");
-    fill(0, ART_Y, 190, 9, INK);
-    label(3, ART_Y + 1, text, GOLD);
+    fill(0, ART_Y, 190, 9, UI_INK);
+    label(3, ART_Y + 1, text, UI_GOLD);
 }
 #endif
 
@@ -3764,11 +3755,11 @@ static unsigned pause_tab_for(unsigned option) {
 }
 
 static void menu_banner(const char *name, const char *section, int art_end, const Color *art) {
-    fill(0, 0, SCREEN_W, FOOT_Y, INK);
+    fill(0, 0, SCREEN_W, FOOT_Y, UI_INK);
     header(name, section);
     if (art) scene_rows(ART_Y, art, art_end - ART_Y);
-    else fill(0, ART_Y, SCREEN_W, art_end - ART_Y, BLACK);
-    fill(0, art_end, SCREEN_W, 1, LINE);
+    else fill(0, ART_Y, SCREEN_W, art_end - ART_Y, UI_BLACK);
+    fill(0, art_end, SCREEN_W, 1, UI_LINE);
 }
 
 static void settings_banner(const char *name, const char *section, int art_end, int art_top) {
@@ -3779,16 +3770,16 @@ static void settings_banner(const char *name, const char *section, int art_end, 
 // Pause sub-screens use the plain header with no art band; the room art stays
 // on the Pause screen itself.
 static void settings_header(const char *name, const char *section) {
-    fill(0, 0, SCREEN_W, FOOT_Y, INK);
+    fill(0, 0, SCREEN_W, FOOT_Y, UI_INK);
     header(name, section);
 }
 
 static void settings_tabs(const char *const names[3], unsigned active, int y) {
     for (unsigned i = 0; i < 3; i++) {
         int x = 8 + i * 75;
-        Color face = i == active ? GOLD : PANEL;
-        box(x, y, 74, 14, face, i == active ? GOLD : LINE);
-        label(x + (74 - label_width(names[i])) / 2, y + 4, names[i], i == active ? INK : PAPER);
+        Color face = i == active ? UI_GOLD : UI_PANEL;
+        box(x, y, 74, 14, face, i == active ? UI_GOLD : UI_LINE);
+        label(x + (74 - label_width(names[i])) / 2, y + 4, names[i], i == active ? UI_INK : UI_PAPER);
     }
 }
 
@@ -3802,15 +3793,15 @@ static void draw_pause(void) {
     settings_banner("Paused", label_width(location) <= 174 ? location : chapters[chapter].title, TEXT_Y, ART_Y);
     for (unsigned i = 0; i < PAUSE_TAB_COUNT; i++) {
         bool active = i == tab;
-        Color face = active ? GOLD : PANEL;
-        box(tab_x[i], TAB_Y, tab_width[i], TAB_HEIGHT, face, active ? face : LINE);
+        Color face = active ? UI_GOLD : UI_PANEL;
+        box(tab_x[i], TAB_Y, tab_width[i], TAB_HEIGHT, face, active ? face : UI_LINE);
         label(tab_x[i] + (tab_width[i] - label_width(pause_tabs[i])) / 2,
-              TAB_Y + 3, pause_tabs[i], active ? INK : PAPER);
+              TAB_Y + 3, pause_tabs[i], active ? UI_INK : UI_PAPER);
     }
     // Gold triangles matching the scroll arrows mark that L/R switch tabs.
     for (int step = 0; step <= 2; step++) {
-        fill(15 + step, TAB_Y + 6 - step, 1, 1 + step * 2, GOLD);
-        fill(224 - step, TAB_Y + 6 - step, 1, 1 + step * 2, GOLD);
+        fill(15 + step, TAB_Y + 6 - step, 1, 1 + step * 2, UI_GOLD);
+        fill(224 - step, TAB_Y + 6 - step, 1, 1 + step * 2, UI_GOLD);
     }
     for (unsigned row = 0; row < pause_counts[tab]; row++) {
         unsigned option = pause_rows[tab][row];
@@ -3819,7 +3810,7 @@ static void draw_pause(void) {
         bool active = option == selected;
         if (active) draw_selected_row(x, y, 109, DRAWER_ROW_HEIGHT);
         label(x + 14, y + 1, pause_options[option],
-              !pause_option_enabled(option) ? DIM : active ? FOCUS_TEXT : PAPER);
+              !pause_option_enabled(option) ? UI_DIM : active ? UI_FOCUS_TEXT : UI_PAPER);
     }
     FOOTER({DPAD_KEYS, "Move", 0}, {KEY_L | KEY_R, "Tabs", 0}, {KEY_A, "Select", 0},
            {KEY_B, "Resume", 0});
@@ -3839,27 +3830,27 @@ static void draw_radio(int x, int y, bool on) {
     static const char *const dot[7] = {".......", "..###..", ".#####.", ".#####.", ".#####.", "..###..", "......."};
     for (int row = 0; row < 7; row++)
         for (int col = 0; col < 7; col++) {
-            if (ring[row][col] == '#') pixel(x + col, y + row, on ? GOLD : LINE);
-            else if (on && dot[row][col] == '#') pixel(x + col, y + row, GOLD);
+            if (ring[row][col] == '#') pixel(x + col, y + row, on ? UI_GOLD : UI_LINE);
+            else if (on && dot[row][col] == '#') pixel(x + col, y + row, UI_GOLD);
         }
 }
 
 static void draw_setting_choice(int y, const char *name, const char *summary, bool active, bool applied) {
     if (active) draw_selected_row(8, y, 224, 24);
     draw_radio(16, y + 4, applied);
-    label(30, y + 4, name, active ? FOCUS_TEXT : PAPER);
-    label(30, y + 14, summary, active ? PAPER : DIM);
+    label(30, y + 4, name, active ? UI_FOCUS_TEXT : UI_PAPER);
+    label(30, y + 14, summary, active ? UI_PAPER : UI_DIM);
 }
 
 static void draw_description_settings(void) {
     unsigned current = current_description_mode();
     menu_banner("Description length", "Tools", 35, NULL);
-    label(8, 22, "Room descriptions when you enter", GOLD);
+    label(8, 22, "Room descriptions when you enter", UI_GOLD);
     for (unsigned i = 0; i < DESCRIPTION_COUNT; i++) {
         draw_setting_choice(43 + i * 28, description_modes[i].name, description_modes[i].summary,
                             i == selected, i == current);
     }
-    label(8, 131, "You can still use Look for a full description.", DIM);
+    label(8, 131, "You can still use Look for a full description.", UI_DIM);
     FOOTER({KEY_UP | KEY_DOWN, "Move", 0}, {KEY_A, "Apply", DIM_IF(selected == current, KEY_A)},
            {KEY_B, "Back", 0});
 }
@@ -3877,15 +3868,15 @@ static void draw_difficulty_settings(void) {
         bool active = i == selected;
         bool checked = (options & difficulty_choices[i].option) != 0;
         if (active) draw_selected_row(8, y, 224, ROW_HEIGHT - 1);
-        box(16, y + 3, 8, 8, checked ? GOLD : INK, checked ? GOLD : LINE);
+        box(16, y + 3, 8, 8, checked ? UI_GOLD : UI_INK, checked ? UI_GOLD : UI_LINE);
         if (checked) {
-            pixel(18, y + 6, INK);
-            pixel(19, y + 7, INK);
-            pixel(20, y + 6, INK);
-            pixel(21, y + 5, INK);
+            pixel(18, y + 6, UI_INK);
+            pixel(19, y + 7, UI_INK);
+            pixel(20, y + 6, UI_INK);
+            pixel(21, y + 5, UI_INK);
         }
-        label(30, y + 2, difficulty_choices[i].name, active ? FOCUS_TEXT : PAPER);
-        label(30, y + 11, difficulty_choices[i].summary, active ? PAPER : DIM);
+        label(30, y + 2, difficulty_choices[i].name, active ? UI_FOCUS_TEXT : UI_PAPER);
+        label(30, y + 11, difficulty_choices[i].summary, active ? UI_PAPER : UI_DIM);
     }
     FOOTER({KEY_UP | KEY_DOWN, "Move", 0}, {KEY_A, "Toggle", 0}, {KEY_B, "Back", 0});
 }
@@ -3898,14 +3889,14 @@ static void draw_audio_settings(void) {
         bool active = selected == row;
         AudioLevel level = row ? audio_effect_level() : audio_music_level();
         if (active) draw_selected_row(8, y, 224, 26);
-        label(24, y + 9, row ? "Sound effects" : "Music", active ? FOCUS_TEXT : PAPER);
+        label(24, y + 9, row ? "Sound effects" : "Music", active ? UI_FOCUS_TEXT : UI_PAPER);
         for (unsigned i = 0; i < 3; i++) {
             int x = 106 + i * 39;
             // Solid gold marks the chosen level on the focused row; an idle row outlines it.
             bool chosen = i == level;
-            box(x, y + 5, 36, 16, chosen && active ? GOLD : INK, chosen ? GOLD : LINE);
+            box(x, y + 5, 36, 16, chosen && active ? UI_GOLD : UI_INK, chosen ? UI_GOLD : UI_LINE);
             label(x + (36 - label_width(levels[i])) / 2, y + 9, levels[i],
-                  chosen ? (active ? INK : GOLD) : DIM);
+                  chosen ? (active ? UI_INK : UI_GOLD) : UI_DIM);
         }
     }
     AudioLevel level = selected ? audio_effect_level() : audio_music_level();
@@ -4003,20 +3994,20 @@ static void award_mark_read(void) {
 }
 
 static void draw_award_check(int x, int y, bool earned, bool fresh) {
-    box(x, y, 7, 7, PANEL, fresh ? GOLD : LINE);
+    box(x, y, 7, 7, UI_PANEL, fresh ? UI_GOLD : UI_LINE);
     if (!earned) return;
-    pixel(x + 1, y + 3, GOLD);
-    pixel(x + 2, y + 4, GOLD);
-    pixel(x + 3, y + 3, GOLD);
-    pixel(x + 4, y + 2, GOLD);
-    pixel(x + 5, y + 1, GOLD);
+    pixel(x + 1, y + 3, UI_GOLD);
+    pixel(x + 2, y + 4, UI_GOLD);
+    pixel(x + 3, y + 3, UI_GOLD);
+    pixel(x + 4, y + 2, UI_GOLD);
+    pixel(x + 5, y + 1, UI_GOLD);
 }
 
 static void draw_achievements(void) {
     unsigned rows[AWARDS_PER_CHAPTER];
     unsigned count = award_rows(rows);
     bool detail = screen == ACHIEVEMENT_DETAIL;
-    fill(0, 0, SCREEN_W, FOOT_Y, INK);
+    fill(0, 0, SCREEN_W, FOOT_Y, UI_INK);
     header(detail ? "Achievement" : "Achievements", chapters[award_chapter].title);
     if (detail) {
         unsigned id = rows[selected];
@@ -4025,30 +4016,30 @@ static void draw_achievements(void) {
         // Altar's Lesson shows when its clue has been read before it is earned.
         const char *status = earned ? "Unlocked" :
                              id == Z1_THE_ALTARS_LESSON ? "Clue found" : "Not yet earned";
-        box(8, 22, 224, 80, PANEL, earned ? GOLD : LINE);
+        box(8, 22, 224, 80, UI_PANEL, earned ? UI_GOLD : UI_LINE);
         draw_award_check(15, 29, earned, false);
-        label(28, 29, awards[id].name, FOCUS_TEXT);
+        label(28, 29, awards[id].name, UI_FOCUS_TEXT);
         label(225 - label_width(status), 29, status,
-              earned || id == Z1_THE_ALTARS_LESSON ? GOLD : DIM);
-        fill(15, 42, 210, 1, LINE);
-        paragraph(15, 49, 208, 4, awards[id].description, PAPER);
+              earned || id == Z1_THE_ALTARS_LESSON ? UI_GOLD : UI_DIM);
+        fill(15, 42, 210, 1, UI_LINE);
+        paragraph(15, 49, 208, 4, awards[id].description, UI_PAPER);
         FOOTER({KEY_B, "Back", 0});
         return;
     }
 
     unsigned unlocked = award_unlocked_count(award_chapter);
-    fill(0, ART_Y, SCREEN_W, 33, BLACK);
-    label(8, 21, chapters[award_chapter].subtitle, GOLD);
+    fill(0, ART_Y, SCREEN_W, 33, UI_BLACK);
+    label(8, 21, chapters[award_chapter].subtitle, UI_GOLD);
     char progress[32], total[8];
     number(progress, unlocked);
     append_text(progress, sizeof(progress), "/");
     number(total, AWARDS_PER_CHAPTER);
     append_text(progress, sizeof(progress), total);
     append_text(progress, sizeof(progress), " Unlocked");
-    label(8, 34, progress, PAPER);
-    box(115, 34, 116, 8, PANEL, LINE);
-    if (unlocked) fill(117, 36, (112 * unlocked + 9) / AWARDS_PER_CHAPTER, 4, GOLD);
-    fill(0, 47, SCREEN_W, 1, LINE);
+    label(8, 34, progress, UI_PAPER);
+    box(115, 34, 116, 8, UI_PANEL, UI_LINE);
+    if (unlocked) fill(117, 36, (112 * unlocked + 9) / AWARDS_PER_CHAPTER, 4, UI_GOLD);
+    fill(0, 47, SCREEN_W, 1, UI_LINE);
 
     enum { ROWS_ON_SCREEN = 7 };
     unsigned first = selected < ROWS_ON_SCREEN ? 0 : selected - ROWS_ON_SCREEN + 1;
@@ -4059,13 +4050,13 @@ static void draw_achievements(void) {
         int y = 50 + (int)(i - first) * 13;
         if (i == selected) draw_selected_row(7, y, 226, 11);
         if (id == AWARD_COUNT) {
-            label(13, y + 2, "?", DIM);
-            label(24, y + 2, "Undiscovered", DIM);
+            label(13, y + 2, "?", UI_DIM);
+            label(24, y + 2, "Undiscovered", UI_DIM);
             continue;
         }
         draw_award_check(12, y + 2, award_earned(id), id == fresh);
-        label(24, y + 2, awards[id].name, i == selected ? FOCUS_TEXT : award_earned(id) ? PAPER : DIM);
-        if (id == fresh) label(202, y + 2, "New", GOLD);
+        label(24, y + 2, awards[id].name, i == selected ? UI_FOCUS_TEXT : award_earned(id) ? UI_PAPER : UI_DIM);
+        if (id == fresh) label(202, y + 2, "New", UI_GOLD);
     }
     FootHint move = {KEY_UP | KEY_DOWN, "Choose",
                      DIM_IF(!selected, KEY_UP) | DIM_IF(selected + 1 == count, KEY_DOWN)};
@@ -4083,40 +4074,40 @@ static void draw_trilogy_achievements(void) {
     unsigned total = award_total_unlocked();
     unsigned row = confirming ? CHAPTERS : selected;
     char progress[32];
-    fill(0, 0, SCREEN_W, FOOT_Y, INK);
+    fill(0, 0, SCREEN_W, FOOT_Y, UI_INK);
     header("Achievements", "Trilogy");
-    box(8, 23, 224, 20, PANEL, LINE);
+    box(8, 23, 224, 20, UI_PANEL, UI_LINE);
     draw_award_star(16, 29);
     counter_text(progress, total, AWARD_COUNT);
     append_text(progress, sizeof progress, " Unlocked");
-    label(28, 29, progress, PAPER);
+    label(28, 29, progress, UI_PAPER);
     for (unsigned game = 0; game < CHAPTERS; game++) {
         int y = 49 + (int)game * 15;
         if (game == row) draw_selected_row(8, y, 224, 13);
-        label(15, y + 3, chapters[game].title, game == row ? FOCUS_TEXT : PAPER);
+        label(15, y + 3, chapters[game].title, game == row ? UI_FOCUS_TEXT : UI_PAPER);
         counter_text(progress, award_unlocked_count(game), AWARDS_PER_CHAPTER);
-        label(223 - label_width(progress), y + 3, progress, BACK);
-        fill(8, y + 13, 224, 1, LINE);
+        label(223 - label_width(progress), y + 3, progress, UI_BACK);
+        fill(8, y + 13, 224, 1, UI_LINE);
     }
     if (row == CHAPTERS) draw_selected_row(8, 100, 224, 13);
-    label(15, 103, "Reset all achievements", !total ? DIM : row == CHAPTERS ? FOCUS_TEXT : PAPER);
-    if (award_reset_status == AWARD_RESET_DONE) label(15, 122, "Achievements reset.", BACK);
+    label(15, 103, "Reset all achievements", !total ? UI_DIM : row == CHAPTERS ? UI_FOCUS_TEXT : UI_PAPER);
+    if (award_reset_status == AWARD_RESET_DONE) label(15, 122, "Achievements reset.", UI_BACK);
     if (award_reset_status == AWARD_RESET_FAILED) label(15, 122, "Could not reset achievements.", UI_WARNING);
 
     if (confirming) {
-        tint_rect(0, ART_Y, SCREEN_W, FOOT_Y - ART_Y, BLACK, 10);
-        box(8, 36, 224, 87, INK, LINE);
-        fill(9, 37, 222, 14, PANEL);
-        label(15, 40, "Reset all achievements?", GOLD);
+        tint_rect(0, ART_Y, SCREEN_W, FOOT_Y - ART_Y, UI_BLACK, 10);
+        box(8, 36, 224, 87, UI_INK, UI_LINE);
+        fill(9, 37, 222, 14, UI_PANEL);
+        label(15, 40, "Reset all achievements?", UI_GOLD);
         char prompt[64] = "Clear ";
         number(progress, total);
         append_text(prompt, sizeof prompt, progress);
         append_text(prompt, sizeof prompt, total == 1 ? " unlock across all three games?" :
                                                        " unlocks across all three games?");
-        paragraph(15, 57, 210, 2, prompt, PAPER);
-        label(15, 76, "Saved games and settings are kept.", DIM);
+        paragraph(15, 57, 210, 2, prompt, UI_PAPER);
+        label(15, 76, "Saved games and settings are kept.", UI_DIM);
         draw_selected_row(12, selected ? 103 : 88, 216, 13);
-        label(20, 91, "Cancel", selected ? PAPER : FOCUS_TEXT);
+        label(20, 91, "Cancel", selected ? UI_PAPER : UI_FOCUS_TEXT);
         label(20, 106, "Reset achievements", UI_WARNING);
     }
     unsigned last_row = confirming ? 1 : total ? CHAPTERS : CHAPTERS - 1;
@@ -4145,7 +4136,7 @@ static void draw_light_meter(unsigned id, int y) {
         char text[12];
         number(text, z_matches_remaining());
         append_text(text, sizeof text, " left");
-        label(LIGHT_METER_RIGHT - label_width(text), y, text, DIM);
+        label(LIGHT_METER_RIGHT - label_width(text), y, text, UI_DIM);
         return;
     }
     unsigned remaining, full;
@@ -4157,10 +4148,10 @@ static void draw_light_meter(unsigned id, int y) {
         full = ZORK1_CANDLE_TURNS;
     } else return;
     unsigned filled = light_meter_segments(remaining, full);
-    Color lit = z_attr(id, ATTR_LIT) ? GOLD : PAPER;
+    Color lit = z_attr(id, ATTR_LIT) ? UI_GOLD : UI_PAPER;
     int x = LIGHT_METER_RIGHT - LIGHT_METER_SEGMENTS * 4 + 1;
     for (unsigned i = 0; i < LIGHT_METER_SEGMENTS; i++)
-        fill(x + (int)i * 4, y + 1, 3, 5, i < filled ? lit : LINE);
+        fill(x + (int)i * 4, y + 1, 3, 5, i < filled ? lit : UI_LINE);
 }
 
 static void draw_drawer(void) {
@@ -4198,7 +4189,7 @@ static void draw_drawer(void) {
         char counter[16], load[24] = "Load ";
         counter_text(counter, weight, capacity);
         append_text(load, sizeof(load), counter);
-        Color color = weight == capacity ? GOLD : PAPER;
+        Color color = weight == capacity ? UI_GOLD : UI_PAPER;
         if (weight > capacity) color = UI_WARNING;
         label(209 - label_width(load), TEXT_Y + 3, load, color);
     }
@@ -4206,7 +4197,7 @@ static void draw_drawer(void) {
         const char *empty = "Nothing nearby.";
         if (screen == BAG) empty = "Nothing carried.";
         if (screen == PATHS) empty = "No paths from here.";
-        label(14, TEXT_Y + 16, empty, DIM);
+        label(14, TEXT_Y + 16, empty, UI_DIM);
     }
     for (unsigned i = first; i < count && i < first + MENU_LINES; i++) {
         const char *name = item;
@@ -4231,7 +4222,7 @@ static void draw_drawer(void) {
         }
         if (id) story_name(chapter, id, item);
         if (screen == ROOM_ACTIONS && i == ROOM_ACTION_FIRST_TURN && i != first)
-            fill(14, TEXT_Y + 13 + (i - first) * DRAWER_ROW_HEIGHT, 212, 1, LINE);
+            fill(14, TEXT_Y + 13 + (i - first) * DRAWER_ROW_HEIGHT, 212, 1, UI_LINE);
         char weight[8];
         bool bag = screen == BAG;
         if (bag) number(weight, story_item_weight(chapter, id));
@@ -4242,18 +4233,18 @@ static void draw_drawer(void) {
             unsigned direction = path_options[i];
             int y = TEXT_Y + 15 + (i - first) * DRAWER_ROW_HEIGHT;
             if (direction == route_direction)
-                label(110, y, direction == urgent_direction ? "Now" : "Route", BACK);
-            else if (direction == back_direction) label(110, y, "Way back", BACK);
+                label(110, y, direction == urgent_direction ? "Now" : "Route", UI_BACK);
+            else if (direction == back_direction) label(110, y, "Way back", UI_BACK);
             const char *restriction = path_restriction(room_object, direction,
                                                        fixed_exit_destination(room_object, direction));
             const char *warning = path_entry_warning(room_object, direction);
             const char *movement = path_movement_cue(direction);
             if (restriction) label(165, y, restriction, UI_WARNING);
             else if (warning) label(165, y, warning, UI_WARNING);
-            else if (movement) label(165, y, movement, DIM);
+            else if (movement) label(165, y, movement, UI_DIM);
             else {
                 const char *uncertainty = path_uncertainty(direction);
-                if (uncertainty) label(165, y, uncertainty, DIM);
+                if (uncertainty) label(165, y, uncertainty, UI_DIM);
             }
         }
     }
@@ -4266,15 +4257,15 @@ static void draw_launcher(void) {
     if (screen == SLOT) {
         menu_banner("Play chapter", chapters[chapter].title, 79,
                     chapters[chapter].opening + 17 * SCREEN_W);
-        box(6, 22, 77, 30, INK, LINE);
-        title(12, 27, "ZORK", GOLD, 3);
-        label(22, 86, chapters[chapter].subtitle, GOLD);
+        box(6, 22, 77, 30, UI_INK, UI_LINE);
+        title(12, 27, "ZORK", UI_GOLD, 3);
+        label(22, 86, chapters[chapter].subtitle, UI_GOLD);
         bool saved = save_exists(SRAM, chapter);
         for (unsigned i = 0; i < sizeof(slot_options) / sizeof(slot_options[0]); i++) {
             int y = 102 + i * 18;
             bool active = i == selected;
             if (active) draw_selected_row(8, y, 224, 13);
-            label(22, y + 3, slot_options[i], i == 0 && !saved ? DIM : active ? FOCUS_TEXT : PAPER);
+            label(22, y + 3, slot_options[i], i == 0 && !saved ? UI_DIM : active ? UI_FOCUS_TEXT : UI_PAPER);
         }
         FOOTER({KEY_UP | KEY_DOWN, "Choose", DIM_IF(!saved, KEY_UP | KEY_DOWN)},
                {KEY_A, "Select", 0}, {KEY_B, "Back", 0});
@@ -4283,16 +4274,16 @@ static void draw_launcher(void) {
 
     header("Infocom Zork Trilogy", NULL);
     scene_rows(ART_Y, chapters[chapter].opening + 17 * SCREEN_W, 64);
-    box(6, 22, 77, 30, INK, LINE);
-    title(12, 27, "ZORK", GOLD, 3);
-    fill(0, 79, SCREEN_W, FOOT_Y - 79, INK);
+    box(6, 22, 77, 30, UI_INK, UI_LINE);
+    title(12, 27, "ZORK", UI_GOLD, 3);
+    fill(0, 79, SCREEN_W, FOOT_Y - 79, UI_INK);
     for (unsigned i = 0; i < CHAPTERS; i++) {
         int y = 81 + i * 21;
         bool active = i == chapter;
         if (active) draw_selected_row(8, y, 224, 19);
-        label(15, y + 3, chapters[i].title, active ? FOCUS_TEXT : PAPER);
-        label(75, y + 3, chapters[i].subtitle, active ? PAPER : DIM);
-        if (save_exists(SRAM, i)) label(75, y + 11, "Saved game", BACK);
+        label(15, y + 3, chapters[i].title, active ? UI_FOCUS_TEXT : UI_PAPER);
+        label(75, y + 3, chapters[i].subtitle, active ? UI_PAPER : UI_DIM);
+        if (save_exists(SRAM, i)) label(75, y + 11, "Saved game", UI_BACK);
     }
     FOOTER({KEY_UP | KEY_DOWN, "Chapter", 0}, {KEY_A, "Select", 0},
            {KEY_SELECT, "Achievements", 0});
@@ -4336,18 +4327,18 @@ static void draw_controls(void) {
         const char *legend = rows[controls_tab][i].legend;
         if (legend) {
             int w = label_width(legend) + 6;
-            Color color = controls_tab == 1 && i == 4 ? BACK :
-                          controls_tab == 1 && i == 5 ? DIM : GOLD;
-            box(10, y, w, BADGE_SIZE, PANEL, LINE);
+            Color color = controls_tab == 1 && i == 4 ? UI_BACK :
+                          controls_tab == 1 && i == 5 ? UI_DIM : UI_GOLD;
+            box(10, y, w, BADGE_SIZE, UI_PANEL, UI_LINE);
             label(13, y + 2, legend, color);
         } else {
             key_badges(10, y, rows[controls_tab][i].keys, 0, true);
         }
-        label(70, y + 2, rows[controls_tab][i].action, PAPER);
-        fill(8, y + 11, 224, 1, PANEL);
+        label(70, y + 2, rows[controls_tab][i].action, UI_PAPER);
+        fill(8, y + 11, 224, 1, UI_PANEL);
     }
-    if (controls_tab == 1) label(10, 112, "Room actions: objects and speech", BACK);
-    if (controls_tab == 2) label(10, 112, "Choose command words and Enter command", BACK);
+    if (controls_tab == 1) label(10, 112, "Room actions: objects and speech", UI_BACK);
+    if (controls_tab == 2) label(10, 112, "Choose command words and Enter command", UI_BACK);
     FOOTER({KEY_L | KEY_R, "Tabs", 0}, {KEY_B, "Back", 0});
 }
 
@@ -4417,7 +4408,7 @@ static const ContextHint *hint_browser_context(unsigned row) {
 static void hints_header(void) {
     settings_header("Hints", "Story");
     char location[Z_NAME_MAX];
-    paragraph(9, 22, 222, 1, current_room_label(location), BACK);
+    paragraph(9, 22, 222, 1, current_room_label(location), UI_BACK);
 }
 
 static bool hint_home_enabled(unsigned row);
@@ -4440,8 +4431,8 @@ static void draw_hint_home(void) {
         bool enabled = hint_home_enabled(row);
         enabled_rows += enabled;
         if (active) draw_selected_row(8, y, 224, 24);
-        label(25, y + 4, names[row], !enabled ? DIM : active ? FOCUS_TEXT : PAPER);
-        label(25, y + 13, enabled ? details[row] : empty_details[row], DIM);
+        label(25, y + 4, names[row], !enabled ? UI_DIM : active ? UI_FOCUS_TEXT : UI_PAPER);
+        label(25, y + 13, enabled ? details[row] : empty_details[row], UI_DIM);
     }
     FOOTER({KEY_UP | KEY_DOWN, "Choose", DIM_IF(enabled_rows < 2, KEY_UP | KEY_DOWN)},
            {KEY_A, "Select", 0}, {KEY_B, "Back", 0});
@@ -4457,15 +4448,15 @@ static void quantity_text(char out[16], unsigned count, const char *noun) {
 
 // Hint lists and hint pages drop the art banner so questions have room to read.
 static void hint_section_line(const char *section, const char *position, bool above, bool below) {
-    fill(0, 0, SCREEN_W, FOOT_Y, INK);
-    paragraph(9, 19, 170, 1, section, BACK);
+    fill(0, 0, SCREEN_W, FOOT_Y, UI_INK);
+    paragraph(9, 19, 170, 1, section, UI_BACK);
     int right = 232;
     if (above || below) {
         scroll_arrows(217, 21, above, below);
         right = 213;
     }
-    if (position) label(right - label_width(position), 19, position, DIM);
-    fill(8, 29, 224, 1, LINE);
+    if (position) label(right - label_width(position), 19, position, UI_DIM);
+    fill(8, 29, 224, 1, UI_LINE);
 }
 
 static void draw_hint_browser(void) {
@@ -4479,7 +4470,7 @@ static void draw_hint_browser(void) {
                       count ? position : NULL, paged && first != 0,
                       paged && first + HINT_BROWSER_ROWS < count);
     header(hint_local ? "Hints for this room" : "Browse all hints", "Hints");
-    if (!count) label(9, 36, "No hints for this room yet.", DIM);
+    if (!count) label(9, 36, "No hints for this room yet.", UI_DIM);
     for (unsigned i = first; i < count && i < first + HINT_BROWSER_ROWS; i++) {
         const HintEntry *entry = hint_browser_entry(i);
         const ContextHint *context = hint_browser_context(i);
@@ -4487,12 +4478,12 @@ static void draw_hint_browser(void) {
         if (i == selected) draw_selected_row(7, y, 226, 26);
         const char *title = context ? context->label : entry ? entry->title :
                             "Hints for this room";
-        paragraph(14, y + 3, 170, 2, title, i == selected ? FOCUS_TEXT : PAPER);
+        paragraph(14, y + 3, 170, 2, title, i == selected ? UI_FOCUS_TEXT : UI_PAPER);
         // Each row says how much is inside: clues for a question, topics for a section.
         char amount[16];
         if (!entry) quantity_text(amount, HINT_STEPS, "hint");
         else quantity_text(amount, entry->count, entry->clues ? "hint" : "topic");
-        label(231 - label_width(amount), y + 3, amount, DIM);
+        label(231 - label_width(amount), y + 3, amount, UI_DIM);
     }
     FootHint hints[4] = {
         {KEY_UP | KEY_DOWN, "Choose", DIM_IF(count < 2, KEY_UP | KEY_DOWN)},
@@ -4790,7 +4781,7 @@ static void draw_next_steps(void) {
     settings_header("Next steps", "Hints");
     NextStep steps[NEXT_STEP_LIMIT];
     unsigned count = story_next_steps(steps);
-    if (!count) paragraph(8, 27, 224, 3, "No suggestions yet. Explore and check back later.", DIM);
+    if (!count) paragraph(8, 27, 224, 3, "No suggestions yet. Explore and check back later.", UI_DIM);
     bool linked = false;
     for (unsigned i = 0; i < count; i++) {
         int y = 19 + (int)i * NEXT_STEP_ROW_H;
@@ -4799,12 +4790,12 @@ static void draw_next_steps(void) {
         char amount[16];
         next_step_amount(&steps[i], amount);
         if (active) linked = amount[0] != 0;
-        Color color = active ? FOCUS_TEXT : PAPER;
+        Color color = active ? UI_FOCUS_TEXT : UI_PAPER;
         const char *end;
         const char *rest = wrap_line(steps[i].text, next_step_first_width(amount), &end);
         paragraph(NEXT_STEP_X, y + 3, next_step_first_width(amount), 1, steps[i].text, color);
         paragraph(NEXT_STEP_X, y + 13, NEXT_STEP_RIGHT - NEXT_STEP_X, 1, rest, color);
-        if (amount[0]) label(NEXT_STEP_RIGHT - label_width(amount), y + 3, amount, DIM);
+        if (amount[0]) label(NEXT_STEP_RIGHT - label_width(amount), y + 3, amount, UI_DIM);
     }
     FootHint hints[3] = {
         {KEY_UP | KEY_DOWN, "Choose", DIM_IF(count < 2, KEY_UP | KEY_DOWN)},
@@ -4872,11 +4863,11 @@ static void draw_previous_hint(int y, const char *text) {
     const char *rest = wrap_line(second, HINT_TEXT_W, &end);
     while (*rest == ' ' || *rest == '\n') rest++;
     if (!*rest) {
-        paragraph(14, y, HINT_TEXT_W, 2, text, DIM);
+        paragraph(14, y, HINT_TEXT_W, 2, text, UI_DIM);
         return;
     }
 
-    paragraph(14, y, HINT_TEXT_W, 1, text, DIM);
+    paragraph(14, y, HINT_TEXT_W, 1, text, UI_DIM);
     static const char ellipsis[] = "...";
     wrap_line(second, HINT_TEXT_W - label_width(ellipsis), &end);
     while (end > second && end[-1] == ' ') end--;
@@ -4885,20 +4876,20 @@ static void draw_previous_hint(int y, const char *text) {
     for (unsigned i = 0; i < length; i++) preview[i] = second[i];
     preview[length] = 0;
     append_text(preview, sizeof(preview), ellipsis);
-    label(14, y + 10, preview, DIM);
+    label(14, y + 10, preview, UI_DIM);
 }
 
 static void draw_hints(void) {
-    fill(0, 0, SCREEN_W, FOOT_Y, INK);
+    fill(0, 0, SCREEN_W, FOOT_Y, UI_INK);
     // Guide topics name their section; room hints name the room.
     char location[Z_NAME_MAX];
     const char *section = hint_from_next_steps ? "Next steps" :
                           hint_local || !hint_topic ? current_room_label(location) :
                           invisiclues[chapter][hint_topic->parent].title;
     header(section, "Hints");
-    paragraph(9, 19, 222, 3, hint_question(), GOLD);
+    paragraph(9, 19, 222, 3, hint_question(), UI_GOLD);
     HintLayout layout = hint_layout();
-    box(8, layout.top, 224, HINT_CARD_BOTTOM - layout.top, PANEL, LINE);
+    box(8, layout.top, 224, HINT_CARD_BOTTOM - layout.top, UI_PANEL, UI_LINE);
     char progress[16];
     if (hint_step) {
         char position[16];
@@ -4907,18 +4898,18 @@ static void draw_hints(void) {
         append_text(progress, sizeof(progress), "Hint ");
         append_text(progress, sizeof(progress), position);
     } else quantity_text(progress, hint_count(), "hint");
-    label(16, layout.top + 5, progress, BACK);
+    label(16, layout.top + 5, progress, UI_BACK);
     if (hint_count() <= 8)
         for (unsigned i = 0; i < hint_count(); i++)
-            box(222 - (hint_count() - i) * 9, layout.top + 6, 6, 5, i < hint_step ? GOLD : INK, LINE);
+            box(222 - (hint_count() - i) * 9, layout.top + 6, 6, 5, i < hint_step ? UI_GOLD : UI_INK, UI_LINE);
     if (hint_step >= 2) {
         const char *previous = hint_topic ? hint_topic->clues[hint_step - 2] :
                                current_room_hint()->steps[hint_step - 2];
         draw_previous_hint(layout.top + 17, previous);
-        fill(14, layout.top + 40, HINT_TEXT_W, 1, LINE);
+        fill(14, layout.top + 40, HINT_TEXT_W, 1, UI_LINE);
     }
     const char *message = hint_text();
-    paragraph(14, layout.text_y, HINT_TEXT_W, layout.lines, message + hint_offset, PAPER);
+    paragraph(14, layout.text_y, HINT_TEXT_W, layout.lines, message + hint_offset, UI_PAPER);
     bool more_text = next_hint_page(message, hint_offset) != hint_offset;
     FOOTER({KEY_LEFT | KEY_RIGHT, "Text",
             (uint16_t)(DIM_IF(!hint_offset, KEY_LEFT) | DIM_IF(!more_text, KEY_RIGHT))},
@@ -4929,19 +4920,19 @@ static void draw_hints(void) {
 
 static void draw_keyboard(void) {
     header("Enter command", NULL);
-    fill(0, ART_Y, SCREEN_W, FOOT_Y - ART_Y, PANEL);
-    box(5, 22, 230, 32, INK, LINE);
-    paragraph(10, 27, 218, 2, *command ? command : "Choose letters. Press Start to send.", *command ? PAPER : DIM);
+    fill(0, ART_Y, SCREEN_W, FOOT_Y - ART_Y, UI_PANEL);
+    box(5, 22, 230, 32, UI_INK, UI_LINE);
+    paragraph(10, 27, 218, 2, *command ? command : "Choose letters. Press Start to send.", *command ? UI_PAPER : UI_DIM);
     for (unsigned i = 0; i < KEYBOARD_KEY_COUNT; i++) {
         int x = 7 + (i % 10) * 23, y = 60 + (i / 10) * 16;
         bool active = i == key_cursor;
         bool erase = i == KEYBOARD_DELETE;
         int width = erase ? 41 : 18;
-        box(x, y, width, 13, active ? CURSOR_FILL : INK, active ? GOLD : LINE);
+        box(x, y, width, 13, active ? UI_CURSOR_FILL : UI_INK, active ? UI_GOLD : UI_LINE);
         char key[2] = {keys[i], 0};
         const char *caption = erase ? "Delete" : key;
         label(x + (width - label_width(caption)) / 2, y + 3, caption,
-              erase && !*command ? DIM : active ? FOCUS_TEXT : PAPER);
+              erase && !*command ? UI_DIM : active ? UI_FOCUS_TEXT : UI_PAPER);
     }
     FOOTER({KEY_R, "Space", 0}, {KEY_SELECT, "Delete", DIM_IF(!*command, KEY_SELECT)},
            {KEY_START, "Send", DIM_IF(!*command, KEY_START)}, {KEY_B, "Back", 0});
@@ -4967,34 +4958,34 @@ static void draw_speech(void) {
     char phrase[WORDS_PER_COMMAND * Z_WORD_MAX];
     phrase_text(phrase);
     header(word_titles[word_mode], NULL);
-    fill(0, ART_Y, SCREEN_W, FOOT_Y - ART_Y, PANEL);
-    box(6, 22, 228, 23, INK, LINE);
-    paragraph(12, 26, 216, 2, *phrase ? phrase : "Choose words, then press Start.", *phrase ? PAPER : DIM);
-    box(181, 47, 47, 13, word_delete_focused ? CURSOR_FILL : INK, word_delete_focused ? GOLD : LINE);
+    fill(0, ART_Y, SCREEN_W, FOOT_Y - ART_Y, UI_PANEL);
+    box(6, 22, 228, 23, UI_INK, UI_LINE);
+    paragraph(12, 26, 216, 2, *phrase ? phrase : "Choose words, then press Start.", *phrase ? UI_PAPER : UI_DIM);
+    box(181, 47, 47, 13, word_delete_focused ? UI_CURSOR_FILL : UI_INK, word_delete_focused ? UI_GOLD : UI_LINE);
     label(181 + (47 - label_width("Delete")) / 2, 50, "Delete",
-          !spoken_count ? DIM : word_delete_focused ? FOCUS_TEXT : PAPER);
+          !spoken_count ? UI_DIM : word_delete_focused ? UI_FOCUS_TEXT : UI_PAPER);
     if (screen == LETTERS) {
-        label(8, 54, spoken_count == speech_word_limit() ? "Phrase full. Send or erase a word." : "First letter", DIM);
+        label(8, 54, spoken_count == speech_word_limit() ? "Phrase full. Send or erase a word." : "First letter", UI_DIM);
         for (unsigned i = 0; i < 26; i++) {
             int x = 8 + (i % LETTER_COLUMNS) * 25, y = 68 + (i / LETTER_COLUMNS) * 23;
             bool active = !word_delete_focused && letter_cursor == i;
-            box(x, y, 20, 17, active ? CURSOR_FILL : INK, active ? GOLD : LINE);
+            box(x, y, 20, 17, active ? UI_CURSOR_FILL : UI_INK, active ? UI_GOLD : UI_LINE);
             char letter[] = {(char)('A' + i), 0};
-            label(x + 8, y + 5, letter, active ? FOCUS_TEXT : PAPER);
+            label(x + 8, y + 5, letter, active ? UI_FOCUS_TEXT : UI_PAPER);
         }
     } else {
         unsigned first = word_cursor - word_cursor % WORD_PAGE;
         char letter[] = {(char)('A' + letter_cursor), 0};
-        label(8, 50, letter, GOLD);
+        label(8, 50, letter, UI_GOLD);
         for (unsigned i = first; i < word_count && i < first + WORD_PAGE; i++) {
             int x = 8 + ((i - first) / WORD_ROWS) * 113, y = 62 + ((i - first) % WORD_ROWS) * 13;
             char word[Z_WORD_MAX];
             speech_word(words[i], word);
             bool active = !word_delete_focused && i == word_cursor;
             if (active) draw_selected_row(x, y, 107, 12);
-            label(x + 5, y + 2, word, active ? FOCUS_TEXT : PAPER);
+            label(x + 5, y + 2, word, active ? UI_FOCUS_TEXT : UI_PAPER);
         }
-        if (!word_count) label(8, 70, "No words under this letter.", DIM);
+        if (!word_count) label(8, 70, "No words under this letter.", UI_DIM);
     }
     bool full = spoken_count >= speech_word_limit();
     FootHint hints[5] = {
@@ -5010,16 +5001,16 @@ static void draw_speech(void) {
 
 static void draw_dial(void) {
     header(pending_action.name, NULL);
-    fill(0, ART_Y, SCREEN_W, FOOT_Y - ART_Y, PANEL);
+    fill(0, ART_Y, SCREEN_W, FOOT_Y - ART_Y, UI_PANEL);
     bool year = dial_digits > 1;
-    label(12, 33, year ? "Choose a year" : "Choose a dial position", PAPER);
-    label(12, 119, year ? "Up/down changes a digit. Left/right moves." : "Up/down changes the position.", DIM);
+    label(12, 33, year ? "Choose a year" : "Choose a dial position", UI_PAPER);
+    label(12, 119, year ? "Up/down changes a digit. Left/right moves." : "Up/down changes the position.", UI_DIM);
     for (unsigned i = 0; i < dial_digits; i++) {
         bool active = i == dial_cursor;
         int x = 106 - (year ? 36 : 0) + i * 36;
-        box(x, 62, 28, 40, active ? CURSOR_FILL : INK, active ? GOLD : LINE);
+        box(x, 62, 28, 40, active ? UI_CURSOR_FILL : UI_INK, active ? UI_GOLD : UI_LINE);
         char digit[] = {(char)('0' + digits[i]), 0};
-        title(x + 10, 75, digit, active ? FOCUS_TEXT : PAPER, 2);
+        title(x + 10, 75, digit, active ? UI_FOCUS_TEXT : UI_PAPER, 2);
     }
     FOOTER({year ? DPAD_KEYS : KEY_UP | KEY_DOWN, "Adjust", 0}, {KEY_A, "Confirm", 0},
            {KEY_B, "Back", 0});

@@ -27,18 +27,18 @@ def gba_color(red, green, blue):
 
 
 def read_palette():
-    source = (REPO / "src/trilogy.c").read_text()
+    source = (REPO / "src/ui/theme.h").read_text()
     names = ("BLACK", "INK", "PANEL", "LINE", "GOLD", "PAPER",
              "FOCUS_TEXT", "DIM", "BACK", "CURSOR_FILL")
     palette = {}
     for name in names:
         match = re.search(
-            rf"^#define\s+{name}\s+RGB\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)",
+            rf"^#define\s+UI_{name}\s+RGB\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)",
             source,
             re.MULTILINE,
         )
         if not match:
-            raise ValueError(f"could not find {name} RGB color in src/trilogy.c")
+            raise ValueError(f"could not find UI_{name} RGB color in src/ui/theme.h")
         palette[name] = gba_color(*(int(value) for value in match.groups()))
     return palette
 
