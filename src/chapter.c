@@ -698,7 +698,7 @@ static bool add_object(Targets *list, unsigned id, unsigned chapter) {
     if (chapter == 1 && id == ZORK2_MENHIR_84 && z_global(Z_GLOBAL_LOCATION) == ZORK2_KENNEL) return false;
     // These remote demon-order targets are elsewhere in the dungeon.
     if (chapter == 1 && z_global(Z_GLOBAL_LOCATION) == ZORK2_PENTAGRAM_ROOM && (id == ZORK2_MENHIR_166 ||
-        id == ZORK2_THREE_HEADED_DOG_208 || id == ZORK2_TROPHY_CABINET_222))
+        id == ZORK2_CERBERUS_208 || id == ZORK2_TROPHY_CABINET_222))
         return false;
     // The Zork I staircase is only exposed after the living-room trap door is
     // opened. Before that, the rug or closed hatch covers the stairs entirely.

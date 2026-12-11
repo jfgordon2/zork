@@ -14,6 +14,7 @@ enum {
     ZORK3_JEWEL_947 = 16,                // Jewel Room
     ZORK3_NORTH_CORRIDOR = 19,           // North Corridor
     ZORK3_LADDER_TOP = 20,               // Ladder Top
+    ZORK3_LAND_OF_SHADOW_23 = 23,        // Land of Shadow
     ZORK3_MUSEUM_ENTRANCE = 28,          // Museum Entrance
     ZORK3_LAND_OF_SHADOW_30 = 30,        // Land of Shadow
     ZORK3_PARAPET = 36,                  // Parapet
@@ -53,11 +54,13 @@ enum {
     ZORK3_LAND_OF_SHADOW_123 = 123,      // Land of Shadow
     ZORK3_SCENIC_VISTA = 124,            // Scenic Vista
     ZORK3_SIDE_ROOM = 130,               // Side Room
+    ZORK3_LAND_OF_SHADOW_134 = 134,      // Land of Shadow
     ZORK3_GREAT_DOOR = 136,              // Great Door
     ZORK3_MINE_DEAD_END = 138,           // Dead End
     ZORK3_WEST_SHORE = 140,              // Western Shore
     ZORK3_PUZZLE_ENTRANCE_ALT = 143,     // Royal Puzzle Entrance
     ZORK3_NARROW_GUARDIANS_WEST = 151,   // Narrow Room
+    ZORK3_DARK_PLACE_155 = 155,          // Dark Place
     ZORK3_NARROW_CORRIDOR = 159,         // Narrow Corridor
     ZORK3_MIRROR_INTERIOR = 160,         // Inside Mirror
     ZORK3_NARROW_STATUES_WEST = 161,     // Narrow Room
@@ -68,11 +71,13 @@ enum {
     ZORK3_ENGRAVINGS_ROOM = 172,         // Engravings Room
     ZORK3_MUSEUM_ENTRANCE_ALT = 173,     // Museum Entrance
     ZORK3_TECHNOLOGY_PRESENT = 176,      // Technology Museum
+    ZORK3_DARK_PLACE_177 = 177,          // Dark Place
     ZORK3_NARROW_ROOM_178 = 178,         // Narrow Room
     ZORK3_JEWEL_PAST = 179,              // Jewel Room
     ZORK3_FLATHEAD_OCEAN_181 = 181,      // Flathead Ocean
     ZORK3_HIGH_ARCH = 182,               // High Arch
     ZORK3_LAKE = 184,                    // On the Lake
+    ZORK3_LAND_OF_SHADOW_186 = 186,      // Land of Shadow
     ZORK3_SIDE_ROOM_ALT = 188,           // Side Room
     ZORK3_SOUTH_CORRIDOR = 190,          // South Corridor
     ZORK3_ROOM_8 = 192,                  // Room 8
@@ -87,6 +92,7 @@ enum {
     ZORK3_GUARDIANS_NORTH = 224,         // Hallway
     ZORK3_PRISON_CELL_ISOLATED = 225,    // Prison Cell
     ZORK3_MUSEUM_ENTRANCE_PRESENT = 227, // Museum Entrance
+    ZORK3_DRAFTY_ROOM = 228,             // Drafty Room
 };
 
 // Objects.
@@ -187,6 +193,7 @@ enum {
     ZORK3_RED_PANEL = 197,              // red panel
     ZORK3_MOSS_AND_LICHEN = 198,        // moss and lichen
     ZORK3_IRON_DOOR = 199,              // iron door
+    ZORK3_INVISIBLE_LIQUID = 201,       // heavy but invisible liquid
     ZORK3_SWORD = 202,                  // sword
     ZORK3_STONE_DOOR = 205,             // stone door
     ZORK3_PARAPET_206 = 206,            // parapet
@@ -209,6 +216,7 @@ enum {
     ZORK3_MANHOLE_OPEN = 35,
     ZORK3_ACTIVE_MUSEUM_YEAR = 43,
     ZORK3_HOOD_ENCOUNTER_ROOM = 53,
+    ZORK3_RING_HIDDEN = 60,
     ZORK3_AQUEDUCT_LINK_OPEN = 66,
     ZORK3_CLIFF_MAN_HERE = 79,         // MAN-FLAG
     ZORK3_CLIFF_ROPE_LOWERED = 85,

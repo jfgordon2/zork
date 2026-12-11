@@ -242,12 +242,16 @@ enum {
     ZORK1_CYCLOPS_PASSABLE = 10,        // CYCLOPS-FLAG is set when asleep or fled.
     ZORK1_RESERVOIR_DRAINED = 14,
     ZORK1_TROLL_PASSAGE_CLEAR = 21,
+    ZORK1_GRATE_UNLOCKED = 26,
     ZORK1_SLUICES_OPEN = 56,
     ZORK1_MATCH_COUNT = 77,
     ZORK1_CYCLOPS_FLED = 87,            // MAGIC-FLAG opens both ends of the shortcut.
     ZORK1_DAM_BUTTON_ON = 88,           // the yellow button lights the green bubble
+    ZORK1_LOUD_ROOM_QUIET = 93,
     ZORK1_MAINTENANCE_WATER_LEVEL = 94,
     ZORK1_DOME_ROPE_TIED = 99,
+    ZORK1_ALL_TREASURES_IN_CASE = 107,  // the ancient map appears in the case
+    ZORK1_RAINBOW_SOLID = 108,
     ZORK1_HADES_CLEARED = 111,
 };
 

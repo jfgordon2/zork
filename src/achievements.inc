@@ -52,7 +52,8 @@ static bool award_room_named(unsigned room, const char *name) {
 }
 
 static bool award_maze(unsigned room) {
-    return award_room_named(room, "Maze") || room == 141 || room == 143 || room == 147 || room == 153;
+    return award_room_named(room, "Maze") || room == ZORK1_DEAD_END_141 || room == ZORK1_DEAD_END_143 ||
+        room == ZORK1_DEAD_END_147 || room == ZORK1_DEAD_END_153;
 }
 
 // Zork I's 19 treasures are the objects with both a trophy-case value
@@ -74,11 +75,13 @@ static unsigned award_case_treasures(void) {
 // The boat leaves the Frigid River at Sandy Beach, the Shore, or either White
 // Cliffs Beach; drifting back to Dam Base is not a crossing.
 static bool award_frigid_river(unsigned room) {
-    return room == 37 || room == 45 || room == 53 || room == 174 || room == 182;
+    return room == ZORK1_FRIGID_RIVER_37 || room == ZORK1_FRIGID_RIVER_45 || room == ZORK1_FRIGID_RIVER_53 ||
+        room == ZORK1_FRIGID_RIVER_174 || room == ZORK1_FRIGID_RIVER_182;
 }
 
 static bool award_river_landing(unsigned room) {
-    return room == 30 || room == 40 || room == ZORK1_WHITE_CLIFFS_SHORE || room == ZORK1_WHITE_CLIFFS_BEACH;
+    return room == ZORK1_SANDY_BEACH || room == ZORK1_SHORE || room == ZORK1_WHITE_CLIFFS_SHORE ||
+        room == ZORK1_WHITE_CLIFFS_BEACH;
 }
 
 // Out of the Maze needs real exploration: this many different maze rooms seen
@@ -94,7 +97,9 @@ static unsigned award_maze_rooms_seen(void) {
 
 static bool award_bank(unsigned room) {
     switch (room) {
-        case 2: case 49: case 64: case 92: case 102: case 152: case 200: case 204: case 243:
+        case ZORK2_VAULT: case ZORK2_CHAIRMANS_OFFICE: case ZORK2_BANK_SMALL_ROOM: case ZORK2_BANK_ENTRANCE:
+        case ZORK2_EAST_VIEWING_ROOM: case ZORK2_WEST_TELLER: case ZORK2_DEPOSITORY: case ZORK2_WEST_VIEWING_ROOM:
+        case ZORK2_EAST_TELLER:
             return true;
         default: return false;
     }
@@ -108,28 +113,30 @@ static void award_story_turn(unsigned after, uint16_t previous_spells, bool vict
     bool moved = before != after;
     bool lit = !story_dark(chapter);
     if (chapter == 0) {
-        if (moved && after == 33) award_unlock(Z1_DOWN_THE_TRAP_DOOR);
+        if (moved && after == ZORK1_CELLAR) award_unlock(Z1_DOWN_THE_TRAP_DOOR);
         if (text_has(response, "WELCOME TO ZORK!") &&
             text_has(response, "ZORK is a game of adventure")) award_unlock(Z1_A_NOTE_FROM_HOME);
-        if ((before == 160 || before == 216) && z_attr(29, ATTR_OPEN) &&
+        if ((before == ZORK1_GRATING_CLEARING || before == ZORK1_GRATING_ROOM) && z_attr(ZORK1_GRATING, ATTR_OPEN) &&
             !award_state_before) award_unlock(Z1_GRATE_EXPECTATIONS);
         // Either story solution quiets the Loud Room (ECHO, or a drained reservoir with the
         // gates closed); taking the bar there is the shared outcome.
         if (before == ZORK1_LOUD_ROOM && !latch_command && z_parent(ZORK1_PLATINUM_BAR) == player &&
             !(sound_state_before[ZORK1_PLATINUM_BAR >> 3] & (1u << (ZORK1_PLATINUM_BAR & 7))))
             award_unlock(Z1_SOUND_INVESTMENT);
-        if (before == ZORK1_LIVING_ROOM && after == before && z_global(1) > trophy_score_before) {
-            for (unsigned id = z_child(197); id; id = z_sibling(id)) {
+        if (before == ZORK1_LIVING_ROOM && after == before && z_global(Z_GLOBAL_SCORE) > trophy_score_before) {
+            for (unsigned id = z_child(ZORK1_TROPHY_CASE); id; id = z_sibling(id)) {
                 if (!latch_command && (sound_state_before[id >> 3] & (1u << (id & 7)))) {
                     award_unlock(Z1_A_PLACE_FOR_TREASURE);
                     break;
                 }
             }
         }
-        if (z_global(14) && z_global(56) && !award_dam_before) award_unlock(Z1_DAM_ENGINEER);
+        if (z_global(ZORK1_RESERVOIR_DRAINED) && z_global(ZORK1_SLUICES_OPEN) && !award_dam_before)
+            award_unlock(Z1_DAM_ENGINEER);
         if (moved && parent == ZORK1_MAGIC_BOAT && award_frigid_river(before) && award_river_landing(after))
             award_unlock(Z1_RIVERWISE);
-        if ((before == 47 && after == 125) || (before == 125 && after == 47))
+        if ((before == ZORK1_FALLS && after == ZORK1_RAINBOW_END) ||
+            (before == ZORK1_RAINBOW_END && after == ZORK1_FALLS))
             award_unlock(Z1_THE_RAINBOW_ROAD);
         if (moved && lit && award_maze(before) && !award_maze(after) &&
             award_maze_rooms_seen() >= MAZE_ROOMS_TO_ESCAPE) award_unlock(Z1_OUT_OF_THE_MAZE);
@@ -137,7 +144,7 @@ static void award_story_turn(unsigned after, uint16_t previous_spells, bool vict
                     text_has(response, "The canary chirps"))) award_attempt |= Z1_SAW_CANARY;
         if (text_has(response, "The canary chirps") && text_has(response, "lovely songbird"))
             award_unlock(Z1_CANARY_IN_A_COAL_MINE);
-        if (before == 127 && moved && after != 33 &&
+        if (before == ZORK1_TROLL_ROOM && moved && after != ZORK1_CELLAR &&
             (award_troll_down_before || !z_parent(ZORK1_TROLL) || zork1_villain_unconscious(ZORK1_TROLL)))
             award_unlock(Z1_A_TOLL_PAID);
         if (text_has(response, "unexpected generosity") && text_has(response, "The thief"))
@@ -151,60 +158,72 @@ static void award_story_turn(unsigned after, uint16_t previous_spells, bool vict
                 }
             }
         }
-        if (before == 38 && text_has(response, "the spirits, sensing a greater power, flee through the walls"))
+        if (before == ZORK1_HADES_GATE &&
+            text_has(response, "the spirits, sensing a greater power, flee through the walls"))
             award_unlock(Z1_BELL_BOOK_AND_CANDLE);
-        if (before == 13 && after == 38) award_attempt |= Z1_RETURNED_TO_HADES_GATE;
-        if (before == 38 && moved && after != 13 && (award_attempt & Z1_RETURNED_TO_HADES_GATE))
+        if (before == ZORK1_LAND_OF_THE_DEAD && after == ZORK1_HADES_GATE) award_attempt |= Z1_RETURNED_TO_HADES_GATE;
+        if (before == ZORK1_HADES_GATE && moved && after != ZORK1_LAND_OF_THE_DEAD &&
+            (award_attempt & Z1_RETURNED_TO_HADES_GATE))
             award_unlock(Z1_BACK_FROM_THE_UNDERWORLD);
-        if (before == 78 && visual_state_cyclops_clue_read() && z_global(87) &&
+        if (before == ZORK1_CYCLOPS_ROOM && visual_state_cyclops_clue_read() && z_global(ZORK1_CYCLOPS_FLED) &&
             text_has(response, "flees the room by knocking down the wall")) award_unlock(Z1_THE_ALTARS_LESSON);
-        if ((before == ZORK1_LIVING_ROOM && after == before && z_global(1) == 350 &&
-             z_global(1) > trophy_score_before) || victory) award_unlock(Z1_THE_FULL_COLLECTION);
-        if (victory && z_global(1) == 350) award_unlock(Z1_350_POINTS);
+        if ((before == ZORK1_LIVING_ROOM && after == before && z_global(Z_GLOBAL_SCORE) == 350 &&
+             z_global(Z_GLOBAL_SCORE) > trophy_score_before) || victory) award_unlock(Z1_THE_FULL_COLLECTION);
+        if (victory && z_global(Z_GLOBAL_SCORE) == 350) award_unlock(Z1_350_POINTS);
     } else if (chapter == 1) {
         if (text_has(response, "The Wizard appears, floating nonchalantly") ||
             text_has(response, "The Wizard draws forth his wand")) award_unlock(Z2_A_WIZARD_APPEARS);
         if (visual_state_wizard_spells() != previous_spells) award_unlock(Z2_SPELL_LEARNER);
-        if (((previous_spells & (1u << 1)) || room_seen(232)) &&
+        if (((previous_spells & (1u << 1)) || room_seen(ZORK2_WHITE_BOOK)) &&
             text_has(response, "The menhir floats majestically into the air")) award_unlock(Z2_SPELLBOOK_IN_PRACTICE);
-        if (before == 28 && text_has(response, "guardian greedily wolfs down the candy"))
+        if (before == ZORK2_GUARDED_ROOM && text_has(response, "guardian greedily wolfs down the candy"))
             award_unlock(Z2_SWEET_TALK);
-        if (before == 106 && after == 54 && text_has(response, "cage shakes and is hurled")) award_attempt |= Z2_CAGE_FREED;
-        if (before == 87 && (award_attempt & Z2_CAGE_FREED) && text_has(response, "Whirr, buzz, click!") &&
+        if (before == ZORK2_GAS_CAGE && after == ZORK2_DINGY_CLOSET && text_has(response, "cage shakes and is hurled"))
+            award_attempt |= Z2_CAGE_FREED;
+        if (before == ZORK2_MACHINE_ROOM && (award_attempt & Z2_CAGE_FREED) &&
+            text_has(response, "Whirr, buzz, click!") &&
             (text_has(response, "A dull thump is heard in the distance.") ||
              text_has(response, "The whirring increases in intensity."))) award_unlock(Z2_ROBOT_WRANGLER);
-        if (before == 190 && after == 122 && text_has(response, "room appears to have become very large"))
+        if (before == ZORK2_TEA_ROOM && after == ZORK2_POSTS_ROOM &&
+            text_has(response, "room appears to have become very large"))
             award_attempt |= Z2_SHRUNK;
-        if (after == 190 && (award_attempt & Z2_SHRUNK) &&
+        if (after == ZORK2_TEA_ROOM && (award_attempt & Z2_SHRUNK) &&
             text_has(response, "room around you seems to be getting smaller")) award_unlock(Z2_A_MATTER_OF_SCALE);
-        if (before == 238 && text_has(response, "stone door quietly swings open")) award_unlock(Z2_THE_RIGHT_ANSWER);
-        if (before == 119 && after == 8 && parent == 52) award_attempt |= Z2_BUCKET_UP;
-        if (before == 8 && after == 119 && parent == 52 && (award_attempt & Z2_BUCKET_UP))
+        if (before == ZORK2_RIDDLE_ROOM && text_has(response, "stone door quietly swings open"))
+            award_unlock(Z2_THE_RIGHT_ANSWER);
+        if (before == ZORK2_CIRCULAR_ROOM && after == ZORK2_TOP_OF_WELL && parent == ZORK2_BUCKET)
+            award_attempt |= Z2_BUCKET_UP;
+        if (before == ZORK2_TOP_OF_WELL && after == ZORK2_CIRCULAR_ROOM && parent == ZORK2_BUCKET &&
+            (award_attempt & Z2_BUCKET_UP))
             award_unlock(Z2_WELL_TRAVELED);
-        if (moved && lit && (after == 2 || after == 49 || after == 200)) award_unlock(Z2_THE_BANK_JOB);
+        if (moved && lit && (after == ZORK2_VAULT || after == ZORK2_CHAIRMANS_OFFICE || after == ZORK2_DEPOSITORY))
+            award_unlock(Z2_THE_BANK_JOB);
         if (moved && award_earned(Z2_THE_BANK_JOB) && award_bank(before) && !award_bank(after) &&
-            (z_parent(56) == player || z_parent(179) == player)) award_unlock(Z2_SAFE_DEPOSIT);
-        if (parent == 169 && (text_has(response, "The balloon rises slowly from the ground.") ||
+            (z_parent(ZORK2_BANK_PORTRAIT) == player || z_parent(ZORK2_BANK_BILLS) == player))
+            award_unlock(Z2_SAFE_DEPOSIT);
+        if (parent == ZORK2_BALLOON && (text_has(response, "The balloon rises slowly from the ground.") ||
                               text_has(response, "The balloon leaves the ledge."))) {
             award_attempt &= ~Z2_BALLOON_LANDED;
             award_unlock(Z2_HOT_AIR);
         }
-        if (parent == 169 && text_has(response, "The balloon lands.")) award_attempt |= Z2_BALLOON_LANDED;
-        if (award_state_before && parent != 169 && (award_attempt & Z2_BALLOON_LANDED))
+        if (parent == ZORK2_BALLOON && text_has(response, "The balloon lands.")) award_attempt |= Z2_BALLOON_LANDED;
+        if (award_state_before && parent != ZORK2_BALLOON && (award_attempt & Z2_BALLOON_LANDED))
             award_unlock(Z2_A_SAFE_LANDING);
-        if ((after == 161 && text_has(response, "melting of the ice has revealed a passage")) ||
-            (moved && after == 201 && z_parent(ZORK2_DRAGON) != ZORK2_DRAGON_ROOM))
+        if ((after == ZORK2_ICE_ROOM && text_has(response, "melting of the ice has revealed a passage")) ||
+            (moved && after == ZORK2_DRAGONS_LAIR && z_parent(ZORK2_DRAGON) != ZORK2_DRAGON_ROOM))
             award_unlock(Z2_THE_DRAGON_OUTWITTED);
-        if (before == 201 && text_has(response, "Thank you for rescuing me"))
+        if (before == ZORK2_DRAGONS_LAIR && text_has(response, "Thank you for rescuing me"))
             award_unlock(Z2_A_ROYAL_AUDIENCE);
-        if (z_parent(72) == 58 && text_has(response, "The creature whines happily"))
+        if (z_parent(ZORK2_DOG_COLLAR) == ZORK2_CERBERUS && text_has(response, "The creature whines happily"))
             award_unlock(Z2_FRIEND_OF_THE_WATCHDOG);
         if (text_has(response, "The secret door opens noiselessly") ||
             text_has(response, "loose piece of marble in the wall and a large section of the wall slides away"))
             award_unlock(Z2_THE_SECRET_DOOR);
-        if (before == 91 && text_has(response, "resolves into a large and somewhat formidable looking demon"))
+        if (before == ZORK2_PENTAGRAM_ROOM &&
+            text_has(response, "resolves into a large and somewhat formidable looking demon"))
             award_attempt |= Z2_MET_DEMON;
-        if (before == 91 && text_has(response, "This will do for my fee")) award_unlock(Z2_A_DEMON_S_BARGAIN);
+        if (before == ZORK2_PENTAGRAM_ROOM && text_has(response, "This will do for my fee"))
+            award_unlock(Z2_A_DEMON_S_BARGAIN);
         if (victory) award_unlock(Z2_THE_WIZARD_S_LAST_TEST);
     } else {
         // Remember meeting the old man so A Helping Hand stays revealed after leaving.
@@ -214,34 +233,36 @@ static void award_story_turn(unsigned after, uint16_t previous_spells, bool vict
         if (text_has(response, "takes the waybread") && text_has(response, "Perhaps what you seek is through there!"))
             award_unlock(Z3_A_HELPING_HAND);
         if (before == ZORK3_UNDERWATER && after == ZORK3_LAKE) award_unlock(Z3_LAKE_DIVER);
-        if (before == ZORK3_UNDERWATER && !award_state_before && z_parent(195) == player)
+        if (before == ZORK3_UNDERWATER && !award_state_before && z_parent(ZORK3_GRUE_REPELLENT) == player)
             award_unlock(Z3_A_CAN_DO_ATTITUDE);
         if (moved && text_has(response, "You experience a brief period of disorientation") &&
             text_has(response, "When your vision returns")) {
             award_unlock(Z3_TIME_TRAVELER);
             if (after == ZORK3_JEWEL_PAST || after == ZORK3_TECHNOLOGY_PAST) award_attempt |= Z3_ERA_776;
-            if (after == ZORK3_JEWEL_947 || after == 5) award_attempt |= Z3_ERA_947;
-            if (after == ZORK3_JEWEL_PRESENT || after == 176) award_attempt |= Z3_ERA_948;
+            if (after == ZORK3_JEWEL_947 || after == ZORK3_TECHNOLOGY_947) award_attempt |= Z3_ERA_947;
+            if (after == ZORK3_JEWEL_PRESENT || after == ZORK3_TECHNOLOGY_PRESENT) award_attempt |= Z3_ERA_948;
             if ((award_attempt & Z3_ALL_ERAS) == Z3_ALL_ERAS) award_unlock(Z3_THREE_TIMES_THE_VIEW);
         }
-        if (text_has(response, "You find the ring under the seat") && z_parent(111) == player)
+        if (text_has(response, "You find the ring under the seat") && z_parent(ZORK3_GOLDEN_RING) == player)
             award_unlock(Z3_A_RING_THROUGH_TIME);
-        if (moved && lit && (after == 5 || after == ZORK3_TECHNOLOGY_PAST || after == 176))
+        if (moved && lit && (after == ZORK3_TECHNOLOGY_947 || after == ZORK3_TECHNOLOGY_PAST ||
+            after == ZORK3_TECHNOLOGY_PRESENT))
             award_unlock(Z3_MUSEUM_MEMBER);
         // Either museum plaque counts. The Technology Museum's exhibit notes are part of its
         // room description, so reading its plaque (in any era) is the deliberate act here.
         if (text_has(response, "The plaque explains that this room was to be the home of the Crown Jewels") ||
-            ((before == ZORK3_TECHNOLOGY_947 || before == ZORK3_TECHNOLOGY_PAST || before == ZORK3_TECHNOLOGY_PRESENT) &&
+            ((before == ZORK3_TECHNOLOGY_947 || before == ZORK3_TECHNOLOGY_PAST ||
+              before == ZORK3_TECHNOLOGY_PRESENT) &&
              text_has(response, "The plaque merely identifies the machines")))
             award_unlock(Z3_MUSEUM_S_MESSAGE);
         if (before == ZORK3_ROYAL_PUZZLE_ROOM && moved && text_has(response, "With the help of the ladder"))
             award_unlock(Z3_A_ROYAL_MOVE);
         if (moved && lit && (after == ZORK3_SIDE_ROOM || after == ZORK3_SIDE_ROOM_ALT))
             award_unlock(Z3_SIDE_ROOM_TOURIST);
-        if (before == 160 && visual_state_mirror_pole_raised() &&
+        if (before == ZORK3_MIRROR_INTERIOR && visual_state_mirror_pole_raised() &&
             (text_has(response, "The structure rotates clockwise") ||
              text_has(response, "The structure rotates counterclockwise"))) award_attempt |= Z3_ROTATED_WITH_POLE;
-        if (before == 160 && moved) {
+        if (before == ZORK3_MIRROR_INTERIOR && moved) {
             award_unlock(Z3_THROUGH_THE_LOOKING_GLASS);
             // Only the full solution counts: the box turned with the pole raised, then
             // leaving at the Dungeon Entrance rather than backing out or stopping at a Narrow Room.
@@ -251,11 +272,13 @@ static void award_story_turn(unsigned after, uint16_t previous_spells, bool vict
             if (after == ZORK3_DUNGEON_ENTRANCE) award_unlock(Z3_THE_GUARDIANS_SECRET);
         }
         if (moved && (award_attempt & Z3_EXITED_MIRROR) && award_room_named(before, "Narrow Room") &&
-            (after == 160 || !award_room_named(after, "Narrow Room"))) award_unlock(Z3_A_NARROW_ESCAPE);
+            (after == ZORK3_MIRROR_INTERIOR || !award_room_named(after, "Narrow Room")))
+            award_unlock(Z3_A_NARROW_ESCAPE);
         if (before == ZORK3_GUARDIANS_HALL && after == ZORK3_GUARDIANS_NORTH)
             award_unlock(Z3_THE_GUARDIANS_SECRET);
         if (before == ZORK3_ENGRAVINGS_ROOM && after == ZORK3_BUTTON_ROOM) award_unlock(Z3_THE_HIDDEN_WAY);
-        if ((before == 45 && moved && z_attr(183, ATTR_OPEN)) || victory) award_unlock(Z3_PRISON_BREAK);
+        if ((before == ZORK3_PRISON_CELL && moved && z_attr(ZORK3_CELL_DOOR, ATTR_OPEN)) || victory)
+            award_unlock(Z3_PRISON_BREAK);
         if (victory) {
             award_unlock(Z3_THE_FINAL_DOOR);
             award_unlock(Z3_READY_FOR_THE_MANTLE);
