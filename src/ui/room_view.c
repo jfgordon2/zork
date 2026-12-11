@@ -8,8 +8,8 @@
 #include "../iwram.h"
 #include "../room_visuals.h"
 #include "../story/attributes.h"
-#include "../story/zork2/ids.h"
-#include "../story/zork3/ids.h"
+#include "../story/chapter_rules.h"
+#include "../story/screens.h"
 #include "../story_pages.h"
 #include "../text.h"
 #include "../transcript.h"
@@ -22,6 +22,18 @@
 #include "theme.h"
 #include "ui_state.h"
 #include "widgets.h"
+
+static const StoryScreens *screens(void) { return chapter_rules[here.chapter].screens; }
+
+// The story's closing scene, drawn without the room's details or exits.
+static bool ending_scene(void) { return screens()->ending_scene && screens()->ending_scene(); }
+
+// Whether the room's scene shows even in the dark.
+static bool dark_scene(void) { return screens()->dark_scene && screens()->dark_scene(here.room_object); }
+
+static bool puzzle_room(void) {
+    return here.room_object && here.room_object == chapter_rules[here.chapter].puzzle_room;
+}
 
 unsigned focus;
 static uint8_t focus_order[TARGET_LIMIT];
@@ -151,9 +163,8 @@ const char *const finished_options[FINISHED_OPTION_COUNT] = {
 };
 
 static const char *finished_title(void) {
-    if (here.chapter == 0) return "Zork I complete";
-    if (here.chapter == 1) return "Zork II complete";
-    return status.successful_ending ? "Zork III complete" : "Timeline ended";
+    const StoryScreens *story = screens();
+    return status.successful_ending || !story->lost_title ? story->won_title : story->lost_title;
 }
 
 const char *room_entry_text(void) {
@@ -161,29 +172,10 @@ const char *room_entry_text(void) {
 }
 
 unsigned scene_animation_stage(void) {
-    if (here.chapter == 2 && here.room_object == ZORK3_TREASURY && status.successful_ending) {
-        const char *twins = text_find(response, "two identical mages");
-        const char *dissolve = text_find(response, "your counterpart dissolves into a mist and disappears");
-        unsigned first = page_offsets[page];
-        unsigned end = page + 1 < page_count ? page_offsets[page + 1] : response_size;
-        unsigned twin_at = twins ? (unsigned)(twins - response) : response_size;
-        unsigned dissolve_at = dissolve ? (unsigned)(dissolve - response) : response_size;
-        if (twins && twin_at >= first && twin_at < end) return 1;
-        if (dissolve && dissolve_at < first) return 2;
-        if (twins && twin_at < first && (!dissolve || dissolve_at >= end)) return 1;
-        if (dissolve && dissolve_at < end) return 2;
-        return 0;
-    }
-    if (here.chapter != 1 || here.room_object != ZORK2_LANDING) return 0;
-    const char *cue = "flare and disappear";
+    if (!screens()->animation_stage) return 0;
     unsigned end = page + 1 < page_count ? page_offsets[page + 1] : response_size;
-    for (unsigned i = 0; i < response_size; i++) {
-        unsigned j = 0;
-        while (cue[j] && i + j < response_size && response[i + j] == cue[j]) j++;
-        if (!cue[j]) return i >= end ? 0 : i >= page_offsets[page] ? 1 : 2;
-    }
-    // A restored final snapshot has no narrated transition left to replay.
-    return 2;
+    return screens()->animation_stage(here.room_object, status.successful_ending, response, response_size,
+                                      page_offsets[page], end);
 }
 
 void forget_focus_order(void) {
@@ -207,10 +199,8 @@ void cycle_room_focus(bool forward) {
         return;
     }
     if (!focus_order_valid) {
-        const PuzzleMap *map = !here.dark && here.chapter == 2 && here.room_object == ZORK3_ROYAL_PUZZLE_ROOM
-            ? &world.puzzle_map : NULL;
-        const Color *art = !map && (!here.dark || (here.chapter == 1 && here.room_object == ZORK2_CRYPT))
-            ? story_scene(here.chapter, here.room_name) : NULL;
+        const PuzzleMap *map = !here.dark && puzzle_room() ? &world.puzzle_map : NULL;
+        const Color *art = !map && (!here.dark || dark_scene()) ? story_scene(here.chapter, here.room_name) : NULL;
         room_focus_order(here.chapter, here.room_object, art, map, &here.nearby, focus_order);
         focus_order_valid = true;
     }
@@ -237,7 +227,7 @@ void draw_explore(bool reviewing) {
     bool room_text = show_room_text && !reviewing && nav.screen != FINISHED;
     unsigned shown_page = room_text ? room_text_page : page;
     unsigned shown_pages = room_text ? room_text_pages : page_count;
-    bool barrow_ending = here.chapter == 0 && zork1_barrow_finished();
+    bool barrow_ending = ending_scene();
     char location[Z_NAME_MAX];
     const char *title = status.finished_prompt ? finished_title() :
                         (barrow_ending ? "Inside the Barrow" : current_room_label(location));
@@ -253,22 +243,20 @@ void draw_explore(bool reviewing) {
 
     if (here.dark) {
         fill(0, ART_Y, SCREEN_W, ART_HEIGHT, UI_BLACK);
-        if (here.chapter == 1 && here.room_object == ZORK2_CRYPT)
+        if (dark_scene())
             draw_room_details(here.chapter, here.room_object, story_scene(here.chapter, here.room_name),
                               &here.nearby, focused);
     }
-    else if (here.chapter == 2 && here.room_object == ZORK3_ROYAL_PUZZLE_ROOM)
+    else if (puzzle_room())
         draw_puzzle_map(&world.puzzle_map, &here.nearby, focused);
     else {
         const Color *art = story_scene(here.chapter, here.room_name);
         scene_rows(ART_Y, art + 10 * SCREEN_W, ART_HEIGHT);
-        if (here.chapter == 2 && here.room_object == ZORK3_PUZZLE_ENTRANCE_ALT &&
-            text_has(response, "With the help of the ladder, you exit the puzzle."))
-            draw_puzzle_exit_ladder();
+        if (screens()->scene_overlay) screens()->scene_overlay(here.room_object, response);
         if (!barrow_ending) draw_room_details(here.chapter, here.room_object, art, &here.nearby, focused);
     }
-    if (nav.screen == FINISHED && here.chapter == 2 && here.room_object == ZORK3_TREASURY && status.successful_ending)
-        draw_z3_ending_cue(scene_animation_stage());
+    if (nav.screen == FINISHED && screens()->ending_art)
+        screens()->ending_art(here.room_object, status.successful_ending, scene_animation_stage());
     if (!reviewing && !status.busy && award_notice_frames && (nav.screen == EXPLORE || nav.screen == FINISHED)) {
         box(8, 51, 224, 31, UI_INK, UI_GOLD);
         draw_award_star(16, 62);
@@ -319,11 +307,7 @@ void draw_explore(bool reviewing) {
             if (focused) {
                 draw_story_icon(here.chapter, focused, 8, TEXT_Y + 2);
                 story_name(here.chapter, focused, item);
-                if (here.chapter == 2 && here.room_object == ZORK3_PRISON_CELL && focused == ZORK3_DUNGEON_MASTER_11 &&
-                    !z_attr(ZORK3_CELL_DOOR, ATTR_OPEN)) {
-                    item[0] = 0;
-                    append_text(item, sizeof(item), "Dungeon Master (outside)");
-                }
+                if (screens()->focus_name) screens()->focus_name(here.room_object, focused, item);
             }
             int text_x = focused ? 22 : 8;
             paragraph(text_x, TEXT_Y + 3, text_right - text_x, 1, reviewing ? "Last response" : item, UI_GOLD);
@@ -362,11 +346,10 @@ void draw_finished_menu(void) {
     else {
         const Color *art = story_scene(here.chapter, here.room_name);
         scene_rows(ART_Y, art + 10 * SCREEN_W, ART_HEIGHT);
-        if (!(here.chapter == 0 && zork1_barrow_finished()))
+        if (!ending_scene())
             draw_room_details(here.chapter, here.room_object, art, &here.nearby, 0);
     }
-    if (here.chapter == 2 && here.room_object == ZORK3_TREASURY && status.successful_ending)
-        draw_z3_ending_cue(2);
+    if (screens()->ending_art) screens()->ending_art(here.room_object, status.successful_ending, 2);
 
     fill(0, TEXT_Y, SCREEN_W, FOOT_Y - TEXT_Y, UI_PANEL);
     fill(0, TEXT_Y, SCREEN_W, 1, UI_LINE);

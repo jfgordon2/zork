@@ -16,7 +16,7 @@ extern const char low_air_warning[], flood_warning[], vista_return_warning[],
 // A danger in the player's room, or NULL. When escape is not NULL it gets the
 // direction out of the danger, or GRAPH_DIR_OTHER when there is none to show.
 const char *room_hazard_warning(unsigned *escape);
-// The Wide Ledge's collapse in Zork II, which has no single way out.
+// A danger with no single way out, such as Zork II's Wide Ledge collapsing.
 const char *wide_ledge_warning(void);
 // Either of the two above.
 const char *room_warning(void);

@@ -120,9 +120,6 @@ extern unsigned hint_step, hint_offset;
 extern const HintEntry *hint_topic;
 extern const char *hint_context_label;
 extern const ZPlatform io;
-extern const uint8_t lantern_ids[3];
-extern const uint16_t lantern_full_turns[3];
-extern const uint8_t matchbook_ids[3];
 
 // The story and saves.
 void start_chapter_story(const uint8_t *story, size_t size, const ZPlatform *platform);

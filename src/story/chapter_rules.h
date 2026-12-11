@@ -52,6 +52,7 @@ typedef struct {
     const TravelRules *travel;
     const struct RoomArt *art; // room_art.h
     const struct StorySounds *sounds; // sounds.h
+    const struct StoryScreens *screens; // screens.h
     // What a finished command's reply teaches. clue_found notes a clue the
     // first time the player reads it (Zork I's cyclops commandment) and says
     // so; learn_spells notes the spells the player overheard. Either may be NULL.
@@ -67,8 +68,12 @@ typedef struct {
     unsigned (*distant_targets)(unsigned room, unsigned object, const uint8_t visited[VISITED_BYTES], uint16_t ids[4]);
     // The room whose sliding-wall grid the map surveys, or 0.
     unsigned puzzle_room;
-    // Candles the light meter shows besides the lantern and matches (0 if none).
-    unsigned candles, candle_turns;
+    // The story's light sources, which the bag's light meters and the route's
+    // light hint look at: the lantern and the turns a full one lasts, the
+    // matchbook and the global that counts its matches, and the candles and
+    // their turns. 0 where the story has none.
+    uint8_t lantern, matchbook, match_count, candles;
+    uint16_t lantern_turns, candle_turns;
     // The story's sword glows when danger is near.
     bool glowing_sword;
     // Words in the closing reply that mean the whole trilogy was won, or NULL.

@@ -958,9 +958,6 @@ static void draw_trilogy_achievements(void) {
 
 // Light sources that burn down show what is left beside their weight: a bar
 // for the lantern and candles (gold while lit) and a count for the matches.
-TRILOGY_INTERNAL const uint8_t lantern_ids[3] = {146, 149, 126};
-TRILOGY_INTERNAL const uint16_t lantern_full_turns[3] = {385, 650, 650};
-TRILOGY_INTERNAL const uint8_t matchbook_ids[3] = {17, 23, 0};
 
 // Segments to fill, rounding up so any light left shows at least one.
 TRILOGY_INTERNAL unsigned light_meter_segments(unsigned remaining, unsigned full) {
@@ -971,7 +968,8 @@ TRILOGY_INTERNAL unsigned light_meter_segments(unsigned remaining, unsigned full
 
 static void draw_light_meter(unsigned id, int y) {
     if (!id) return;
-    if (id == matchbook_ids[here.chapter]) {
+    const ChapterRules *rules = &chapter_rules[here.chapter];
+    if (id == rules->matchbook) {
         char text[12];
         number(text, z_matches_remaining());
         append_text(text, sizeof text, " left");
@@ -979,12 +977,12 @@ static void draw_light_meter(unsigned id, int y) {
         return;
     }
     unsigned remaining, full;
-    if (id == lantern_ids[here.chapter]) {
+    if (id == rules->lantern) {
         remaining = z_lantern_turns_remaining();
-        full = lantern_full_turns[here.chapter];
-    } else if (id == chapter_rules[here.chapter].candles) {
+        full = rules->lantern_turns;
+    } else if (id == rules->candles) {
         remaining = z_candle_turns_remaining();
-        full = chapter_rules[here.chapter].candle_turns;
+        full = rules->candle_turns;
     } else return;
     unsigned filled = light_meter_segments(remaining, full);
     Color lit = z_attr(id, ATTR_LIT) ? UI_GOLD : UI_PAPER;
