@@ -18,139 +18,9 @@ enum {
     FIFO_B_RESET = 1u << 15
 };
 
-extern const uint32_t audio_title[], audio_title_end[];
-extern const uint32_t audio_cave[], audio_cave_end[];
-extern const uint32_t audio_forest[], audio_forest_end[];
-extern const uint32_t audio_ominous[], audio_ominous_end[];
-extern const uint32_t audio_mirror[], audio_mirror_end[];
-extern const uint32_t audio_click[], audio_click_end[];
-extern const uint32_t audio_tick[], audio_tick_end[];
-extern const uint32_t audio_roar[], audio_roar_end[];
-extern const uint32_t audio_echo_sample[], audio_echo_sample_end[];
-#define STORY_SAMPLE(name) extern const uint32_t audio_##name[], audio_##name##_end[]
-STORY_SAMPLE(pickup);
-STORY_SAMPLE(latch);
-STORY_SAMPLE(mat);
-STORY_SAMPLE(wall);
-STORY_SAMPLE(ignition);
-STORY_SAMPLE(victory);
-STORY_SAMPLE(book);
-STORY_SAMPLE(cyclops_sleep);
-STORY_SAMPLE(cyclops_flee);
-STORY_SAMPLE(bat);
-STORY_SAMPLE(glass);
-STORY_SAMPLE(troll_hit);
-STORY_SAMPLE(troll_defeat);
-STORY_SAMPLE(dragon_finale);
-STORY_SAMPLE(death);
-STORY_SAMPLE(revival);
-STORY_SAMPLE(dam);
-STORY_SAMPLE(leak);
-STORY_SAMPLE(spell);
-STORY_SAMPLE(blast);
-STORY_SAMPLE(well);
-STORY_SAMPLE(beam);
-STORY_SAMPLE(mirror_rotate);
-STORY_SAMPLE(demon);
-STORY_SAMPLE(tether);
-STORY_SAMPLE(collar);
-STORY_SAMPLE(fusion);
-STORY_SAMPLE(banish);
-STORY_SAMPLE(lake);
-STORY_SAMPLE(slide);
-STORY_SAMPLE(hood_hit);
-STORY_SAMPLE(hood_reveal);
-STORY_SAMPLE(cage);
-STORY_SAMPLE(candles);
-STORY_SAMPLE(gnome);
-STORY_SAMPLE(drop);
-STORY_SAMPLE(gem);
-STORY_SAMPLE(stand);
-STORY_SAMPLE(lock);
-STORY_SAMPLE(match);
-STORY_SAMPLE(fuse);
-STORY_SAMPLE(lamp);
-STORY_SAMPLE(coins);
-STORY_SAMPLE(egg);
-STORY_SAMPLE(jewel);
-STORY_SAMPLE(menhir);
-STORY_SAMPLE(quake);
-STORY_SAMPLE(chest);
-STORY_SAMPLE(time_travel);
-STORY_SAMPLE(knock);
-STORY_SAMPLE(manual);
-STORY_SAMPLE(colored_book);
-STORY_SAMPLE(ancient_book);
-STORY_SAMPLE(troll_arrival);
-STORY_SAMPLE(thief_injury);
-STORY_SAMPLE(dragon_pursuit);
-STORY_SAMPLE(riddle);
-STORY_SAMPLE(trap_door);
-STORY_SAMPLE(mailbox);
-STORY_SAMPLE(robot_machine);
-STORY_SAMPLE(rope);
-STORY_SAMPLE(secret);
-STORY_SAMPLE(thief_hit);
-STORY_SAMPLE(violin);
-STORY_SAMPLE(tool);
-STORY_SAMPLE(container);
-STORY_SAMPLE(vial);
-STORY_SAMPLE(cloth);
-STORY_SAMPLE(cyclops_arrival);
-STORY_SAMPLE(cerberus_arrival);
-STORY_SAMPLE(fill);
-STORY_SAMPLE(drink);
-STORY_SAMPLE(wreck);
-STORY_SAMPLE(thief_arrival);
-STORY_SAMPLE(rockfall);
-STORY_SAMPLE(water);
-STORY_SAMPLE(house);
-STORY_SAMPLE(balloon);
-STORY_SAMPLE(volcano);
-STORY_SAMPLE(museum);
-STORY_SAMPLE(still_water);
-STORY_SAMPLE(pool_hiss);
-STORY_SAMPLE(hades_bell);
-STORY_SAMPLE(balloon_lift);
-STORY_SAMPLE(balloon_land);
-STORY_SAMPLE(carousel);
-STORY_SAMPLE(cell_door);
-STORY_SAMPLE(thief_defeat);
-STORY_SAMPLE(mine_ambience);
-STORY_SAMPLE(bank_theme);
-STORY_SAMPLE(wizard_theme);
-STORY_SAMPLE(aragain_falls);
-STORY_SAMPLE(mine_basket);
-STORY_SAMPLE(repellent);
-STORY_SAMPLE(puzzle_ladder);
-STORY_SAMPLE(underwater);
-STORY_SAMPLE(ocean);
-STORY_SAMPLE(machinery);
-STORY_SAMPLE(puzzle_ambience);
-STORY_SAMPLE(maze_ambience);
-STORY_SAMPLE(angled_theme);
-STORY_SAMPLE(dive);
-STORY_SAMPLE(surface);
-STORY_SAMPLE(diamond_machine);
-STORY_SAMPLE(trophy_deposit);
-STORY_SAMPLE(ice_caverns);
-STORY_SAMPLE(royal_theme);
-STORY_SAMPLE(endless_stair);
-STORY_SAMPLE(rainbow);
-STORY_SAMPLE(sword_glow);
-STORY_SAMPLE(pit_fire);
-STORY_SAMPLE(canyon_wind);
-STORY_SAMPLE(parapet_dial);
-STORY_SAMPLE(parapet_button);
-STORY_SAMPLE(encounter);
-STORY_SAMPLE(panel);
-STORY_SAMPLE(send);
-STORY_SAMPLE(back);
-STORY_SAMPLE(page);
-STORY_SAMPLE(hint);
-STORY_SAMPLE(saved);
-STORY_SAMPLE(error);
-#undef STORY_SAMPLE
+// One audio_<name> .. audio_<name>_end pair per embedded sound.
+#define AUDIO_SAMPLE(name) extern const uint32_t audio_##name[], audio_##name##_end[];
+#include "audio_samples.def"
 
 static const struct {
     const uint32_t *start;
@@ -206,7 +76,7 @@ static const struct {
     [AUDIO_CUE_ERROR] = {audio_error, audio_error_end},
     [AUDIO_CUE_PANEL] = {audio_panel, audio_panel_end},
     [AUDIO_CUE_SEND] = {audio_send, audio_send_end},
-    [AUDIO_CUE_ECHO] = {audio_echo_sample, audio_echo_sample_end},
+    [AUDIO_CUE_ECHO] = {audio_echo, audio_echo_end},
     [AUDIO_CUE_PICKUP] = {audio_pickup, audio_pickup_end},
     [AUDIO_CUE_LATCH] = {audio_latch, audio_latch_end},
     [AUDIO_CUE_MAT] = {audio_mat, audio_mat_end},

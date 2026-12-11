@@ -4,7 +4,7 @@ The [ImageGen prompt catalogs](imagegen-prompts/README.md) are the single Markdo
 
 Use [scenery rules and acceptance checks](SCENERY_RULES.md) for new generations and edits. Production room backgrounds are stored as PNGs; the game displays a 240×76 center crop from 240×102 source images.
 
-The game selects scene art through its runtime C scene and state mappings in `src/zork1_scenes.def`, `src/zork2_scenes.def`, `src/chapter.c`, and `src/room_visuals.c`. These files control rendering and placement; they do not store prompt prose.
+Every background is one row of [`data/scenes.tsv`](../data/scenes.tsv): its name, source PNG and any mirror, its Zork II room, and where figures stand. The build generates the ROM scene list, the C declarations, the floor table, and the test stubs from that file. The game then selects scene art through the room and state logic in `src/chapter.c` and `src/room_visuals.c`. These files control rendering and placement; they do not store prompt prose.
 
 Structured sprite-frame data such as `items/frames.json` remains runtime metadata. It describes sprite bounds and poses; prompt descriptions stay in the Markdown catalogs.
 

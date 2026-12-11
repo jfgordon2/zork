@@ -1,6 +1,6 @@
 # Trilogy audio sources
 
-The build embeds these mono signed 8-bit PCM files directly. They are sampled at 12 kHz and padded with zeroes to four-byte boundaries. The [asset manifest](manifest.tsv) records every shipped file, including upstream and PCM SHA-256 hashes, source sample rate and trim, loop bounds, edits, measured gain, and output levels.
+The build embeds these mono signed 8-bit PCM files directly. They are sampled at 12 kHz and padded with zeroes to four-byte boundaries. The [asset manifest](manifest.tsv) records every shipped file, including upstream and PCM SHA-256 hashes, source sample rate and trim, loop bounds, edits, measured gain, and output levels. Its last column, `rom_order`, puts a file in the ROM: the build embeds every row that has one, in that order, as `audio_<name>`, so adding a sound means adding its row. Rows without one, such as the `dragon.pcm` source layer, stay out of the ROM. Give a new sound the next number rather than renumbering, because the sound hardware can read a little past the end of a sample.
 
 ## Working from a source file
 

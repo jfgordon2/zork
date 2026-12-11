@@ -1,0 +1,285 @@
+name	source	flip	zork2_room	floor_left_x	floor_left_y	floor_right_x	floor_right_y
+west				63	85	194	86
+north				85	86	164	88
+south				104	88	184	85
+rear				66	88	167	85
+kitchen				44	87	190	89
+living				88	83	148	85
+living_moved				76	83	160	85
+cellar				70	84	180	86
+barrow				98	84	146	85
+stairway				105	86	166	84
+cavern				94	86	158	84
+water				39	85	50	86
+hall				82	81	155	83
+forest				89	86	153	86
+troll_room				73	83	168	82
+riddle_room				74	88	159	88
+riddle_room_open				74	87	159	88
+z2_riddle_room_238				74	88	159	88
+z2_riddle_room_238_open				74	88	159	88
+mirror_room_v2				65	84	170	84
+canyon				46	86	55	86
+dam				56	87	180	87
+egyptian				60	87	185	88
+carousel				67	83	174	84
+tea				49	85	194	85
+lake_shore				144	87	191	84
+jewel_room				55	85	176	85
+treasure_room				98	87	157	87
+atlantis				52	87	182	89
+great_cavern				83	86	171	81
+workroom				61	87	175	87
+cliff_ledge_upper_shelf				78	83	158	79
+flathead_ocean				167	86	185	84
+cyclops_room				91	80	157	85
+aragain_falls				156	86	182	87
+end_of_rainbow				62	87	103	87
+pentagram_room				67	84	178	82
+menhir_room				80	84	158	83
+aquarium				75	86	180	81
+aquarium_broken				75	86	180	81
+flathead_ship				167	86	185	84
+dragon_room				76	85	173	84
+robot_machine				77	84	164	81
+land_of_shadow				75	84	157	85
+dungeon_entrance				76	87	150	86
+bank_vault				89	83	157	85
+bank_small_room				89	83	158	84
+bank_depository				65	84	176	85
+cerberus_room				98	86	158	86
+crypt_anteroom				81	83	165	84
+crypt_anteroom_open				81	83	165	84
+hades				87	83	167	84
+hades_inside				85	85	159	83
+engravings				68	81	161	83
+cliff_top				108	84	153	85
+cliff_base				79	85	154	84
+junction				77	85	166	86
+technology_museum				94	84	159	86
+museum_entrance				84	85	155	86
+museum_entrance_open				84	85	155	86
+z3_underwater				53	85	185	85
+z3_lake_surface				70	85	181	85
+z3_west_shore				66	85	190	84
+z3_south_shore				78	86	119	86
+z3_aqueduct				62	84	180	84
+z3_high_arch				73	82	169	81
+z3_water_slide				24	86	63	87
+z3_damp_passage				71	84	166	84
+z3_aqueduct_view				78	83	168	82
+z3_scenic_vista				83	84	172	84
+z3_technology_unfinished				72	84	170	84
+z3_jewel_unfinished				66	85	177	85
+z3_treasury				66	85	178	84
+z3_crystal_grotto				70	85	177	84
+z3_foggy_room				70	84	178	84
+z3_great_door				70	84	170	84
+z3_endless_stair				82	82	157	83
+z3_marble_hall				66	84	177	84
+z3_marble_hall_prison_open				66	84	177	84
+z3_prison_cell_closed				72	84	172	84
+z3_prison_cell_open				70	84	174	84
+z3_beam_room				78	84	162	84
+z3_button_room				58	84	182	84
+z3_timber_room				64	84	178	84
+z3_royal_puzzle_entrance				60	84	180	84
+z3_royal_hall				70	84	176	84
+z3_mirror_hall_closed				65	84	175	84
+z3_mirror_hall_open				65	84	175	84
+z3_narrow_mirror				78	84	162	84
+z3_narrow_mirror_guardians				78	84	162	84
+z3_narrow_mirror_guardians_north				78	84	162	84
+z3_narrow_mirror_west	z3_narrow_mirror	horizontal		78	84	162	84
+z3_narrow_mirror_guardians_west	z3_narrow_mirror_guardians	horizontal		78	84	162	84
+z3_narrow_mirror_guardians_north_west	z3_narrow_mirror_guardians_north	horizontal		78	84	162	84
+z3_parapet				46	84	190	84
+z3_ladder_top				72	84	151	85
+z3_ladder_bottom				69	85	173	85
+z3_mine_dead_end				72	85	170	85
+z3_side_room				58	85	188	85
+z3_barren_area				65	85	176	85
+z3_dead_end				70	85	170	85
+z3_east_corridor				72	84	168	84
+z3_guardian_hallway_v3				54	84	186	84
+z3_hairpin_loop				70	85	170	85
+z3_key_room				64	84	176	84
+z3_narrow_corridor				75	85	165	85
+z3_puzzle_room				72	84	168	84
+z3_south_corridor				70	85	170	85
+z3_tight_squeeze				72	85	168	85
+z3_west_corridor	z3_east_corridor	horizontal		72	84	168	84
+z3_creepy_crawl				72	86	165	86
+z3_prison_cell_bronze				72	84	172	84
+z3_shadow_cliff				120	85	200	85
+z3_land_of_shadow_69				68	86	173	86
+z3_land_of_shadow_30				75	84	157	85
+z3_land_of_shadow_63				75	84	157	85
+z3_land_of_shadow_123				113	85	177	85
+z3_museum_cleft				84	85	155	86
+z3_museum_cleft_open				84	85	155	86
+z3_great_door_cleft				70	84	170	84
+z1_altar				54	86	179	85
+z1_attic				59	86	188	86
+z1_barrow_inside							
+z1_barrow_outside				78	86	180	84
+z1_cellar_hatch				69	86	173	86
+z1_cellar_hatch_open				69	86	173	86
+z1_bat_room				67	87	157	87
+z1_canyon_bottom				62	87	180	87
+z1_chasm_east				153	86	202	86
+z1_chasm_south				147	86	194	86
+z1_coal_mine				72	87	168	87
+z1_cold_passage				64	87	171	87
+z1_dam_base				60	85	95	85
+z1_dam_lobby				50	84	180	85
+z1_dam_low				56	87	180	87
+z1_dam_open				56	87	180	87
+z1_dam_refill				56	87	180	87
+z1_damp_cave				72	85	174	85
+z1_dome				56	88	194	88
+z1_deep_canyon				84	87	168	87
+z1_east_west_passage				78	86	161	86
+z1_engraving_cave				60	87	174	87
+z1_forest167				70	84	170	84
+z1_forest_path				102	85	151	85
+z1_gas_room				92	85	173	86
+z1_grate_cellar				72	85	179	85
+z1_grate_cellar_open				72	85	179	85
+z1_grate_clearing				66	84	167	85
+z1_grate_clearing_leaves				66	84	167	85
+z1_grate_clearing_open				66	84	167	85
+z1_hatch_open				65	84	190	84
+z1_hatch_open_shortcut				65	84	190	84
+z1_kitchen_shut				44	87	190	88
+z1_ladder_bottom				73	87	131	86
+z1_ladder_top				53	85	102	85
+z1_maze				66	87	176	87
+z1_mine_entrance				91	87	182	87
+z1_living_moved_shortcut				76	83	160	85
+z1_living_shortcut				88	83	148	85
+z1_maintenance				84	85	153	86
+z1_maze_dead_end				66	87	176	87
+z1_mirror_north				72	85	175	84
+z1_mirror_south				72	85	175	84
+z1_narrow_passage				88	87	153	87
+z1_north_south_passage				91	87	152	87
+z1_rear_open				66	88	167	85
+z1_reservoir_drained				79	85	166	85
+z1_reservoir_north				156	85	189	85
+z1_reservoir_south				89	85	172	85
+z1_reservoir_south_dry				89	85	172	85
+z1_river_beach							
+z1_river_bend							
+z1_river_rapids							
+z1_river_valley							
+z1_shore				153	85	207	85
+z1_stream_view				157	85	207	85
+z1_stream				183	85	214	85
+z1_sandy_beach				111	85	179	86
+z1_sandy_cave				56	88	188	88
+z1_shaft				140	86	199	86
+z1_shaft_bottom				72	86	173	84
+z1_strange_passage				84	85	162	84
+z1_studio				75	86	168	86
+z1_torch_room				61	85	186	85
+z1_tiny_cave				63	87	164	87
+z1_tree_canopy				68	76	159	74
+z1_white_cliffs				154	85	195	85
+z1_white_cliffs_south				74	85	107	86
+z1_rocky_ledge				49	86	99	86
+z1_gallery				66	84	174	84
+z1_loud_room				68	85	172	85
+z1_machine_room				68	84	174	84
+z1_mine_dead_end				72	85	170	85
+z1_rainbow_top				68	84	172	84
+z1_round_room				72	85	168	85
+z1_slide_room				60	85	180	85
+z1_smelly_room				66	84	174	84
+z1_squeaky_room				72	85	168	85
+z1_temple				64	85	158	85
+z2_crypt			125	74	85	175	85
+z2_well_bottom			119	74	85	175	85
+z2_well_top			8	180	84	212	85
+z2_posts			122	74	85	175	85
+z2_closet			54	74	85	175	85
+z2_narrow_tunnel			168	20	85	220	85
+z2_foot_bridge			21	94	85	150	85
+z2_shallow_ford			53	45	85	194	85
+z2_dark_tunnel			158	74	85	175	85
+z2_garden_north			234	74	85	175	85
+z2_gazebo			16	120	85	185	85
+z2_stream_path			212	74	85	175	85
+z2_pearl_room			38	74	85	175	85
+z2_pool			82	55	85	193	85
+z2_low_room			187	74	85	175	85
+z2_cobweb_corridor			206	74	85	175	85
+z2_guarded_room			28	74	85	175	85
+z2_topiary			218	74	85	175	85
+z2_formal_garden			157	74	85	175	85
+z2_marble_hall			30	74	85	175	85
+z2_deep_ford			231	22	85	218	85
+z2_ravine_ledge			124	104	85	185	85
+z2_tiny_room			46	74	85	175	85
+z2_dreary_room			59	74	85	175	85
+z2_end_ledge			171	74	85	175	85
+z2_stone_bridge			80	85	85	164	85
+z2_cool_room			172	74	85	175	85
+z2_ice_room			161	74	85	175	85
+z2_dragons_lair			201	74	85	175	85
+z2_workshop			45	74	85	175	85
+z2_lava_tube			184	74	85	175	85
+z2_lava_room			15	74	85	175	85
+z2_volcano_bottom			176	74	85	175	85
+z2_volcano_core			34	0	0	0	0
+z2_volcano_small			113	0	0	0	0
+z2_narrow_ledge			13	65	85	115	85
+z2_library			136	74	85	175	85
+z2_volcano_viewing			86	0	0	0	0
+z2_volcano_wide			177	0	0	0	0
+z2_wide_ledge			143	74	85	175	85
+z2_dusty_room			182	74	85	175	85
+z2_fresco_room			141	74	85	175	85
+z2_bank_entrance			92	74	85	175	85
+z2_west_teller			152	74	85	175	85
+z2_chairman			49	74	85	175	85
+z2_east_teller			243	74	85	175	85
+z2_east_viewing			102	74	85	175	85
+z2_room8			207	74	85	175	85
+z2_kennel			128	74	85	175	85
+z2_marble_stairway			240	74	85	175	85
+z2_angled_entry			19	74	85	175	85
+z2_angled_west			202	74	85	175	85
+z2_angled_southeast			121	74	85	175	85
+z2_angled_northwest			75	74	85	175	85
+z2_angled_northeast			242	74	85	175	85
+z2_landing			230	74	85	175	85
+z2_mist_red			224	0	0	0	0
+z2_mist_red_dark				0	0	0	0
+z2_mist_blue			227	0	0	0	0
+z2_mist_white			228	0	0	0	0
+z2_pool_dry				74	85	175	85
+z2_ice_melted				74	85	175	85
+z2_marble_open				74	85	175	85
+z2_tiny_open				74	85	175	85
+z2_dreary_open				74	85	175	85
+z2_guarded_open				74	85	175	85
+z2_safe_blast				74	85	175	85
+z2_crypt_dark				74	85	175	85
+z2_crypt_open				74	85	175	85
+z2_workshop_open				74	85	175	85
+z2_crypt_secret_open				74	85	175	85
+z2_angled_entry_open				74	85	175	85
+z2_murky_room			237	74	85	175	85
+z2_narrow_ledge_escape				65	85	115	85
+z2_trophy			63	65	85	176	85
+z2_quarters_cave			69	65	85	181	85
+z2_quarters_louis				65	85	181	85
+z2_quarters_bunks				65	85	181	85
+z2_quarters_hammock				65	85	181	85
+z2_quarters_austere				65	85	181	85
+z2_quarters_arabian				65	85	181	85
+z2_quarters_spaceship				65	85	181	85
+z2_quarters_clouds				65	85	181	85
+z2_volcano_view			117	195	85	218	85
+z2_west_viewing			204	65	85	176	85

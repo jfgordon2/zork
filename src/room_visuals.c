@@ -1,6 +1,5 @@
 #include "room_visuals.h"
-#include "zork1_scenes.h"
-#include "zork2_scenes.h"
+#include "scenes.h"
 #include "visual_state.h"
 
 typedef struct {
@@ -1333,177 +1332,15 @@ static bool in_scene(const Targets *targets, unsigned object) {
     return false;
 }
 
-extern const Color art_west[], art_north[], art_south[], art_rear[];
-extern const Color art_kitchen[], art_living[], art_living_moved[], art_cellar[];
-extern const Color art_barrow[], art_stairway[], art_cavern[], art_water[];
-extern const Color art_hall[], art_forest[], art_troll_room[], art_riddle_room[];
-extern const Color art_riddle_room_open[], art_mirror_room_v2[], art_canyon[];
-extern const Color art_z2_riddle_room_238[], art_z2_riddle_room_238_open[];
-extern const Color art_dam[], art_egyptian[], art_carousel[];
-extern const Color art_tea[], art_lake_shore[], art_jewel_room[], art_treasure_room[];
-extern const Color art_atlantis[], art_great_cavern[], art_workroom[];
-extern const Color art_cliff_ledge_upper_shelf[];
-extern const Color art_flathead_ocean[], art_cyclops_room[], art_aragain_falls[], art_end_of_rainbow[];
-extern const Color art_pentagram_room[], art_menhir_room[], art_flathead_ship[], art_dragon_room[];
-extern const Color art_robot_machine[], art_land_of_shadow[], art_dungeon_entrance[], art_aquarium[];
-extern const Color art_aquarium_broken[];
-extern const Color art_bank_vault[], art_cerberus_room[], art_hades[], art_engravings[], art_cliff_top[];
-extern const Color art_bank_small_room[], art_bank_depository[], art_crypt_anteroom[], art_crypt_anteroom_open[];
-extern const Color art_hades_inside[], art_cliff_base[];
-extern const Color art_junction[], art_technology_museum[], art_museum_entrance[], art_museum_entrance_open[];
-extern const Color art_z3_underwater[], art_z3_lake_surface[], art_z3_west_shore[], art_z3_south_shore[];
-extern const Color art_z3_aqueduct[], art_z3_high_arch[], art_z3_water_slide[], art_z3_damp_passage[];
-extern const Color art_z3_aqueduct_view[], art_z3_scenic_vista[];
-extern const Color art_z3_technology_unfinished[], art_z3_jewel_unfinished[], art_z3_treasury[];
-extern const Color art_z3_crystal_grotto[], art_z3_foggy_room[], art_z3_great_door[];
-extern const Color art_z3_endless_stair[], art_z3_marble_hall[], art_z3_marble_hall_prison_open[];
-extern const Color art_z3_prison_cell_open[];
-extern const Color art_z3_prison_cell_closed[], art_z3_beam_room[], art_z3_button_room[];
-extern const Color art_z3_timber_room[], art_z3_royal_puzzle_entrance[], art_z3_royal_hall[];
-extern const Color art_z3_mirror_hall_closed[], art_z3_mirror_hall_open[];
-extern const Color art_z3_narrow_mirror[], art_z3_parapet[];
-extern const Color art_z3_narrow_mirror_guardians[], art_z3_narrow_mirror_guardians_north[];
-extern const Color art_z3_ladder_top[], art_z3_ladder_bottom[], art_z3_mine_dead_end[], art_z3_side_room[];
-extern const Color art_z3_narrow_mirror_west[], art_z3_narrow_mirror_guardians_west[];
-extern const Color art_z3_narrow_mirror_guardians_north_west[];
-extern const Color art_z3_barren_area[], art_z3_dead_end[], art_z3_east_corridor[];
-extern const Color art_z3_guardian_hallway_v3[], art_z3_hairpin_loop[], art_z3_key_room[];
-extern const Color art_z3_narrow_corridor[], art_z3_puzzle_room[], art_z3_south_corridor[];
-extern const Color art_z3_tight_squeeze[], art_z3_west_corridor[];
-extern const Color art_z3_creepy_crawl[], art_z3_prison_cell_bronze[], art_z3_shadow_cliff[];
-extern const Color art_z3_land_of_shadow_69[];
-extern const Color art_z3_land_of_shadow_30[], art_z3_land_of_shadow_63[], art_z3_land_of_shadow_123[];
-extern const Color art_z3_museum_cleft[], art_z3_museum_cleft_open[];
-extern const Color art_z3_great_door_cleft[], art_z3_prison_cell_bronze[];
-
 typedef struct {
     const Color *background;
     ScenePoint left, right;
 } RoomFloor;
 
-#define FLOOR(name, lx, ly, rx, ry) {art_##name, {lx, ly}, {rx, ry}}
 static const RoomFloor room_floors[] = {
-#define ZORK2_SCENE(name, room, lx, ly, rx, ry) FLOOR(z2_##name, lx, ly, rx, ry),
-#include "zork2_scenes.def"
-#undef ZORK2_SCENE
-    FLOOR(west, 63, 85, 194, 86), FLOOR(north, 85, 86, 164, 88),
-    FLOOR(south, 104, 88, 184, 85), FLOOR(rear, 66, 88, 167, 85),
-    FLOOR(kitchen, 44, 87, 190, 89), FLOOR(living, 88, 83, 148, 85),
-    FLOOR(living_moved, 76, 83, 160, 85), FLOOR(cellar, 70, 84, 180, 86),
-    FLOOR(barrow, 98, 84, 146, 85), FLOOR(stairway, 105, 86, 166, 84),
-    FLOOR(cavern, 94, 86, 158, 84), FLOOR(water, 39, 85, 50, 86),
-    FLOOR(hall, 82, 81, 155, 83), FLOOR(forest, 89, 86, 153, 86),
-    FLOOR(troll_room, 73, 83, 168, 82), FLOOR(riddle_room, 74, 88, 159, 88),
-    FLOOR(riddle_room_open, 74, 87, 159, 88),
-    FLOOR(z2_riddle_room_238, 74, 88, 159, 88),
-    FLOOR(z2_riddle_room_238_open, 74, 88, 159, 88),
-    FLOOR(mirror_room_v2, 65, 84, 170, 84),
-    FLOOR(canyon, 46, 86, 55, 86),
-    FLOOR(dam, 56, 87, 180, 87), FLOOR(egyptian, 60, 87, 185, 88),
-    FLOOR(carousel, 67, 83, 174, 84),
-    FLOOR(tea, 49, 85, 194, 85), FLOOR(lake_shore, 144, 87, 191, 84),
-    FLOOR(jewel_room, 55, 85, 176, 85), FLOOR(treasure_room, 98, 87, 157, 87),
-    FLOOR(atlantis, 52, 87, 182, 89), FLOOR(great_cavern, 83, 86, 171, 81),
-    FLOOR(workroom, 61, 87, 175, 87), FLOOR(cliff_ledge_upper_shelf, 78, 83, 158, 79),
-    FLOOR(flathead_ocean, 167, 86, 185, 84), FLOOR(flathead_ship, 167, 86, 185, 84),
-    FLOOR(cyclops_room, 91, 80, 157, 85), FLOOR(aragain_falls, 156, 86, 182, 87),
-    FLOOR(end_of_rainbow, 62, 87, 103, 87), FLOOR(pentagram_room, 67, 84, 178, 82),
-    FLOOR(menhir_room, 80, 84, 158, 83), FLOOR(dragon_room, 76, 85, 173, 84),
-    FLOOR(robot_machine, 77, 84, 164, 81), FLOOR(land_of_shadow, 75, 84, 157, 85),
-    FLOOR(dungeon_entrance, 76, 87, 150, 86), FLOOR(aquarium, 75, 86, 180, 81),
-    FLOOR(aquarium_broken, 75, 86, 180, 81),
-    FLOOR(bank_vault, 89, 83, 157, 85), FLOOR(cerberus_room, 98, 86, 158, 86),
-    FLOOR(hades, 87, 83, 167, 84), FLOOR(engravings, 68, 81, 161, 83),
-    FLOOR(cliff_top, 108, 84, 153, 85),
-    FLOOR(bank_small_room, 89, 83, 158, 84), FLOOR(bank_depository, 65, 84, 176, 85),
-    FLOOR(crypt_anteroom, 81, 83, 165, 84), FLOOR(crypt_anteroom_open, 81, 83, 165, 84),
-    FLOOR(hades_inside, 85, 85, 159, 83), FLOOR(cliff_base, 79, 85, 154, 84),
-    FLOOR(junction, 77, 85, 166, 86), FLOOR(technology_museum, 94, 84, 159, 86),
-    FLOOR(museum_entrance, 84, 85, 155, 86), FLOOR(museum_entrance_open, 84, 85, 155, 86),
-    FLOOR(z3_underwater, 53, 85, 185, 85), FLOOR(z3_lake_surface, 70, 85, 181, 85),
-    FLOOR(z3_west_shore, 66, 85, 190, 84), FLOOR(z3_south_shore, 78, 86, 119, 86),
-    FLOOR(z3_aqueduct, 62, 84, 180, 84), FLOOR(z3_high_arch, 73, 82, 169, 81),
-    FLOOR(z3_water_slide, 24, 86, 63, 87),
-    FLOOR(z3_damp_passage, 71, 84, 166, 84),
-    FLOOR(z3_aqueduct_view, 78, 83, 168, 82), FLOOR(z3_scenic_vista, 83, 84, 172, 84),
-    FLOOR(z3_technology_unfinished, 72, 84, 170, 84),
-    FLOOR(z3_jewel_unfinished, 66, 85, 177, 85), FLOOR(z3_treasury, 66, 85, 178, 84),
-    FLOOR(z3_crystal_grotto, 70, 85, 177, 84), FLOOR(z3_foggy_room, 70, 84, 178, 84),
-    FLOOR(z3_great_door, 70, 84, 170, 84), FLOOR(z3_endless_stair, 82, 82, 157, 83),
-    FLOOR(z3_marble_hall, 66, 84, 177, 84),
-    FLOOR(z3_marble_hall_prison_open, 66, 84, 177, 84),
-    FLOOR(z3_prison_cell_open, 70, 84, 174, 84),
-    FLOOR(z3_prison_cell_closed, 72, 84, 172, 84), FLOOR(z3_beam_room, 78, 84, 162, 84),
-    FLOOR(z3_button_room, 58, 84, 182, 84), FLOOR(z3_timber_room, 64, 84, 178, 84),
-    FLOOR(z3_royal_puzzle_entrance, 60, 84, 180, 84), FLOOR(z3_royal_hall, 70, 84, 176, 84),
-    FLOOR(z3_mirror_hall_open, 65, 84, 175, 84),
-    FLOOR(z3_mirror_hall_closed, 65, 84, 175, 84),
-    FLOOR(z3_narrow_mirror, 78, 84, 162, 84),
-    FLOOR(z3_narrow_mirror_guardians, 78, 84, 162, 84),
-    FLOOR(z3_narrow_mirror_guardians_north, 78, 84, 162, 84),
-    FLOOR(z3_narrow_mirror_west, 78, 84, 162, 84),
-    FLOOR(z3_narrow_mirror_guardians_west, 78, 84, 162, 84),
-    FLOOR(z3_narrow_mirror_guardians_north_west, 78, 84, 162, 84),
-    FLOOR(z3_ladder_top, 72, 84, 151, 85), FLOOR(z3_ladder_bottom, 69, 85, 173, 85),
-    FLOOR(z3_mine_dead_end, 72, 85, 170, 85), FLOOR(z3_side_room, 58, 85, 188, 85),
-    FLOOR(z3_parapet, 46, 84, 190, 84),
-    FLOOR(z3_barren_area, 65, 85, 176, 85), FLOOR(z3_dead_end, 70, 85, 170, 85),
-    FLOOR(z3_east_corridor, 72, 84, 168, 84), FLOOR(z3_west_corridor, 72, 84, 168, 84),
-    FLOOR(z3_guardian_hallway_v3, 54, 84, 186, 84), FLOOR(z3_hairpin_loop, 70, 85, 170, 85),
-    FLOOR(z3_key_room, 64, 84, 176, 84), FLOOR(z3_narrow_corridor, 75, 85, 165, 85),
-    FLOOR(z3_puzzle_room, 72, 84, 168, 84), FLOOR(z3_south_corridor, 70, 85, 170, 85),
-    FLOOR(z3_tight_squeeze, 72, 85, 168, 85),
-    FLOOR(z3_creepy_crawl, 72, 86, 165, 86),
-    FLOOR(z3_prison_cell_bronze, 72, 84, 172, 84), FLOOR(z3_shadow_cliff, 120, 85, 200, 85),
-    FLOOR(z3_land_of_shadow_69, 68, 86, 173, 86),
-    FLOOR(z3_land_of_shadow_30, 75, 84, 157, 85), FLOOR(z3_land_of_shadow_63, 75, 84, 157, 85),
-    FLOOR(z3_land_of_shadow_123, 113, 85, 177, 85),
-    FLOOR(z3_museum_cleft, 84, 85, 155, 86), FLOOR(z3_museum_cleft_open, 84, 85, 155, 86),
-    FLOOR(z3_great_door_cleft, 70, 84, 170, 84),
-    FLOOR(z1_rear_open, 66, 88, 167, 85), FLOOR(z1_kitchen_shut, 44, 87, 190, 88),
-    FLOOR(z1_living_shortcut, 88, 83, 148, 85), FLOOR(z1_living_moved_shortcut, 76, 83, 160, 85),
-    FLOOR(z1_hatch_open, 65, 84, 190, 84), FLOOR(z1_hatch_open_shortcut, 65, 84, 190, 84),
-    FLOOR(z1_cellar_hatch, 69, 86, 173, 86), FLOOR(z1_cellar_hatch_open, 69, 86, 173, 86),
-    FLOOR(z1_dam_open, 56, 87, 180, 87), FLOOR(z1_dam_low, 56, 87, 180, 87),
-    FLOOR(z1_dam_refill, 56, 87, 180, 87), FLOOR(z1_dam_lobby, 50, 84, 180, 85),
-    FLOOR(z1_maintenance, 84, 85, 153, 86), FLOOR(z1_dam_base, 60, 85, 95, 85),
-    FLOOR(z1_reservoir_south, 89, 85, 172, 85), FLOOR(z1_reservoir_south_dry, 89, 85, 172, 85),
-    FLOOR(z1_reservoir_north, 156, 85, 189, 85), FLOOR(z1_reservoir_drained, 79, 85, 166, 85),
-    FLOOR(z1_sandy_beach, 111, 85, 179, 86), FLOOR(z1_white_cliffs, 154, 85, 195, 85),
-    FLOOR(z1_white_cliffs_south, 74, 85, 107, 86),
-    FLOOR(z1_shore, 153, 85, 207, 85), FLOOR(z1_stream_view, 157, 85, 207, 85),
-    FLOOR(z1_stream, 183, 85, 214, 85),
-    FLOOR(z1_damp_cave, 72, 85, 174, 85), FLOOR(z1_deep_canyon, 84, 87, 168, 87),
-    FLOOR(z1_forest_path, 102, 85, 151, 85), FLOOR(z1_forest167, 70, 84, 170, 84),
-    FLOOR(z1_studio, 75, 86, 168, 86),
-    FLOOR(z1_tree_canopy, 68, 76, 159, 74), FLOOR(z1_attic, 59, 86, 188, 86),
-    FLOOR(z1_maze_dead_end, 66, 87, 176, 87), FLOOR(z1_torch_room, 61, 85, 186, 85),
-    FLOOR(z1_ladder_top, 53, 85, 102, 85), FLOOR(z1_ladder_bottom, 73, 87, 131, 86),
-    FLOOR(z1_gas_room, 92, 85, 173, 86),
-    FLOOR(z1_mirror_north, 72, 85, 175, 84), FLOOR(z1_mirror_south, 72, 85, 175, 84),
-    FLOOR(z1_dome, 56, 88, 194, 88), FLOOR(z1_shaft, 140, 86, 199, 86),
-    FLOOR(z1_shaft_bottom, 72, 86, 173, 84), FLOOR(z1_altar, 54, 86, 179, 85),
-    FLOOR(z1_grate_clearing, 66, 84, 167, 85),
-    FLOOR(z1_grate_clearing_open, 66, 84, 167, 85),
-    FLOOR(z1_grate_clearing_leaves, 66, 84, 167, 85),
-    FLOOR(z1_grate_cellar, 72, 85, 179, 85),
-    FLOOR(z1_grate_cellar_open, 72, 85, 179, 85),
-    FLOOR(z1_strange_passage, 84, 85, 162, 84), FLOOR(z1_barrow_outside, 78, 86, 180, 84),
-    FLOOR(z1_temple, 64, 85, 158, 85), FLOOR(z1_round_room, 72, 85, 168, 85),
-    FLOOR(z1_slide_room, 60, 85, 180, 85), FLOOR(z1_machine_room, 68, 84, 174, 84),
-    FLOOR(z1_smelly_room, 66, 84, 174, 84), FLOOR(z1_gallery, 66, 84, 174, 84),
-    FLOOR(z1_mine_dead_end, 72, 85, 170, 85), FLOOR(z1_squeaky_room, 72, 85, 168, 85),
-    FLOOR(z1_rainbow_top, 68, 84, 172, 84), FLOOR(z1_loud_room, 68, 85, 172, 85),
-    FLOOR(z1_bat_room, 67, 87, 157, 87), FLOOR(z1_canyon_bottom, 62, 87, 180, 87),
-    FLOOR(z1_chasm_east, 153, 86, 202, 86), FLOOR(z1_chasm_south, 147, 86, 194, 86),
-    FLOOR(z1_coal_mine, 72, 87, 168, 87), FLOOR(z1_cold_passage, 64, 87, 171, 87),
-    FLOOR(z1_east_west_passage, 78, 86, 161, 86), FLOOR(z1_engraving_cave, 60, 87, 174, 87),
-    FLOOR(z1_maze, 66, 87, 176, 87), FLOOR(z1_mine_entrance, 91, 87, 182, 87),
-    FLOOR(z1_narrow_passage, 88, 87, 153, 87), FLOOR(z1_north_south_passage, 91, 87, 152, 87),
-    FLOOR(z1_rocky_ledge, 49, 86, 99, 86), FLOOR(z1_sandy_cave, 56, 88, 188, 88),
-    FLOOR(z1_tiny_cave, 63, 87, 164, 87),
+#define SCENE_FLOOR(name, lx, ly, rx, ry) {art_##name, {lx, ly}, {rx, ry}},
+#include "scenes.def"
 };
-#undef FLOOR
 
 static const RoomFloor *room_floor(const Color *background) {
     for (unsigned i = 0; i < sizeof(room_floors) / sizeof(room_floors[0]); i++) {

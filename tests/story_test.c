@@ -8,8 +8,7 @@
 #include "save.h"
 #include "transcript_codec.h"
 #include "visual_state.h"
-#include "zork1_scenes.h"
-#include "zork2_scenes.h"
+#include "scenes.h"
 
 extern const Color art_living_moved[];
 
