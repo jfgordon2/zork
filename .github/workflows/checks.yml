@@ -46,6 +46,15 @@ jobs:
       - name: Check button screens
         run: make test-button-screens
 
+      # The profiling cartridges add timing code that ordinary builds leave out,
+      # so build both here to catch a break before it reaches a timing run. The
+      # last line puts the ordinary build back for the memory budget step.
+      - name: Build profiling ROMs
+        run: |
+          make PROFILE=1 build/trilogy.elf
+          make PROFILE=1 PROFILE_TRACE=1 build/trilogy.elf
+          make build/trilogy.elf
+
       - name: Compare memory budget with the base branch
         if: github.event_name == 'pull_request'
         env:

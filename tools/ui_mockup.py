@@ -205,7 +205,7 @@ def _hint_width(keys, action):
 
 
 def footer(screen, hints):
-    """Draw hints like trilogy.c; each item is (keys, action label, dimmed)."""
+    """Draw hints like footer() in src/ui/widgets.c; each item is (keys, action label, dimmed)."""
     hints = sorted(hints, key=lambda hint: RANK[hint[0][0]])
     total = sum(_hint_width(keys, action) for keys, action, _ in hints)
     gap = 16
