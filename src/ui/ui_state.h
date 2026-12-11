@@ -4,6 +4,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "../chapter.h"
 #include "../puzzle_map.h"
 #include "../save.h"
 #include "../world_graph.h"
@@ -36,8 +37,15 @@ extern bool dark;
 extern WorldGraph graph;
 extern uint8_t visited[VISITED_BYTES];
 extern uint8_t last_seen_item_room[ITEM_ROOM_COUNT];
+// The targets the player can act on in the room, in story order.
+extern Targets nearby;
 // The Royal Puzzle's tiles as the player has seen them, in Zork III.
 extern PuzzleMap puzzle_map;
+
+// How the last turn left things: whether the story is still working on a
+// command, whether the chapter has ended (and, for Zork III, ended well), and
+// whether the room has a hint worth pointing out.
+extern bool busy, finished_prompt, successful_ending, hint_nudge;
 
 static inline bool room_seen(unsigned id) {
     return visited_has(visited, id);

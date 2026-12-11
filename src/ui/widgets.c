@@ -213,3 +213,10 @@ void settings_header(const char *name, const char *section) {
     fill(0, 0, SCREEN_W, FOOT_Y, UI_INK);
     header(name, section);
 }
+
+void draw_award_star(int x, int y) {
+    static const uint8_t rows[] = {0x04, 0x04, 0x1f, 0x0e, 0x0a, 0x11};
+    for (unsigned row = 0; row < sizeof rows; row++)
+        for (unsigned col = 0; col < 5; col++)
+            if (rows[row] & (1u << col)) pixel(x + col, y + row, UI_GOLD);
+}
