@@ -867,7 +867,7 @@ static void check_save_corruption_bounds(void) {
 static void check_exact_save_boundaries(void) {
     enum { BANK_BYTES = 5120, HEADER_BYTES = 16, GRAPH_HEADER_BYTES = 11 };
     static const struct { unsigned changed, remaining; } cases[] = {
-        {4956, 0}, {4945, GRAPH_HEADER_BYTES}, {4943, GRAPH_HEADER_BYTES + 2},
+        {4955, 0}, {4944, GRAPH_HEADER_BYTES}, {4942, GRAPH_HEADER_BYTES + 2},
     };
     static uint8_t slots[SRAM_SIZE], saved_slots[SRAM_SIZE];
     start(0);
@@ -897,7 +897,7 @@ static void check_exact_save_boundaries(void) {
         assert(!memcmp(slots, saved_slots, sizeof(slots)));
     }
     memcpy(dynamic, z_original(), z_dynamic_size());
-    for (unsigned j = 0; j < 4957; j++) dynamic[j] ^= 1;
+    for (unsigned j = 0; j < 4956; j++) dynamic[j] ^= 1;
     z_load(&state, dynamic, stack);
     assert(!save_write(slots, 0, &(RunState){.seen = visited, .attempt = 1}));
     assert(!memcmp(slots, saved_slots, sizeof(slots)));
@@ -919,12 +919,15 @@ static void check_z3_visual_roundtrip(void) {
     for (unsigned i = 0; i < 9; i++) saved_map.tiles[i] = (PuzzleTile)(i % 4);
     saved_map.tiles[4] = PUZZLE_PLAYER;
     static uint8_t scratch[SRAM_SIZE];
-    RunState run = {.seen = visited, .graph = &graph, .puzzle_map = &saved_map, .attempt = 1};
+    RunState run = {.seen = visited, .graph = &graph, .puzzle_map = &saved_map, .attempt = 1,
+                    .notes = ZORK3_NOTE_BOOK_READ | ZORK3_NOTE_OLD_MAN_MET};
     assert(save_write(scratch, 2, &run));
     visual_state_reset();
     saved_map.valid = false;
     memset(saved_map.tiles, 0, sizeof(saved_map.tiles));
+    run.notes = 0;
     assert(save_read(scratch, 2, &run));
+    assert(run.notes == (ZORK3_NOTE_BOOK_READ | ZORK3_NOTE_OLD_MAN_MET));
     assert(zork3_parapet_dial() == 5 && zork3_mirror_arrow() == 3);
     assert(zork3_mirror_pole_raised() && zork3_mirror_pine_open());
     assert(saved_map.valid && saved_map.tiles[4] == PUZZLE_PLAYER);

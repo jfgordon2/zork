@@ -41,9 +41,9 @@ typedef struct StorySounds {
     // The story's cue for this phase of a finished command. Returns false to
     // let the generic cues decide; *cue may be AUDIO_CUE_NONE to stay silent.
     bool (*cue)(CuePhase phase, const SoundTurn *turn, AudioCue *cue);
-    // The first reading of one of the story's books: the cue, and the book's
-    // id, whose spare visited bit marks it read. AUDIO_CUE_NONE otherwise.
-    AudioCue (*book)(const SoundTurn *turn, unsigned *id);
+    // Reading one of the story's books: the cue, and the note that marks that
+    // book read so the cue plays only the first time. AUDIO_CUE_NONE otherwise.
+    AudioCue (*book)(const SoundTurn *turn, unsigned *note);
     // A special pickup cue for an object the player just took, or AUDIO_CUE_NONE.
     AudioCue (*pickup)(unsigned id, const SoundTurn *turn);
 } StorySounds;

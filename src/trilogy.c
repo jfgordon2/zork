@@ -188,6 +188,7 @@ TRILOGY_INTERNAL void reset_run_state(bool clear_text) {
     status.finished_prompt = status.successful_ending = false;
     transcript_clear();
     for (unsigned i = 0; i < VISITED_BYTES; i++) world.visited[i] = 0;
+    world.notes = 0;
     for (unsigned i = 0; i < ITEM_ROOM_COUNT; i++) world.last_seen_item_room[i] = 0;
     for (unsigned i = 0; i < ROOM_ATTENTION_BYTES; i++) room_attention[i] = 0;
     room_attention_turns = 0;
@@ -260,7 +261,7 @@ TRILOGY_INTERNAL RunState current_run(void) {
         .seen = world.visited, .graph = &graph, .puzzle_map = &world.puzzle_map,
         .transcript = (uint8_t *)transcript, .transcript_size = transcript_used,
         .transcript_trimmed = transcript_trimmed,
-        .attempt = award_attempt, .route_destination = route_destination,
+        .attempt = award_attempt, .route_destination = route_destination, .notes = world.notes,
         .item_rooms = world.last_seen_item_room, .room_attention = room_attention,
     };
 }
@@ -279,6 +280,7 @@ TRILOGY_INTERNAL bool restore_progress(void) {
     bool ok = save_read(SRAM, here.chapter, &run);
     if (ok) {
         award_attempt = run.attempt;
+        world.notes = run.notes;
         transcript_load_saved(run.transcript_size, run.transcript_trimmed);
     }
     room_attention_turns = 0;
@@ -430,15 +432,12 @@ static void capture_sound_state(const char *line) {
     }
 }
 
-// The first reading of a story's book. Book ids are never rooms in their
-// story, so their unused bits in the saved room bitmap mark the first read.
+// The first reading of a story's book; a saved note marks each book read.
 static AudioCue first_book_cue(const SoundTurn *turn) {
-    unsigned id = 0;
-    AudioCue cue = story_sounds()->book(turn, &id);
-    if (cue == AUDIO_CUE_NONE) return cue;
-    uint8_t mask = 1u << (id & 7);
-    if (world.visited[id >> 3] & mask) return AUDIO_CUE_NONE;
-    world.visited[id >> 3] |= mask;
+    unsigned note = 0;
+    AudioCue cue = story_sounds()->book(turn, &note);
+    if (cue == AUDIO_CUE_NONE || (world.notes & note)) return AUDIO_CUE_NONE;
+    world.notes |= note;
     return cue;
 }
 
@@ -633,7 +632,7 @@ TRILOGY_INTERNAL void complete_turn(void) {
         .victory = cue == AUDIO_CUE_VICTORY, .restored = restored_snapshot, .latch_command = latch_command,
         .carried_before = sound_state_before,
     };
-    if (award_story_turn(&award_turn, world.visited)) save_write_achievements(SRAM, award_ledger);
+    if (award_story_turn(&award_turn, world.visited, &world.notes)) save_write_achievements(SRAM, award_ledger);
     if (cue == AUDIO_CUE_NONE && turn_room && rules->glowing_sword &&
         text_has(response, "Your sword has begun to glow very brightly."))
         cue = AUDIO_CUE_SWORD_GLOW;

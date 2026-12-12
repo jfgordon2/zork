@@ -40,11 +40,13 @@ typedef struct {
 } Location;
 extern Location here;
 
-// What the player has learned of the world: the rooms visited, the room where
-// each item was last seen, and the Royal Puzzle's tiles as the player has seen
-// them in Zork III.
+// What the player has learned of the world: the rooms visited, the story's
+// notes (books read, people met; each story's ids.h numbers them), the room
+// where each item was last seen, and the Royal Puzzle's tiles as the player
+// has seen them in Zork III.
 typedef struct {
     uint8_t visited[VISITED_BYTES];
+    uint8_t notes;
     uint8_t last_seen_item_room[ITEM_ROOM_COUNT];
     PuzzleMap puzzle_map;
 } WorldKnowledge;

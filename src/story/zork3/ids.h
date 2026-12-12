@@ -242,4 +242,10 @@ enum {
     ZORK3_ATTR_INVISIBLE = 10,   // INVISIBLE
 };
 
+// Notes saved with the game (WorldKnowledge.notes).
+enum {
+    ZORK3_NOTE_BOOK_READ = 1u << 0,
+    ZORK3_NOTE_OLD_MAN_MET = 1u << 1,  // keeps A Helping Hand revealed after leaving him
+};
+
 #endif

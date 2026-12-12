@@ -123,9 +123,9 @@ static bool zork3_cue(CuePhase phase, const SoundTurn *turn, AudioCue *cue) {
     return *cue != AUDIO_CUE_NONE;
 }
 
-static AudioCue zork3_book(const SoundTurn *turn, unsigned *id) {
+static AudioCue zork3_book(const SoundTurn *turn, unsigned *note) {
     if (!text_has(turn->response, "The words seem to change colour as you read them")) return AUDIO_CUE_NONE;
-    *id = ZORK3_ANCIENT_BOOK;
+    *note = ZORK3_NOTE_BOOK_READ;
     return AUDIO_CUE_ANCIENT_BOOK;
 }
 

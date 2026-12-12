@@ -9,7 +9,8 @@ void zork3_award_before_turn(unsigned player_parent) {
     award_state_before = z_parent(ZORK3_GRUE_REPELLENT) == chapters[2].player;
 }
 
-void zork3_award_turn(const AwardTurn *turn, uint8_t visited[VISITED_BYTES]) {
+void zork3_award_turn(const AwardTurn *turn, const uint8_t visited[VISITED_BYTES], uint8_t *notes) {
+    (void)visited;
     unsigned before = turn->before;
     unsigned after = turn->after;
     const char *response = turn->response;
@@ -18,9 +19,7 @@ void zork3_award_turn(const AwardTurn *turn, uint8_t visited[VISITED_BYTES]) {
     bool moved = before != after;
     bool lit = !story_dark(2);
     // Remember meeting the old man so A Helping Hand stays revealed after leaving.
-    // His object ID is never a room, so its bit in the visited map is free.
-    if (after == ZORK3_ENGRAVINGS_ROOM && z_parent(ZORK3_OLD_MAN) == after)
-        visited[ZORK3_OLD_MAN >> 3] |= 1u << (ZORK3_OLD_MAN & 7);
+    if (after == ZORK3_ENGRAVINGS_ROOM && z_parent(ZORK3_OLD_MAN) == after) *notes |= ZORK3_NOTE_OLD_MAN_MET;
     if (text_has(response, "takes the waybread") && text_has(response, "Perhaps what you seek is through there!"))
         award_unlock(Z3_A_HELPING_HAND);
     if (before == ZORK3_UNDERWATER && after == ZORK3_LAKE) award_unlock(Z3_LAKE_DIVER);
@@ -76,10 +75,10 @@ void zork3_award_turn(const AwardTurn *turn, uint8_t visited[VISITED_BYTES]) {
     }
 }
 
-bool zork3_award_hinted(unsigned id, const uint8_t visited[VISITED_BYTES], unsigned room) {
+bool zork3_award_hinted(unsigned id, const uint8_t visited[VISITED_BYTES], unsigned notes, unsigned room) {
     switch (id) {
         case Z3_A_HELPING_HAND:
-            return visited_has(visited, ZORK3_OLD_MAN) ||
+            return (notes & ZORK3_NOTE_OLD_MAN_MET) ||
                    (room == ZORK3_ENGRAVINGS_ROOM && z_parent(ZORK3_OLD_MAN) == room);
         case Z3_LAKE_DIVER: return visited_has(visited, ZORK3_LAKE);
         case Z3_A_CAN_DO_ATTITUDE:

@@ -64,17 +64,17 @@ bool award_room_named(unsigned room, const char *name) {
     return text_equal(actual, name);
 }
 
-bool award_hinted(unsigned id, const uint8_t visited[VISITED_BYTES], unsigned room) {
-    return id < AWARD_COUNT && chapter_rules[id / AWARDS_PER_CHAPTER].award_hinted(id, visited, room);
+bool award_hinted(unsigned id, const uint8_t visited[VISITED_BYTES], unsigned notes, unsigned room) {
+    return id < AWARD_COUNT && chapter_rules[id / AWARDS_PER_CHAPTER].award_hinted(id, visited, notes, room);
 }
 
 void award_before_turn(unsigned chapter, unsigned player_parent) {
     chapter_rules[chapter].award_before_turn(player_parent);
 }
 
-bool award_story_turn(const AwardTurn *turn, uint8_t visited[VISITED_BYTES]) {
+bool award_story_turn(const AwardTurn *turn, const uint8_t visited[VISITED_BYTES], uint8_t *notes) {
     if (!turn->before || turn->restored || text_has(turn->response, "You have died")) return false;
-    chapter_rules[turn->chapter].award_turn(turn, visited);
+    chapter_rules[turn->chapter].award_turn(turn, visited, notes);
     if (turn->victory && !(award_attempt & ATTEMPT_TYPED_COMMAND))
         award_unlock((Award)(Z1_CONTROLLER_IN_HAND + turn->chapter * AWARDS_PER_CHAPTER));
     return award_notice_frames != 0;

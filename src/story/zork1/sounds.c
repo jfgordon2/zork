@@ -148,9 +148,9 @@ static bool zork1_cue(CuePhase phase, const SoundTurn *turn, AudioCue *cue) {
     return *cue != AUDIO_CUE_NONE;
 }
 
-static AudioCue zork1_book(const SoundTurn *turn, unsigned *id) {
+static AudioCue zork1_book(const SoundTurn *turn, unsigned *note) {
     if (!text_has(turn->response, "You are the privileged owner of ZORK I")) return AUDIO_CUE_NONE;
-    *id = ZORK1_OWNERS_MANUAL;
+    *note = ZORK1_NOTE_MANUAL_READ;
     return AUDIO_CUE_MANUAL;
 }
 

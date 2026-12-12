@@ -10,8 +10,8 @@
 enum { CHAPTERS = 3, VISITED_BYTES = 32, SRAM_SIZE = 32768, ACHIEVEMENT_LEDGER_BYTES = 8,
        ITEM_ROOM_COUNT = 256, ROOM_ATTENTION_BYTES = ITEM_ROOM_COUNT / 4 };
 
-// The saved visited map has one bit per story object below 256. Rooms set
-// their bit when seen lit; a few non-room objects are used as extra flags.
+// The saved visited map has one bit per story object below 256, set for each
+// room seen lit.
 static inline bool visited_has(const uint8_t visited[VISITED_BYTES], unsigned id) {
     return id && id < VISITED_BYTES * 8 && (visited[id >> 3] & (1u << (id & 7)));
 }
@@ -37,6 +37,7 @@ typedef struct {
     bool transcript_trimmed;        // older entries were dropped to fit
     uint8_t attempt;                // award_attempt: milestones toward a controller-only run
     uint8_t route_destination;      // the route's final room, or 0
+    uint8_t notes;                  // the story's notes (WorldKnowledge.notes)
     uint8_t *item_rooms;            // ITEM_ROOM_COUNT, where each item was last seen
     uint8_t *room_attention;        // ROOM_ATTENTION_BYTES
 } RunState;
