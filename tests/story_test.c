@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "interaction.h"
+#include "reference_filter.h"
 #include "puzzle_map.h"
 #include "save.h"
 #include "transcript_codec.h"

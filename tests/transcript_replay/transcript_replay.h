@@ -17,6 +17,7 @@
 #include "zmachine.h"
 #include "chapter.h"
 #include "interaction.h"
+#include "../reference_filter.h"
 #include "room_visuals.h"
 #include "save.h"
 #include "visual_state.h"
