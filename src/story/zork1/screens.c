@@ -60,7 +60,7 @@ static unsigned zork1_rope_landing(const uint8_t visited[VISITED_BYTES]) {
 
 static const char *zork1_entry_warning(unsigned room, unsigned direction) {
     if (room == ZORK1_CYCLOPS_ROOM && direction == GRAPH_DIR_UP && z_global(ZORK1_CYCLOPS_PASSABLE) &&
-        z_treasure_room_thief_attack())
+        zork1_treasure_room_thief_attack())
         return "Danger ahead";
     return NULL;
 }
@@ -75,7 +75,7 @@ static const char *zork1_map_note(unsigned selected, const WorldGraph *graph) {
 enum { UP = 1 << 8, DOWN = 1 << 9, IN = 1 << 10, OUT = 1 << 11 };
 
 static const char *zork1_movement_cue(unsigned room, unsigned direction, bool dark) {
-    if (fixed_exit_destination(room, direction) == ZORK1_DOME_ROOM && z_zork1_player_is_ghost())
+    if (fixed_exit_destination(room, direction) == ZORK1_DOME_ROOM && zork1_player_is_ghost())
         return "Pulled down";
     if (dark) return NULL;
     if (zork1_maze_descent(0, room, direction) || altar_descent(0, room, direction)) return "One-way descent";

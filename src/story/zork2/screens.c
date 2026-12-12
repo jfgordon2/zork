@@ -75,7 +75,7 @@ static const char *zork2_hazard(unsigned room, unsigned *escape) {
 const char wide_ledge_warning_text[] = "Ledge unstable";
 
 static const char *zork2_unsteady_ground(unsigned room) {
-    return room == ZORK2_WIDE_LEDGE && z_wide_ledge_collapse_pending() ? wide_ledge_warning_text : NULL;
+    return room == ZORK2_WIDE_LEDGE && zork2_wide_ledge_collapse_pending() ? wide_ledge_warning_text : NULL;
 }
 
 // Passages the map draws in a fixed direction, whichever way they were walked.

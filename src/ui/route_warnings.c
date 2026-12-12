@@ -30,7 +30,7 @@ static bool portable_light_in(unsigned owner, unsigned depth) {
 
 const char *route_light_hint(void) {
     if (!world_route_len || z_attr(world_route_rooms[0], ATTR_LIT) ||
-        z_player_can_see_in_darkness()) return NULL;
+        sees_in_darkness(here.chapter)) return NULL;
     // Entering one dark room from light is safe. Ask before a second dark
     // step would be required, unless the player is carrying a light.
     if (!here.dark && (world_route_len < 2 || z_attr(world_route_rooms[1], ATTR_LIT) ||

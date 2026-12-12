@@ -118,6 +118,10 @@ typedef struct {
     // their turns. 0 where the story has none.
     uint8_t lantern, matchbook, match_count, candles;
     uint16_t lantern_turns, candle_turns;
+    // Turns the candles have left, and whether the player sees without a
+    // light (Zork I's spirit, Zork II's Fluoresce spell). Either may be NULL.
+    unsigned (*candle_turns_remaining)(void);
+    bool (*sees_in_darkness)(void);
     // The story's sword glows when danger is near.
     bool glowing_sword;
     // Words in the closing reply that mean the whole trilogy was won, or NULL.
@@ -125,6 +129,12 @@ typedef struct {
 } ChapterRules;
 
 extern const ChapterRules chapter_rules[CHAPTERS];
+
+// The running story's light: matches left to strike (the last one never
+// lights), turns the candles have left, and whether the player needs no light.
+unsigned matches_remaining(unsigned chapter);
+unsigned candle_turns_remaining(unsigned chapter);
+bool sees_in_darkness(unsigned chapter);
 
 // A story's music table entry for room, or the exploration bed when unlisted.
 static inline AudioTrack story_room_music(const uint8_t music[256], unsigned room) {

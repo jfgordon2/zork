@@ -442,7 +442,7 @@ void check_next_steps_spirit(void) {
     replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "read black book", 1);
     static const char *const die[] = {"down", "turn off brass lantern", "north", "north", "north"};
     for (unsigned i = 0; i < sizeof die / sizeof *die; i++) award_command(die[i]);
-    require(z_zork1_player_is_ghost(), "the grue did not leave the player a spirit");
+    require(zork1_player_is_ghost(), "the grue did not leave the player a spirit");
     NextStep steps[NEXT_STEP_LIMIT];
     require(story_next_steps(steps) == 1 && !strcmp(steps[0].text, revive) && next_step_topic(&steps[0]),
             "a spirit was not told only to come back to life");
@@ -451,7 +451,7 @@ void check_next_steps_spirit(void) {
     require(here.room_object == 129, "the spirit did not reach the Altar");
     require(story_next_steps(steps) == 1, "the spirit's suggestion changed before praying");
     award_command("pray");
-    require(!z_zork1_player_is_ghost(), "praying at the Altar did not restore the player");
+    require(!zork1_player_is_ghost(), "praying at the Altar did not restore the player");
     unsigned count = story_next_steps(steps);
     for (unsigned i = 0; i < count; i++)
         require(strcmp(steps[i].text, revive), "the spirit suggestion outlasted coming back to life");

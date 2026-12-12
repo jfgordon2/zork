@@ -214,7 +214,7 @@ static unsigned zork1_passage_destination(unsigned room, unsigned direction) {
     if (rainbow && z_global(ZORK1_RAINBOW_SOLID)) return rainbow; // The sceptre can toggle solidity.
     unsigned fixed = fixed_exit_destination(room, direction);
     // The Dome Room pulls ghosts over the railing on entry.
-    if (fixed == ZORK1_DOME_ROOM && z_zork1_player_is_ghost()) return ZORK1_TORCH_ROOM;
+    if (fixed == ZORK1_DOME_ROOM && zork1_player_is_ghost()) return ZORK1_TORCH_ROOM;
     if (room == ZORK1_DAM_BASE && fixed == ZORK1_DAM && !boat_occupied_at(room))
         return fixed;
     if (room == ZORK1_RESERVOIR && fixed == ZORK1_STREAM)

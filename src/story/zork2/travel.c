@@ -79,7 +79,7 @@ static const char *zork2_path_restriction(unsigned room, unsigned direction, uns
         if (z_attr(ZORK2_DUSTY_ROOM, ZORK2_ATTR_ROOM_COLLAPSED) ||
             z_attr(ZORK2_WIDE_LEDGE, ZORK2_ATTR_ROOM_COLLAPSED))
             return "Debris";
-        if (room == ZORK2_WIDE_LEDGE && z_dusty_room_collapse_turns_remaining() == 1)
+        if (room == ZORK2_WIDE_LEDGE && zork2_dusty_room_collapse_turns_remaining() == 1)
             return "Collapse due";
     }
     if (room == ZORK2_DEPOSITORY && (direction == GRAPH_DIR_EAST || direction == GRAPH_DIR_WEST) &&

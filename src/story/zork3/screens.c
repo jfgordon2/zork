@@ -103,8 +103,8 @@ const char vista_return_warning[] = "Vista return next";
 static const char *zork3_hazard(unsigned room, unsigned *escape) {
     if (scenic_vista_turns_remaining(2, room) == 1) return vista_return_warning;
     if (room != ZORK3_UNDERWATER) return NULL;
-    bool low_on_air = z_lake_air_turns_remaining() == 1;
-    if (z_lake_roc_pending()) return low_on_air ? "Low air - roc above" : "Roc above";
+    bool low_on_air = zork3_lake_air_turns_remaining() == 1;
+    if (zork3_lake_roc_pending()) return low_on_air ? "Low air - roc above" : "Roc above";
     if (!low_on_air) return NULL;
     if (escape) *escape = GRAPH_DIR_UP;
     return low_air_warning;
