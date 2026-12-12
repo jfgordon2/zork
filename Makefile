@@ -109,17 +109,21 @@ TEST_SOURCES += tests/scene_stubs.c $(STORY_CORE)
 # additions. chapter.c and interaction.c call them, so the story test links them
 # without the rest of the rules.
 STORY_CORE = src/story/core.c $(foreach n,1 2 3,src/story/zork$(n)/scene.c src/story/zork$(n)/actions.c src/story/zork$(n)/sights.c)
-STORY_IDS = src/story/attributes.h src/story/zork1/ids.h src/story/zork2/ids.h src/story/zork3/ids.h
 # Each story's own rules, reached through chapter_rules (src/story/chapter_rules.h).
 STORY_RULES = src/story/chapter_rules.c $(foreach n,1 2 3,src/story/zork$(n)/next_steps.c src/story/zork$(n)/awards.c \
               src/story/zork$(n)/music.c src/story/zork$(n)/travel.c \
               src/story/zork$(n)/room_art.c src/story/zork$(n)/sounds.c src/story/zork$(n)/screens.c \
               src/story/zork$(n)/clocks.c) \
               src/story/zork1/turns.c src/story/zork2/turns.c src/story/zork3/puzzle_art.c $(STORY_CORE)
-STORY_RULES_HEADERS = src/story/actions.h src/story/core.h src/story/chapter_rules.h src/story/screens.h src/story/sounds.h src/story/next_steps.h src/story/zork1/rules.h src/story/zork2/rules.h \
-                      src/story/zork3/rules.h src/story/sights.h
-TEST_HEADERS = $(STORY_IDS) src/achievements.h src/hints.h src/zmachine.h src/save.h src/chapter.h src/text.h src/interaction.h src/action_probe_verbs.def src/puzzle_map.h src/video.h src/framebuffer.h src/timers.h src/profile.h src/qa_hooks.h src/world_graph.h src/world_map.h src/visual_state.h src/transcript_codec.h
-TEST_HEADERS += src/room_art.h src/scene_art.h src/travel_rules.h src/iwram.h src/transcript.h src/story_pages.h src/ui/theme.h src/ui/widgets.h src/ui/pickers.h src/ui/map_view.h src/ui/settings.h src/ui/pause_menu.h src/ui/achievements_view.h src/ui/hints_view.h src/ui/route_warnings.h src/ui/paths.h src/ui/room_view.h src/trilogy_internal.h src/ui/ui_state.h src/scenes.h $(SCENE_LIST) src/difficulty.h $(STORY_RULES_HEADERS)
+
+# Each host build also writes build/<name>.d, the headers and other files its C
+# sources include, so a change to any of them rebuilds it with no list kept here.
+# Only files a build generates are named below, so they exist before it compiles.
+# $(call host_deps,flags,sources)
+host_deps = $(HOST_CC) $(1) -MM -MP -MT $@ $(filter %.c,$(2)) > $@.d
+HOST_DEPS = build/world-graph-test build/world-map-test build/route-saves build/story-test \
+            build/transcript-replay-test build/trilogy-qa.o build/button-replay-test build/memory-audit
+-include $(HOST_DEPS:=.d)
 
 # Everything the cartridge links except trilogy.c (built on its own as
 # build/trilogy-qa.o) and the assembly, for the host tests that run the whole app.
@@ -130,43 +134,47 @@ HOST_APP_SOURCES = tests/story_stubs.c src/audio.c src/zmachine.c src/chapter.c 
                    src/transcript.c src/story_pages.c src/travel_rules.c src/interaction.c src/room_visuals.c \
                    src/visual_state.c src/save.c src/puzzle_map.c src/world_graph.c src/world_map.c src/video.c \
                    src/font.c src/timers.c src/transcript_codec.c
-# What those host tests read besides their sources.
-HOST_APP_INPUTS = $(TEST_HEADERS) src/room_visuals.h src/audio.h src/achievement_catalog.def \
-                  build/trilogy-qa.o build/trilogy-scenes-host.o build/action_profiles.inc build/invisiclues.inc \
-                  build/encounter_art.h build/item_art.h vendor/mojozork/mojozork.c
+# What those host tests link or include that a build generates.
+HOST_APP_INPUTS = build/trilogy-qa.o build/trilogy-scenes-host.o build/action_profiles.inc build/invisiclues.inc \
+                  build/encounter_art.h build/item_art.h $(SCENE_LIST)
+HOST_APP_FLAGS = -O2 -std=c11 -Wall -Wextra -Werror -fno-builtin -DVISUAL_QA -Isrc -Ibuild
 
-build/world-graph-test: tests/world_graph_test.c src/world_graph.c src/world_graph.h | build
-	$(HOST_CC) -O2 -std=c11 -Wall -Wextra -Werror -Isrc tests/world_graph_test.c src/world_graph.c -o $@
+WORLD_GRAPH_TEST_SOURCES = tests/world_graph_test.c src/world_graph.c
+build/world-graph-test: $(WORLD_GRAPH_TEST_SOURCES) | build
+	$(HOST_CC) -O2 -std=c11 -Wall -Wextra -Werror -Isrc $(WORLD_GRAPH_TEST_SOURCES) -o $@
+	$(call host_deps,-Isrc,$(WORLD_GRAPH_TEST_SOURCES))
 
-build/world-map-test: tests/world_map_test.c src/world_map.c src/world_map.h src/world_graph.c src/world_graph.h src/video.c src/font.c src/timers.c src/video.h src/framebuffer.h src/timers.h src/profile.h src/qa_hooks.h | build
-	$(HOST_CC) -O2 -std=c11 -Wall -Wextra -Werror -Isrc tests/world_map_test.c src/world_map.c src/world_graph.c src/video.c src/font.c src/timers.c -o $@
+WORLD_MAP_TEST_SOURCES = tests/world_map_test.c src/world_map.c src/world_graph.c src/video.c src/font.c src/timers.c
+build/world-map-test: $(WORLD_MAP_TEST_SOURCES) | build
+	$(HOST_CC) -O2 -std=c11 -Wall -Wextra -Werror -Isrc $(WORLD_MAP_TEST_SOURCES) -o $@
+	$(call host_deps,-Isrc,$(WORLD_MAP_TEST_SOURCES))
 
 # Builds the gallery's checkpoint saves (qa/mgba-room-gallery/checkpoints). make test
 # only builds it, so a save change that breaks it shows up here.
 ROUTE_SAVES_SOURCES = qa/mgba-room-gallery/route_saves.c src/zmachine.c src/save.c src/world_graph.c \
                       src/visual_state.c src/text.c $(foreach n,1 2 3,src/story/zork$(n)/sights.c)
-build/route-saves: $(ROUTE_SAVES_SOURCES) src/save.h src/zmachine.h src/world_graph.h src/visual_state.h | build
+build/route-saves: $(ROUTE_SAVES_SOURCES) | build
 	$(HOST_CC) -O2 -std=c11 -Wall -Wextra -Werror -Isrc $(ROUTE_SAVES_SOURCES) -o $@
+	$(call host_deps,-Isrc,$(ROUTE_SAVES_SOURCES))
 
-build/story-test: $(TEST_SOURCES) $(TEST_HEADERS) build/action_profiles.inc vendor/mojozork/mojozork.c | build
+build/story-test: $(TEST_SOURCES) build/action_profiles.inc $(SCENE_LIST) | build
 	$(HOST_CC) -O2 -std=c11 -Wall -Wextra -Werror -fno-builtin -Isrc -Ibuild $(TEST_SOURCES) -o $@
+	$(call host_deps,-Isrc -Ibuild,$(TEST_SOURCES))
 
 build/transcript-replay-test: tests/transcript_replay_test.c tests/fixtures/zork1-winning-route.tsv \
 	                             tests/fixtures/zork2-winning-route.tsv tests/fixtures/zork3-winning-route.tsv \
 	                             $(HOST_APP_SOURCES) $(HOST_APP_INPUTS) stories/zork1.z3 stories/zork2.z3 stories/zork3.z3 | build
-	$(HOST_CC) -O2 -std=c11 -Wall -Wextra -Werror -fno-builtin -DVISUAL_QA -Isrc -Ibuild \
-		tests/transcript_replay_test.c $(HOST_APP_SOURCES) build/trilogy-scenes-host.o build/trilogy-qa.o -o $@
+	$(HOST_CC) $(HOST_APP_FLAGS) tests/transcript_replay_test.c $(HOST_APP_SOURCES) \
+		build/trilogy-scenes-host.o build/trilogy-qa.o -o $@
+	$(call host_deps,-DVISUAL_QA -Isrc -Ibuild,tests/transcript_replay_test.c $(HOST_APP_SOURCES))
 
-build/trilogy-qa.o: src/trilogy.c src/achievements.h src/hints.h $(STORY_RULES_HEADERS) src/text.h src/ui/theme.h src/ui/widgets.h src/ui/pickers.h src/ui/map_view.h src/ui/settings.h src/ui/pause_menu.h src/ui/achievements_view.h src/ui/hints_view.h src/ui/route_warnings.h src/ui/paths.h src/ui/room_view.h src/trilogy_internal.h src/ui/ui_state.h src/transcript.h src/iwram.h src/story_pages.h src/travel_rules.h src/audio.h src/room_visuals.h src/chapter.h $(STORY_IDS) src/interaction.h src/video.h src/timers.h src/profile.h src/qa_hooks.h \
-	                  src/save.h src/world_graph.h src/world_map.h src/puzzle_map.h src/visual_state.h \
-	                  src/transcript_codec.h | build
-	$(HOST_CC) -O2 -std=c11 -Wall -Wextra -Werror -fno-builtin -DVISUAL_QA \
-		-Dmain=trilogy_qa_main -Isrc -Ibuild -c $< -o $@
+build/trilogy-qa.o: src/trilogy.c | build
+	$(HOST_CC) $(HOST_APP_FLAGS) -Dmain=trilogy_qa_main -c $< -o $@
+	$(call host_deps,-DVISUAL_QA -Isrc -Ibuild,$<)
 
 build/trilogy.o: CFLAGS += -Ibuild
-build/trilogy.o build/trilogy-qa.o build/button-replay-test: src/achievement_catalog.def
 build/hints.o: CFLAGS += -Ibuild
-build/hints.o build/button-replay-test: build/invisiclues.inc
+build/hints.o: build/invisiclues.inc
 
 INVISICLUES_GUIDES = stories/hints/zork1.json stories/hints/zork2.json stories/hints/zork3.json
 build/invisiclues.inc: tools/invisiclues.py stories/hints/context.tsv $(INVISICLUES_GUIDES) | build
@@ -175,17 +183,17 @@ build/invisiclues.inc: tools/invisiclues.py stories/hints/context.tsv $(INVISICL
 BUTTON_SUITES = $(wildcard tests/button_replay/*.c)
 BUTTON_TEST_SOURCES = $(BUTTON_SUITES) $(HOST_APP_SOURCES)
 
-build/button-replay-test: $(BUTTON_TEST_SOURCES) tests/button_replay/button_replay.h $(HOST_APP_INPUTS) | build
-	$(HOST_CC) -O2 -std=c11 -Wall -Wextra -Werror -fno-builtin -DVISUAL_QA -Isrc -Ibuild \
-		$(BUTTON_TEST_SOURCES) build/trilogy-scenes-host.o build/trilogy-qa.o -o $@
+build/button-replay-test: $(BUTTON_TEST_SOURCES) $(HOST_APP_INPUTS) | build
+	$(HOST_CC) $(HOST_APP_FLAGS) $(BUTTON_TEST_SOURCES) build/trilogy-scenes-host.o build/trilogy-qa.o -o $@
+	$(call host_deps,-DVISUAL_QA -Isrc -Ibuild,$(BUTTON_TEST_SOURCES))
 
 # Counts how the interpreter reads story memory over the six winning routes.
 memory-audit: build/memory-audit
 	build/memory-audit --memory-audit
 
-build/memory-audit: $(BUTTON_TEST_SOURCES) tests/button_replay/button_replay.h $(HOST_APP_INPUTS) | build
-	$(HOST_CC) -O2 -std=c11 -Wall -Wextra -Werror -fno-builtin -DVISUAL_QA -DZ_MEMORY_AUDIT -Isrc -Ibuild \
-		$(BUTTON_TEST_SOURCES) build/trilogy-scenes-host.o build/trilogy-qa.o -o $@
+build/memory-audit: $(BUTTON_TEST_SOURCES) $(HOST_APP_INPUTS) | build
+	$(HOST_CC) $(HOST_APP_FLAGS) -DZ_MEMORY_AUDIT $(BUTTON_TEST_SOURCES) build/trilogy-scenes-host.o build/trilogy-qa.o -o $@
+	$(call host_deps,-DVISUAL_QA -DZ_MEMORY_AUDIT -Isrc -Ibuild,$(BUTTON_TEST_SOURCES))
 
 zork-trilogy.gba: build/trilogy.elf tools/rom.py
 	$(OBJCOPY) -O binary $< $@
