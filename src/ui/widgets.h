@@ -25,6 +25,10 @@ void quantity_text(char out[16], unsigned count, const char *noun);
 void rotate(unsigned *index, unsigned count, bool forward);
 // Like rotate, but steps over rows that are shown dimmed and cannot be chosen.
 void rotate_enabled(unsigned *index, unsigned count, bool forward, bool (*enabled)(unsigned));
+// The first row that enabled accepts (0 when none does).
+unsigned first_enabled(unsigned count, bool (*enabled)(unsigned));
+// L/R move a long list's selection by one page, stopping at either end.
+void page_selection(unsigned *selected, unsigned count, unsigned page_rows, bool forward);
 
 // The header's background, rule and gold tick, without any text.
 void header_bar(void);

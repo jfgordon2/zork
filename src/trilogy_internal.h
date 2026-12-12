@@ -50,14 +50,6 @@ enum { ROOM_ATTENTION_FULL = 3, HINT_NUDGE_TURNS = 5 };
 // Room actions: the first row that runs a turn rather than opening a menu.
 enum { ROOM_ACTION_FIRST_TURN = 5 };
 
-// The Hints home rows, and the hint topics shown per page of the browser.
-enum { ROOM_HINTS, NEXT_STEP_HINTS, ALL_HINTS, HINT_HOME_COUNT };
-enum { HINT_BROWSER_ROWS = 4 };
-
-// Next steps rows match Browse all hints: the clue count sits at the right of
-// the first line, and the second line runs the full width beneath it.
-enum { NEXT_STEP_X = 14, NEXT_STEP_RIGHT = 231, NEXT_STEP_ROW_H = 28 };
-
 // Light sources that burn down show what is left beside their weight: a bar
 // for the lantern and candles (gold while lit) and a count for the matches.
 enum { LIGHT_METER_RIGHT = 212, LIGHT_METER_SEGMENTS = 5 };
@@ -83,8 +75,6 @@ typedef struct {
     bool carried;
 } MenuFilterKey;
 
-typedef enum { AWARD_RESET_NONE, AWARD_RESET_DONE, AWARD_RESET_FAILED } AwardResetStatus;
-
 // A Room actions row: a menu to open, or a command to run.
 typedef struct { const char *name; Screen destination; const char *command; } RoomOption;
 enum { ROOM_OPTION_COUNT = 14 };
@@ -96,9 +86,6 @@ enum { SPEECH_OPTION_COUNT = 5 };
 
 // State.
 extern bool has_progress;
-extern unsigned award_chapter;
-extern bool award_from_launcher;
-extern AwardResetStatus award_reset_status;
 extern uint8_t room_attention[ROOM_ATTENTION_BYTES];
 extern uint8_t travel_room, travel_direction;
 extern Targets carried, second;
@@ -115,9 +102,6 @@ extern char pending_command[COMMAND_SIZE];
 extern const RoomOption room_options[ROOM_OPTION_COUNT];
 extern const SpeechOption speech_options[SPEECH_OPTION_COUNT];
 extern const ActionGroup groups[];
-extern unsigned hint_step, hint_offset;
-extern const HintEntry *hint_topic;
-extern const char *hint_context_label;
 extern const ZPlatform io;
 
 // The story and saves.
@@ -157,26 +141,8 @@ void open_command(Screen back);
 unsigned view_start(unsigned total);
 unsigned list_count(void);
 const char *learned_spell_at(unsigned row);
-unsigned first_enabled(unsigned count, bool (*enabled)(unsigned));
 bool slot_row_enabled(unsigned row);
 unsigned light_meter_segments(unsigned remaining, unsigned full);
-bool award_revealed(unsigned id);
-
-// Hints and next steps.
-const RoomHint *current_room_hint(void);
-unsigned room_hint_rows(void);
-const ContextHint *context_hint_at(unsigned row);
-unsigned local_hint_rows(void);
-unsigned hint_browser_count(void);
-const HintEntry *hint_browser_entry(unsigned row);
-const ContextHint *hint_browser_context(unsigned row);
-bool hint_home_enabled(unsigned row);
-const char *hint_text(void);
-unsigned next_hint_page(const char *text, unsigned offset);
-unsigned story_next_steps(NextStep steps[NEXT_STEP_LIMIT]);
-const HintEntry *next_step_topic(const NextStep *step);
-int next_step_first_width(const char *amount);
-void next_step_amount(const NextStep *step, char amount[16]);
 
 // Frames: input, update and drawing.
 uint16_t repeat_dpad(uint16_t held);
