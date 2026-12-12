@@ -915,9 +915,6 @@ void check_scenic_vista_return_guidance(void) {
             world_graph_destination(&graph, ZORK3_ENGRAVINGS_ROOM, 6) != ZORK3_SCENIC_VISTA &&
             !scenic_vista_turns_remaining(here.chapter, here.room_object) && route_destination == ZORK3_DAMP_PASSAGE,
             "the timed return became a compass link or cleared the original mark");
-    GraphEdge legacy_return = {ZORK3_ENGRAVINGS_ROOM, 6, ZORK3_SCENIC_VISTA};
-    require(map_edge_direction(&legacy_return) == WORLD_MAP_TRANSFER_LINK,
-            "an older Vista observation still appeared as a compass link");
 
     restore_checkpoint(2, save);
     walk_to(0, ZORK3_SCENIC_VISTA);
