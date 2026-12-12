@@ -1771,9 +1771,9 @@ void check_default_route_guidance(void) {
             frame_has_label(30, 122, difficulty_choices[DIFFICULTY_COUNT - 1].name, UI_FOCUS_TEXT),
             "the bottom of the difficulty list did not scroll or mark more options above");
     tap_button('d');
-    SRAM[SRAM_SIZE - 2] |= 1 << 5; // A preference byte written with the old Route guidance checkbox.
-    require(save_read_difficulty(SRAM) == DIFFICULTY_ALL,
-            "the old route preference invalidated the remaining difficulty options");
+    require(save_read_difficulty(SRAM) == DIFFICULTY_ALL, "the difficulty options were not saved");
+    SRAM[SRAM_SIZE - 2] ^= 1; // A damaged preference record.
+    require(save_read_difficulty(SRAM) == 0, "a damaged difficulty record still turned options on");
     render();
     tap_button('t');
     z_set_difficulty(0);
