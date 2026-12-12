@@ -381,18 +381,16 @@ bool save_write(volatile uint8_t *sram, unsigned chapter, const RunState *run) {
     // Bits 1–6 record attempt progress. Bit 7 identifies snapshots that track it.
     payload[16] = (state.waiting ? 1 : 0) | ((run->attempt & 0x3f) << 1) | 0x80;
     // Previously reserved byte: presentation only, without changing the story snapshot.
-    uint8_t presentation = visual_state_save() &
-                           (chapter == 0 ? 0x80 : chapter == 1 ? 0x7f : 0x3f);
-    // Zork I uses bit 6 for the word-picker clue; Zork II uses it for mist lighting.
-    if (chapter == 0 && visual_state_cyclops_clue_read()) presentation |= 0x40;
-    uint16_t wizard_spells = chapter == 1 ? visual_state_wizard_spells() : 0;
+    // Zork I uses all of it. In Zork II bit 7 marks the spells after the
+    // snapshot; in Zork III bit 6 marks a puzzle map and bit 7 the state after it.
+    uint8_t presentation = visual_state_save(chapter) &
+                           (chapter == 0 ? 0xff : chapter == 1 ? 0x7f : 0x3f);
+    uint16_t wizard_spells = chapter == 1 ? (uint16_t)visual_state_save_tail(chapter) : 0;
     if (wizard_spells) presentation |= 0x80;
     const PuzzleMap *puzzle_map = run->puzzle_map;
     bool save_map = chapter == 2 && puzzle_map && puzzle_map->valid;
     bool save_z3_state = chapter == 2;
     if (save_z3_state) {
-        presentation = (visual_state_parapet_dial() - 1) & 7;
-        presentation |= (visual_state_vista() & 7) << 3;
         if (save_map) presentation |= 0x40;
         presentation |= 0x80;
     }
@@ -415,9 +413,8 @@ bool save_write(volatile uint8_t *sram, unsigned chapter, const RunState *run) {
         if (save_map) {
             for (unsigned i = 0; i < 9; i++) packed |= ((uint32_t)puzzle_map->tiles[i] & 7) << (i * 3);
         }
-        packed |= ((uint32_t)visual_state_mirror_arrow() & 7) << 27;
-        if (visual_state_mirror_pole_raised()) packed |= 1u << 30;
-        if (visual_state_mirror_pine_open()) packed |= 1u << 31;
+        // The story's 5 bits of state go above the map's 27.
+        packed |= (visual_state_save_tail(chapter) & 0x1f) << 27;
         for (unsigned i = 0; i < 4; i++) payload[end++] = (uint8_t)(packed >> (i * 8));
     }
 
@@ -484,19 +481,18 @@ bool save_read(const volatile uint8_t *sram, unsigned chapter, RunState *run) {
     read_graph(slot, end, run->graph, run->transcript, run->transcript_capacity, &run->transcript_size,
                &run->transcript_trimmed);
     z_load(&state, dynamic, stack);
-    uint8_t presentation = chapter == 2 ? payload[17] & 0x38 :
-                           chapter == 1 ? payload[17] & 0x7f : payload[17] & 0x80;
-    visual_state_restore(presentation);
-    if (chapter == 0 && (payload[17] & 0x40)) visual_state_mark_cyclops_clue_read();
-    if (has_wizard_spells) visual_state_restore_wizard_spells(get(payload + story_end, 2));
+    // Older Zork III saves, without bit 7, kept only the vista bits.
+    uint8_t presentation = chapter == 2 ? payload[17] & (has_z3_state ? 0x3f : 0x38) :
+                           chapter == 1 ? payload[17] & 0x7f : payload[17];
+    visual_state_restore(chapter, presentation);
+    if (has_wizard_spells) visual_state_restore_tail(chapter, get(payload + story_end, 2));
     uint32_t packed = 0;
     if (has_z3_state) {
         packed = (uint32_t)payload[story_end] |
                  ((uint32_t)payload[story_end + 1] << 8) |
                  ((uint32_t)payload[story_end + 2] << 16) |
                  ((uint32_t)payload[story_end + 3] << 24);
-        visual_state_restore_z3((payload[17] & 7) + 1, (packed >> 27) & 7,
-                                (packed & (1u << 30)) != 0, (packed & (1u << 31)) != 0);
+        visual_state_restore_tail(chapter, packed >> 27);
     }
     PuzzleMap *puzzle_map = run->puzzle_map;
     if (puzzle_map) {

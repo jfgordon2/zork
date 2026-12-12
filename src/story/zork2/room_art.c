@@ -4,7 +4,6 @@
 #include "../../scene_art.h"
 #include "../../scenes.h"
 #include "../../ui/theme.h"
-#include "../../visual_state.h"
 
 // Zork II's additions to a room scene: the menhir, the bucket and balloon,
 // the stands' spheres, the cage's gas, the finale's glow, and what containers hold.

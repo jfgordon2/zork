@@ -1,6 +1,5 @@
 #include "rules.h"
 #include "../next_steps.h"
-#include "../../visual_state.h"
 
 // Zork I's Next steps: each suggestion appears once its puzzle has been
 // found and goes away when the story state shows it solved.
@@ -24,7 +23,7 @@ void zork1_next_steps(NextStepList *list, unsigned player) {
     for (unsigned i = 0; i < sizeof zork1_treasures; i++)
         if (carried_by(zork1_treasures[i], player)) carrying_treasure = true;
     unsigned book = z_parent(ZORK1_BLACK_BOOK);
-    bool book_unread = seen(list, ZORK1_ALTAR) && !visual_state_cyclops_clue_read();
+    bool book_unread = seen(list, ZORK1_ALTAR) && !zork1_cyclops_clue_read();
 
     suggest(list, !seen(list, ZORK1_KITCHEN) && !seen(list, ZORK1_LIVING_ROOM), 0,
             "Find a way into the white house.", "How do I get into the house?");

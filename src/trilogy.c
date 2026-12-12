@@ -625,7 +625,7 @@ TRILOGY_INTERNAL void complete_turn(void) {
     }
     const ChapterRules *rules = &chapter_rules[here.chapter];
     bool found_cyclops_clue = rules->clue_found && rules->clue_found(response);
-    uint16_t known_spells = visual_state_wizard_spells();
+    uint16_t known_spells = rules->known_spells ? rules->known_spells() : 0;
     if (rules->learn_spells) rules->learn_spells(response);
     unsigned after = z_global(Z_GLOBAL_LOCATION);
     bool restore_completed = restored_snapshot;
@@ -634,7 +634,7 @@ TRILOGY_INTERNAL void complete_turn(void) {
     bool was_dark = here.dark;
     bool restore_failed = !turn_room && text_has(response, "Save could not be read. A new game is starting.");
     AudioCue cue = committed_story_cue(after, found_cyclops_clue,
-                                      known_spells != visual_state_wizard_spells());
+                                      rules->known_spells && known_spells != rules->known_spells());
     AwardTurn award_turn = {
         .chapter = here.chapter, .before = turn_room, .after = after, .response = response,
         .previous_spells = known_spells,
@@ -755,7 +755,7 @@ static void drawer_row(unsigned first, unsigned i, const char *name, unsigned ob
 
 TRILOGY_INTERNAL const char *learned_spell_at(unsigned row) {
     const ChapterRules *rules = &chapter_rules[here.chapter];
-    uint16_t learned = visual_state_wizard_spells();
+    uint16_t learned = rules->known_spells ? rules->known_spells() : 0;
     for (unsigned i = 0; i < rules->spell_count; i++) {
         if (!(learned & (1u << i))) continue;
         if (!row) return rules->spell_names[i];

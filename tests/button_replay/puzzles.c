@@ -107,7 +107,7 @@ void check_learned_spells(void) {
     fixture = "Zork II learned spells";
     fixture_line = 0;
     restore_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-finish/re-audit/route-16-lit.sav");
-    require(!visual_state_wizard_spells(), "old checkpoint unexpectedly knows a spell");
+    require(!zork2_wizard_spells(), "old checkpoint unexpectedly knows a spell");
     open_room_actions();
     room_option("Speak...");
     expect_screen(SPEAK);
@@ -117,12 +117,12 @@ void check_learned_spells(void) {
     tap_button('b');
 
     audio_take_story_cue();
-    for (unsigned i = 0; i < 60 && !visual_state_wizard_spells(); i++) {
+    for (unsigned i = 0; i < 60 && !zork2_wizard_spells(); i++) {
         open_room_actions();
         room_option("Wait");
         finish_command("wait");
     }
-    uint16_t heard = visual_state_wizard_spells();
+    uint16_t heard = zork2_wizard_spells();
     const char *spell = learned_spell_at(0);
     require(spell && !learned_spell_at(1) && text_has(response, spell),
             "the Wizard's dialogue did not reveal exactly the audible spell");
@@ -137,7 +137,7 @@ void check_learned_spells(void) {
     restore_saved_game();
     require(status.busy, "could not restore the learned spell");
     finish_turn();
-    require(visual_state_wizard_spells() == heard, "Restore did not recover the exact spell list");
+    require(zork2_wizard_spells() == heard, "Restore did not recover the exact spell list");
 
     open_room_actions();
     room_option("Speak...");

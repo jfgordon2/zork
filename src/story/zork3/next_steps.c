@@ -1,6 +1,5 @@
 #include "rules.h"
 #include "../next_steps.h"
-#include "../../visual_state.h"
 
 // Zork III's Next steps: each suggestion appears once its puzzle has been
 // found and goes away when the story state shows it solved.

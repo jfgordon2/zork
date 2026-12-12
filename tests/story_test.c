@@ -9,6 +9,8 @@
 #include "transcript_codec.h"
 #include "visual_state.h"
 #include "scenes.h"
+#include "story/zork1/rules.h"
+#include "story/zork2/rules.h"
 #include "story/zork3/rules.h"
 
 extern const Color art_living_moved[];
@@ -725,17 +727,17 @@ static void check_visual_save(void) {
     visual_state_reset();
     const char *description = "decorated in the Louis XIV style.\n";
     for (unsigned i = 0; description[i]; i++) visual_state_observe(1, 69, description + i, 1);
-    assert(visual_state_save() == QUARTERS_LOUIS);
+    assert(visual_state_save(1) == QUARTERS_LOUIS);
     uint32_t random = z_resume().random;
     assert(save_vm());
     visual_state_observe(1, 69, "complete with bunk beds", sizeof("complete with bunk beds") - 1);
-    assert(visual_state_save() == QUARTERS_BUNKS);
+    assert(visual_state_save(1) == QUARTERS_BUNKS);
     assert(restore_vm());
-    assert(visual_state_save() == QUARTERS_LOUIS && z_resume().random == random);
+    assert(visual_state_save(1) == QUARTERS_LOUIS && z_resume().random == random);
     visual_state_reset();
     assert(save_vm()); // Reserved-byte zero is the previous cartridge's format.
     visual_state_observe(1, 69, "a hammock", 9);
-    assert(restore_vm() && visual_state_save() == QUARTERS_UNKNOWN);
+    assert(restore_vm() && visual_state_save(1) == QUARTERS_UNKNOWN);
 
     static const struct {
         const char *description;
@@ -756,12 +758,12 @@ static void check_visual_save(void) {
         const char *unknown = "The room is decorated in an unfamiliar style.";
         visual_state_observe(1, 69, "\n", 1);
         for (; *line; line++) visual_state_observe(1, 69, line, 1);
-        assert(visual_state_quarters() == quarters[i].variant);
+        assert(zork2_quarters() == quarters[i].variant);
         assert(save_vm());
         visual_state_observe(1, 69, "\n", 1);
         visual_state_observe(1, 69, unknown, strlen(unknown));
-        assert(visual_state_quarters() == QUARTERS_CAVE);
-        assert(restore_vm() && visual_state_quarters() == quarters[i].variant);
+        assert(zork2_quarters() == QUARTERS_CAVE);
+        assert(restore_vm() && zork2_quarters() == quarters[i].variant);
     }
 }
 
@@ -904,7 +906,15 @@ static void check_exact_save_boundaries(void) {
 
 static void check_z3_visual_roundtrip(void) {
     start(2);
-    visual_state_restore_z3(5, 3, true, true);
+    static const struct { unsigned room; const char *text; } shown[] = {
+        {ZORK3_PARAPET, "The dial now points to 5.\n"},
+        {ZORK3_MIRROR_INTERIOR, "The arrow on the compass rose now indicates southeast.\n"},
+        {ZORK3_MIRROR_INTERIOR, "The pole is now slightly above the floor.\n"},
+        {ZORK3_MIRROR_INTERIOR, "The pine wall swings open.\n"},
+    };
+    for (unsigned i = 0; i < sizeof(shown) / sizeof(*shown); i++)
+        visual_state_observe(2, shown[i].room, shown[i].text, strlen(shown[i].text));
+    assert(zork3_parapet_dial() == 5 && zork3_mirror_arrow() == 3);
     saved_map.valid = true;
     for (unsigned i = 0; i < 9; i++) saved_map.tiles[i] = (PuzzleTile)(i % 4);
     saved_map.tiles[4] = PUZZLE_PLAYER;
@@ -915,8 +925,8 @@ static void check_z3_visual_roundtrip(void) {
     saved_map.valid = false;
     memset(saved_map.tiles, 0, sizeof(saved_map.tiles));
     assert(save_read(scratch, 2, &run));
-    assert(visual_state_parapet_dial() == 5 && visual_state_mirror_arrow() == 3);
-    assert(visual_state_mirror_pole_raised() && visual_state_mirror_pine_open());
+    assert(zork3_parapet_dial() == 5 && zork3_mirror_arrow() == 3);
+    assert(zork3_mirror_pole_raised() && zork3_mirror_pine_open());
     assert(saved_map.valid && saved_map.tiles[4] == PUZZLE_PLAYER);
     for (unsigned i = 0; i < 9; i++)
         if (i != 4) assert(saved_map.tiles[i] == (PuzzleTile)(i % 4));
@@ -1024,9 +1034,9 @@ static void check_mirror_door_text(void) {
     const char *opened = "The pine wall swings open.";
     const char *closed = "As you leave, the door swings shut.";
     visual_state_observe(2, 160, opened, strlen(opened));
-    assert(visual_state_mirror_pine_open());
+    assert(zork3_mirror_pine_open());
     visual_state_observe(2, 160, closed, strlen(closed));
-    assert(!visual_state_mirror_pine_open());
+    assert(!zork3_mirror_pine_open());
 }
 
 static void check_wrap_progress(void) {

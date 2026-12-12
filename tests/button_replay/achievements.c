@@ -186,7 +186,7 @@ void check_achievement_wrong_moves(void) {
 
     // The Altar's Lesson: the name only counts after reading the altar's clue.
     restore_without_awards(0, CHECKPOINT(z1, "cyclops-awake.sav"));
-    require(!visual_state_cyclops_clue_read(), "the Cyclops checkpoint had already read the clue");
+    require(!zork1_cyclops_clue_read(), "the Cyclops checkpoint had already read the clue");
     award_command("ulysses");
     require(!award_earned(Z1_THE_ALTARS_LESSON), "the Cyclops name awarded the lesson without the clue");
     // Once listed, the unearned lesson reads "Clue found"; other awards keep the usual status.

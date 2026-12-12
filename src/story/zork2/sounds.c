@@ -2,7 +2,6 @@
 #include "../sounds.h"
 #include "../../chapter.h"
 #include "../../travel_rules.h"
-#include "../../visual_state.h"
 #include "../../zmachine.h"
 
 // Zork II's sound effects: the cues its story events and objects play, which

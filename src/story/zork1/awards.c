@@ -1,6 +1,5 @@
 #include "rules.h"
 #include "../../chapter.h"
-#include "../../visual_state.h"
 
 // Zork I's achievements: what each award watches for, and when a hidden
 // one is far enough along to show in the list.
@@ -124,7 +123,7 @@ void zork1_award_turn(const AwardTurn *turn, uint8_t visited[VISITED_BYTES]) {
     if (before == ZORK1_HADES_GATE && moved && after != ZORK1_LAND_OF_THE_DEAD &&
         (award_attempt & Z1_RETURNED_TO_HADES_GATE))
         award_unlock(Z1_BACK_FROM_THE_UNDERWORLD);
-    if (before == ZORK1_CYCLOPS_ROOM && visual_state_cyclops_clue_read() && z_global(ZORK1_CYCLOPS_FLED) &&
+    if (before == ZORK1_CYCLOPS_ROOM && zork1_cyclops_clue_read() && z_global(ZORK1_CYCLOPS_FLED) &&
         text_has(response, "flees the room by knocking down the wall")) award_unlock(Z1_THE_ALTARS_LESSON);
     if ((before == ZORK1_LIVING_ROOM && after == before && z_global(Z_GLOBAL_SCORE) == 350 &&
          z_global(Z_GLOBAL_SCORE) > trophy_score_before) || victory) award_unlock(Z1_THE_FULL_COLLECTION);
@@ -141,7 +140,7 @@ bool zork1_award_hinted(unsigned id, const uint8_t visited[VISITED_BYTES], unsig
         case Z1_CANARY_IN_A_COAL_MINE: return (award_attempt & Z1_SAW_CANARY) != 0;
         case Z1_A_SHINY_DISTRACTION: case Z1_THE_THIEF_S_CACHE: return visited_has(visited, ZORK1_TREASURE_ROOM);
         case Z1_BACK_FROM_THE_UNDERWORLD: return visited_has(visited, ZORK1_LAND_OF_THE_DEAD);
-        case Z1_THE_ALTARS_LESSON: return visual_state_cyclops_clue_read();
+        case Z1_THE_ALTARS_LESSON: return zork1_cyclops_clue_read();
         default: return false;
     }
 }

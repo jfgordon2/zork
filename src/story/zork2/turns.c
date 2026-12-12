@@ -1,6 +1,5 @@
 #include "rules.h"
 #include "../../chapter.h"
-#include "../../visual_state.h"
 
 // What Zork II learns from the player's turns: the Wizard's spells, heard as he
 // casts them, and the faraway treasures the demon can be asked to fetch.
@@ -16,7 +15,7 @@ void zork2_learn_spells(const char *response) {
         "The Wizard incants \"",
         "The Wizard snatches the wand away, muttering the word \""
     };
-    uint16_t learned = visual_state_wizard_spells();
+    uint16_t learned = zork2_wizard_spells();
     for (unsigned i = 0; i < sizeof(introductions) / sizeof(introductions[0]); i++) {
         const char *word = text_find(response, introductions[i]);
         if (!word) continue;
@@ -33,7 +32,7 @@ void zork2_learn_spells(const char *response) {
         for (unsigned spell = 0; spell < ZORK2_SPELL_COUNT; spell++)
             if (text_equal(name, zork2_spell_names[spell])) learned |= 1u << spell;
     }
-    visual_state_restore_wizard_spells(learned);
+    zork2_set_wizard_spells(learned);
 }
 
 // The demon in the Pentagram Room can fetch things from rooms the player has

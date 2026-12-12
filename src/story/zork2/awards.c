@@ -1,6 +1,5 @@
 #include "rules.h"
 #include "../../chapter.h"
-#include "../../visual_state.h"
 
 // Zork II's achievements: what each award watches for, and when a hidden
 // one is far enough along to show in the list.
@@ -31,7 +30,7 @@ void zork2_award_turn(const AwardTurn *turn, uint8_t visited[VISITED_BYTES]) {
     bool lit = !story_dark(1);
     if (text_has(response, "The Wizard appears, floating nonchalantly") ||
         text_has(response, "The Wizard draws forth his wand")) award_unlock(Z2_A_WIZARD_APPEARS);
-    if (visual_state_wizard_spells() != previous_spells) award_unlock(Z2_SPELL_LEARNER);
+    if (zork2_wizard_spells() != previous_spells) award_unlock(Z2_SPELL_LEARNER);
     if (((previous_spells & (1u << 1)) || visited_has(visited, ZORK2_WHITE_BOOK)) &&
         text_has(response, "The menhir floats majestically into the air")) award_unlock(Z2_SPELLBOOK_IN_PRACTICE);
     if (before == ZORK2_GUARDED_ROOM && text_has(response, "guardian greedily wolfs down the candy"))
@@ -88,9 +87,9 @@ void zork2_award_turn(const AwardTurn *turn, uint8_t visited[VISITED_BYTES]) {
 bool zork2_award_hinted(unsigned id, const uint8_t visited[VISITED_BYTES], unsigned room) {
     (void)room;
     switch (id) {
-        case Z2_SPELL_LEARNER: return visual_state_wizard_spells() != 0;
+        case Z2_SPELL_LEARNER: return zork2_wizard_spells() != 0;
         case Z2_SPELLBOOK_IN_PRACTICE:
-            return visual_state_wizard_spells() != 0 || visited_has(visited, ZORK2_WHITE_BOOK);
+            return zork2_wizard_spells() != 0 || visited_has(visited, ZORK2_WHITE_BOOK);
         case Z2_SWEET_TALK: return visited_has(visited, ZORK2_GUARDED_ROOM);
         case Z2_ROBOT_WRANGLER: return visited_has(visited, ZORK2_LOW_ROOM);
         case Z2_A_MATTER_OF_SCALE:

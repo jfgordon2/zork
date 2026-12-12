@@ -2,7 +2,6 @@
 #include "../sounds.h"
 #include "../../chapter.h"
 #include "../../travel_rules.h"
-#include "../../visual_state.h"
 #include "../../zmachine.h"
 
 // Zork III's sound effects: the cues its story events and objects play, which
@@ -13,7 +12,7 @@ static uint8_t parapet_dial_before;
 
 static void zork3_before_turn(unsigned room) {
     if (room == ZORK3_PRISON_CELL) cell_door_open_before = z_attr(ZORK3_CELL_DOOR, ATTR_OPEN);
-    if (room == ZORK3_PARAPET) parapet_dial_before = visual_state_parapet_dial();
+    if (room == ZORK3_PARAPET) parapet_dial_before = zork3_parapet_dial();
 }
 
 // The end of the game, and waking at the Endless Stair after a death.
@@ -32,7 +31,7 @@ static AudioCue event_cue(const SoundTurn *turn) {
         text_has(response, "you now notice the bare outline of a secret door"))
         return AUDIO_CUE_SECRET;
     if (turn_room == ZORK3_PARAPET && after == ZORK3_PARAPET) {
-        if (parapet_dial_before != visual_state_parapet_dial() && text_has(response, "The dial now points to "))
+        if (parapet_dial_before != zork3_parapet_dial() && text_has(response, "The dial now points to "))
             return AUDIO_CUE_PARAPET_DIAL;
         if (text_has(response, "The button depresses with a slight click, and pops back."))
             return AUDIO_CUE_PARAPET_BUTTON;
