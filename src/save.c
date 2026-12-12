@@ -17,7 +17,8 @@ enum {
     META_WAITING = 16, META_ATTEMPT = 17, META_ROUTE_MARK = 18,
     META_PUZZLE_MAP = 19,   // nine 3-bit tiles, and bit 31 when the map is known
     META_SIGHTS = 23,       // the story's sights (story/sights.h)
-    META_SIZE = 27, STORY_START = META_SIZE + VISITED_BYTES,
+    META_NOTES = 27,        // the story's notes (books read, people met)
+    META_SIZE = 28, STORY_START = META_SIZE + VISITED_BYTES,
     PUZZLE_MAP_VALID = 1u << 31,
     AUDIO_PREFS_OFFSET = SRAM_SIZE - 1,
     // The difficulty options, then the same byte inverted, so blank SRAM reads as off.
@@ -389,6 +390,7 @@ bool save_write(volatile uint8_t *sram, unsigned chapter, const RunState *run) {
     payload[META_WAITING] = state.waiting;
     payload[META_ATTEMPT] = run->attempt;
     payload[META_ROUTE_MARK] = run->route_destination;
+    payload[META_NOTES] = run->notes;
     uint32_t tiles = 0;
     const PuzzleMap *puzzle_map = run->puzzle_map;
     if (puzzle_map && puzzle_map->valid) {
@@ -457,6 +459,7 @@ bool save_read(const volatile uint8_t *sram, unsigned chapter, RunState *run) {
             puzzle_map->tiles[i] = (PuzzleTile)((tiles >> (i * 3)) & 7);
     }
     run->attempt = payload[META_ATTEMPT];
+    run->notes = payload[META_NOTES];
     unsigned mark = payload[META_ROUTE_MARK];
     // A saved final destination can still be unexplored or temporarily blocked.
     run->route_destination = mark != z_global(Z_GLOBAL_LOCATION) ? (uint8_t)mark : 0;

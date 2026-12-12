@@ -26,7 +26,7 @@ bool title_achievement_screen(Screen s) {
 bool award_revealed(unsigned id) {
     if (award_earned(id) || awards[id].visible) return true;
     if (award_from_launcher || award_chapter != here.chapter) return false;
-    return award_hinted(id, world.visited, here.room_object);
+    return award_hinted(id, world.visited, world.notes, here.room_object);
 }
 
 static unsigned award_rows(unsigned *rows) {

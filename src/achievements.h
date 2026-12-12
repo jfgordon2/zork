@@ -49,7 +49,7 @@ unsigned award_total_unlocked(void);
 
 // Whether the current run has reached the puzzle behind a hidden award, so
 // the list can show it before it is earned. room is the player's room.
-bool award_hinted(unsigned id, const uint8_t visited[VISITED_BYTES], unsigned room);
+bool award_hinted(unsigned id, const uint8_t visited[VISITED_BYTES], unsigned notes, unsigned room);
 
 // Whether room's short name is exactly name.
 bool award_room_named(unsigned room, const char *name);
@@ -74,9 +74,10 @@ typedef struct {
     const uint8_t *carried_before;
 } AwardTurn;
 
-// Applies one finished command. May mark the old man as met in visited, so
-// A Helping Hand stays revealed after leaving him. Returns true when the
-// ledger should be saved: the command counted and an award notice is showing.
-bool award_story_turn(const AwardTurn *turn, uint8_t visited[VISITED_BYTES]);
+// Applies one finished command. May add to the story's notes (Zork III marks
+// the old man met, so A Helping Hand stays revealed after leaving him). Returns
+// true when the ledger should be saved: the command counted and an award
+// notice is showing.
+bool award_story_turn(const AwardTurn *turn, const uint8_t visited[VISITED_BYTES], uint8_t *notes);
 
 #endif

@@ -47,12 +47,10 @@ void check_achievement_routes(void) {
 
     restore_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-finish/re-audit/route-136-lit.sav");
     award_command("read white book");
-    unsigned clue = 232;
-    uint8_t clue_bit = world.visited[clue / 8] & (1u << (clue % 8));
-    require(clue_bit, "reading the white book did not record the clue");
+    require(world.notes & ZORK2_NOTE_WHITE_BOOK_READ, "reading the white book did not record the clue");
     restore_checkpoint(1, menhir);
     // Carry the clue from the real reading turn into the distant casting checkpoint.
-    world.visited[clue / 8] |= clue_bit;
+    world.notes |= ZORK2_NOTE_WHITE_BOOK_READ;
     award_command("say \"float\"");
     require(award_earned(Z2_SPELLBOOK_IN_PRACTICE), "the learned spell did not award it");
 

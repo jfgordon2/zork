@@ -18,7 +18,8 @@ void zork2_award_before_turn(unsigned player_parent) {
     award_state_before = player_parent == ZORK2_BALLOON;
 }
 
-void zork2_award_turn(const AwardTurn *turn, uint8_t visited[VISITED_BYTES]) {
+void zork2_award_turn(const AwardTurn *turn, const uint8_t visited[VISITED_BYTES], uint8_t *notes) {
+    (void)visited;
     unsigned before = turn->before;
     unsigned after = turn->after;
     const char *response = turn->response;
@@ -31,7 +32,7 @@ void zork2_award_turn(const AwardTurn *turn, uint8_t visited[VISITED_BYTES]) {
     if (text_has(response, "The Wizard appears, floating nonchalantly") ||
         text_has(response, "The Wizard draws forth his wand")) award_unlock(Z2_A_WIZARD_APPEARS);
     if (zork2_wizard_spells() != previous_spells) award_unlock(Z2_SPELL_LEARNER);
-    if (((previous_spells & (1u << 1)) || visited_has(visited, ZORK2_WHITE_BOOK)) &&
+    if (((previous_spells & (1u << 1)) || (*notes & ZORK2_NOTE_WHITE_BOOK_READ)) &&
         text_has(response, "The menhir floats majestically into the air")) award_unlock(Z2_SPELLBOOK_IN_PRACTICE);
     if (before == ZORK2_GUARDED_ROOM && text_has(response, "guardian greedily wolfs down the candy"))
         award_unlock(Z2_SWEET_TALK);
@@ -84,12 +85,12 @@ void zork2_award_turn(const AwardTurn *turn, uint8_t visited[VISITED_BYTES]) {
     if (victory) award_unlock(Z2_THE_WIZARD_S_LAST_TEST);
 }
 
-bool zork2_award_hinted(unsigned id, const uint8_t visited[VISITED_BYTES], unsigned room) {
+bool zork2_award_hinted(unsigned id, const uint8_t visited[VISITED_BYTES], unsigned notes, unsigned room) {
     (void)room;
     switch (id) {
         case Z2_SPELL_LEARNER: return zork2_wizard_spells() != 0;
         case Z2_SPELLBOOK_IN_PRACTICE:
-            return zork2_wizard_spells() != 0 || visited_has(visited, ZORK2_WHITE_BOOK);
+            return zork2_wizard_spells() != 0 || (notes & ZORK2_NOTE_WHITE_BOOK_READ);
         case Z2_SWEET_TALK: return visited_has(visited, ZORK2_GUARDED_ROOM);
         case Z2_ROBOT_WRANGLER: return visited_has(visited, ZORK2_LOW_ROOM);
         case Z2_A_MATTER_OF_SCALE:

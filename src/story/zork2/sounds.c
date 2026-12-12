@@ -146,16 +146,16 @@ static bool zork2_cue(CuePhase phase, const SoundTurn *turn, AudioCue *cue) {
     return *cue != AUDIO_CUE_NONE;
 }
 
-static AudioCue zork2_book(const SoundTurn *turn, unsigned *id) {
+static AudioCue zork2_book(const SoundTurn *turn, unsigned *note) {
     if (text_has(turn->response, "details the use of various magical objects")) {
-        *id = ZORK2_WHITE_BOOK;
+        *note = ZORK2_NOTE_WHITE_BOOK_READ;
         return AUDIO_CUE_COLORED_BOOK;
     }
     if (!text_has(turn->response, "This book is written in a tongue with which I am unfamiliar"))
         return AUDIO_CUE_NONE;
-    if (text_has(turn->response, "filled with purple prose")) *id = ZORK2_PURPLE_BOOK;
-    else if (text_has(turn->command, "blue")) *id = ZORK2_BLUE_BOOK;
-    else if (text_has(turn->command, "green")) *id = ZORK2_GREEN_BOOK;
+    if (text_has(turn->response, "filled with purple prose")) *note = ZORK2_NOTE_PURPLE_BOOK_READ;
+    else if (text_has(turn->command, "blue")) *note = ZORK2_NOTE_BLUE_BOOK_READ;
+    else if (text_has(turn->command, "green")) *note = ZORK2_NOTE_GREEN_BOOK_READ;
     else {
         bool green = false, blue = false;
         for (unsigned i = 0; i < turn->nearby->count; i++) {
@@ -165,7 +165,7 @@ static AudioCue zork2_book(const SoundTurn *turn, unsigned *id) {
         green |= z_parent(ZORK2_GREEN_BOOK) == chapters[1].player;
         blue |= z_parent(ZORK2_BLUE_BOOK) == chapters[1].player;
         if (green == blue) return AUDIO_CUE_NONE;
-        *id = blue ? ZORK2_BLUE_BOOK : ZORK2_GREEN_BOOK;
+        *note = blue ? ZORK2_NOTE_BLUE_BOOK_READ : ZORK2_NOTE_GREEN_BOOK_READ;
     }
     return AUDIO_CUE_COLORED_BOOK;
 }

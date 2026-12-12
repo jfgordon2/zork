@@ -60,7 +60,8 @@ void zork1_award_before_turn(unsigned player_parent) {
     award_troll_down_before = !z_parent(ZORK1_TROLL) || zork1_villain_unconscious(ZORK1_TROLL);
 }
 
-void zork1_award_turn(const AwardTurn *turn, uint8_t visited[VISITED_BYTES]) {
+void zork1_award_turn(const AwardTurn *turn, const uint8_t visited[VISITED_BYTES], uint8_t *notes) {
+    (void)notes;
     unsigned before = turn->before;
     unsigned after = turn->after;
     const char *response = turn->response;
@@ -130,7 +131,8 @@ void zork1_award_turn(const AwardTurn *turn, uint8_t visited[VISITED_BYTES]) {
     if (victory && z_global(Z_GLOBAL_SCORE) == 350) award_unlock(Z1_350_POINTS);
 }
 
-bool zork1_award_hinted(unsigned id, const uint8_t visited[VISITED_BYTES], unsigned room) {
+bool zork1_award_hinted(unsigned id, const uint8_t visited[VISITED_BYTES], unsigned notes, unsigned room) {
+    (void)notes;
     (void)room;
     switch (id) {
         case Z1_THE_RAINBOW_ROAD: return visited_has(visited, ZORK1_FALLS) || visited_has(visited, ZORK1_RAINBOW_END);

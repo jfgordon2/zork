@@ -269,4 +269,12 @@ enum {
     ZORK2_ATTR_ROOM_COLLAPSED = 24,
 };
 
+// Notes saved with the game (WorldKnowledge.notes).
+enum {
+    ZORK2_NOTE_WHITE_BOOK_READ = 1u << 0,
+    ZORK2_NOTE_PURPLE_BOOK_READ = 1u << 1,
+    ZORK2_NOTE_BLUE_BOOK_READ = 1u << 2,
+    ZORK2_NOTE_GREEN_BOOK_READ = 1u << 3,
+};
+
 #endif

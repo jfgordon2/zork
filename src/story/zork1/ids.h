@@ -288,4 +288,7 @@ enum {
 // How many turns a fresh pair of candles burns.
 enum { ZORK1_CANDLE_TURNS = 75 };
 
+// Notes saved with the game (WorldKnowledge.notes).
+enum { ZORK1_NOTE_MANUAL_READ = 1u << 0 };
+
 #endif
