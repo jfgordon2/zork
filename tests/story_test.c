@@ -735,7 +735,7 @@ static void check_visual_save(void) {
     assert(restore_vm());
     assert(visual_state_save(1) == QUARTERS_LOUIS && z_resume().random == random);
     visual_state_reset();
-    assert(save_vm()); // Reserved-byte zero is the previous cartridge's format.
+    assert(save_vm()); // Saved before the quarters were described.
     visual_state_observe(1, 69, "a hammock", 9);
     assert(restore_vm() && visual_state_save(1) == QUARTERS_UNKNOWN);
 
@@ -867,7 +867,7 @@ static void check_save_corruption_bounds(void) {
 static void check_exact_save_boundaries(void) {
     enum { BANK_BYTES = 5120, HEADER_BYTES = 16, GRAPH_HEADER_BYTES = 11 };
     static const struct { unsigned changed, remaining; } cases[] = {
-        {4965, 0}, {4954, GRAPH_HEADER_BYTES}, {4952, GRAPH_HEADER_BYTES + 2},
+        {4956, 0}, {4945, GRAPH_HEADER_BYTES}, {4943, GRAPH_HEADER_BYTES + 2},
     };
     static uint8_t slots[SRAM_SIZE], saved_slots[SRAM_SIZE];
     start(0);
@@ -897,7 +897,7 @@ static void check_exact_save_boundaries(void) {
         assert(!memcmp(slots, saved_slots, sizeof(slots)));
     }
     memcpy(dynamic, z_original(), z_dynamic_size());
-    for (unsigned j = 0; j < 4966; j++) dynamic[j] ^= 1;
+    for (unsigned j = 0; j < 4957; j++) dynamic[j] ^= 1;
     z_load(&state, dynamic, stack);
     assert(!save_write(slots, 0, &(RunState){.seen = visited, .attempt = 1}));
     assert(!memcmp(slots, saved_slots, sizeof(slots)));
@@ -1016,7 +1016,7 @@ static void check_graph_save_pressure(void) {
     start(0);
 }
 
-static void check_old_checkpoint_loads(void) {
+static void check_checkpoint_without_graph(void) {
     static uint8_t old_sram[SRAM_SIZE];
     FILE *file = fopen("qa/mgba-room-gallery/route-data/zork-iii-audit/puzzle-initial.sav", "rb");
     assert(file);
@@ -1025,7 +1025,7 @@ static void check_old_checkpoint_loads(void) {
     start(2);
     world_graph_record(&graph, 1, 0, 2);
     assert(save_read(old_sram, 2, &(RunState){.seen = visited, .graph = &graph, .puzzle_map = &saved_map}));
-    assert(graph.count == 0); // pre-graph save: story loads, graph starts empty
+    assert(graph.count == 0); // a save without a map: the story loads and the graph starts empty
     start(2);
 }
 
@@ -1298,7 +1298,7 @@ int main(void) {
     check_visual_save();
     check_graph_save_roundtrip();
     check_graph_save_pressure();
-    check_old_checkpoint_loads();
+    check_checkpoint_without_graph();
     check_z3_visual_roundtrip();
     check_graph_capacity();
     check_save_corruption_bounds();

@@ -5,7 +5,7 @@
 void check_audio_settings(void) {
     fixture = "pause audio controls";
     start_story(0, 7);
-    qa_sram[SRAM_SIZE - 1] = 0xff; // Erased preference byte in legacy saves.
+    qa_sram[SRAM_SIZE - 1] = 0xff; // Blank SRAM's preference byte.
     init_audio();
     open_room_actions();
     audio_take_ui_cue();
