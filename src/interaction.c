@@ -1,11 +1,10 @@
 #include "interaction.h"
-#include "story/actions.h"
+#include "story/core.h"
 #include "profile.h"
 #include "qa_hooks.h"
 
 static const StoryActions *story_rules(unsigned chapter) {
-    static const StoryActions *const rules[] = {&zork1_actions, &zork2_actions, &zork3_actions};
-    return rules[chapter];
+    return story_core[chapter].actions;
 }
 
 enum {

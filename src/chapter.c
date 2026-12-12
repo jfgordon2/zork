@@ -1,6 +1,6 @@
 #include "chapter.h"
 #include "scenes.h"
-#include "story/actions.h"
+#include "story/core.h"
 
 extern const uint8_t story_zork1[], story_zork1_end[], story_zork2[], story_zork2_end[], story_zork3[], story_zork3_end[];
 
@@ -98,8 +98,7 @@ static bool name_has_any(const char *text, const char *const *words, unsigned co
 }
 
 const Color *story_scene(unsigned chapter, const char *room) {
-    static const Color *(*const scenes[])(const char *room) = {zork1_scene, zork2_scene, zork3_scene};
-    const Color *art = chapter < sizeof(scenes) / sizeof(*scenes) ? scenes[chapter](room) : NULL;
+    const Color *art = chapter < CHAPTERS ? story_core[chapter].scene(room) : NULL;
     if (art) return art;
     // Generic art for rooms without dedicated scenes, chosen by whole words in the room name
     // (an optional plural "s" allowed), so "Damp Cave" is a cave rather than a dam.
@@ -136,14 +135,12 @@ static const NounAlias shared_nouns[] = {
     {"matchbook", "match"}, {"quantity of water", "water"}, {"Frobozz Magic Grue Repellent", "repellent"},
 };
 
-static const StoryActions *const stories[] = {&zork1_actions, &zork2_actions, &zork3_actions};
-
 void story_noun(unsigned id, char buffer[Z_NAME_MAX]) {
     raw_noun(id, buffer);
     if (apply_alias(shared_nouns, sizeof(shared_nouns) / sizeof(*shared_nouns), buffer)) return;
     unsigned story = z_bundled_story();
-    if (story < sizeof(stories) / sizeof(*stories))
-        apply_alias(stories[story]->nouns, stories[story]->noun_count, buffer);
+    if (story < CHAPTERS)
+        apply_alias(story_core[story].actions->nouns, story_core[story].actions->noun_count, buffer);
 }
 
 // A token the dictionary can't match makes the story print "I don't know the
@@ -210,8 +207,8 @@ void story_name(unsigned chapter, unsigned id, char buffer[Z_NAME_MAX]) {
         append_text(buffer, Z_NAME_MAX, "Yourself");
         return;
     }
-    if (chapter < sizeof(stories) / sizeof(*stories) &&
-        apply_alias(stories[chapter]->titles, stories[chapter]->title_count, buffer)) return;
+    if (chapter < CHAPTERS &&
+        apply_alias(story_core[chapter].actions->titles, story_core[chapter].actions->title_count, buffer)) return;
     if (buffer[0] >= 'a' && buffer[0] <= 'z') buffer[0] -= 'a' - 'A';
 }
 
@@ -262,15 +259,10 @@ static bool target_noun_resolves(const char *noun) {
     return false;
 }
 
-static const StoryTargetRules *target_rules(unsigned chapter) {
-    static const StoryTargetRules *const rules[] = {&zork1_targets, &zork2_targets, &zork3_targets};
-    return rules[chapter];
-}
-
 static bool add_object(Targets *list, unsigned id, unsigned chapter) {
     unsigned player = chapters[chapter].player;
     if (list->count == TARGET_LIMIT || !id || id > z_object_count() || id == player) return false;
-    const StoryTargetRules *rules = target_rules(chapter);
+    const StoryTargetRules *rules = story_core[chapter].targets;
     if (rules->hidden(id, z_global(Z_GLOBAL_LOCATION))) return false;
     if (story_invisible(chapter, id)) return false;
     char name[Z_NAME_MAX];
@@ -315,7 +307,7 @@ static bool story_rejects(unsigned id) {
 
 void story_targets(unsigned chapter, Targets *room, Targets *bag) {
     unsigned here = z_global(Z_GLOBAL_LOCATION), player = chapters[chapter].player;
-    const StoryTargetRules *rules = target_rules(chapter);
+    const StoryTargetRules *rules = story_core[chapter].targets;
     room->count = bag->count = 0;
     add_contents(bag, player, chapter, 4);
     if (story_dark(chapter)) {
