@@ -236,7 +236,7 @@ static unsigned zork1_passage_destination(unsigned room, unsigned direction) {
 }
 
 static bool zork1_observed_transfer(const GraphEdge *edge) {
-    return river_drift(0, edge->from, edge->to) || zork1_mirror_crossing(0, edge->from, edge->to);
+    return river_drift(0, edge->from, edge->to);
 }
 
 static bool zork1_unplanned_exit(unsigned room, unsigned direction) {

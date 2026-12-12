@@ -85,9 +85,7 @@ bool museum_time_jump(unsigned chapter, unsigned from, unsigned to) {
 }
 
 bool scenic_vista_return_edge(unsigned chapter, const GraphEdge *edge) {
-    if (chapter != 2 || edge->to != ZORK3_SCENIC_VISTA) return false;
-    return (edge->dir_flags & GRAPH_TRANSFER) ||
-           (edge->dir_flags & GRAPH_DIRECTION_MASK) >= GRAPH_DIR_OTHER;
+    return chapter == 2 && edge->to == ZORK3_SCENIC_VISTA;
 }
 
 // The Scenic Vista's view ran out and returned the player to it.
@@ -188,14 +186,6 @@ static bool zork3_movable_container(unsigned container) {
     return container == ZORK3_GOLD_MACHINE || container == ZORK3_MACHINE_SEAT;
 }
 
-static bool zork3_observed_transfer(const GraphEdge *edge) {
-    return mirror_interior(2, edge->from) || mirror_interior(2, edge->to) ||
-           museum_time_jump(2, edge->from, edge->to) || scenic_vista_return_edge(2, edge) ||
-           cliff_rope_lift(2, edge->from, edge->to) || prison_rotation(2, edge->from, edge->to) ||
-           (dungeon_admission(2, edge->from, edge->to) &&
-            (edge->dir_flags & GRAPH_DIRECTION_MASK) == GRAPH_DIR_OTHER);
-}
-
 static bool zork3_unplanned_exit(unsigned room, unsigned direction) {
     (void)direction;
     return (room == z_global(Z_GLOBAL_LOCATION) && movable_container(2, z_parent(chapters[2].player))) ||
@@ -268,7 +258,6 @@ const TravelRules zork3_travel = {
     .path_restriction = zork3_path_restriction,
     .passage_destination = zork3_passage_destination,
     .movable_container = zork3_movable_container,
-    .observed_transfer = zork3_observed_transfer,
     .unplanned_exit = zork3_unplanned_exit,
     .known_destination = zork3_known_destination,
     .path_alias_blocked = zork3_path_alias_blocked,

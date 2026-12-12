@@ -53,8 +53,6 @@ typedef struct StoryScreens {
     WorldPatterns map_patterns;
     const MapPassage *map_passages;
     unsigned map_passage_count;
-    // A recorded exit the map does not draw (the bat carries the player off).
-    bool (*hidden_link)(unsigned from, unsigned direction, unsigned to);
     // A room whose exits are scrambled, so the map draws them by where they lead.
     bool (*scrambled_room)(unsigned room);
     // An up or down exit whose destination comes from the story's state.
