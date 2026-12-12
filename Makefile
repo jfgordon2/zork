@@ -36,7 +36,7 @@ STORY_DUMP_STAMP := build/story-dump/.stamp
 .PHONY: all test memory-audit test-tools test-transcripts test-buttons test-golden golden-update test-button-screens test-action-profiles regen-action-profiles test-roms rom-budget FORCE clean distclean
 all: zork-trilogy.gba
 
-test: test-tools test-golden build/world-graph-test build/world-map-test build/story-test build/transcript-replay-test build/button-replay-test
+test: test-tools test-golden build/world-graph-test build/world-map-test build/story-test build/transcript-replay-test build/button-replay-test build/route-saves
 	build/story-test
 	build/transcript-replay-test
 	build/button-replay-test
@@ -140,6 +140,13 @@ build/world-graph-test: tests/world_graph_test.c src/world_graph.c src/world_gra
 
 build/world-map-test: tests/world_map_test.c src/world_map.c src/world_map.h src/world_graph.c src/world_graph.h src/video.c src/font.c src/timers.c src/video.h src/framebuffer.h src/timers.h src/profile.h src/qa_hooks.h | build
 	$(HOST_CC) -O2 -std=c11 -Wall -Wextra -Werror -Isrc tests/world_map_test.c src/world_map.c src/world_graph.c src/video.c src/font.c src/timers.c -o $@
+
+# Builds the gallery's checkpoint saves (qa/mgba-room-gallery/checkpoints). make test
+# only builds it, so a save change that breaks it shows up here.
+ROUTE_SAVES_SOURCES = qa/mgba-room-gallery/route_saves.c src/zmachine.c src/save.c src/world_graph.c \
+                      src/visual_state.c src/text.c $(foreach n,1 2 3,src/story/zork$(n)/sights.c)
+build/route-saves: $(ROUTE_SAVES_SOURCES) src/save.h src/zmachine.h src/world_graph.h src/visual_state.h | build
+	$(HOST_CC) -O2 -std=c11 -Wall -Wextra -Werror -Isrc $(ROUTE_SAVES_SOURCES) -o $@
 
 build/story-test: $(TEST_SOURCES) $(TEST_HEADERS) build/action_profiles.inc vendor/mojozork/mojozork.c | build
 	$(HOST_CC) -O2 -std=c11 -Wall -Wextra -Werror -fno-builtin -Isrc -Ibuild $(TEST_SOURCES) -o $@

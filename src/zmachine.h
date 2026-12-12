@@ -30,7 +30,7 @@ typedef struct {
     bool (*save)(void);
     bool (*restore)(void);
     // Called when the story executes its own restart opcode, after initStory.
-    // The port uses this to clear map, trail, transcript, and visual state.
+    // The port uses this to clear the map, route, transcript, and visual state.
     void (*restarted)(void);
 } ZPlatform;
 
