@@ -111,9 +111,14 @@ static const NounAlias zork2_nouns[] = {
     {"priceless zorkmid", "coin"}, {"huge red dragon", "dragon"}, {"Gnome of Zurich", "gnome"},
 };
 
+// The story calls the brass lantern just "lamp".
+static const NounAlias zork2_titles[] = {{"lamp", "Brass lantern"}};
+
 const StoryActions zork2_actions = {
     .nouns = zork2_nouns,
     .noun_count = sizeof(zork2_nouns) / sizeof(*zork2_nouns),
+    .titles = zork2_titles,
+    .title_count = sizeof(zork2_titles) / sizeof(*zork2_titles),
     .refusal = zork2_refusal,
     .actions = zork2_menu,
     .orders = zork2_orders,

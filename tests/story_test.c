@@ -340,6 +340,22 @@ static bool in_room_targets(unsigned id) {
 
 // Infocom numbered touched, worn, invisible and transparent differently in
 // each game, so each game must be checked with its own numbers.
+// Zork II and III call the brass lantern "lamp"; the menus title it as Zork I does.
+static void check_lantern_titles(void) {
+    char name[Z_NAME_MAX];
+    start(0);
+    story_name(0, ZORK1_BRASS_LANTERN, name);
+    assert(!strcmp(name, "Brass lantern"));
+    start(1);
+    story_name(1, ZORK2_LAMP, name);
+    assert(!strcmp(name, "Brass lantern"));
+    story_name(1, ZORK2_TEAPOT, name);
+    assert(!strcmp(name, "China teapot"));
+    start(2);
+    story_name(2, ZORK3_LAMP_126, name);
+    assert(!strcmp(name, "Brass lantern"));
+}
+
 static void check_story_attributes(void) {
     // Zork II: a lit lamp inside the closed china teapot still lights the Crypt,
     // because the teapot is glass-clear (TRANSBIT is 7 in Zork II, not 12).
@@ -1344,6 +1360,7 @@ int main(void) {
     check_puzzle_map();
     check_transcript_save();
     check_story_attributes();
+    check_lantern_titles();
     dump_replay_corpus();
     printf("Test replay transcript text: %u -> %u bytes (%u%% saved).\n", replay_plain_bytes, replay_encoded_bytes,
            (replay_plain_bytes - replay_encoded_bytes) * 100 / replay_plain_bytes);

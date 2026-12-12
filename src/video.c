@@ -1,6 +1,7 @@
 #include "video.h"
 #include "framebuffer.h"
 #include "qa_hooks.h"
+#include "ui/theme.h"
 
 #define REG16(address) (*(volatile uint16_t *)(address))
 #define REG32(address) (*(volatile uint32_t *)(address))
@@ -120,7 +121,7 @@ void ground_shadow(int x, int y, int width) {
         int left = x + inset[row], right = x + width - inset[row];
         if (left < 0) left = 0;
         if (right > SCREEN_W) right = SCREEN_W;
-        for (int col = left; col < right; col++) line[col] = blend(RGB(15, 12, 16), line[col], opacity[row]);
+        for (int col = left; col < right; col++) line[col] = blend(SCENE_GROUND_SHADOW, line[col], opacity[row]);
     }
 }
 
