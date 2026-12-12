@@ -194,7 +194,7 @@ void check_saved_route_destination(void) {
     route_destination = 64;
     restore_saved_game();
     finish_turn();
-    require(!route_destination && !world_route_len, "an older save kept an unsaved mark");
+    require(!route_destination && !world_route_len, "a checkpoint without a mark kept the session's mark");
 }
 
 void check_pause_restore_root_frame(void) {

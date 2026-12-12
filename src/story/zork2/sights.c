@@ -37,28 +37,23 @@ static void zork2_observe(unsigned room, const char *line) {
     else if (text_has(line, "The room is ")) quarters = QUARTERS_CAVE;
 }
 
-// The look takes three bits. Clouds came later, so they are the spaceship
-// code with bit 3 set, which older saves never have.
-enum { CLOUDS_MARK = 0x08 };
+// The look takes bits 0-3, the mist bit 4 and the spells bits 8-23.
+enum { LOOK_MASK = 0x0f, MIST_DARK = 0x10, SPELLS_SHIFT = 8 };
 
-static uint8_t zork2_save(void) {
-    uint8_t look = quarters == QUARTERS_CLOUDS ? QUARTERS_SPACESHIP | CLOUDS_MARK : quarters & 7;
-    return look | (mist_view_dark ? 0x40 : 0);
+static uint32_t zork2_save(void) {
+    return (quarters & LOOK_MASK) | (mist_view_dark ? MIST_DARK : 0) | ((uint32_t)wizard_spells << SPELLS_SHIFT);
 }
 
-static void zork2_restore(uint8_t bits) {
-    quarters = bits & 7;
-    if (quarters == QUARTERS_SPACESHIP && (bits & 0x38) == CLOUDS_MARK) quarters = QUARTERS_CLOUDS;
-    mist_view_dark = (bits & 0x40) != 0;
+static void zork2_restore(uint32_t bits) {
+    unsigned look = bits & LOOK_MASK;
+    quarters = look <= QUARTERS_CLOUDS ? look : QUARTERS_UNKNOWN;
+    mist_view_dark = (bits & MIST_DARK) != 0;
+    wizard_spells = (uint16_t)(bits >> SPELLS_SHIFT);
 }
-
-static uint32_t zork2_save_tail(void) { return wizard_spells; }
-static void zork2_restore_tail(uint32_t tail) { wizard_spells = (uint16_t)tail; }
 
 const StorySights zork2_sights = {
     .reset = zork2_reset, .watches = zork2_watches, .observe = zork2_observe,
     .save = zork2_save, .restore = zork2_restore,
-    .save_tail = zork2_save_tail, .restore_tail = zork2_restore_tail,
 };
 
 uint8_t zork2_quarters(void) { return quarters; }

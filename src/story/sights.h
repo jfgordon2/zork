@@ -14,12 +14,9 @@ typedef struct StorySights {
     bool (*watches)(unsigned room);
     // The current line of a watched room's text, so far.
     void (*observe)(unsigned room, const char *line);
-    // The story's bits in the save's presentation byte (see save.c), and
-    // state kept after the story snapshot. restore follows a reset.
-    uint8_t (*save)(void);
-    void (*restore)(uint8_t bits);
-    uint32_t (*save_tail)(void);
-    void (*restore_tail)(uint32_t tail);
+    // The story's sights as saved (see save.c). restore follows a reset.
+    uint32_t (*save)(void);
+    void (*restore)(uint32_t bits);
 } StorySights;
 
 extern const StorySights zork1_sights, zork2_sights, zork3_sights;

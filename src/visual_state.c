@@ -37,19 +37,11 @@ void visual_state_observe(unsigned chapter, unsigned room, const char *text, siz
     }
 }
 
-uint8_t visual_state_save(unsigned chapter) {
+uint32_t visual_state_save(unsigned chapter) {
     return chapter < CHAPTERS ? sights[chapter]->save() : 0;
 }
 
-void visual_state_restore(unsigned chapter, uint8_t bits) {
+void visual_state_restore(unsigned chapter, uint32_t bits) {
     visual_state_reset();
     if (chapter < CHAPTERS) sights[chapter]->restore(bits);
-}
-
-uint32_t visual_state_save_tail(unsigned chapter) {
-    return chapter < CHAPTERS && sights[chapter]->save_tail ? sights[chapter]->save_tail() : 0;
-}
-
-void visual_state_restore_tail(unsigned chapter, uint32_t tail) {
-    if (chapter < CHAPTERS && sights[chapter]->restore_tail) sights[chapter]->restore_tail(tail);
 }

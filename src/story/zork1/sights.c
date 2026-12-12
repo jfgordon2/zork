@@ -19,13 +19,15 @@ static void zork1_observe(unsigned room, const char *line) {
     if (text_has(line, "carcass has disappeared.")) troll_disappeared = true;
 }
 
-static uint8_t zork1_save(void) {
-    return (troll_disappeared ? 0x80 : 0) | (cyclops_clue_read ? 0x40 : 0);
+enum { TROLL_GONE = 1, CLUE_READ = 2 };
+
+static uint32_t zork1_save(void) {
+    return (troll_disappeared ? TROLL_GONE : 0) | (cyclops_clue_read ? CLUE_READ : 0);
 }
 
-static void zork1_restore(uint8_t bits) {
-    troll_disappeared = (bits & 0x80) != 0;
-    cyclops_clue_read = (bits & 0x40) != 0;
+static void zork1_restore(uint32_t bits) {
+    troll_disappeared = (bits & TROLL_GONE) != 0;
+    cyclops_clue_read = (bits & CLUE_READ) != 0;
 }
 
 const StorySights zork1_sights = {

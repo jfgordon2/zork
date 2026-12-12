@@ -5,19 +5,28 @@
 #include "zmachine.h"
 #include "visual_state.h"
 
+// SRAM holds two banks per story, then the achievements, then a side record
+// for each bank, and the preferences in its last bytes. A story bank is a
+// 16-byte header (signature, sequence, payload size, chapter, checksum), then
+// the payload: META_SIZE bytes of resume state, the rooms seen, and the
+// story's memory and stack as XOR runs against the story file. The map graph
+// and the transcript follow the payload in the same bank.
 enum {
-    BANK_SIZE = 5120, HEADER_SIZE = 16, RESUME_SIZE = 18,
-    CHAPTER_OFFSET = 10, ROUTE_MARK_OFFSET = 11,
+    BANK_SIZE = 5120, HEADER_SIZE = 16, CHAPTER_OFFSET = 10,
+    META_PC = 0, META_RANDOM = 4, META_SP = 8, META_BP = 10, META_INPUT = 12, META_PARSE = 14,
+    META_WAITING = 16, META_ATTEMPT = 17, META_ROUTE_MARK = 18,
+    META_PUZZLE_MAP = 19,   // nine 3-bit tiles, and bit 31 when the map is known
+    META_SIGHTS = 23,       // the story's sights (story/sights.h)
+    META_SIZE = 27, STORY_START = META_SIZE + VISITED_BYTES,
+    PUZZLE_MAP_VALID = 1u << 31,
     AUDIO_PREFS_OFFSET = SRAM_SIZE - 1,
-    DIFFICULTY_PREFS_OFFSET = AUDIO_PREFS_OFFSET - 1,
-    // Options added after the first five live in their own byte, stored with
-    // their inverted bits so blank SRAM reads as off.
-    DIFFICULTY_EXTRA_OFFSET = DIFFICULTY_PREFS_OFFSET - 1,
-    DIFFICULTY_BYTE_OPTIONS = 0x1f, DIFFICULTY_EXTRA_SHIFT = 5,
-    DIFFICULTY_PREFS_MAGIC = 0x80, LEGACY_EXTRA_CAPACITY = 0x69, LEGACY_ROUTE_GUIDANCE = 1 << 5,
+    // The difficulty options, then the same byte inverted, so blank SRAM reads as off.
+    DIFFICULTY_PREFS_OFFSET = AUDIO_PREFS_OFFSET - 2,
     GRAPH_HEADER_SIZE = 11, GRAPH_MAGIC = 0x4757,
-    TRANSCRIPT_HEADER_SIZE = 10, TRANSCRIPT_MAGIC = 0x4c47, TRANSCRIPT_ESCAPE = 0x1b
+    TRANSCRIPT_HEADER_SIZE = 10, TRANSCRIPT_MAGIC = 0x4c47, TRANSCRIPT_ESCAPE = 0x1b,
+    TRANSCRIPT_TRIMMED = 1, TRANSCRIPT_VERSION_SHIFT = 1
 };
+_Static_assert(DIFFICULTY_ALL <= 0xff, "difficulty options outgrew their byte");
 _Static_assert(AUDIO_PREFS_OFFSET >= CHAPTERS * 2 * BANK_SIZE,
                "audio preferences overlap story saves");
 
@@ -39,22 +48,20 @@ void save_write_audio(volatile uint8_t *sram, AudioLevel music, AudioLevel effec
 }
 
 unsigned save_read_difficulty(const volatile uint8_t *sram) {
-    unsigned record = sram[DIFFICULTY_PREFS_OFFSET];
-    if (record == LEGACY_EXTRA_CAPACITY) return DIFFICULTY_CAPACITY;
-    if ((record & ~(DIFFICULTY_BYTE_OPTIONS | LEGACY_ROUTE_GUIDANCE)) != DIFFICULTY_PREFS_MAGIC) return 0;
-    unsigned options = record & DIFFICULTY_BYTE_OPTIONS;
-    unsigned extra = sram[DIFFICULTY_EXTRA_OFFSET];
-    if ((extra >> 4) == ((extra & 15) ^ 15)) options |= (extra & 15) << DIFFICULTY_EXTRA_SHIFT;
+    unsigned options = sram[DIFFICULTY_PREFS_OFFSET];
+    if (sram[DIFFICULTY_PREFS_OFFSET + 1] != (options ^ 0xff)) return 0;
     return options & DIFFICULTY_ALL;
 }
 
 void save_write_difficulty(volatile uint8_t *sram, unsigned options) {
-    unsigned extra = (options & DIFFICULTY_ALL) >> DIFFICULTY_EXTRA_SHIFT;
-    sram[DIFFICULTY_EXTRA_OFFSET] = ((extra ^ 15) << 4) | extra;
-    sram[DIFFICULTY_PREFS_OFFSET] = DIFFICULTY_PREFS_MAGIC | (options & DIFFICULTY_BYTE_OPTIONS);
+    options &= DIFFICULTY_ALL;
+    sram[DIFFICULTY_PREFS_OFFSET] = (uint8_t)options;
+    sram[DIFFICULTY_PREFS_OFFSET + 1] = (uint8_t)(options ^ 0xff);
 }
 
-static const uint32_t signature = 0x31524f5a;  /* ZOR1 */
+// The signature is the format's version: a bank written in any other format
+// does not load.
+static const uint32_t signature = 0x32524f5a;  /* ZOR2 */
 // Saving copies the story payload to SRAM before it encodes the map graph, and
 // restoring never encodes one, so the graph's work buffers can share the space.
 static union {
@@ -89,16 +96,15 @@ enum {
     AWARD_OFFSET = CHAPTERS * 2 * BANK_SIZE,
     AWARD_RECORD_SIZE = 20, AWARD_MAGIC = 0x4341, AWARD_FORMAT = 1,
     AWARD_SEQ = 4, AWARD_BITS = 8, AWARD_HASH = 16,
-    ITEM_MAP_OFFSET = AWARD_OFFSET + 2 * AWARD_RECORD_SIZE,
-    ITEM_MAP_HEADER = 8, ITEM_MAP_SIZE = ITEM_MAP_HEADER + ITEM_ROOM_COUNT,
-    ITEM_MAP_MAGIC = 0x4954454d,
-    // Hint nudges: two bits of attention per room, paired with each story bank.
-    ROOM_ATTENTION_OFFSET = ITEM_MAP_OFFSET + CHAPTERS * 2 * ITEM_MAP_SIZE,
-    ROOM_ATTENTION_HEADER = 4, ROOM_ATTENTION_SIZE = ROOM_ATTENTION_HEADER + ROOM_ATTENTION_BYTES,
-    ROOM_ATTENTION_MAGIC = 0x41544e52
+    // Each story bank's side record: where each item was last seen and the
+    // hint nudges' attention, kept apart so they take no room from the transcript.
+    // Its checksum includes the bank's, so it loads only with that bank.
+    SIDE_OFFSET = AWARD_OFFSET + 2 * AWARD_RECORD_SIZE,
+    SIDE_HEADER = 4, SIDE_ATTENTION = SIDE_HEADER + ITEM_ROOM_COUNT,
+    SIDE_SIZE = SIDE_ATTENTION + ROOM_ATTENTION_BYTES
 };
-_Static_assert(ROOM_ATTENTION_OFFSET + CHAPTERS * 2 * ROOM_ATTENTION_SIZE <= DIFFICULTY_EXTRA_OFFSET,
-               "saved room attention overlaps preferences");
+_Static_assert(SIDE_OFFSET + CHAPTERS * 2 * SIDE_SIZE <= DIFFICULTY_PREFS_OFFSET,
+               "side records overlap preferences");
 _Static_assert(AWARD_BITS + ACHIEVEMENT_LEDGER_BYTES == AWARD_HASH,
                "achievement ledger overlaps checksum");
 
@@ -265,8 +271,8 @@ static void write_graph(volatile uint8_t *slot, unsigned end, uint32_t sequence,
             log_data[room_length + i] = transcript[transcript_start + i];
         transcript_length += room_length;
         put(log_header + 2, transcript_length, 2);
-        put(log_header + 4, ((transcript_trimmed || transcript_start != 0) ? 1 : 0) | 4 |
-                            (TRANSCRIPT_CODEC_VERSION << 3), 2);
+        put(log_header + 4, ((transcript_trimmed || transcript_start != 0) ? TRANSCRIPT_TRIMMED : 0) |
+                            (TRANSCRIPT_CODEC_VERSION << TRANSCRIPT_VERSION_SHIFT), 2);
         put(log_header + 6, hash(log_data, transcript_length) ^ sequence, 4);
         put(log_header, TRANSCRIPT_MAGIC, 2);
     }
@@ -305,8 +311,7 @@ static void read_graph(const volatile uint8_t *slot, unsigned end, WorldGraph *g
     if (transcript_length > remaining - used - TRANSCRIPT_HEADER_SIZE ||
         (hash(log_data, transcript_length) ^ get(slot + 4, 4)) != get(log_header + 6, 4)) return;
     unsigned flags = get(log_header + 4, 2);
-    if (!(flags & 4)) return;
-    if (((flags >> 3) & 0x1f) != TRANSCRIPT_CODEC_VERSION) return;
+    if ((flags >> TRANSCRIPT_VERSION_SHIFT) != TRANSCRIPT_CODEC_VERSION) return;
     unsigned copy = transcript ? transcript_length : 0;
     if (transcript) {
         if (copy > transcript_capacity) return;
@@ -314,7 +319,7 @@ static void read_graph(const volatile uint8_t *slot, unsigned end, WorldGraph *g
         if (copy < transcript_capacity) transcript[copy] = 0;
     }
     *transcript_size = copy;
-    if (transcript_trimmed) *transcript_trimmed = (flags & 1) != 0;
+    if (transcript_trimmed) *transcript_trimmed = (flags & TRANSCRIPT_TRIMMED) != 0;
 }
 
 static unsigned bank_number(const volatile uint8_t *sram, unsigned chapter) {
@@ -324,9 +329,8 @@ static unsigned bank_number(const volatile uint8_t *sram, unsigned chapter) {
         const volatile uint8_t *p = first + i * BANK_SIZE;
         unsigned n = get(p + 8, 2);
         valid[i] = get(p, 4) == signature && p[CHAPTER_OFFSET] == chapter &&
-            n >= RESUME_SIZE + VISITED_BYTES && n <= sizeof(payload) &&
-            (hash(p + HEADER_SIZE, n) ^ get(p + 4, 4) ^
-             ((uint32_t)p[ROUTE_MARK_OFFSET] << 24)) == get(p + 12, 4);
+            n >= STORY_START && n <= sizeof(payload) &&
+            (hash(p + HEADER_SIZE, n) ^ get(p + 4, 4)) == get(p + 12, 4);
     }
     if (!valid[0]) return valid[1] ? 1 : 2;
     if (!valid[1]) return 0;
@@ -368,88 +372,61 @@ static bool decode(unsigned *pos, unsigned end, uint8_t *a, const uint8_t *base,
     return true;
 }
 
+static volatile uint8_t *side_record(volatile uint8_t *sram, unsigned chapter, unsigned bank) {
+    return sram + SIDE_OFFSET + (chapter * 2 + bank) * SIDE_SIZE;
+}
+
 bool save_write(volatile uint8_t *sram, unsigned chapter, const RunState *run) {
     if (chapter >= CHAPTERS) return false;
     ZResume state = z_resume();
     if (!z_valid_resume(&state)) return false;
-    put(payload, state.pc, 4);
-    put(payload + 4, state.random, 4);
-    put(payload + 8, state.sp, 2);
-    put(payload + 10, state.bp, 2);
-    put(payload + 12, state.input, 2);
-    put(payload + 14, state.parse, 2);
-    // Bits 1–6 record attempt progress. Bit 7 identifies snapshots that track it.
-    payload[16] = (state.waiting ? 1 : 0) | ((run->attempt & 0x3f) << 1) | 0x80;
-    // Previously reserved byte: presentation only, without changing the story snapshot.
-    // Zork I uses all of it. In Zork II bit 7 marks the spells after the
-    // snapshot; in Zork III bit 6 marks a puzzle map and bit 7 the state after it.
-    uint8_t presentation = visual_state_save(chapter) &
-                           (chapter == 0 ? 0xff : chapter == 1 ? 0x7f : 0x3f);
-    uint16_t wizard_spells = chapter == 1 ? (uint16_t)visual_state_save_tail(chapter) : 0;
-    if (wizard_spells) presentation |= 0x80;
+    put(payload + META_PC, state.pc, 4);
+    put(payload + META_RANDOM, state.random, 4);
+    put(payload + META_SP, state.sp, 2);
+    put(payload + META_BP, state.bp, 2);
+    put(payload + META_INPUT, state.input, 2);
+    put(payload + META_PARSE, state.parse, 2);
+    payload[META_WAITING] = state.waiting;
+    payload[META_ATTEMPT] = run->attempt;
+    payload[META_ROUTE_MARK] = run->route_destination;
+    uint32_t tiles = 0;
     const PuzzleMap *puzzle_map = run->puzzle_map;
-    bool save_map = chapter == 2 && puzzle_map && puzzle_map->valid;
-    bool save_z3_state = chapter == 2;
-    if (save_z3_state) {
-        if (save_map) presentation |= 0x40;
-        presentation |= 0x80;
+    if (puzzle_map && puzzle_map->valid) {
+        tiles = PUZZLE_MAP_VALID;
+        for (unsigned i = 0; i < 9; i++) tiles |= ((uint32_t)puzzle_map->tiles[i] & 7) << (i * 3);
     }
-    put(payload + 17, presentation, 1);
-    for (unsigned i = 0; i < VISITED_BYTES; i++) payload[RESUME_SIZE + i] = run->seen[i];
-    unsigned end = RESUME_SIZE + VISITED_BYTES;
+    put(payload + META_PUZZLE_MAP, tiles, 4);
+    put(payload + META_SIGHTS, visual_state_save(chapter), 4);
+    for (unsigned i = 0; i < VISITED_BYTES; i++) payload[META_SIZE + i] = run->seen[i];
+    unsigned end = STORY_START;
     // Saves are cartridge-local: the Z-machine stack image is stored in the
     // target's native byte order (little-endian on the GBA). Do not exchange a
     // save with a big-endian build; every other field is explicit little-endian.
     if (!encode(&end, z_dynamic(), z_original(), z_dynamic_size()) ||
         !encode(&end, z_stack_bytes(), 0, state.sp * 2u)) return false;
-    if (wizard_spells) {
-        if (end + 2 > sizeof(payload)) return false;
-        put(payload + end, wizard_spells, 2);
-        end += 2;
-    }
-    if (save_z3_state) {
-        if (end + 4 > sizeof(payload)) return false;
-        uint32_t packed = 0;
-        if (save_map) {
-            for (unsigned i = 0; i < 9; i++) packed |= ((uint32_t)puzzle_map->tiles[i] & 7) << (i * 3);
-        }
-        // The story's 5 bits of state go above the map's 27.
-        packed |= (visual_state_save_tail(chapter) & 0x1f) << 27;
-        for (unsigned i = 0; i < 4; i++) payload[end++] = (uint8_t)(packed >> (i * 8));
-    }
 
     unsigned current = bank_number(sram, chapter);
-    volatile uint8_t *slot = sram + chapter * 2 * BANK_SIZE;
-    uint32_t sequence = current < 2 ? get(slot + current * BANK_SIZE + 4, 4) + 1 : 1;
-    if (current == 0) slot += BANK_SIZE;
+    unsigned bank = current == 0;
+    volatile uint8_t *slot = sram + (chapter * 2 + bank) * BANK_SIZE;
+    uint32_t sequence = current < 2 ? get(sram + (chapter * 2 + current) * BANK_SIZE + 4, 4) + 1 : 1;
     put(slot, 0, 4);
     put(slot + 4, sequence, 4);
     put(slot + 8, end, 2);
-    slot[CHAPTER_OFFSET] = (uint8_t)chapter;
-    // This was the zero high byte of the chapter field in older saves.
-    slot[ROUTE_MARK_OFFSET] = run->route_destination;
-    put(slot + 12, hash(payload, end) ^ sequence ^ ((uint32_t)run->route_destination << 24), 4);
+    put(slot + CHAPTER_OFFSET, chapter, 2);
+    uint32_t checksum = hash(payload, end) ^ sequence;
+    put(slot + 12, checksum, 4);
     for (unsigned i = 0; i < end; i++) slot[HEADER_SIZE + i] = payload[i];
     write_graph(slot, end, sequence, run->graph, run->transcript, run->transcript_size, run->transcript_trimmed);
-    // Pair each item map with its story bank without taking space from the transcript.
-    if (run->item_rooms) {
-        volatile uint8_t *item_map = sram + ITEM_MAP_OFFSET + (chapter * 2 + (current == 0)) * ITEM_MAP_SIZE;
-        put(item_map, 0, 4);
-        for (unsigned i = 0; i < ITEM_ROOM_COUNT; i++) item_map[ITEM_MAP_HEADER + i] = run->item_rooms[i];
-        put(item_map + 4, hash(item_map + ITEM_MAP_HEADER, ITEM_ROOM_COUNT) ^ get(slot + 12, 4), 4);
-        put(item_map, ITEM_MAP_MAGIC, 4);
-    }
-    if (run->room_attention) {
-        volatile uint8_t *record = sram + ROOM_ATTENTION_OFFSET +
-                                   (chapter * 2 + (current == 0)) * ROOM_ATTENTION_SIZE;
-        for (unsigned i = 0; i < ROOM_ATTENTION_BYTES; i++) record[ROOM_ATTENTION_HEADER + i] = run->room_attention[i];
-        put(record, hash(record + ROOM_ATTENTION_HEADER, ROOM_ATTENTION_BYTES) ^ get(slot + 12, 4) ^
-                    ROOM_ATTENTION_MAGIC, 4);
+    if (run->item_rooms || run->room_attention) {
+        volatile uint8_t *side = side_record(sram, chapter, bank);
+        for (unsigned i = 0; i < ITEM_ROOM_COUNT; i++)
+            side[SIDE_HEADER + i] = run->item_rooms ? run->item_rooms[i] : 0;
+        for (unsigned i = 0; i < ROOM_ATTENTION_BYTES; i++)
+            side[SIDE_ATTENTION + i] = run->room_attention ? run->room_attention[i] : 0;
+        put(side, hash(side + SIDE_HEADER, SIDE_SIZE - SIDE_HEADER) ^ checksum, 4);
     }
     put(slot, signature, 4);
-    return get(slot, 4) == signature &&
-        (hash(slot + HEADER_SIZE, end) ^ sequence ^
-         ((uint32_t)slot[ROUTE_MARK_OFFSET] << 24)) == get(slot + 12, 4);
+    return get(slot, 4) == signature && (hash(slot + HEADER_SIZE, end) ^ sequence) == get(slot + 12, 4);
 }
 
 bool save_read(const volatile uint8_t *sram, unsigned chapter, RunState *run) {
@@ -459,67 +436,39 @@ bool save_read(const volatile uint8_t *sram, unsigned chapter, RunState *run) {
     const volatile uint8_t *slot = sram + (chapter * 2 + index) * BANK_SIZE;
     unsigned end = get(slot + 8, 2);
     for (unsigned i = 0; i < end; i++) payload[i] = slot[HEADER_SIZE + i];
-    bool has_z3_state = chapter == 2 && (payload[17] & 0x80) != 0;
-    bool has_wizard_spells = chapter == 1 && (payload[17] & 0x80) != 0;
-    unsigned story_end = end;
-    if (has_z3_state) {
-        if (story_end < RESUME_SIZE + VISITED_BYTES + 4) return false;
-        story_end -= 4;
-    }
-    if (has_wizard_spells) {
-        if (story_end < RESUME_SIZE + VISITED_BYTES + 2) return false;
-        story_end -= 2;
-    }
-    ZResume state = {get(payload, 4), get(payload + 4, 4), get(payload + 8, 2), get(payload + 10, 2),
-                     get(payload + 12, 2), get(payload + 14, 2), (payload[16] & 1) != 0};
-    unsigned pos = RESUME_SIZE + VISITED_BYTES;
+    ZResume state = {get(payload + META_PC, 4), get(payload + META_RANDOM, 4), get(payload + META_SP, 2),
+                     get(payload + META_BP, 2), get(payload + META_INPUT, 2), get(payload + META_PARSE, 2),
+                     payload[META_WAITING] != 0};
+    unsigned pos = STORY_START;
     uint8_t *dynamic, *stack;
     z_scratch(&dynamic, &stack);
-    if (!z_valid_resume(&state) || !decode(&pos, story_end, dynamic, z_original(), z_dynamic_size()) ||
-        !decode(&pos, story_end, stack, 0, state.sp * 2u) || pos != story_end) return false;
-    for (unsigned i = 0; i < VISITED_BYTES; i++) run->seen[i] = payload[RESUME_SIZE + i];
+    if (!z_valid_resume(&state) || !decode(&pos, end, dynamic, z_original(), z_dynamic_size()) ||
+        !decode(&pos, end, stack, 0, state.sp * 2u) || pos != end) return false;
+    for (unsigned i = 0; i < VISITED_BYTES; i++) run->seen[i] = payload[META_SIZE + i];
     read_graph(slot, end, run->graph, run->transcript, run->transcript_capacity, &run->transcript_size,
                &run->transcript_trimmed);
     z_load(&state, dynamic, stack);
-    // Older Zork III saves, without bit 7, kept only the vista bits.
-    uint8_t presentation = chapter == 2 ? payload[17] & (has_z3_state ? 0x3f : 0x38) :
-                           chapter == 1 ? payload[17] & 0x7f : payload[17];
-    visual_state_restore(chapter, presentation);
-    if (has_wizard_spells) visual_state_restore_tail(chapter, get(payload + story_end, 2));
-    uint32_t packed = 0;
-    if (has_z3_state) {
-        packed = (uint32_t)payload[story_end] |
-                 ((uint32_t)payload[story_end + 1] << 8) |
-                 ((uint32_t)payload[story_end + 2] << 16) |
-                 ((uint32_t)payload[story_end + 3] << 24);
-        visual_state_restore_tail(chapter, packed >> 27);
-    }
+    visual_state_restore(chapter, get(payload + META_SIGHTS, 4));
     PuzzleMap *puzzle_map = run->puzzle_map;
     if (puzzle_map) {
-        puzzle_map->valid = false;
-        if (has_z3_state && (payload[17] & 0x40)) {
-            for (unsigned i = 0; i < 9; i++) puzzle_map->tiles[i] = (PuzzleTile)((packed >> (i * 3)) & 7);
-            puzzle_map->valid = true;
-        }
+        uint32_t tiles = get(payload + META_PUZZLE_MAP, 4);
+        puzzle_map->valid = (tiles & PUZZLE_MAP_VALID) != 0;
+        for (unsigned i = 0; puzzle_map->valid && i < 9; i++)
+            puzzle_map->tiles[i] = (PuzzleTile)((tiles >> (i * 3)) & 7);
     }
-    // A legacy snapshot has no evidence of a controller-only run.
-    run->attempt = payload[16] & 0x80 ? (payload[16] >> 1) & 0x3f : 1;
-    unsigned mark = slot[ROUTE_MARK_OFFSET];
+    run->attempt = payload[META_ATTEMPT];
+    unsigned mark = payload[META_ROUTE_MARK];
     // A saved final destination can still be unexplored or temporarily blocked.
     run->route_destination = mark != z_global(Z_GLOBAL_LOCATION) ? (uint8_t)mark : 0;
-    if (run->item_rooms) {
-        const volatile uint8_t *item_map = sram + ITEM_MAP_OFFSET + (chapter * 2 + index) * ITEM_MAP_SIZE;
-        bool valid = get(item_map, 4) == ITEM_MAP_MAGIC && get(item_map + 4, 4) ==
-            (hash(item_map + ITEM_MAP_HEADER, ITEM_ROOM_COUNT) ^ get(slot + 12, 4));
-        for (unsigned i = 0; i < ITEM_ROOM_COUNT; i++)
-            run->item_rooms[i] = valid ? item_map[ITEM_MAP_HEADER + i] : 0;
-    }
-    if (run->room_attention) {
-        const volatile uint8_t *record = sram + ROOM_ATTENTION_OFFSET + (chapter * 2 + index) * ROOM_ATTENTION_SIZE;
-        bool valid = get(record, 4) == (hash(record + ROOM_ATTENTION_HEADER, ROOM_ATTENTION_BYTES) ^
-                                        get(slot + 12, 4) ^ ROOM_ATTENTION_MAGIC);
-        for (unsigned i = 0; i < ROOM_ATTENTION_BYTES; i++)
-            run->room_attention[i] = valid ? record[ROOM_ATTENTION_HEADER + i] : 0;
+    if (run->item_rooms || run->room_attention) {
+        const volatile uint8_t *side = sram + SIDE_OFFSET + (chapter * 2 + index) * SIDE_SIZE;
+        bool valid = get(side, 4) == (hash(side + SIDE_HEADER, SIDE_SIZE - SIDE_HEADER) ^ get(slot + 12, 4));
+        if (run->item_rooms)
+            for (unsigned i = 0; i < ITEM_ROOM_COUNT; i++)
+                run->item_rooms[i] = valid ? side[SIDE_HEADER + i] : 0;
+        if (run->room_attention)
+            for (unsigned i = 0; i < ROOM_ATTENTION_BYTES; i++)
+                run->room_attention[i] = valid ? side[SIDE_ATTENTION + i] : 0;
     }
     return true;
 }
