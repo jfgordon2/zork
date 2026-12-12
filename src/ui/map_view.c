@@ -421,7 +421,7 @@ uint8_t route_path_destination(unsigned room, unsigned direction) {
         ? destination : 0;
 }
 
-bool verified_route_edge(const GraphEdge *edge) {
+static bool verified_route_edge(const GraphEdge *edge) {
     unsigned direction = edge->dir_flags & GRAPH_DIRECTION_MASK;
     if (!edge->to) return !stateful_passage_destination(here.chapter, edge->from, direction);
     if (observed_transfer(here.chapter, edge)) return false;

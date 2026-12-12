@@ -52,24 +52,14 @@ uint16_t profile_timer_read(void) {
     return ticks;
 }
 
-// TM1, same prescaler. Used to isolate input tokenization from story execution.
+// TM1, same prescaler. Times input tokenizing, restoring and hashing apart from
+// story execution, and each instruction in PROFILE_TRACE builds.
 void profile_token_timer_start(void) {
     REG16(0x04000104) = 0;
     REG16(0x04000106) = 0x0083;
 }
 
 uint16_t profile_token_timer_read(void) {
-    uint16_t ticks = REG16(0x04000104);
-    REG16(0x04000106) = 0;
-    return ticks;
-}
-
-void profile_trace_start(void) {
-    REG16(0x04000104) = 0;
-    REG16(0x04000106) = 0x0083;
-}
-
-uint16_t profile_trace_read(void) {
     uint16_t ticks = REG16(0x04000104);
     REG16(0x04000106) = 0;
     return ticks;
