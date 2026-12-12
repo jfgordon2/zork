@@ -116,14 +116,20 @@ STORY_RULES = src/story/chapter_rules.c $(foreach n,1 2 3,src/story/zork$(n)/nex
               src/story/zork$(n)/clocks.c) \
               src/story/zork1/turns.c src/story/zork2/turns.c src/story/zork3/puzzle_art.c $(STORY_CORE)
 
-# Each host build also writes build/<name>.d, the headers and other files its C
+# Each host build also writes build/<name>.deps, the headers and other files its C
 # sources include, so a change to any of them rebuilds it with no list kept here.
 # Only files a build generates are named below, so they exist before it compiles.
+# The C sources themselves are left out of the list, since each rule names them
+# and a source that is later renamed or removed would otherwise stop the build
+# until the list was deleted.
 # $(call host_deps,flags,sources)
-host_deps = $(HOST_CC) $(1) -MM -MP -MT $@ $(filter %.c,$(2)) > $@.d
+host_deps = $(HOST_CC) $(1) -MM -MP -MT $@ $(filter %.c,$(2)) | \
+	awk '{ out = ""; for (i = 1; i <= NF; i++) if ($$i !~ /\.c$$/) out = out (out == "" ? "" : " ") $$i; print out }' > $@.deps
 HOST_DEPS = build/world-graph-test build/world-map-test build/route-saves build/story-test \
             build/transcript-replay-test build/trilogy-qa.o build/button-replay-test build/memory-audit
--include $(HOST_DEPS:=.d)
+-include $(HOST_DEPS:=.deps)
+# A build with no list yet is rebuilt once, so its list exists from then on.
+$(foreach target,$(HOST_DEPS),$(if $(wildcard $(target).deps),,$(eval $(target): FORCE)))
 
 # Everything the cartridge links except trilogy.c (built on its own as
 # build/trilogy-qa.o) and the assembly, for the host tests that run the whole app.
@@ -161,12 +167,13 @@ build/story-test: $(TEST_SOURCES) build/action_profiles.inc $(SCENE_LIST) | buil
 	$(HOST_CC) -O2 -std=c11 -Wall -Wextra -Werror -fno-builtin -Isrc -Ibuild $(TEST_SOURCES) -o $@
 	$(call host_deps,-Isrc -Ibuild,$(TEST_SOURCES))
 
-build/transcript-replay-test: tests/transcript_replay_test.c tests/fixtures/zork1-winning-route.tsv \
+TRANSCRIPT_SUITES = $(wildcard tests/transcript_replay/*.c)
+build/transcript-replay-test: $(TRANSCRIPT_SUITES) tests/fixtures/zork1-winning-route.tsv \
 	                             tests/fixtures/zork2-winning-route.tsv tests/fixtures/zork3-winning-route.tsv \
 	                             $(HOST_APP_SOURCES) $(HOST_APP_INPUTS) stories/zork1.z3 stories/zork2.z3 stories/zork3.z3 | build
-	$(HOST_CC) $(HOST_APP_FLAGS) tests/transcript_replay_test.c $(HOST_APP_SOURCES) \
+	$(HOST_CC) $(HOST_APP_FLAGS) $(TRANSCRIPT_SUITES) $(HOST_APP_SOURCES) \
 		build/trilogy-scenes-host.o build/trilogy-qa.o -o $@
-	$(call host_deps,-DVISUAL_QA -Isrc -Ibuild,tests/transcript_replay_test.c $(HOST_APP_SOURCES))
+	$(call host_deps,-DVISUAL_QA -Isrc -Ibuild,$(TRANSCRIPT_SUITES) $(HOST_APP_SOURCES))
 
 build/trilogy-qa.o: src/trilogy.c | build
 	$(HOST_CC) $(HOST_APP_FLAGS) -Dmain=trilogy_qa_main -c $< -o $@
