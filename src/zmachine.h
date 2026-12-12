@@ -127,17 +127,6 @@ bool z_probe_menu_is_live(void);
 bool z_probe_menu_state_is_base(void);
 bool z_probe_with_effect(const char *line, char *reply, size_t capacity,
                          unsigned budget, ZProbeEffect *effect);
-#ifdef PROFILE
-// Longest input-tokenization time seen since the last menu filter reset.
-extern uint16_t z_profile_tokenize_ticks;
-extern uint16_t z_profile_hash_ticks;
-extern uint16_t z_profile_restore_ticks;
-#endif
-#ifdef PROFILE_TRACE
-// Slowest single story instruction seen since the last menu filter reset.
-extern uint16_t z_profile_slow_pc, z_profile_slow_ticks;
-extern uint8_t z_profile_slow_opcode;
-#endif
 const char *z_probe_last_line(void);
 
 #endif

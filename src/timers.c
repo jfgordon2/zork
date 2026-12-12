@@ -87,13 +87,4 @@ uint16_t profile_vm_read(void) {
     REG16(0x0400010e) = 0;
     return ticks;
 }
-#else
-void profile_vm_start(void) {}
-uint16_t profile_vm_read(void) { return 0; }
-void profile_timer_start(void) {}
-uint16_t profile_timer_read(void) { return 0; }
-void profile_token_timer_start(void) {}
-uint16_t profile_token_timer_read(void) { return 0; }
-void profile_trace_start(void) {}
-uint16_t profile_trace_read(void) { return 0; }
 #endif
