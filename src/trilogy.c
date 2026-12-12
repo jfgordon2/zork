@@ -1310,134 +1310,103 @@ TRILOGY_INTERNAL void back_out(void) {
     clamp_action_row();
 }
 
-static void handle_input(uint16_t pressed) {
-    clamp_action_row();
-    if (nav.screen == LAUNCHER) {
-        if (pressed & (KEY_UP | KEY_LEFT)) rotate(&here.chapter, CHAPTERS, false);
-        else if (pressed & (KEY_DOWN | KEY_RIGHT)) rotate(&here.chapter, CHAPTERS, true);
-        else if (pressed & KEY_SELECT) {
-            award_reset_status = AWARD_RESET_NONE;
-            nav.screen = TRILOGY_ACHIEVEMENTS;
-            nav.selected = here.chapter;
-        } else if (pressed & (KEY_A | KEY_START)) {
-            nav.selected = save_exists(SRAM, here.chapter) ? 0 : 1;
-            nav.screen = SLOT;
-        }
-        return;
+static void launcher_press(uint16_t pressed) {
+    if (pressed & (KEY_UP | KEY_LEFT)) rotate(&here.chapter, CHAPTERS, false);
+    else if (pressed & (KEY_DOWN | KEY_RIGHT)) rotate(&here.chapter, CHAPTERS, true);
+    else if (pressed & KEY_SELECT) {
+        award_reset_status = AWARD_RESET_NONE;
+        nav.screen = TRILOGY_ACHIEVEMENTS;
+        nav.selected = here.chapter;
+    } else if (pressed & (KEY_A | KEY_START)) {
+        nav.selected = save_exists(SRAM, here.chapter) ? 0 : 1;
+        nav.screen = SLOT;
     }
-    if (nav.screen == TRILOGY_ACHIEVEMENTS) { trilogy_achievements_press(pressed); return; }
-    if (nav.screen == ACHIEVEMENT_RESET_CONFIRM) { achievement_reset_press(pressed, SRAM); return; }
-    if (nav.screen == AUDIO_SETTINGS && (pressed & (KEY_LEFT | KEY_RIGHT))) {
-        audio_settings_press(pressed, SRAM);
-        return;
+}
+
+// Presses that come before Start can pause or resume: the title screens, and
+// Left and Right changing a volume.
+static bool title_press(uint16_t pressed) {
+    switch (nav.screen) {
+        case LAUNCHER: launcher_press(pressed); return true;
+        case TRILOGY_ACHIEVEMENTS: trilogy_achievements_press(pressed); return true;
+        case ACHIEVEMENT_RESET_CONFIRM: achievement_reset_press(pressed, SRAM); return true;
+        case AUDIO_SETTINGS:
+            if (!(pressed & (KEY_LEFT | KEY_RIGHT))) return false;
+            audio_settings_press(pressed, SRAM);
+            return true;
+        default: return false;
     }
-    if ((pressed & KEY_START) && pause_subscreen(nav.screen) && !title_achievement_screen(nav.screen)) {
+}
+
+// Start resumes from any pause screen and pauses from any room screen.
+static bool start_press(uint16_t pressed) {
+    if (!(pressed & KEY_START)) return false;
+    if (pause_subscreen(nav.screen) && !title_achievement_screen(nav.screen)) {
         if (nav.screen == TEXT_REVIEW) page = page_before_review;
         if (nav.screen == ACHIEVEMENTS || nav.screen == ACHIEVEMENT_DETAIL) award_mark_read(SRAM);
         resume_from_pause();
-        return;
+        return true;
     }
-    if ((pressed & KEY_START) && can_pause_from_room(nav.screen)) {
-        award_notice_frames = 0;
-        pause_origin = (MenuCursor){nav.screen, nav.selected};
-        pause_has_save = save_exists(SRAM, here.chapter);
-        open_menu(PAUSE);
-        return;
-    }
-    if (nav.screen == ACHIEVEMENTS || nav.screen == ACHIEVEMENT_DETAIL) {
-        if (pressed & KEY_B) back_out();
-        else achievements_press(pressed, SRAM);
-        return;
-    }
-    if (nav.screen == EXPLORE) {
-        if (pressed & (KEY_LEFT | KEY_RIGHT)) award_notice_frames = 0;
-        explore_pressed(pressed);
-        return;
-    }
-    if (nav.screen == MAP) { map_pressed(pressed); return; }
-    if (nav.screen == STORY_LOG) {
-        if (pressed & KEY_B) back_out();
-        else if ((pressed & (KEY_R | KEY_RIGHT)) && transcript_page + 1 < transcript_page_count()) transcript_page++;
-        else if ((pressed & (KEY_L | KEY_LEFT)) && transcript_page) transcript_page--;
-        return;
-    }
-    if (nav.screen == COMMAND) { keyboard_pressed(pressed); return; }
-    if (nav.screen == NEXT_STEPS || nav.screen == HINTS) {
-        if (pressed & KEY_B) back_out();
-        else if (nav.screen == NEXT_STEPS) next_steps_press(pressed);
-        else hints_press(pressed);
-        return;
-    }
-    if (nav.screen == CONTROLS) {
-        if (pressed & KEY_B) back_out();
-        else controls_press(pressed);
-        return;
-    }
-    if (nav.screen == HINT_HOME || nav.screen == HINT_BROWSER) {
-        if (pressed & KEY_B) back_out();
-        else if (nav.screen == HINT_HOME) hint_home_press(pressed);
-        else hint_browser_press(pressed);
-        return;
-    }
-    if (nav.screen == LETTERS || nav.screen == WORDS) { speech_pressed(pressed); return; }
-    if (nav.screen == DIAL) { dial_pressed(pressed); return; }
-    if (nav.screen == FINISHED_MENU) {
-        if (pressed & KEY_UP) rotate(&nav.selected, FINISHED_OPTION_COUNT, false);
-        else if (pressed & KEY_DOWN) rotate(&nav.selected, FINISHED_OPTION_COUNT, true);
-        else if (pressed & KEY_B) back_out();
-        else if (pressed & KEY_A) {
-            if (nav.selected == 0) begin_story(false);
-            else if (nav.selected == 1) restore_saved_game();
-            else {
-                nav.selected = here.chapter;
-                nav.screen = LAUNCHER;
-            }
-        }
-        return;
-    }
-    if (nav.screen == FINISHED) {
-        if (pressed) award_notice_frames = 0;
-        if (pressed & (KEY_R | KEY_RIGHT) && page + 1 < page_count) page++;
-        else if (pressed & (KEY_L | KEY_LEFT) && page) page--;
-        else if (pressed & (KEY_A | KEY_B)) {
-            if (page + 1 < page_count) {
-                if (pressed & KEY_A) page++;
-                else page = page_count - 1;
-            } else if (status.finished_prompt) {
-                if (pressed & KEY_A) {
-                    nav.selected = 0;
-                    nav.screen = FINISHED_MENU;
-                }
-            } else if (pressed & KEY_A) nav.screen = LAUNCHER;
-        } else if ((pressed & KEY_SELECT) && !status.finished_prompt) {
+    if (!can_pause_from_room(nav.screen)) return false;
+    award_notice_frames = 0;
+    pause_origin = (MenuCursor){nav.screen, nav.selected};
+    pause_has_save = save_exists(SRAM, here.chapter);
+    open_menu(PAUSE);
+    return true;
+}
+
+static void story_log_press(uint16_t pressed) {
+    if (pressed & KEY_B) back_out();
+    else if ((pressed & (KEY_R | KEY_RIGHT)) && transcript_page + 1 < transcript_page_count()) transcript_page++;
+    else if ((pressed & (KEY_L | KEY_LEFT)) && transcript_page) transcript_page--;
+}
+
+static void finished_menu_press(uint16_t pressed) {
+    if (pressed & KEY_UP) rotate(&nav.selected, FINISHED_OPTION_COUNT, false);
+    else if (pressed & KEY_DOWN) rotate(&nav.selected, FINISHED_OPTION_COUNT, true);
+    else if (pressed & KEY_B) back_out();
+    else if (pressed & KEY_A) {
+        if (nav.selected == 0) begin_story(false);
+        else if (nav.selected == 1) restore_saved_game();
+        else {
+            nav.selected = here.chapter;
             nav.screen = LAUNCHER;
         }
-        return;
     }
-    if (pressed & KEY_B) { back_out(); return; }
-    if (nav.screen == TEXT_REVIEW) {
-        if (pressed & (KEY_R | KEY_RIGHT | KEY_A) && page + 1 < page_count) page++;
-        else if (pressed & (KEY_L | KEY_LEFT) && page) page--;
-        return;
+}
+
+static void finished_press(uint16_t pressed) {
+    if (pressed) award_notice_frames = 0;
+    if (pressed & (KEY_R | KEY_RIGHT) && page + 1 < page_count) page++;
+    else if (pressed & (KEY_L | KEY_LEFT) && page) page--;
+    else if (pressed & (KEY_A | KEY_B)) {
+        if (page + 1 < page_count) {
+            if (pressed & KEY_A) page++;
+            else page = page_count - 1;
+        } else if (status.finished_prompt) {
+            if (pressed & KEY_A) {
+                nav.selected = 0;
+                nav.screen = FINISHED_MENU;
+            }
+        } else if (pressed & KEY_A) nav.screen = LAUNCHER;
+    } else if ((pressed & KEY_SELECT) && !status.finished_prompt) {
+        nav.screen = LAUNCHER;
     }
-    if (nav.screen == PAUSE) {
-        PausePress choice = pause_press(pressed);
-        if (choice == PAUSE_RESUME) resume_from_pause();
-        else if (choice == PAUSE_CHOOSE) handle_pause();
-        return;
-    }
-    unsigned count = list_count();
-    if (nav.screen == SLOT && (pressed & (KEY_UP | KEY_DOWN))) {
-        rotate_enabled(&nav.selected, count, (pressed & KEY_DOWN) != 0, slot_row_enabled);
-        return;
-    }
-    if (pressed & KEY_UP) { rotate(&nav.selected, count, false); return; }
-    if (pressed & KEY_DOWN) { rotate(&nav.selected, count, true); return; }
-    if (nav.screen != DIFFICULTY_SETTINGS && count > MENU_LINES && (pressed & (KEY_L | KEY_R))) {
-        page_selection(&nav.selected, count, MENU_LINES, (pressed & KEY_R) != 0);
-        return;
-    }
-    if (!(pressed & KEY_A) || !count) return;
+}
+
+static void text_review_press(uint16_t pressed) {
+    if (pressed & (KEY_R | KEY_RIGHT | KEY_A) && page + 1 < page_count) page++;
+    else if (pressed & (KEY_L | KEY_LEFT) && page) page--;
+}
+
+static void pause_screen_press(uint16_t pressed) {
+    PausePress choice = pause_press(pressed);
+    if (choice == PAUSE_RESUME) resume_from_pause();
+    else if (choice == PAUSE_CHOOSE) handle_pause();
+}
+
+// A on the selected row of a list screen.
+static void list_choose(void) {
     switch (nav.screen) {
         case DIFFICULTY_SETTINGS: {
             unsigned options = z_difficulty() ^ difficulty_choices[nav.selected].option;
@@ -1508,6 +1477,57 @@ static void handle_input(uint16_t pressed) {
             else back_out();
             break;
         default: break;
+    }
+}
+
+// Up and Down move through a list screen, L and R page it, and A chooses.
+static void list_press(uint16_t pressed) {
+    unsigned count = list_count();
+    if (nav.screen == SLOT && (pressed & (KEY_UP | KEY_DOWN))) {
+        rotate_enabled(&nav.selected, count, (pressed & KEY_DOWN) != 0, slot_row_enabled);
+        return;
+    }
+    if (pressed & KEY_UP) { rotate(&nav.selected, count, false); return; }
+    if (pressed & KEY_DOWN) { rotate(&nav.selected, count, true); return; }
+    if (nav.screen != DIFFICULTY_SETTINGS && count > MENU_LINES && (pressed & (KEY_L | KEY_R))) {
+        page_selection(&nav.selected, count, MENU_LINES, (pressed & KEY_R) != 0);
+        return;
+    }
+    if ((pressed & KEY_A) && count) list_choose();
+}
+
+static void handle_input(uint16_t pressed) {
+    clamp_action_row();
+    if (title_press(pressed) || start_press(pressed)) return;
+    switch (nav.screen) {
+        case ACHIEVEMENTS:
+        case ACHIEVEMENT_DETAIL:
+            if (pressed & KEY_B) back_out();
+            else achievements_press(pressed, SRAM);
+            break;
+        case EXPLORE:
+            if (pressed & (KEY_LEFT | KEY_RIGHT)) award_notice_frames = 0;
+            explore_pressed(pressed);
+            break;
+        case MAP: map_pressed(pressed); break;
+        case STORY_LOG: story_log_press(pressed); break;
+        case COMMAND: keyboard_pressed(pressed); break;
+        case NEXT_STEPS: if (pressed & KEY_B) back_out(); else next_steps_press(pressed); break;
+        case HINTS: if (pressed & KEY_B) back_out(); else hints_press(pressed); break;
+        case CONTROLS: if (pressed & KEY_B) back_out(); else controls_press(pressed); break;
+        case HINT_HOME: if (pressed & KEY_B) back_out(); else hint_home_press(pressed); break;
+        case HINT_BROWSER: if (pressed & KEY_B) back_out(); else hint_browser_press(pressed); break;
+        case LETTERS:
+        case WORDS: speech_pressed(pressed); break;
+        case DIAL: dial_pressed(pressed); break;
+        case FINISHED_MENU: finished_menu_press(pressed); break;
+        case FINISHED: finished_press(pressed); break;
+        default:
+            if (pressed & KEY_B) back_out();
+            else if (nav.screen == TEXT_REVIEW) text_review_press(pressed);
+            else if (nav.screen == PAUSE) pause_screen_press(pressed);
+            else list_press(pressed);
+            break;
     }
 }
 
