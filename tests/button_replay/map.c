@@ -365,7 +365,7 @@ void check_royal_puzzle_world_map(void) {
         tap_button('b'); tap_button('t');
         walk_to(9, entrance);
 
-        // Old saves and typed commands can record the compass aliases.
+        // Seed the compass aliases directly, as the map's own fixed-exit edges use them.
         world_graph_record(&graph, museum, 2, entrance);
         world_graph_record(&graph, entrance, 0, museum);
         open_pause_row(4);

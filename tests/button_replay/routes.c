@@ -1605,8 +1605,8 @@ void check_compass_aliases(void) {
     require(world_graph_destination(&graph, 85, 7) == 137 &&
             !world_graph_destination(&graph, 85, 0),
             "the typed North alias did not record the canonical Northwest connection");
-    GraphEdge legacy_alias = {85, 0, 137};
-    require(map_edge_direction(&legacy_alias) == 7, "a saved North alias did not draw as Northwest");
+    GraphEdge north_alias = {85, 0, 137};
+    require(map_edge_direction(&north_alias) == 7, "a North alias edge did not draw as Northwest");
     walk_to(1, 85);
     send_command("go north.");
     require(travel_direction == 0 && travel_room == 85,
