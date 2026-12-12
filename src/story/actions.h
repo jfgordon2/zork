@@ -47,6 +47,10 @@ typedef struct {
     // Short nouns for the story's own objects, used in menus and commands.
     const NounAlias *nouns;
     unsigned noun_count;
+    // Replies only this story prints that mean an action changed nothing, and
+    // those that mean a climb can't go that way. Both end with NULL.
+    const char *const *no_effect;
+    const char *const *blocks_climb;
 } StoryActions;
 
 extern const StoryActions zork1_actions, zork2_actions, zork3_actions;
