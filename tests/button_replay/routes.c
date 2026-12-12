@@ -254,12 +254,6 @@ void check_bat_routes(void) {
     require(route_destination == ZORK1_BAT_ROOM && !world_route_len, "the unsafe Bat Room route stayed active");
     send_command("take clove of garlic"); finish_turn();
     require(world_route_len == 1 && world_route_direction == 0, "regaining garlic did not restore guidance");
-    WorldGraph before_legacy = graph;
-    world_graph_record(&graph, 171, 0, 72);
-    refresh_route_guidance();
-    require(world_route_len == 1 && world_route_direction == 0,
-            "legacy carryaway history overrode the verified Bat Room route");
-    graph = before_legacy;
     send_command("drop clove of garlic"); finish_turn();
     walk_to(0, 72);
     require(text_has(response, "swoops down") && text_has(response, "Ladder Bottom"),
@@ -268,9 +262,6 @@ void check_bat_routes(void) {
     require(world_graph_destination(&graph, 171, 0) != 72 &&
             world_graph_destination(&graph, 171, GRAPH_DIR_OTHER) == 72,
             "the bat carryaway was recorded as a compass exit");
-    GraphEdge old_carryaway = {171, 0, 72};
-    require(map_edge_direction(&old_carryaway) == WORLD_MAP_NO_LINK,
-            "an old bat carryaway was projected as a passage");
     puts("Zork I button replay passed the Bat Room with and without garlic.");
 }
 
@@ -748,9 +739,6 @@ void check_collapse_guidance_and_banker_escort(void) {
     world_selected = ZORK2_BANK_SMALL_ROOM;
     const char *hint = map_transfer_hint();
     require(hint && !strcmp(hint, "Past banker escort"), "the map omitted the escort label");
-    GraphEdge legacy_escort = {ZORK2_BANK_SMALL_ROOM, GRAPH_DIR_OTHER, ZORK2_BANK_ENTRANCE};
-    require(map_edge_direction(&legacy_escort) == WORLD_MAP_TRANSFER_LINK &&
-            !verified_route_edge(&legacy_escort), "older escort history became a walking route");
 }
 
 void check_guardian_route_guidance(void) {
@@ -1064,9 +1052,6 @@ void check_prison_door_and_rotation_guidance(void) {
     require(rotating_prison_cell(here.room_object) && here.room_object != ZORK3_PRISON_CELL &&
             has_recorded_transfer(ZORK3_PRISON_CELL, here.room_object),
             "the cell rotation was not recorded as a transfer");
-    GraphEdge older_rotation = {ZORK3_PRISON_CELL, GRAPH_DIR_OTHER, (uint8_t)here.room_object};
-    require(map_edge_direction(&older_rotation) == WORLD_MAP_TRANSFER_LINK,
-            "an older cell rotation was not shown as a transfer");
     route_destination = ZORK3_PRISON_CELL;
     refresh_route_guidance();
     require(!world_route_len, "guidance treated the rotation as a walkable route");
@@ -1259,9 +1244,6 @@ void check_dungeon_entrance_guidance(void) {
             has_recorded_transfer(ZORK3_DUNGEON_ENTRANCE, ZORK3_NARROW_CORRIDOR) &&
             !world_route_len,
             "the Dungeon Master's admission became a walking route");
-    GraphEdge older_admission = {ZORK3_DUNGEON_ENTRANCE, GRAPH_DIR_OTHER, ZORK3_NARROW_CORRIDOR};
-    require(map_edge_direction(&older_admission) == WORLD_MAP_TRANSFER_LINK,
-            "an older admission was not shown as a transfer");
     world_selected = ZORK3_DUNGEON_ENTRANCE;
     const char *hint = map_transfer_hint();
     require(hint && !strcmp(hint, "Past admission"), "the map omitted the admission label");
@@ -1458,9 +1440,6 @@ void check_mirror_volcano_and_cage_routes(void) {
     require(here.room_object == ZORK1_MIRROR_NORTH &&
             has_recorded_transfer(ZORK1_MIRROR_SOUTH, ZORK1_MIRROR_NORTH),
             "returning through the mirror was not recorded as a transfer");
-    GraphEdge legacy_mirror = {ZORK1_MIRROR_SOUTH, GRAPH_DIR_OTHER, ZORK1_MIRROR_NORTH};
-    require(map_edge_direction(&legacy_mirror) == WORLD_MAP_TRANSFER_LINK &&
-            !verified_route_edge(&legacy_mirror), "legacy mirror history became a walking route");
 
     fixture = "Zork II paid volcano escape";
     restore_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-art/re-audit/volcano-gnome-offer.sav");

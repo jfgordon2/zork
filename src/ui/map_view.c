@@ -69,8 +69,6 @@ unsigned map_edge_direction(const GraphEdge *edge) {
     if (observed_transfer(here.chapter, edge)) return WORLD_MAP_TRANSFER_LINK;
     unsigned hatch = hatch_direction(here.chapter, edge->from, edge->to);
     if (hatch != GRAPH_DIR_OTHER) return hatch;
-    if (screens()->hidden_link && screens()->hidden_link(edge->from, command_direction, edge->to))
-        return WORLD_MAP_NO_LINK;
     // The recorded command can be random while the endpoints have fixed positions.
     if (spinning_room(here.chapter, edge->from)) return spoke_direction(edge->from, edge->to);
     if (spinning_room(here.chapter, edge->to)) {

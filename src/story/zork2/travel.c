@@ -145,9 +145,6 @@ static bool zork2_movable_container(unsigned container) {
 }
 
 static bool zork2_observed_transfer(const GraphEdge *edge) {
-    if (bank_portal(1, edge->from, edge->to) || banker_escort(1, edge->from, edge->to) ||
-        cage_transfer(1, edge->from, edge->to))
-        return true;
     return balloon_flight_room(edge->from) || balloon_flight_room(edge->to);
 }
 

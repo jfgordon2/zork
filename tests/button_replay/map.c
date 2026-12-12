@@ -294,9 +294,6 @@ void check_cliff_climb_and_map(void) {
             has_recorded_transfer(ZORK3_CLIFF_LEDGE, ZORK3_CLIFF_TOP) &&
             !known_travel_destination(here.chapter, ZORK3_CLIFF_LEDGE, 8),
             "the rope lift was not kept separate from Up");
-    GraphEdge older_lift = {ZORK3_CLIFF_LEDGE, GRAPH_DIR_OTHER, ZORK3_CLIFF_TOP};
-    require(map_edge_direction(&older_lift) == WORLD_MAP_TRANSFER_LINK,
-            "an older rope lift was not shown as a transfer");
     open_pause_row(4);
     expect_screen(MAP);
     tap_button('r');

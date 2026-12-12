@@ -36,12 +36,6 @@ static const char *zork1_room_label(unsigned room, unsigned *index) {
     }
 }
 
-// An exit into the Bat Room ends wherever the bat drops the player.
-static bool zork1_hidden_link(unsigned from, unsigned direction, unsigned to) {
-    return to != ZORK1_BAT_ROOM && direction < GRAPH_DIR_OTHER &&
-           fixed_exit_destination(from, direction) == ZORK1_BAT_ROOM;
-}
-
 // The trapdoor above the cellar (8 is up).
 static bool zork1_stateful_vertical(unsigned room, unsigned direction) {
     return room == ZORK1_CELLAR && direction == GRAPH_DIR_UP;
@@ -160,7 +154,6 @@ const StoryScreens zork1_screens = {
     .map_patterns = {zork1_map_patterns, sizeof zork1_map_patterns / sizeof *zork1_map_patterns},
     .map_passages = zork1_map_passages,
     .map_passage_count = sizeof zork1_map_passages / sizeof *zork1_map_passages,
-    .hidden_link = zork1_hidden_link,
     .stateful_vertical = zork1_stateful_vertical,
     .climb_above = zork1_climb_above,
     .rope_landing = zork1_rope_landing,
