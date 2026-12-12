@@ -4,10 +4,10 @@
 #include "actions.h"
 #include "../save.h"
 
-// The story pieces that interaction.c and chapter.c reach without the rest of
-// the story rules (chapter_rules.h), so the story test links them alone. One
-// row per story, in story/core.c. Each story's sights stay with visual_state.c,
-// which a save reaches without these.
+// The story pieces that interaction.c, menu_filter.c and chapter.c reach
+// without the rest of the story rules (chapter_rules.h), so the story test
+// links them alone. One row per story, in story/core.c. Each story's sights
+// stay with visual_state.c, which a save reaches without these.
 typedef struct {
     const Color *(*scene)(const char *room);    // story/zorkN/scene.c
     const StoryTargetRules *targets;            // story/zorkN/scene.c
