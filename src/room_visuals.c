@@ -277,21 +277,11 @@ void begin_scene_focus(unsigned focused) {
 }
 
 void report_focused(unsigned object, int x, int y, int width, int height) {
-#ifdef VISUAL_QA
-    if (measuring_focus) return;
-    visual_qa_focused_visual(object, 0, x, y, width, height);
-#else
-    (void)object; (void)x; (void)y; (void)width; (void)height;
-#endif
+    if (!measuring_focus) visual_qa_focused_visual(object, 0, x, y, width, height);
 }
 
 void report_focused_feature(unsigned object, int x, int y, int width, int height) {
-#ifdef VISUAL_QA
-    if (measuring_focus) return;
-    visual_qa_focused_visual(object, 1, x, y, width, height);
-#else
-    (void)object; (void)x; (void)y; (void)width; (void)height;
-#endif
+    if (!measuring_focus) visual_qa_focused_visual(object, 1, x, y, width, height);
 }
 
 void corners(unsigned object, int x, int y, int width, int height, int length) {
@@ -303,12 +293,10 @@ void corners(unsigned object, int x, int y, int width, int height, int length) {
     if (x < 0) { width += x; x = 0; }
     if (x + width > SCREEN_W) width = SCREEN_W - x;
     if (width <= 0 || height <= 0) return;
-#ifdef VISUAL_QA
     if (!measuring_focus) {
         visual_qa_marker(x, y, width, height);
         if (!focus_box_pending) visual_qa_focused_box(object, x, y, width, height);
     }
-#endif
     if (focus_box_pending) return;
     focus_box_pending = true;
     focus_box[0] = x, focus_box[1] = y, focus_box[2] = width, focus_box[3] = height;

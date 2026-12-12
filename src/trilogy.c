@@ -26,6 +26,7 @@
 #include "ui/map_view.h"
 #include "ui/ui_state.h"
 #include "visual_state.h"
+#include "profile.h"
 #include "qa_hooks.h"
 #include "timers.h"
 #include "world_map.h"
@@ -79,7 +80,6 @@ TRILOGY_INTERNAL bool menu_filter_running, menu_filter_armed;
 TRILOGY_INTERNAL bool menu_prefill, menu_prefill_finished;
 static unsigned menu_prefill_idle;
 TRILOGY_INTERNAL bool primary_menu_refresh_needed;
-static uint32_t menu_filter_ticks;
 TRILOGY_INTERNAL MenuFilterKey menu_filter_key;
 static void cancel_menu_filter(void) {
     if (story_menu_filter_active()) story_menu_filter_cancel();
@@ -106,14 +106,6 @@ TRILOGY_INTERNAL PrimaryMenuCache *cached_primary_menu(unsigned object, bool is_
     }
     return NULL;
 }
-#ifdef PROFILE
-typedef struct {
-    uint16_t ticks, peak_ticks, probes, effects;
-    uint8_t offers, cache_hit;
-    uint16_t builds;
-} MenuProfile;
-static MenuProfile menu_profile;
-#endif
 static unsigned category_row;
 TRILOGY_INTERNAL Keyboard keyboard;
 TRILOGY_INTERNAL SpeechPicker speech;
@@ -787,32 +779,6 @@ TRILOGY_INTERNAL unsigned list_count(void) {
     }
 }
 
-#ifdef PROFILE
-static void draw_menu_profile(void) {
-    char text[48] = "menu ", n[8];
-    number(n, menu_profile.probes);
-    append_text(text, sizeof(text), n);
-    append_text(text, sizeof(text), "p ");
-    number(n, menu_profile.effects);
-    append_text(text, sizeof(text), n);
-    append_text(text, sizeof(text), "e ");
-    unsigned ms = ((unsigned)menu_profile.ticks * 1000u + 8192u) / 16384u;
-    number(n, (int)ms);
-    append_text(text, sizeof(text), n);
-    append_text(text, sizeof(text), "ms pk ");
-    ms = ((unsigned)menu_profile.peak_ticks * 1000u + 8192u) / 16384u;
-    number(n, (int)ms);
-    append_text(text, sizeof(text), n);
-    append_text(text, sizeof(text), "ms ");
-    number(n, menu_profile.offers);
-    append_text(text, sizeof(text), n);
-    append_text(text, sizeof(text), "a");
-    if (menu_profile.cache_hit) append_text(text, sizeof(text), " cache");
-    fill(0, ART_Y, 190, 9, UI_INK);
-    label(3, ART_Y + 1, text, UI_GOLD);
-}
-#endif
-
 // Light sources that burn down show what is left beside their weight: a bar
 // for the lantern and candles (gold while lit) and a count for the matches.
 
@@ -927,9 +893,7 @@ static void draw_drawer(void) {
             draw_path_marks(path_options[i], TEXT_Y + 15 + (int)(i - first) * DRAWER_ROW_HEIGHT,
                             route_direction, back_direction, urgent_direction);
     }
-#ifdef PROFILE
-    if (nav.screen == VERBS || nav.screen == GROUP) draw_menu_profile();
-#endif
+    if (PROFILING && (nav.screen == VERBS || nav.screen == GROUP)) draw_menu_profile();
 }
 
 static void draw_launcher(void) {
@@ -1084,7 +1048,6 @@ static unsigned begin_menu_filter(unsigned object, bool is_carried, Action list[
     menu_filter_key.room = (uint16_t)z_global(Z_GLOBAL_LOCATION);
     menu_filter_running = true;
     menu_filter_armed = false;
-    menu_filter_ticks = 0;
     menu_prefill = false;
     return story_menu_filter_display(list, MAX_ACTIONS);
 }
@@ -1102,15 +1065,8 @@ static void choose_action_list(Screen next, ActionGroup group) {
                 for (unsigned i = 0; i < action_count; i++) action_list[i] = cached->actions[i];
             menu_filter_running = false;
             menu_filter_armed = false;
-#ifdef PROFILE
-            menu_profile.ticks = 0;
-            menu_profile.peak_ticks = 0;
-            menu_profile.probes = 0;
-            menu_profile.effects = 0;
-            menu_profile.offers = (uint8_t)action_count;
-            menu_profile.cache_hit = cached != NULL;
-            menu_profile.builds++;
-#endif
+            menu_profile_start(action_count, cached != NULL);
+            menu_profile_finish(action_count, cached != NULL);
             return;
         }
         // Returning from a category while the same object is still being
@@ -1125,14 +1081,7 @@ static void choose_action_list(Screen next, ActionGroup group) {
             return;
         }
         action_count = begin_menu_filter(action_object, verb_is_bag, action_list);
-#ifdef PROFILE
-        menu_profile.cache_hit = 0;
-        menu_profile.ticks = 0;
-        menu_profile.peak_ticks = 0;
-        menu_profile.probes = 0;
-        menu_profile.effects = 0;
-        menu_profile.offers = (uint8_t)action_count;
-#endif
+        menu_profile_start(action_count, false);
     } else action_count = story_actions_fast(here.chapter, action_object, verb_is_bag, group, action_list);
 }
 
@@ -1710,18 +1659,9 @@ static bool run_menu_filter(unsigned budget) {
     bool done = false;
     unsigned steps = 0;
     do {
-#ifdef PROFILE
         profile_timer_start();
-#endif
         done = story_menu_filter_step();
-#ifdef PROFILE
-        uint16_t step_ticks = profile_timer_read();
-        menu_filter_ticks += step_ticks;
-        if (step_ticks > menu_profile.peak_ticks) menu_profile.peak_ticks = step_ticks;
-        menu_profile.ticks = menu_filter_ticks > 0xFFFFu ? 0xFFFFu : (uint16_t)menu_filter_ticks;
-        menu_profile.probes = (uint16_t)story_menu_probes_used();
-        menu_profile.effects = (uint16_t)story_menu_effect_probes_used();
-#endif
+        menu_profile_step(profile_timer_read());
         steps++;
     } while (!done && steps < MENU_FILTER_MAX_STEPS &&
              menu_budget_timer_read() < budget);
@@ -1738,11 +1678,7 @@ static bool run_menu_filter(unsigned budget) {
         if (nav.screen == VERBS)
             nav.selected = nav.selected < action_count ? nav.selected :
                        (action_count ? action_count - 1 : 0);
-#ifdef PROFILE
-        menu_profile.offers = primary_menu_cache[primary_menu_recent].count;
-        menu_profile.cache_hit = 0;
-        menu_profile.builds++;
-#endif
+        menu_profile_finish(primary_menu_cache[primary_menu_recent].count, false);
     }
     return changed || (done && nav.screen == VERBS);
 }
@@ -1798,9 +1734,7 @@ static unsigned next_menu_to_prefill(void) {
 
 // Returns whether it did any work. Call once per idle frame.
 TRILOGY_INTERNAL bool prefill_menus(void) {
-#ifdef PROFILE
-    menu_prefill_finished = true; // Time menus worked out on demand.
-#endif
+    if (PROFILING) menu_prefill_finished = true; // Time menus worked out on demand.
     if (status.busy || !menu_prefill_screen() || menu_prefill_finished) return false;
     if (story_menu_filter_active()) {
         if (!menu_prefill) return false;

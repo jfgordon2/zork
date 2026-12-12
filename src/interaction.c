@@ -1,5 +1,6 @@
 #include "interaction.h"
 #include "story/actions.h"
+#include "profile.h"
 #include "qa_hooks.h"
 
 static const StoryActions *story_rules(unsigned chapter) {
@@ -1674,15 +1675,7 @@ bool story_menu_filter_begin(unsigned chapter, unsigned id, bool carried,
     menu_filter.active = true;
     story_menu_probe_begin();
     story_menu_probe_set_budget(STORY_MENU_PROBE_BUDGET);
-#ifdef PROFILE
-    z_profile_tokenize_ticks = 0;
-    z_profile_hash_ticks = 0;
-    z_profile_restore_ticks = 0;
-#endif
-#ifdef PROFILE_TRACE
-    z_profile_slow_pc = z_profile_slow_ticks = 0;
-    z_profile_slow_opcode = 0;
-#endif
+    profile_story_peaks_reset();
     return true;
 }
 

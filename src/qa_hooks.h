@@ -9,11 +9,24 @@
 #include <stdint.h>
 #include "video.h"
 
-// Defined by the replay tests.
+// Defined by the replay tests. The drawing reports are no-ops in other
+// builds, so the code that calls them needs no #ifdef.
 void visual_qa_abort(void) __attribute__((noreturn));
+#ifdef VISUAL_QA
 void visual_qa_marker(int x, int y, int width, int height);
 void visual_qa_focused_box(unsigned object, int x, int y, int width, int height);
 void visual_qa_focused_visual(unsigned object, int kind, int x, int y, int width, int height);
+#else
+static inline void visual_qa_marker(int x, int y, int width, int height) {
+    (void)x; (void)y; (void)width; (void)height;
+}
+static inline void visual_qa_focused_box(unsigned object, int x, int y, int width, int height) {
+    (void)object; (void)x; (void)y; (void)width; (void)height;
+}
+static inline void visual_qa_focused_visual(unsigned object, int kind, int x, int y, int width, int height) {
+    (void)object; (void)kind; (void)x; (void)y; (void)width; (void)height;
+}
+#endif
 
 // Defined by the game.
 Color visual_qa_pixel(int x, int y);
