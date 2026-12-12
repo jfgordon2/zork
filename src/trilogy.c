@@ -33,6 +33,7 @@
 
 TRILOGY_INTERNAL void reset_run_state(bool clear_text);
 TRILOGY_INTERNAL AudioTrack current_audio_track(void);
+TRILOGY_INTERNAL bool object_is_carried(unsigned object);
 
 #ifdef VISUAL_QA
 uint8_t qa_sram[SRAM_SIZE];
