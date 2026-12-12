@@ -1,7 +1,7 @@
 // Build cartridge save checkpoints for gallery rooms that no traced route stops in.
 //
 // For each chapter, replays the deterministic winning route from tests/fixtures (the same
-// seeds as tests/transcript_replay_test.c). After every route step it snapshots the game, then
+// seeds as the transcript replay test). After every route step it snapshots the game, then
 // for each still-missing room searches the story's own static exits for a path from the current
 // room, walks it with ordinary direction commands, and accepts the result only if the live
 // story reports that room, lit, at a prompt. The accepted state is written as a normal 32 KB

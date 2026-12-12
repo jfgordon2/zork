@@ -151,11 +151,12 @@ build/route-saves: $(ROUTE_SAVES_SOURCES) src/save.h src/zmachine.h src/world_gr
 build/story-test: $(TEST_SOURCES) $(TEST_HEADERS) build/action_profiles.inc vendor/mojozork/mojozork.c | build
 	$(HOST_CC) -O2 -std=c11 -Wall -Wextra -Werror -fno-builtin -Isrc -Ibuild $(TEST_SOURCES) -o $@
 
-build/transcript-replay-test: tests/transcript_replay_test.c tests/fixtures/zork1-winning-route.tsv \
+TRANSCRIPT_SUITES = $(wildcard tests/transcript_replay/*.c)
+build/transcript-replay-test: $(TRANSCRIPT_SUITES) tests/transcript_replay/transcript_replay.h tests/fixtures/zork1-winning-route.tsv \
 	                             tests/fixtures/zork2-winning-route.tsv tests/fixtures/zork3-winning-route.tsv \
 	                             $(HOST_APP_SOURCES) $(HOST_APP_INPUTS) stories/zork1.z3 stories/zork2.z3 stories/zork3.z3 | build
 	$(HOST_CC) -O2 -std=c11 -Wall -Wextra -Werror -fno-builtin -DVISUAL_QA -Isrc -Ibuild \
-		tests/transcript_replay_test.c $(HOST_APP_SOURCES) build/trilogy-scenes-host.o build/trilogy-qa.o -o $@
+		$(TRANSCRIPT_SUITES) $(HOST_APP_SOURCES) build/trilogy-scenes-host.o build/trilogy-qa.o -o $@
 
 build/trilogy-qa.o: src/trilogy.c src/achievements.h src/hints.h $(STORY_RULES_HEADERS) src/text.h src/ui/theme.h src/ui/widgets.h src/ui/pickers.h src/ui/map_view.h src/ui/settings.h src/ui/pause_menu.h src/ui/achievements_view.h src/ui/hints_view.h src/ui/route_warnings.h src/ui/paths.h src/ui/room_view.h src/trilogy_internal.h src/ui/ui_state.h src/transcript.h src/iwram.h src/story_pages.h src/travel_rules.h src/audio.h src/room_visuals.h src/chapter.h $(STORY_IDS) src/interaction.h src/video.h src/timers.h src/profile.h src/qa_hooks.h \
 	                  src/save.h src/world_graph.h src/world_map.h src/puzzle_map.h src/visual_state.h \
