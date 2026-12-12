@@ -86,10 +86,8 @@ bool museum_time_jump(unsigned chapter, unsigned from, unsigned to) {
 
 bool scenic_vista_return_edge(unsigned chapter, const GraphEdge *edge) {
     if (chapter != 2 || edge->to != ZORK3_SCENIC_VISTA) return false;
-    // Older saves could record a compass command for the timed return.
-    unsigned direction = edge->dir_flags & GRAPH_DIRECTION_MASK;
-    return (edge->dir_flags & GRAPH_TRANSFER) || direction >= GRAPH_DIR_OTHER ||
-           fixed_exit_destination(edge->from, direction) != ZORK3_SCENIC_VISTA;
+    return (edge->dir_flags & GRAPH_TRANSFER) ||
+           (edge->dir_flags & GRAPH_DIRECTION_MASK) >= GRAPH_DIR_OTHER;
 }
 
 // The Scenic Vista's view ran out and returned the player to it.

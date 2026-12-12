@@ -148,9 +148,7 @@ static bool zork2_observed_transfer(const GraphEdge *edge) {
     if (bank_portal(1, edge->from, edge->to) || banker_escort(1, edge->from, edge->to) ||
         cage_transfer(1, edge->from, edge->to))
         return true;
-    // Older saves recorded the well ride without a compass direction.
-    return (edge->from == 8 && edge->to == 119) || (edge->from == 119 && edge->to == 8) ||
-           balloon_flight_room(edge->from) || balloon_flight_room(edge->to);
+    return balloon_flight_room(edge->from) || balloon_flight_room(edge->to);
 }
 
 static bool zork2_unplanned_exit(unsigned room, unsigned direction) {
