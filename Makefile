@@ -33,10 +33,10 @@ CONFIG_STAMP := build/.config
 STORY_DUMP_STAMP := build/story-dump/.stamp
 
 .DELETE_ON_ERROR:
-.PHONY: all test memory-audit test-tools test-transcripts test-buttons test-golden golden-update test-button-screens test-action-profiles regen-action-profiles test-roms rom-budget FORCE clean distclean
+.PHONY: all test check-cartridge memory-audit test-tools test-transcripts test-buttons test-golden golden-update test-button-screens test-action-profiles regen-action-profiles test-roms rom-budget FORCE clean distclean
 all: zork-trilogy.gba
 
-test: test-tools test-golden build/world-graph-test build/world-map-test build/story-test build/transcript-replay-test build/button-replay-test build/route-saves
+test: test-tools test-golden build/world-graph-test build/world-map-test build/story-test build/transcript-replay-test build/button-replay-test build/route-saves check-cartridge
 	build/story-test
 	build/transcript-replay-test
 	build/button-replay-test
@@ -225,6 +225,31 @@ $(STORY_DUMP_STAMP): stories/zork1.z3 stories/zork2.z3 stories/zork3.z3 tools/du
 	@touch $@
 
 FORCE:
+
+# The cartridge's C sources, compiled with the host compiler as the cartridge
+# build compiles them (freestanding, no QA hooks), plain and in both profiling
+# settings. Without devkitARM this catches what only the cartridge build would,
+# such as a helper that is static there and used before its definition. Each
+# source leaves a stamp and a header list, so only changed files compile again.
+CARTRIDGE_SOURCES = $(wildcard $(patsubst build/%.o,src/%.c,$(TRILOGY)))
+CARTRIDGE_GENERATED = build/action_profiles.inc build/encounter_art.h build/item_art.h build/audio_samples.def $(SCENE_LIST)
+CARTRIDGE_CHECK_FLAGS = -std=c11 -O2 -Wall -Wextra -Werror -ffreestanding -fno-builtin -Ibuild
+CARTRIDGE_CHECKS = $(foreach setting,plain profile trace,$(CARTRIDGE_SOURCES:src/%.c=build/cartridge-check/$(setting)/%.ok))
+check-cartridge: $(CARTRIDGE_CHECKS)
+	@echo "cartridge sources compile: $(words $(CARTRIDGE_SOURCES)) files, plain and profiling."
+build/cartridge-check/plain/%.ok: src/%.c $(CARTRIDGE_GENERATED)
+	@mkdir -p $(@D)
+	$(HOST_CC) $(CARTRIDGE_CHECK_FLAGS) -MMD -MP -MT $@ -MF $(@:.ok=.d) -c $< -o /dev/null
+	@touch $@
+build/cartridge-check/profile/%.ok: src/%.c $(CARTRIDGE_GENERATED)
+	@mkdir -p $(@D)
+	$(HOST_CC) $(CARTRIDGE_CHECK_FLAGS) -DPROFILE -MMD -MP -MT $@ -MF $(@:.ok=.d) -c $< -o /dev/null
+	@touch $@
+build/cartridge-check/trace/%.ok: src/%.c $(CARTRIDGE_GENERATED)
+	@mkdir -p $(@D)
+	$(HOST_CC) $(CARTRIDGE_CHECK_FLAGS) -DPROFILE -DPROFILE_TRACE -MMD -MP -MT $@ -MF $(@:.ok=.d) -c $< -o /dev/null
+	@touch $@
+-include $(CARTRIDGE_CHECKS:.ok=.d)
 
 build/interaction.o: CFLAGS += -Ibuild
 build/interaction.o: build/action_profiles.inc
