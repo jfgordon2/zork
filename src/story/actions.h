@@ -47,6 +47,9 @@ typedef struct {
     // Short nouns for the story's own objects, used in menus and commands.
     const NounAlias *nouns;
     unsigned noun_count;
+    // Titles shown in place of a story noun that reads poorly as one.
+    const NounAlias *titles;
+    unsigned title_count;
     // Replies only this story prints that mean an action changed nothing, and
     // those that mean a climb can't go that way. Both end with NULL.
     const char *const *no_effect;

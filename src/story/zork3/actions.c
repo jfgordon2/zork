@@ -107,6 +107,9 @@ static const NounAlias zork3_nouns[] = {
     {"Guardians of Zork", "guardians"}, {"rock structure", "crystal"},
 };
 
+// The story calls the brass lantern just "lamp".
+static const NounAlias zork3_titles[] = {{"lamp", "Brass lantern"}};
+
 static const char *const zork3_no_effect[] = {
     "the stairs are endless", "the exit is too far above your head", "you can't grab the wall to pull it", NULL
 };
@@ -118,6 +121,8 @@ const StoryActions zork3_actions = {
     .blocks_climb = zork3_blocks_climb,
     .nouns = zork3_nouns,
     .noun_count = sizeof(zork3_nouns) / sizeof(*zork3_nouns),
+    .titles = zork3_titles,
+    .title_count = sizeof(zork3_titles) / sizeof(*zork3_titles),
     .refusal = zork3_refusal,
     .actions = zork3_menu,
     .probe_skipped = zork3_probe_skipped,

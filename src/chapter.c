@@ -136,8 +136,9 @@ static const NounAlias shared_nouns[] = {
     {"matchbook", "match"}, {"quantity of water", "water"}, {"Frobozz Magic Grue Repellent", "repellent"},
 };
 
+static const StoryActions *const stories[] = {&zork1_actions, &zork2_actions, &zork3_actions};
+
 void story_noun(unsigned id, char buffer[Z_NAME_MAX]) {
-    static const StoryActions *const stories[] = {&zork1_actions, &zork2_actions, &zork3_actions};
     raw_noun(id, buffer);
     if (apply_alias(shared_nouns, sizeof(shared_nouns) / sizeof(*shared_nouns), buffer)) return;
     unsigned story = z_bundled_story();
@@ -207,12 +208,11 @@ void story_name(unsigned chapter, unsigned id, char buffer[Z_NAME_MAX]) {
     if (id == TARGET_SELF) {
         buffer[0] = 0;
         append_text(buffer, Z_NAME_MAX, "Yourself");
-    } else if (chapter && text_equal(buffer, "lamp")) {
-        buffer[0] = 0;
-        append_text(buffer, Z_NAME_MAX, "Brass lantern");
-    } else if (buffer[0] >= 'a' && buffer[0] <= 'z') {
-        buffer[0] -= 'a' - 'A';
+        return;
     }
+    if (chapter < sizeof(stories) / sizeof(*stories) &&
+        apply_alias(stories[chapter]->titles, stories[chapter]->title_count, buffer)) return;
+    if (buffer[0] >= 'a' && buffer[0] <= 'z') buffer[0] -= 'a' - 'A';
 }
 
 bool story_parser_rejected(const char *reply) {

@@ -240,7 +240,7 @@ void draw_story_icon(unsigned chapter, unsigned object, int x, int y) {
     Color accent = SCENE_TEAL;
     if (text_equal(name, "match")) {
         kind = MATCHBOOK;
-        accent = RGB(161, 78, 60);
+        accent = SCENE_MATCH_RED;
     }
     else if (text_has(name, "lamp") || text_has(name, "lantern") || text_has(name, "torch") ||
              z_attr(object, ATTR_LIGHT)) {
@@ -373,8 +373,8 @@ bool room_visuals_animate(unsigned chapter, unsigned room, unsigned story_stage)
 
 void draw_fuse_spark(int x, int y) {
     unsigned phase = (visual_frame >> 2) & 3;
-    fill(x, y - 3, 2, 4, RGB(230, 124, 37));
-    fill(x, y - 2, 1, 3, RGB(255, 225, 132));
+    fill(x, y - 3, 2, 4, SCENE_SPARK_ORANGE);
+    fill(x, y - 2, 1, 3, SCENE_SPARK_YELLOW);
     pixel(x + (phase & 1), y - 4 - (int)(phase >> 1), SCENE_CREAM);
 }
 
@@ -686,8 +686,8 @@ static void draw_room_items(unsigned chapter, unsigned room, const Color *backgr
 
 void draw_hanging_rope(int x, int top, int end) {
     for (int y = top; y <= end; y++) {
-        pixel(x - 1, y, RGB(75, 49, 31));
-        pixel(x, y, y % 5 == 0 ? RGB(151, 103, 63) : RGB(224, 177, 116));
+        pixel(x - 1, y, SCENE_ROPE_SHADOW);
+        pixel(x, y, y % 5 == 0 ? SCENE_ROPE_KNOT : SCENE_ROPE);
     }
 }
 
