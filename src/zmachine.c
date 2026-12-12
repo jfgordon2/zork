@@ -548,9 +548,9 @@ static ZResult z_run_counted(unsigned budget, unsigned *used) {
         if ((size_t)(vm.pc - vm.rom) >= original_size) fatal("Program counter outside story");
 #ifdef PROFILE_TRACE
         uint16_t trace_pc = (uint16_t)(vm.pc - vm.rom);
-        profile_trace_start();
+        profile_token_timer_start();
         runInstruction();
-        uint16_t trace_ticks = profile_trace_read();
+        uint16_t trace_ticks = profile_token_timer_read();
         if (trace_ticks > z_profile_slow_ticks) {
             z_profile_slow_ticks = trace_ticks;
             z_profile_slow_pc = trace_pc;

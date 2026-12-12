@@ -60,10 +60,6 @@ uint16_t buttons(void) {
     return ~REG16(0x04000130) & 0x03FF;
 }
 
-void scene(int y, const Color *pixels) {
-    scene_rows(y, pixels, SCENE_H);
-}
-
 void scene_rows(int y, const Color *pixels, int rows) {
 #ifdef VISUAL_QA
     // Host replay tests render complete frames without GBA DMA registers.

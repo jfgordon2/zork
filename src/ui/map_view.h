@@ -55,7 +55,6 @@ unsigned map_vertical_destination(uint16_t key);
 void map_select_room(unsigned room);
 void map_move_cursor(int dx, int dy);
 uint8_t route_path_destination(unsigned room, unsigned direction);
-bool verified_route_edge(const GraphEdge *edge);
 bool map_can_mark(void);
 bool map_maze_directions(char cue[32]);
 const char *map_transfer_hint(void);

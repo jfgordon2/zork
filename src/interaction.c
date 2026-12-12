@@ -888,7 +888,8 @@ static bool list_has_probe_verb(const Action *list, unsigned count, const char *
 
 static bool resolve_probe_candidate(unsigned chapter, Action action, unsigned id,
                                     const char *noun_hint,
-                                    char noun[Z_NAME_MAX], char reply[ACTION_REPLY_SIZE]) {    noun[0] = 0;
+                                    char noun[Z_NAME_MAX], char reply[ACTION_REPLY_SIZE]) {
+    noun[0] = 0;
     bool resolved = noun_hint[0] && probe_action_form(action, NULL, noun_hint, reply);
     if (resolved) append_text(noun, Z_NAME_MAX, noun_hint);
     else if (noun_hint[0] && reply_allows_noun_fallback(reply))

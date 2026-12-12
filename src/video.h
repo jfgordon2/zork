@@ -18,7 +18,6 @@ enum {
     KEY_R = 1 << 8, KEY_L = 1 << 9
 };
 
-void scene(int y, const Color *pixels);
 void scene_rows(int y, const Color *pixels, int rows);
 void video_suppress_drawing(bool suppress);
 void draw_masked_pixels(int x, int y, int width, int height, const Color *pixels, bool mirrored);
