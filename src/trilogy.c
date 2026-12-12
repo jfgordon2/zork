@@ -33,6 +33,7 @@
 
 TRILOGY_INTERNAL void reset_run_state(bool clear_text);
 TRILOGY_INTERNAL AudioTrack current_audio_track(void);
+TRILOGY_INTERNAL bool object_is_carried(unsigned object);
 
 #ifdef VISUAL_QA
 uint8_t qa_sram[SRAM_SIZE];
@@ -1088,7 +1089,7 @@ static void choose_action_list(Screen next, ActionGroup group) {
 TRILOGY_INTERNAL void pick_object(unsigned object) {
     action_object = object;
     object_origin = (MenuCursor){nav.screen, nav.selected};
-    verb_is_bag = z_parent(object) == chapters[here.chapter].player;
+    verb_is_bag = object_is_carried(object);
     choose_action_list(VERBS, PRIMARY);
 }
 
