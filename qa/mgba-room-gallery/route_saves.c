@@ -7,9 +7,8 @@
 // story reports that room, lit, at a prompt. The accepted state is written as a normal 32 KB
 // cartridge SRAM image that the mGBA capture queue can Continue from.
 //
-// Build and run from the repository root:
-//   cc -O2 -std=c11 -Isrc qa/mgba-room-gallery/route_saves.c src/zmachine.c src/save.c \
-//      src/trail.c src/visual_state.c -o build/route-saves
+// Build and run from the repository root (make test builds it too):
+//   make build/route-saves
 //   build/route-saves CHAPTER SPEC [SPEC...]   (chapter 1-3; SPEC = ROOM or ROOM=step;step;...)
 // Output: qa/mgba-room-gallery/checkpoints/zork-<n>-room-<id>.sav and .txt (the command log).
 #include <assert.h>
@@ -30,7 +29,6 @@ static uint8_t story[128 * 1024], snapshot[SRAM_SIZE], output[SRAM_SIZE];
 static char route[MAX_ROUTE][256];
 static unsigned route_count, chapter, seed;
 static uint8_t visited[VISITED_BYTES];
-static Trail trail;
 static char last_text[4096];
 static size_t last_size;
 
@@ -43,7 +41,7 @@ static void fatal(const char *reason, unsigned pc, unsigned op) {
     exit(3);
 }
 static uint32_t entropy(void) { return seed; }
-static const ZPlatform platform = {text, fatal, entropy, NULL, NULL};
+static const ZPlatform platform = {.text = text, .fatal = fatal, .entropy = entropy};
 
 static bool command(const char *line) {
     last_size = 0;
@@ -120,7 +118,7 @@ int main(int argc, char **argv) {
         }
         mark(z_global(0));
         memset(snapshot, 0, sizeof(snapshot));
-        if (!save_write(snapshot, chapter, visited, &trail, NULL)) continue;
+        if (!save_write(snapshot, chapter, &(RunState){.seen = visited})) continue;
         for (unsigned t = 0; t < targets; t++) {
             if (found[t]) continue;
             // A spec is a room ID, or ROOM=step;step;... where ">N" walks to room N
@@ -158,7 +156,7 @@ int main(int argc, char **argv) {
                 uint8_t seen[VISITED_BYTES];
                 memcpy(seen, visited, sizeof(seen));
                 seen[target >> 3] |= 1u << (target & 7);
-                assert(save_write(output, chapter, seen, &trail, NULL));
+                assert(save_write(output, chapter, &(RunState){.seen = seen}));
                 char name[160];
                 snprintf(name, sizeof(name), "qa/mgba-room-gallery/checkpoints/zork-%u-room-%u", chapter + 1, target);
                 snprintf(path, sizeof(path), "%s.sav", name);
@@ -184,7 +182,7 @@ int main(int argc, char **argv) {
                 printf("room %u: saved after route step %u + %u commands\n", target, step, logged);
             }
             // Return to the route snapshot before trying the next room or step.
-            assert(save_read(snapshot, chapter, visited, &trail, NULL));
+            assert(save_read(snapshot, chapter, &(RunState){.seen = visited}));
         }
     }
     for (unsigned t = 0; t < targets; t++)

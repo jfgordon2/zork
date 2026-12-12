@@ -189,7 +189,7 @@ TRILOGY_INTERNAL void reset_run_state(bool clear_text) {
 }
 
 // The story's own restart opcode has already reset the VM; clear the port's
-// map, trail, transcript, and visual state without discarding this turn's text.
+// map, route, transcript, and visual state without discarding this turn's text.
 TRILOGY_INTERNAL void story_restarted(void) {
     audio_clear_effects();
     reset_run_state(false);
