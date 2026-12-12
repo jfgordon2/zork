@@ -21,10 +21,6 @@ typedef enum { PRIMARY, INSPECT, HANDLE, USE, COMBINE, TOOLS, MOVE, ORDERS } Act
 unsigned story_actions(unsigned chapter, unsigned id, bool carried, ActionGroup group, Action list[MAX_ACTIONS]);
 unsigned story_actions_fast(unsigned chapter, unsigned id, bool carried, ActionGroup group, Action list[MAX_ACTIONS]);
 unsigned story_verified_primary_menu(unsigned chapter, unsigned id, bool carried, Action list[MAX_ACTIONS]);
-unsigned story_filter_defaults(unsigned chapter, unsigned id, Action list[MAX_ACTIONS], unsigned count);
-// Unknown state keys fall back to the broader object mask, or all candidate verbs.
-unsigned story_filter_defaults_masked(unsigned chapter, unsigned id, bool carried,
-                                     Action list[MAX_ACTIONS], unsigned count);
 
 // Incremental primary-menu filtering: show the static candidates immediately,
 // then probe one candidate per call. The caller steps once per frame.

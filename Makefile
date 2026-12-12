@@ -103,7 +103,7 @@ test-button-screens: build/button-replay-test build/trilogy.elf $(STORY_DUMP_STA
 	$< build/button-screen-plan.tsv build/button-examine-results.tsv \
 		build/button-object-action-results.tsv > build/button-screen-results.tsv
 
-TEST_SOURCES = tests/story_test.c src/zmachine.c src/save.c src/chapter.c src/text.c src/interaction.c src/menu_filter.c src/puzzle_map.c src/world_graph.c src/world_map.c src/video.c src/font.c src/timers.c src/visual_state.c src/transcript_codec.c
+TEST_SOURCES = tests/story_test.c tests/reference_filter.c src/zmachine.c src/save.c src/chapter.c src/text.c src/interaction.c src/menu_filter.c src/puzzle_map.c src/world_graph.c src/world_map.c src/video.c src/font.c src/timers.c src/visual_state.c src/transcript_codec.c
 TEST_SOURCES += tests/scene_stubs.c $(STORY_CORE)
 # Each story's room backgrounds, the story state they read, and its action menu
 # additions. chapter.c, interaction.c and menu_filter.c call them, so the story
@@ -167,7 +167,7 @@ build/story-test: $(TEST_SOURCES) build/action_profiles.inc $(SCENE_LIST) | buil
 	$(HOST_CC) -O2 -std=c11 -Wall -Wextra -Werror -fno-builtin -Isrc -Ibuild $(TEST_SOURCES) -o $@
 	$(call host_deps,-Isrc -Ibuild,$(TEST_SOURCES))
 
-TRANSCRIPT_SUITES = $(wildcard tests/transcript_replay/*.c)
+TRANSCRIPT_SUITES = $(wildcard tests/transcript_replay/*.c) tests/reference_filter.c
 build/transcript-replay-test: $(TRANSCRIPT_SUITES) tests/fixtures/zork1-winning-route.tsv \
 	                             tests/fixtures/zork2-winning-route.tsv tests/fixtures/zork3-winning-route.tsv \
 	                             $(HOST_APP_SOURCES) $(HOST_APP_INPUTS) stories/zork1.z3 stories/zork2.z3 stories/zork3.z3 | build
