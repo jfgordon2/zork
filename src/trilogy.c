@@ -1195,7 +1195,11 @@ static void dial_pressed(uint16_t pressed) {
     }
 }
 
-static void handle_pause(void) {
+typedef enum {
+    INPUT_DEFAULT, INPUT_HANDLED, INPUT_MOVE, INPUT_PAGE, INPUT_HINT, INPUT_BACK, INPUT_ACTION_CUE
+} InputFeedback;
+
+static InputFeedback handle_pause(void) {
     switch (nav.selected) {
         case 0: resume_from_pause(); break;
         case 1: transcript_page = 0; nav.screen = STORY_LOG; break;
@@ -1206,12 +1210,15 @@ static void handle_pause(void) {
             text_pages();
             transcript_record_current();
             nav.screen = EXPLORE;
-            break;
+            return INPUT_ACTION_CUE;
         }
         case 3:
             if (pause_has_save) {
-                if (has_progress) restore_saved_game();
-                else open_menu(RESTORE_CONFIRM);
+                if (has_progress) {
+                    restore_saved_game();
+                    return INPUT_ACTION_CUE;
+                }
+                open_menu(RESTORE_CONFIRM);
             }
             break;
         case 4: open_map(); break;
@@ -1231,6 +1238,7 @@ static void handle_pause(void) {
         case PAUSE_AWARDS_ROW: open_achievements(here.chapter, false); break;
         case PAUSE_HINTS_ROW: open_hints(); break;
     }
+    return INPUT_DEFAULT;
 }
 
 TRILOGY_INTERNAL void explore_pressed(uint16_t pressed) {
@@ -1363,18 +1371,21 @@ static void story_log_press(uint16_t pressed) {
     else if ((pressed & (KEY_L | KEY_LEFT)) && transcript_page) transcript_page--;
 }
 
-static void finished_menu_press(uint16_t pressed) {
+static InputFeedback finished_menu_press(uint16_t pressed) {
     if (pressed & KEY_UP) rotate(&nav.selected, FINISHED_OPTION_COUNT, false);
     else if (pressed & KEY_DOWN) rotate(&nav.selected, FINISHED_OPTION_COUNT, true);
     else if (pressed & KEY_B) back_out();
     else if (pressed & KEY_A) {
         if (nav.selected == 0) begin_story(false);
-        else if (nav.selected == 1) restore_saved_game();
-        else {
+        else if (nav.selected == 1) {
+            restore_saved_game();
+            return INPUT_ACTION_CUE;
+        } else {
             nav.selected = here.chapter;
             nav.screen = LAUNCHER;
         }
     }
+    return INPUT_DEFAULT;
 }
 
 static void finished_press(uint16_t pressed) {
@@ -1401,14 +1412,16 @@ static void text_review_press(uint16_t pressed) {
     else if (pressed & (KEY_L | KEY_LEFT) && page) page--;
 }
 
-static void pause_screen_press(uint16_t pressed) {
+static InputFeedback pause_screen_press(uint16_t pressed) {
+    unsigned row = nav.selected;
     PausePress choice = pause_press(pressed);
     if (choice == PAUSE_RESUME) resume_from_pause();
-    else if (choice == PAUSE_CHOOSE) handle_pause();
+    else if (choice == PAUSE_CHOOSE) return handle_pause();
+    return row != nav.selected && (pressed & (KEY_L | KEY_R)) ? INPUT_PAGE : INPUT_DEFAULT;
 }
 
 // A on the selected row of a list screen.
-static void list_choose(void) {
+static InputFeedback list_choose(void) {
     switch (nav.screen) {
         case DIFFICULTY_SETTINGS: {
             unsigned options = z_difficulty() ^ difficulty_choices[nav.selected].option;
@@ -1432,7 +1445,11 @@ static void list_choose(void) {
             }
             break;
         case SLOT:
-            if (nav.selected == 1 || save_exists(SRAM, here.chapter)) begin_story(nav.selected == 0);
+            if (nav.selected == 0) {
+                if (save_exists(SRAM, here.chapter)) begin_story(true);
+                return INPUT_ACTION_CUE;
+            }
+            begin_story(false);
             break;
         case BAG: pick_object(carried.id[nav.selected]); break;
         case NEARBY: focus = nav.selected; pick_object(here.nearby.id[nav.selected]); break;
@@ -1475,84 +1492,141 @@ static void list_choose(void) {
             else back_out();
             break;
         case RESTORE_CONFIRM:
-            if (nav.selected) restore_saved_game();
-            else back_out();
+            if (nav.selected) {
+                restore_saved_game();
+                return INPUT_ACTION_CUE;
+            }
+            back_out();
             break;
         default: break;
     }
+    return INPUT_DEFAULT;
 }
 
 // Up and Down move through a list screen, L and R page it, and A chooses.
-static void list_press(uint16_t pressed) {
+static InputFeedback list_press(uint16_t pressed) {
     unsigned count = list_count();
     if (nav.screen == SLOT && (pressed & (KEY_UP | KEY_DOWN))) {
         rotate_enabled(&nav.selected, count, (pressed & KEY_DOWN) != 0, slot_row_enabled);
-        return;
+        return INPUT_DEFAULT;
     }
-    if (pressed & KEY_UP) { rotate(&nav.selected, count, false); return; }
-    if (pressed & KEY_DOWN) { rotate(&nav.selected, count, true); return; }
+    if (pressed & KEY_UP) { rotate(&nav.selected, count, false); return INPUT_DEFAULT; }
+    if (pressed & KEY_DOWN) { rotate(&nav.selected, count, true); return INPUT_DEFAULT; }
     if (nav.screen != DIFFICULTY_SETTINGS && count > MENU_LINES && (pressed & (KEY_L | KEY_R))) {
         page_selection(&nav.selected, count, MENU_LINES, (pressed & KEY_R) != 0);
-        return;
+        return INPUT_DEFAULT;
     }
-    if ((pressed & KEY_A) && count) list_choose();
+    return (pressed & KEY_A) && count ? list_choose() : INPUT_DEFAULT;
 }
 
-static void handle_input(uint16_t pressed) {
+static InputFeedback explore_feedback(uint16_t pressed) {
+    unsigned old_focus = focus, old_page = page, old_room_page = room_text_page;
+    if (pressed & (KEY_LEFT | KEY_RIGHT)) award_notice_frames = 0;
+    explore_pressed(pressed);
+    if (old_focus != focus && (pressed & (KEY_L | KEY_R))) return INPUT_MOVE;
+    if (show_room_text && pressed == KEY_B) return INPUT_BACK;
+    if (old_page != page || (show_room_text && old_room_page != room_text_page)) return INPUT_PAGE;
+    return INPUT_DEFAULT;
+}
+
+static InputFeedback keyboard_feedback(uint16_t pressed) {
+    unsigned old_key = keyboard.cursor;
+    bool had_text = keyboard.text[0] != 0;
+    keyboard_pressed(pressed);
+    if ((pressed & DPAD_KEYS) && keyboard.cursor != old_key) return INPUT_MOVE;
+    bool erase = !(pressed & (KEY_START | KEY_B | DPAD_KEYS)) &&
+        ((pressed & KEY_SELECT) || ((pressed & (KEY_A | KEY_R)) == KEY_A && old_key == KEYBOARD_DELETE));
+    if (erase) return had_text ? INPUT_MOVE : INPUT_HANDLED;
+    return INPUT_DEFAULT;
+}
+
+static InputFeedback speech_feedback(uint16_t pressed) {
+    unsigned old_letter = speech.letter, old_word = speech.word, old_count = speech.spoken_count;
+    bool old_delete = speech.delete_focused;
+    speech_pressed(pressed);
+    if (nav.screen == WORDS && (pressed & (KEY_L | KEY_R)) && old_word / WORD_PAGE != speech.word / WORD_PAGE)
+        return INPUT_PAGE;
+    unsigned old_cursor = nav.screen == WORDS ? old_word : old_letter;
+    unsigned cursor = nav.screen == WORDS ? speech.word : speech.letter;
+    if (speech.spoken_count < old_count ||
+        ((pressed & DPAD_KEYS) && (cursor != old_cursor || speech.delete_focused != old_delete)))
+        return INPUT_MOVE;
+    return old_delete && (pressed & KEY_A) ? INPUT_HANDLED : INPUT_DEFAULT;
+}
+
+static InputFeedback handle_input(uint16_t pressed) {
     clamp_action_row();
-    if (title_press(pressed) || start_press(pressed)) return;
+    if (title_press(pressed) || start_press(pressed)) return INPUT_DEFAULT;
     switch (nav.screen) {
         case ACHIEVEMENTS:
-        case ACHIEVEMENT_DETAIL:
+        case ACHIEVEMENT_DETAIL: {
+            unsigned chapter = award_chapter;
             if (pressed & KEY_B) back_out();
             else achievements_press(pressed, SRAM);
-            break;
-        case EXPLORE:
-            if (pressed & (KEY_LEFT | KEY_RIGHT)) award_notice_frames = 0;
-            explore_pressed(pressed);
-            break;
-        case MAP: map_pressed(pressed); break;
-        case STORY_LOG: story_log_press(pressed); break;
-        case COMMAND: keyboard_pressed(pressed); break;
+            return nav.screen == ACHIEVEMENTS && award_chapter != chapter ? INPUT_PAGE : INPUT_DEFAULT;
+        }
+        case EXPLORE: return explore_feedback(pressed);
+        case MAP: {
+            unsigned room = world_selected;
+            map_pressed(pressed);
+            return room != world_selected && (pressed & (DPAD_KEYS | KEY_L | KEY_R))
+                ? INPUT_MOVE : INPUT_DEFAULT;
+        }
+        case STORY_LOG: {
+            unsigned previous = transcript_page;
+            story_log_press(pressed);
+            return previous != transcript_page ? INPUT_PAGE : INPUT_DEFAULT;
+        }
+        case COMMAND: return keyboard_feedback(pressed);
         case NEXT_STEPS: if (pressed & KEY_B) back_out(); else next_steps_press(pressed); break;
-        case HINTS: if (pressed & KEY_B) back_out(); else hints_press(pressed); break;
-        case CONTROLS: if (pressed & KEY_B) back_out(); else controls_press(pressed); break;
+        case HINTS: {
+            unsigned step = hint_step, offset = hint_offset;
+            if (pressed & KEY_B) back_out();
+            else hints_press(pressed);
+            if (hint_step > step) return INPUT_HINT;
+            if (hint_step != step || hint_offset != offset) return INPUT_PAGE;
+            return pressed & KEY_A ? INPUT_HANDLED : INPUT_DEFAULT;
+        }
+        case CONTROLS: {
+            unsigned tab = controls_tab;
+            if (pressed & KEY_B) back_out();
+            else controls_press(pressed);
+            return tab != controls_tab ? INPUT_PAGE : INPUT_DEFAULT;
+        }
         case HINT_HOME: if (pressed & KEY_B) back_out(); else hint_home_press(pressed); break;
         case HINT_BROWSER: if (pressed & KEY_B) back_out(); else hint_browser_press(pressed); break;
         case LETTERS:
-        case WORDS: speech_pressed(pressed); break;
-        case DIAL: dial_pressed(pressed); break;
-        case FINISHED_MENU: finished_menu_press(pressed); break;
-        case FINISHED: finished_press(pressed); break;
+        case WORDS: return speech_feedback(pressed);
+        case DIAL: {
+            unsigned cursor = dial.cursor, digit = dial.digits[cursor];
+            dial_pressed(pressed);
+            return (pressed & DPAD_KEYS) && (cursor != dial.cursor || digit != dial.digits[cursor])
+                ? INPUT_MOVE : INPUT_DEFAULT;
+        }
+        case FINISHED_MENU: return finished_menu_press(pressed);
+        case FINISHED: {
+            unsigned previous = page;
+            finished_press(pressed);
+            return previous != page ? INPUT_PAGE : INPUT_DEFAULT;
+        }
         default:
             if (pressed & KEY_B) back_out();
-            else if (nav.screen == TEXT_REVIEW) text_review_press(pressed);
-            else if (nav.screen == PAUSE) pause_screen_press(pressed);
-            else list_press(pressed);
+            else if (nav.screen == TEXT_REVIEW) {
+                unsigned previous = page;
+                text_review_press(pressed);
+                if (previous != page) return INPUT_PAGE;
+                if (pressed & KEY_A) return INPUT_HANDLED;
+            } else if (nav.screen == PAUSE) return pause_screen_press(pressed);
+            else return list_press(pressed);
             break;
     }
+    return INPUT_DEFAULT;
 }
 
 TRILOGY_INTERNAL bool update(uint16_t pressed) {
     Screen before = nav.screen;
-    unsigned old_controls_tab = controls_tab, old_award_chapter = award_chapter;
-    unsigned row = nav.selected, old_page = page, old_log_page = transcript_page;
-    unsigned old_room_text_page = room_text_page;
-    unsigned old_hint_step = hint_step, old_hint_offset = hint_offset;
-    unsigned old_key = keyboard.cursor, old_letter = speech.letter, old_word = speech.word;
-    unsigned old_spoken_count = speech.spoken_count;
-    bool old_word_delete = speech.delete_focused;
-    unsigned old_focus = focus, old_map_node = world_selected;
-    unsigned old_dial_cursor = dial.cursor;
-    unsigned old_dial_digit = before == DIAL ? dial.digits[dial.cursor] : 0;
-    bool command_had_text = before == COMMAND && keyboard.text[0];
-    bool save_or_restore = (pressed & KEY_A) &&
-        ((before == PAUSE && (row == 2 || (row == 3 && pause_has_save && has_progress))) ||
-         (before == RESTORE_CONFIRM && row == 1) ||
-         (before == FINISHED_MENU && row == 1) || (before == SLOT && row == 0));
-
-    handle_input(pressed);
-    if (save_or_restore) return true;
+    InputFeedback feedback = handle_input(pressed);
+    if (feedback == INPUT_ACTION_CUE) return true;
     if (!status.busy && before != nav.screen && (pressed & KEY_B)) {
         audio_play_ui_cue(AUDIO_CUE_BACK);
         return true;
@@ -1570,51 +1644,12 @@ TRILOGY_INTERNAL bool update(uint16_t pressed) {
         return true;
     }
     if (status.busy || before != nav.screen) return false;
-    if ((nav.screen == PAUSE && row != nav.selected && (pressed & (KEY_L | KEY_R))) ||
-        (nav.screen == CONTROLS && old_controls_tab != controls_tab) ||
-        (nav.screen == ACHIEVEMENTS && award_chapter != old_award_chapter)) {
-        audio_play_ui_cue(AUDIO_CUE_PAGE);
-        return true;
-    }
-    if ((nav.screen == EXPLORE && old_focus != focus && (pressed & (KEY_L | KEY_R))) ||
-        (nav.screen == MAP && old_map_node != world_selected &&
-         (pressed & (KEY_UP | KEY_DOWN | KEY_LEFT | KEY_RIGHT | KEY_L | KEY_R)))) {
-        audio_play_ui_cue(AUDIO_CUE_MOVE);
-        return true;
-    }
-    if (nav.screen == WORDS && (pressed & (KEY_L | KEY_R)) && old_word / WORD_PAGE != speech.word / WORD_PAGE) {
-        audio_play_ui_cue(AUDIO_CUE_PAGE);
-        return true;
-    }
-    bool picker_moved = (pressed & (KEY_UP | KEY_DOWN | KEY_LEFT | KEY_RIGHT)) &&
-        ((nav.screen == COMMAND && keyboard.cursor != old_key) ||
-         (nav.screen == LETTERS && (speech.letter != old_letter || old_word_delete != speech.delete_focused)) ||
-         (nav.screen == WORDS && (speech.word != old_word || old_word_delete != speech.delete_focused)) ||
-         (nav.screen == DIAL && (dial.cursor != old_dial_cursor || dial.digits[dial.cursor] != old_dial_digit)));
-    bool word_erased = (nav.screen == LETTERS || nav.screen == WORDS) && speech.spoken_count < old_spoken_count;
-    bool word_delete_pressed = (nav.screen == LETTERS || nav.screen == WORDS) && old_word_delete && (pressed & KEY_A);
-    bool keyboard_erase = nav.screen == COMMAND &&
-        !(pressed & (KEY_START | KEY_B | DPAD_KEYS)) &&
-        ((pressed & KEY_SELECT) || ((pressed & (KEY_A | KEY_R)) == KEY_A && old_key == KEYBOARD_DELETE));
-    if (picker_moved || word_erased || (keyboard_erase && command_had_text))
-        audio_play_ui_cue(AUDIO_CUE_MOVE);
-    if (picker_moved || word_erased || word_delete_pressed || keyboard_erase) return true;
-    if (nav.screen == HINTS && hint_step > old_hint_step) {
-        audio_play_ui_cue(AUDIO_CUE_HINT);
-        return true;
-    }
-    if (nav.screen == EXPLORE && show_room_text && pressed == KEY_B) {
-        audio_play_ui_cue(AUDIO_CUE_BACK);
-        return true;
-    }
-    if (((nav.screen == EXPLORE || nav.screen == TEXT_REVIEW || nav.screen == FINISHED) && page != old_page) ||
-        (nav.screen == EXPLORE && show_room_text && room_text_page != old_room_text_page) ||
-        (nav.screen == STORY_LOG && transcript_page != old_log_page) ||
-        (nav.screen == HINTS && (hint_step != old_hint_step || hint_offset != old_hint_offset))) {
-        audio_play_ui_cue(AUDIO_CUE_PAGE);
-        return true;
-    }
-    return (pressed & KEY_A) && (nav.screen == HINTS || nav.screen == TEXT_REVIEW);
+    static const AudioCue cues[] = {
+        [INPUT_MOVE] = AUDIO_CUE_MOVE, [INPUT_PAGE] = AUDIO_CUE_PAGE,
+        [INPUT_HINT] = AUDIO_CUE_HINT, [INPUT_BACK] = AUDIO_CUE_BACK
+    };
+    if (feedback > INPUT_HANDLED) audio_play_ui_cue(cues[feedback]);
+    return feedback != INPUT_DEFAULT;
 }
 
 static void remember_primary_menu(void) {
