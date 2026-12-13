@@ -1,4 +1,5 @@
 #include "../actions.h"
+#include "ids.h"
 
 // Zork I's additions to the action menus and its scoped refusals.
 

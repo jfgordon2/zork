@@ -1,4 +1,5 @@
 #include "rules.h"
+#include "ids.h"
 #include "../sights.h"
 #include "../../text.h"
 

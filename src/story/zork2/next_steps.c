@@ -1,4 +1,5 @@
 #include "rules.h"
+#include "ids.h"
 #include "../next_steps.h"
 
 // Zork II's Next steps: each suggestion appears once its puzzle has been

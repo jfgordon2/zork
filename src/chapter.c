@@ -1,13 +1,37 @@
 #include "chapter.h"
+#include "story/zork1/ids.h"
+#include "story/zork2/ids.h"
+#include "story/zork3/ids.h"
 #include "scenes.h"
 #include "story/core.h"
 
 extern const uint8_t story_zork1[], story_zork1_end[], story_zork2[], story_zork2_end[], story_zork3[], story_zork3_end[];
 
-const Chapter chapters[3] = {
-    {"Zork I", "The Great Underground Empire", story_zork1, story_zork1_end, ZORK1_PLAYER, ZORK1_GLOBAL, art_west},
-    {"Zork II", "The Wizard of Frobozz", story_zork2, story_zork2_end, ZORK2_PLAYER, ZORK2_GLOBAL, art_barrow},
-    {"Zork III", "The Dungeon Master", story_zork3, story_zork3_end, ZORK3_PLAYER, ZORK3_GLOBAL, art_stairway},
+const Chapter chapters[CHAPTERS] = {
+    [CHAPTER_ZORK1] = {
+        .title = "Zork I", .subtitle = "The Great Underground Empire",
+        .story = story_zork1, .end = story_zork1_end, .opening = art_west,
+        .player = ZORK1_PLAYER, .local_prop = ZORK1_GLOBAL,
+        .lit_global = ZORK1_LIT, .load_allowed_global = ZORK1_LOAD_ALLOWED, .item_size_property = ZORK1_SIZE,
+        .touched_attr = ZORK1_ATTR_TOUCHED, .invisible_attr = ZORK1_ATTR_INVISIBLE,
+        .transparent_attr = ZORK1_ATTR_TRANSPARENT,
+    },
+    [CHAPTER_ZORK2] = {
+        .title = "Zork II", .subtitle = "The Wizard of Frobozz",
+        .story = story_zork2, .end = story_zork2_end, .opening = art_barrow,
+        .player = ZORK2_PLAYER, .local_prop = ZORK2_GLOBAL,
+        .lit_global = ZORK2_LIT, .load_allowed_global = ZORK2_LOAD_ALLOWED, .item_size_property = ZORK2_SIZE,
+        .worn_attr = ZORK2_ATTR_WORN, .touched_attr = ZORK2_ATTR_TOUCHED,
+        .invisible_attr = ZORK2_ATTR_INVISIBLE, .transparent_attr = ZORK2_ATTR_TRANSPARENT,
+    },
+    [CHAPTER_ZORK3] = {
+        .title = "Zork III", .subtitle = "The Dungeon Master",
+        .story = story_zork3, .end = story_zork3_end, .opening = art_stairway,
+        .player = ZORK3_PLAYER, .local_prop = ZORK3_GLOBAL,
+        .lit_global = ZORK3_LIT, .load_allowed_global = ZORK3_LOAD_ALLOWED, .item_size_property = ZORK3_SIZE,
+        .worn_attr = ZORK3_ATTR_WORN, .touched_attr = ZORK3_ATTR_TOUCHED,
+        .invisible_attr = ZORK3_ATTR_INVISIBLE, .transparent_attr = ZORK3_ATTR_TRANSPARENT,
+    },
 };
 
 const char *const path_names[12] = {"North", "East", "South", "West", "Northeast", "Southeast", "Southwest", "Northwest",
@@ -19,8 +43,7 @@ const uint8_t path_properties[12] = {PROP_NORTH,     PROP_EAST,      PROP_SOUTH,
 
 bool story_dark(unsigned chapter) {
     // LIT is at a different global index in each of the bundled releases.
-    static const uint8_t globals[] = {ZORK1_LIT, ZORK2_LIT, ZORK3_LIT};
-    return z_global(globals[chapter]) == 0;
+    return z_global(chapters[chapter].lit_global) == 0;
 }
 
 static unsigned item_tree_weight(unsigned object, unsigned size_property, unsigned depth) {
@@ -36,12 +59,10 @@ static unsigned item_tree_weight(unsigned object, unsigned size_property, unsign
 }
 
 unsigned story_item_weight(unsigned chapter, unsigned object) {
-    static const uint8_t size_properties[] = {ZORK1_SIZE, ZORK2_SIZE, ZORK3_SIZE};
-    static const uint8_t worn_attributes[] = {0, ZORK2_ATTR_WORN, ZORK3_ATTR_WORN}; // Zork I has nothing to wear
-    if (worn_attributes[chapter] && z_parent(object) == chapters[chapter].player &&
-        z_attr(object, worn_attributes[chapter]))
+    const Chapter *story = &chapters[chapter];
+    if (story->worn_attr && z_parent(object) == story->player && z_attr(object, story->worn_attr))
         return 1;
-    return item_tree_weight(object, size_properties[chapter], 16);
+    return item_tree_weight(object, story->item_size_property, 16);
 }
 
 unsigned story_carried_weight(unsigned chapter) {
@@ -53,27 +74,23 @@ unsigned story_carried_weight(unsigned chapter) {
 }
 
 unsigned story_carrying_capacity(unsigned chapter) {
-    static const uint8_t load_allowed_globals[] = {ZORK1_LOAD_ALLOWED, ZORK2_LOAD_ALLOWED, ZORK3_LOAD_ALLOWED};
     // The story includes the player's fixed SIZE in its limit. The Bag shows
     // only the portion available for carried items.
     enum { PLAYER_BASE_WEIGHT = 5 };
-    unsigned limit = z_global(load_allowed_globals[chapter]) + z_carrying_capacity_bonus();
+    unsigned limit = z_global(chapters[chapter].load_allowed_global) + z_carrying_capacity_bonus();
     return limit > PLAYER_BASE_WEIGHT ? limit - PLAYER_BASE_WEIGHT : 0;
 }
 
 bool story_touched(unsigned chapter, unsigned object) {
-    static const uint8_t touched[] = {ZORK1_ATTR_TOUCHED, ZORK2_ATTR_TOUCHED, ZORK3_ATTR_TOUCHED};
-    return z_attr(object, touched[chapter]);
+    return z_attr(object, chapters[chapter].touched_attr);
 }
 
 static bool story_invisible(unsigned chapter, unsigned object) {
-    static const uint8_t invisible[] = {ZORK1_ATTR_INVISIBLE, ZORK2_ATTR_INVISIBLE, ZORK3_ATTR_INVISIBLE};
-    return z_attr(object, invisible[chapter]);
+    return z_attr(object, chapters[chapter].invisible_attr);
 }
 
 bool story_transparent(unsigned chapter, unsigned object) {
-    static const uint8_t transparent[] = {ZORK1_ATTR_TRANSPARENT, ZORK2_ATTR_TRANSPARENT, ZORK3_ATTR_TRANSPARENT};
-    return z_attr(object, transparent[chapter]);
+    return z_attr(object, chapters[chapter].transparent_attr);
 }
 
 static bool is_letter(char ch) { return (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z'); }

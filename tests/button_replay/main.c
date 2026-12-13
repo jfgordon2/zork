@@ -1,6 +1,7 @@
 // Runs every suite, or one of the gallery, map, golden-trace or memory-audit modes.
 
 #include "button_replay.h"
+#include "story/zork3/ids.h"
 
 int main(int argc, char **argv) {
     if (argc == 4) {

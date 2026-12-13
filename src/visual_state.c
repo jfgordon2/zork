@@ -1,11 +1,13 @@
 #include "visual_state.h"
-#include "save.h"
+#include "story/chapters.h"
 #include "story/sights.h"
 
 // Gathers a watched room's text a line at a time for the running story's
 // sights (story/sights.h), and keeps them in a save.
 
-static const StorySights *const sights[CHAPTERS] = {&zork1_sights, &zork2_sights, &zork3_sights};
+static const StorySights *const sights[CHAPTERS] = {
+    [CHAPTER_ZORK1] = &zork1_sights, [CHAPTER_ZORK2] = &zork2_sights, [CHAPTER_ZORK3] = &zork3_sights,
+};
 static char line[192];
 static unsigned used;
 

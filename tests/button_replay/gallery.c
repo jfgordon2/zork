@@ -1,6 +1,7 @@
 // The QA gallery: screenshots and Examine reports for every room.
 
 #include "button_replay.h"
+#include "story/zork3/ids.h"
 
 static unsigned browse_targets(Screen target_screen) {
     expect_screen(target_screen);

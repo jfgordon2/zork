@@ -1,4 +1,7 @@
 #include <assert.h>
+#include "story/zork1/ids.h"
+#include "story/zork2/ids.h"
+#include "story/zork3/ids.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

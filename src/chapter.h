@@ -5,16 +5,16 @@
 #include "zmachine.h"
 #include "text.h"
 #include "story/attributes.h"
-#include "story/zork1/ids.h"
-#include "story/zork2/ids.h"
-#include "story/zork3/ids.h"
+#include "story/chapters.h"
 
 enum { TARGET_LIMIT = 96 };
 
 typedef struct {
     const char *title, *subtitle;
     const uint8_t *story, *end;
-    unsigned player, local_prop;
+    uint8_t player, local_prop;
+    uint8_t lit_global, load_allowed_global, item_size_property;
+    uint8_t worn_attr, touched_attr, invisible_attr, transparent_attr;
     const Color *opening;
 } Chapter;
 
@@ -25,7 +25,7 @@ enum {
     TARGET_WEST_WALL
 };
 
-extern const Chapter chapters[3];
+extern const Chapter chapters[CHAPTERS];
 extern const char *const path_names[12];
 extern const char *const path_commands[12];
 extern const uint8_t path_properties[12];

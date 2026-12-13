@@ -2,7 +2,7 @@
 #define ZORK_STORY_CORE_H
 
 #include "actions.h"
-#include "../save.h"
+#include "chapters.h"
 
 // The story pieces that interaction.c, menu_filter.c and chapter.c reach
 // without the rest of the story rules (chapter_rules.h), so the story test

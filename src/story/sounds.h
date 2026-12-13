@@ -6,7 +6,6 @@
 #include "../audio.h"
 #include "turn_events.h"
 #include "../chapter.h"
-#include "../save.h"
 
 // One finished command, as the sound effects see it. marked_before holds a bit
 // per object below 256: the objects that were open before a latch command

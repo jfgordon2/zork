@@ -1,6 +1,7 @@
 // Hints and Next steps.
 
 #include "button_replay.h"
+#include "story/zork3/ids.h"
 
 // Next steps rows wrap the way draw_next_steps lays them out.
 static bool next_step_fits(const NextStep *step) {

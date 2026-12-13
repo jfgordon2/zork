@@ -1,4 +1,5 @@
 #include "rules.h"
+#include "ids.h"
 #include "../screens.h"
 #include "../../chapter.h"
 #include "../../travel_rules.h"

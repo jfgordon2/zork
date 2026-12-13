@@ -1,4 +1,5 @@
 #include "rules.h"
+#include "ids.h"
 #include "../screens.h"
 #include "../../chapter.h"
 #include "../../room_visuals.h"

@@ -1,4 +1,5 @@
 #include "rules.h"
+#include "ids.h"
 #include "../../chapter.h"
 
 // Zork II's achievements: what each award watches for, and when a hidden

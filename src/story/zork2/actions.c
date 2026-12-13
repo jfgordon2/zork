@@ -1,4 +1,5 @@
 #include "../actions.h"
+#include "ids.h"
 
 // Zork II's additions to the action menus, the robot's orders, and its scoped
 // refusals.

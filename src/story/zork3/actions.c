@@ -1,4 +1,5 @@
 #include "../actions.h"
+#include "ids.h"
 #include "rules.h"
 
 // Zork III's additions to the action menus (the time machine, the sundial,

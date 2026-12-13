@@ -1,5 +1,6 @@
 # Project documentation
 
+- [Cartridge architecture](architecture.md) explains where chapter rules, shared code, and tests belong.
 - [Player guide](player-guide.md) covers paths, hints, the map, commands, and saves.
 - [Trilogy audio implementation plan](superpowers/plans/2026-12-01-trilogy-audio.md) covers music, playback and the 80-file RPG effects inventory.
 - [Audio prototype benchmarks](audits/audio-prototype-benchmarks.md) record the early mGBA playback and menu timing measurements.
