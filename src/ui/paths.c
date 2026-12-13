@@ -12,6 +12,7 @@
 #include "../video.h"
 #include "../zmachine.h"
 #include "map_view.h"
+#include "../route_guidance.h"
 #include "route_warnings.h"
 #include "theme.h"
 #include "ui_state.h"

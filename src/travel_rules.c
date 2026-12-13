@@ -143,6 +143,9 @@ unsigned known_travel_destination(unsigned chapter, unsigned room, unsigned dire
     unsigned destination = fixed_exit_destination(room, direction);
     if (destination == room) return 0;
     if (path_restriction(chapter, room, direction, destination)) return 0;
+    if (rules->swim_destination && direction == swim_direction(chapter, room)) return rules->swim_destination;
+    unsigned passage = stateful_passage_destination(chapter, room, direction);
+    if (passage) return passage;
     return rules->known_destination ? rules->known_destination(room, direction, destination) : destination;
 }
 

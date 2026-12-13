@@ -244,8 +244,6 @@ static bool zork1_unplanned_exit(unsigned room, unsigned direction) {
 }
 
 static unsigned zork1_known_destination(unsigned room, unsigned direction, unsigned destination) {
-    unsigned passage = stateful_passage_destination(0, room, direction);
-    if (passage) return passage;
     if (destination == ZORK1_BAT_ROOM || rainbow_exit(room, direction) || requires_boat(0, room, destination))
         return 0;
     return destination;
@@ -290,7 +288,17 @@ static unsigned zork1_passage_kind(unsigned from, unsigned direction, unsigned t
     return zork1_maze_descent(0, from, direction) ? PASSAGE_FIXED_DESCENT : PASSAGE_ORDINARY;
 }
 
+// Once both ends are known, a route may plan to tie the rope and climb down from the dome.
+static unsigned zork1_rope_landing(const uint8_t visited[VISITED_BYTES]) {
+    return !z_global(ZORK1_DOME_ROPE_TIED) && visited_has(visited, ZORK1_DOME_ROOM) &&
+           visited_has(visited, ZORK1_TORCH_ROOM) && dome_rope_available(0) ? ZORK1_TORCH_ROOM : 0;
+}
+
+static bool zork1_rope_descent(unsigned room, unsigned direction) { return dome_descent(0, room, direction); }
+
 const TravelRules zork1_travel = {
+    .rope_landing = zork1_rope_landing,
+    .rope_descent = zork1_rope_descent,
     .refusal_worth_reading = zork1_refusal_worth_reading,
     .path_restriction = zork1_path_restriction,
     .passage_destination = zork1_passage_destination,

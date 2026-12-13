@@ -23,7 +23,7 @@ enum { ARRIVAL_BY_EXIT, ARRIVAL_RETURNED, ARRIVAL_FORCED, ARRIVAL_CARRIED };
 enum { PASSAGE_ORDINARY, PASSAGE_LIVE_RETURN, PASSAGE_LIVE_DESCENT, PASSAGE_FIXED_DESCENT };
 
 // How one story's paths behave. Each hook may be NULL when the story has no
-// such rule, except known_destination. travel_rules.c holds the parts the
+// such rule. travel_rules.c holds the parts the
 // stories share and asks these hooks for the rest.
 typedef struct {
     // A refusal message the map keeps, because it tells the player something.
@@ -38,7 +38,7 @@ typedef struct {
     bool (*observed_transfer)(const GraphEdge *edge);
     // An exit whose destination Paths should never plan around.
     bool (*unplanned_exit)(unsigned room, unsigned direction);
-    // The story's last word on a plain exit's destination (0 for unknown).
+    // The story's last word on a plain exit, after checking live passages (0 if unknown).
     unsigned (*known_destination)(unsigned room, unsigned direction, unsigned destination);
     // A room whose listed exits to one destination are not interchangeable.
     bool (*path_alias_blocked)(unsigned room, unsigned destination);
@@ -48,10 +48,13 @@ typedef struct {
     unsigned (*routine_path)(unsigned room, unsigned direction);
     // A fixed answer for which direction a recorded move took, or GRAPH_DIR_OTHER.
     unsigned (*fixed_traversal)(unsigned room, unsigned direction, unsigned destination);
-    // The exit taken by swimming from a shore, or GRAPH_DIR_OTHER, and the
-    // command that swims it.
+    // The direction and destination for swimming from a shore, and its command.
     unsigned (*swim_direction)(unsigned room);
+    uint8_t swim_destination;
     const char *swim_command;
+    // A route that can be prepared by tying a rope, and that rope's descent.
+    unsigned (*rope_landing)(const uint8_t visited[VISITED_BYTES]);
+    bool (*rope_descent)(unsigned room, unsigned direction);
     // An exit whose bare command only explains how to go (the stream needs the boat).
     bool (*instruction_exit)(unsigned room, unsigned direction);
     // A room that spins, so the story picks its exits at random until it stops.

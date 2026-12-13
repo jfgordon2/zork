@@ -46,12 +46,6 @@ static bool zork1_climb_above(unsigned room, unsigned destination) {
            (room == ZORK1_CAVE_BELOW_ALTAR && destination == ZORK1_ALTAR);
 }
 
-// Once both ends are known, a route may plan to tie the rope and climb down from the dome.
-static unsigned zork1_rope_landing(const uint8_t visited[VISITED_BYTES]) {
-    return !z_global(ZORK1_DOME_ROPE_TIED) && visited_has(visited, ZORK1_DOME_ROOM) &&
-           visited_has(visited, ZORK1_TORCH_ROOM) && dome_rope_available(0) ? ZORK1_TORCH_ROOM : 0;
-}
-
 static const char *zork1_entry_warning(unsigned room, unsigned direction) {
     if (room == ZORK1_CYCLOPS_ROOM && direction == GRAPH_DIR_UP && z_global(ZORK1_CYCLOPS_PASSABLE) &&
         zork1_treasure_room_thief_attack())
@@ -134,8 +128,6 @@ static const WorldPatternRoom zork1_map_patterns[] = {
     {0, ZORK1_FOREST_221, 2, 2},
 };
 
-static bool zork1_rope_descent(unsigned room, unsigned direction) { return dome_descent(0, room, direction); }
-
 static const char *zork1_route_hint(unsigned room, unsigned direction) {
     return dome_descent(0, room, direction) && !z_global(ZORK1_DOME_ROPE_TIED) ? "Tie rope to railing" : NULL;
 }
@@ -156,8 +148,6 @@ const StoryScreens zork1_screens = {
     .map_passage_count = sizeof zork1_map_passages / sizeof *zork1_map_passages,
     .stateful_vertical = zork1_stateful_vertical,
     .climb_above = zork1_climb_above,
-    .rope_landing = zork1_rope_landing,
-    .rope_descent = zork1_rope_descent,
     .route_hint = zork1_route_hint,
     .transfer_label = zork1_transfer_label,
     .entry_warning = zork1_entry_warning,

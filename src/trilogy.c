@@ -24,6 +24,7 @@
 #include "travel_rules.h"
 #include "trilogy_internal.h"
 #include "ui/map_view.h"
+#include "route_guidance.h"
 #include "ui/ui_state.h"
 #include "visual_state.h"
 #include "profile.h"

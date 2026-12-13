@@ -24,6 +24,7 @@
 #include "ui/achievements_view.h"
 #include "ui/hints_view.h"
 #include "ui/map_view.h"
+#include "route_guidance.h"
 #include "ui/pause_menu.h"
 #include "ui/paths.h"
 #include "ui/pickers.h"
