@@ -75,10 +75,31 @@ static int advance(char ch) {
     return glyph(ch)->width + 1;
 }
 
-static int letter(int x, int y, char ch, Color color, int scale) {
+#ifndef VISUAL_QA
+// Draws only the part of a letter that is on screen. Kept out of letter() so the
+// usual case stays fast.
+__attribute__((noinline)) static void clipped_letter(int x, int y, const Glyph *g, Color color, int scale) {
+    for (int row = 0; row < 7; row++)
+        for (int col = 0; col < g->width; col++)
+            if (g->row[row] & (1 << col))
+                for (int py = y + row * scale; py < y + (row + 1) * scale; py++)
+                    for (int px = x + col * scale; px < x + (col + 1) * scale; px++)
+                        if ((unsigned)px < SCREEN_W && (unsigned)py < SCREEN_H) set_pixel(px, py, color);
+}
+#endif
+
+// Inlined: as a separate call it makes most screens a frame slower.
+__attribute__((always_inline)) static inline int letter(int x, int y, char ch, Color color, int scale) {
     const Glyph *g = glyph(ch);
     int next = x + (g->width + 1) * scale;
-    if (drawing_suppressed) return next;
+    if (video_drawing_suppressed) return next;
+#ifndef VISUAL_QA
+    // Host builds abort on text that doesn't fit, so the replay tests catch it.
+    if (x < 0 || y < 0 || x + g->width * scale > SCREEN_W || y + 7 * scale > SCREEN_H) {
+        clipped_letter(x, y, g, color, scale);
+        return next;
+    }
+#endif
     for (int row = 0; row < 7; row++) {
         for (int col = 0; col < g->width; col++) {
             if (g->row[row] & (1 << col)) {
@@ -91,7 +112,7 @@ static int letter(int x, int y, char ch, Color color, int scale) {
 }
 
 void label(int x, int y, const char *text, Color color) {
-    if (drawing_suppressed) return;
+    if (video_drawing_suppressed) return;
     while (*text) x = letter(x, y, *text++, color, 1);
 }
 

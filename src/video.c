@@ -7,11 +7,11 @@
 #define REG32(address) (*(volatile uint32_t *)(address))
 #define VRAM ((Color *)0x06000000)
 
-Color framebuffer[SCREEN_W * SCREEN_H] __attribute__((aligned(4)));
-bool drawing_suppressed;
+Color video_framebuffer[SCREEN_W * SCREEN_H] __attribute__((aligned(4)));
+bool video_drawing_suppressed;
 
 void video_suppress_drawing(bool suppress) {
-    drawing_suppressed = suppress;
+    video_drawing_suppressed = suppress;
 }
 
 static void copy_words(void *dst, const void *src, unsigned words) {
@@ -52,7 +52,7 @@ void wait_frame(void) {
 
 void present(void) {
     wait_frame();
-    copy_words(VRAM, framebuffer, SCREEN_W * SCREEN_H / 2);
+    copy_words(VRAM, video_framebuffer, SCREEN_W * SCREEN_H / 2);
     REG16(0x04000000) = 0x0403;
 }
 
@@ -65,14 +65,14 @@ void scene_rows(int y, const Color *pixels, int rows) {
     // Host replay tests render complete frames without GBA DMA registers.
     for (int row = 0; row < rows; row++)
         for (int col = 0; col < SCREEN_W; col++)
-            framebuffer[(y + row) * SCREEN_W + col] = pixels[row * SCREEN_W + col];
+            video_framebuffer[(y + row) * SCREEN_W + col] = pixels[row * SCREEN_W + col];
 #else
-    copy_words(framebuffer + y * SCREEN_W, pixels, SCREEN_W * rows / 2);
+    copy_words(video_framebuffer + y * SCREEN_W, pixels, SCREEN_W * rows / 2);
 #endif
 }
 
 void draw_masked_pixels(int x, int y, int width, int height, const Color *pixels, bool mirrored) {
-    if (drawing_suppressed) return;
+    if (video_drawing_suppressed) return;
     int left = x < 0 ? -x : 0;
     int right = x + width > SCREEN_W ? SCREEN_W - x : width;
     int top = y < 0 ? -y : 0;
@@ -82,7 +82,7 @@ void draw_masked_pixels(int x, int y, int width, int height, const Color *pixels
     int start = mirrored ? width - 1 - left : left;
     for (int row = top; row < bottom; row++) {
         const Color *source = pixels + row * width;
-        Color *dest = framebuffer + (y + row) * SCREEN_W + (x + left);
+        Color *dest = video_framebuffer + (y + row) * SCREEN_W + (x + left);
         for (int col = left, i = start; col < right; col++, i += direction, dest++) {
             // Packed sprites mark opaque RGB555 pixels with bit 15.
             if (source[i] & 0x8000) *dest = source[i] & 0x7fff;
@@ -100,20 +100,20 @@ static Color blend(Color foreground, Color background, unsigned opacity) {
 }
 
 void tint_rect(int x, int y, int width, int height, Color color, unsigned opacity) {
-    if (drawing_suppressed) return;
+    if (video_drawing_suppressed) return;
     for (int row = y; row < y + height; row++) {
-        Color *line = framebuffer + row * SCREEN_W + x;
+        Color *line = video_framebuffer + row * SCREEN_W + x;
         for (int col = 0; col < width; col++) line[col] = blend(color, line[col], opacity);
     }
 }
 
 void ground_shadow(int x, int y, int width) {
-    if (drawing_suppressed) return;
+    if (video_drawing_suppressed) return;
     static const uint8_t opacity[] = {2, 4, 5, 3, 1};
     static const uint8_t inset[] = {5, 2, 0, 2, 5};
     for (int row = 0; row < 5; row++) {
         if (y + row < 0 || y + row >= SCREEN_H) continue;
-        Color *line = framebuffer + (y + row) * SCREEN_W;
+        Color *line = video_framebuffer + (y + row) * SCREEN_W;
         int left = x + inset[row], right = x + width - inset[row];
         if (left < 0) left = 0;
         if (right > SCREEN_W) right = SCREEN_W;
@@ -122,19 +122,19 @@ void ground_shadow(int x, int y, int width) {
 }
 
 void pixel(int x, int y, Color color) {
-    if (drawing_suppressed) return;
+    if (video_drawing_suppressed) return;
     set_pixel(x, y, color);
 }
 
 #ifdef VISUAL_QA
 // Host-test hook: lets the replay QA check pixels the renderer drew.
-Color visual_qa_pixel(int x, int y) { return framebuffer[y * SCREEN_W + x]; }
+Color visual_qa_pixel(int x, int y) { return video_framebuffer[y * SCREEN_W + x]; }
 #endif
 
 void fill(int x, int y, int w, int h, Color color) {
-    if (drawing_suppressed) return;
+    if (video_drawing_suppressed) return;
     for (int row = y; row < y + h; row++) {
-        Color *line = framebuffer + row * SCREEN_W + x;
+        Color *line = video_framebuffer + row * SCREEN_W + x;
         for (int col = 0; col < w; col++) line[col] = color;
     }
 }
