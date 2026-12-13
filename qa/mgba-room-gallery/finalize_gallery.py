@@ -362,7 +362,7 @@ Hallway 169's post-button route and state frames use the open-panel artwork. The
 
 ## Inputs and scripts
 
-Every save and trace log the plan uses is committed under [route-data/](route-data/) (the original audit harness sources are in each folder's `generators/`), alongside the [checkpoints/](checkpoints/) saves built by `route_saves.c`. To refresh: `python3 qa/mgba-room-gallery/refresh_screenshots.py prepare`, run the printed command in mGBA's Scripting window, then `... finalize`. For a named subset, set `galleryRefreshSet` and load `refresh-sets.lua`.
+Every save and trace log the plan uses is committed under [route-data/](route-data/), alongside the [checkpoints/](checkpoints/) saves built by `route_saves.c`. To refresh: `python3 qa/mgba-room-gallery/refresh_screenshots.py prepare`, run the printed command in mGBA's Scripting window, then `... finalize`. For a named subset, set `galleryRefreshSet` and load `refresh-sets.lua`.
 
 To review focus boxes around artwork embedded in backgrounds, set
 `ZORK_FOCUS_REVIEW_DIR` to an existing directory when running
