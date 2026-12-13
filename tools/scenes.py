@@ -105,7 +105,8 @@ def write_make(rows, output):
             continue
         flip = " --flip-horizontal" if row["flip"] else ""
         lines += [
-            f"build/{row['name']}.rgb555: assets/{row['source']}.png tools/scene.py Makefile | build",
+            f"build/{row['name']}.rgb555: assets/{row['source']}.png tools/scene.py Makefile"
+            " $(SCENE_MANIFEST) | build",
             f"\t$(PYTHON) tools/scene.py{flip} $< $@",
         ]
     return lines

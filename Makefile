@@ -1,5 +1,15 @@
 .DEFAULT_GOAL := all
 
+CLEAN_GOALS := $(filter clean distclean,$(MAKECMDGOALS))
+BUILD_GOALS := $(filter-out clean distclean,$(MAKECMDGOALS))
+ifneq ($(and $(CLEAN_GOALS),$(BUILD_GOALS)),)
+# Finish cleanup before Make reads or generates any build dependencies.
+.PHONY: $(MAKECMDGOALS) rebuild-after-clean
+$(MAKECMDGOALS): rebuild-after-clean
+rebuild-after-clean:
+	$(MAKE) $(CLEAN_GOALS)
+	$(MAKE) $(BUILD_GOALS)
+else
 CROSS ?= arm-none-eabi-
 PYTHON ?= python3
 HOST_CC ?= cc
@@ -15,7 +25,7 @@ SCENE_LIST = build/scenes.def
 # tools/audio_samples.py writes AUDIO_PCM (build/audio.mk) and the sample list
 # that audio_samples.S and audio.c include (build/audio_samples.def).
 AUDIO_MANIFEST = assets/audio/manifest.tsv
-ifeq ($(filter clean distclean,$(MAKECMDGOALS)),)
+ifeq ($(CLEAN_GOALS),)
 include build/scenes.mk build/audio.mk
 endif
 ENCOUNTER_ART = assets/encounter-options/imagegen-sprites
@@ -314,7 +324,7 @@ build/trilogy-scenes-host.o: build/trilogy-scenes-host.S
 
 build/stories.o: stories/zork1.z3 stories/zork2.z3 stories/zork3.z3
 
-build/%.rgb555: assets/%.png tools/scene.py Makefile | build
+build/%.rgb555: assets/%.png tools/scene.py Makefile $(SCENE_MANIFEST) | build
 	$(PYTHON) tools/scene.py $< $@
 
 build:
@@ -324,3 +334,5 @@ build/ui: | build
 	mkdir -p $@
 
 -include $(TRILOGY:.o=.d)
+
+endif
