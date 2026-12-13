@@ -93,13 +93,16 @@ __attribute__((always_inline)) static inline int letter(int x, int y, char ch, C
     const Glyph *g = glyph(ch);
     int next = x + (g->width + 1) * scale;
     if (video_drawing_suppressed) return next;
-#ifndef VISUAL_QA
-    // Host builds abort on text that doesn't fit, so the replay tests catch it.
     if (x < 0 || y < 0 || x + g->width * scale > SCREEN_W || y + 7 * scale > SCREEN_H) {
+#ifdef VISUAL_QA
+        // Single pixels already check their bounds in set_pixel(). Scaled
+        // glyphs use fill(), which has no bounds check.
+        if (scale != 1) visual_qa_abort();
+#else
         clipped_letter(x, y, g, color, scale);
         return next;
-    }
 #endif
+    }
     for (int row = 0; row < 7; row++) {
         for (int col = 0; col < g->width; col++) {
             if (g->row[row] & (1 << col)) {
