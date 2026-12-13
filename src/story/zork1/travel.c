@@ -277,8 +277,8 @@ static unsigned zork1_hatch_direction(unsigned from, unsigned to) { return trapd
 static unsigned zork1_shut_behind(unsigned from, unsigned to) { return trapdoor_shut_behind(0, from, to); }
 
 // The river carried the boat, or the mirror swapped rooms.
-static unsigned zork1_arrival(unsigned from, unsigned to, const char *response, AudioCue cue) {
-    (void)cue;
+static unsigned zork1_arrival(unsigned from, unsigned to, const char *response, unsigned events) {
+    (void)events;
     return river_drift(0, from, to) || river_current(0, to, response) || zork1_mirror_crossing(0, from, to)
         ? ARRIVAL_CARRIED : ARRIVAL_BY_EXIT;
 }

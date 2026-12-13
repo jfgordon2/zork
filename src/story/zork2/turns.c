@@ -1,4 +1,5 @@
 #include "rules.h"
+#include "../turn_events.h"
 #include "../../chapter.h"
 
 // What Zork II learns from the player's turns: the Wizard's spells, heard as he
@@ -44,4 +45,14 @@ unsigned zork2_distant_targets(unsigned room, unsigned object, const uint8_t vis
     if (visited_has(visited, ZORK2_CERBERUS_ROOM)) ids[count++] = ZORK2_CERBERUS_208;
     if (visited_has(visited, ZORK2_TROPHY_ROOM)) ids[count++] = ZORK2_TROPHY_CABINET_222;
     return count;
+}
+
+unsigned zork2_turn_events(unsigned before, unsigned after, const char *response) {
+    (void)before;
+    unsigned events = 0;
+    if (after == ZORK2_LANDING && text_has(response, "conquered the Wizard of Frobozz")) events |= TURN_VICTORY;
+    if (text_has(response, "the balloon did not survive") ||
+        text_has(response, "crash into the jagged cliffs of the Flathead Mountains") ||
+        text_has(response, "Sadly, you were still attached to the ledge")) events |= TURN_WRECK;
+    return events;
 }

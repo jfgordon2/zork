@@ -10,6 +10,7 @@
 const ChapterRules chapter_rules[CHAPTERS] = {
     {
         .next_steps = zork1_next_steps,
+        .turn_events = zork1_turn_events,
         .award_before_turn = zork1_award_before_turn,
         .award_turn = zork1_award_turn,
         .award_hinted = zork1_award_hinted,
@@ -31,6 +32,7 @@ const ChapterRules chapter_rules[CHAPTERS] = {
     },
     {
         .next_steps = zork2_next_steps,
+        .turn_events = zork2_turn_events,
         .award_before_turn = zork2_award_before_turn,
         .award_turn = zork2_award_turn,
         .award_hinted = zork2_award_hinted,
@@ -52,6 +54,7 @@ const ChapterRules chapter_rules[CHAPTERS] = {
     },
     {
         .next_steps = zork3_next_steps,
+        .turn_events = zork3_turn_events,
         .award_before_turn = zork3_award_before_turn,
         .award_turn = zork3_award_turn,
         .award_hinted = zork3_award_hinted,
@@ -63,7 +66,7 @@ const ChapterRules chapter_rules[CHAPTERS] = {
         .screens = &zork3_screens,
         .puzzle_room = ZORK3_ROYAL_PUZZLE_ROOM,
         .lantern = ZORK3_LAMP_126, .lantern_turns = 650,
-        .trilogy_won = "Your potential is",
+        .trilogy_finale = true,
     },
 };
 

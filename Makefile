@@ -128,7 +128,7 @@ STORY_RULES = src/story/chapter_rules.c $(foreach n,1 2 3,src/story/zork$(n)/nex
               src/story/zork$(n)/music.c src/story/zork$(n)/travel.c \
               src/story/zork$(n)/room_art.c src/story/zork$(n)/sounds.c src/story/zork$(n)/screens.c \
               src/story/zork$(n)/clocks.c) \
-              src/story/zork1/turns.c src/story/zork2/turns.c src/story/zork3/puzzle_art.c $(STORY_CORE)
+              $(foreach n,1 2 3,src/story/zork$(n)/turns.c) src/story/zork3/puzzle_art.c $(STORY_CORE)
 
 # Each host build also writes build/<name>.deps, the headers and other files its C
 # sources include, so a change to any of them rebuilds it with no list kept here.

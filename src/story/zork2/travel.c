@@ -192,9 +192,9 @@ static bool zork2_spinning_room(unsigned room) { return carousel_room(1, room); 
 static bool zork2_spin_stopped(void) { return carousel_stopped(1); }
 
 // The gas cage and the bank's curtain of light move the player, and so does the banker.
-static unsigned zork2_arrival(unsigned from, unsigned to, const char *response, AudioCue cue) {
+static unsigned zork2_arrival(unsigned from, unsigned to, const char *response, unsigned events) {
     (void)response;
-    (void)cue;
+    (void)events;
     return cage_transfer(1, from, to) || bank_portal(1, from, to) || banker_escort(1, from, to)
         ? ARRIVAL_CARRIED : ARRIVAL_BY_EXIT;
 }

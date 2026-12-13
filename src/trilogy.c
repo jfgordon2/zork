@@ -449,16 +449,16 @@ static bool lantern_switched(const char *reply) {
     return text_has(reply, on) || text_has(reply, off);
 }
 
-static AudioCue committed_story_cue(unsigned after, bool found_cyclops_clue, bool heard_spell) {
+static AudioCue committed_story_cue(unsigned after, unsigned events, bool found_cyclops_clue, bool heard_spell) {
     if (!turn_room) return AUDIO_CUE_NONE; // Startup and restore have no submitted turn.
     const StorySounds *sounds = story_sounds();
     SoundTurn turn = {
-        .before = turn_room, .after = after, .command = pending_command, .response = response,
+        .events = events, .before = turn_room, .after = after, .command = pending_command, .response = response,
         .marked_before = sound_state_before, .visited = world.visited, .nearby = &here.nearby,
     };
     AudioCue cue;
     if (sounds->cue(CUE_OPENING, &turn, &cue)) return cue;
-    if (text_has(response, "You have died")) return AUDIO_CUE_DEATH;
+    if (events & TURN_DEATH) return AUDIO_CUE_DEATH;
     if (sounds->cue(CUE_EVENTS, &turn, &cue)) return cue;
     if (text_has(response, "One of the matches starts to burn.")) return AUDIO_CUE_MATCH;
     if (lantern_switched(response)) return AUDIO_CUE_LAMP;
@@ -546,14 +546,13 @@ static unsigned infer_move_direction(unsigned from, unsigned to) {
     return GRAPH_DIR_OTHER;
 }
 
-static void record_room_arrival(unsigned after, AudioCue cue) {
+static void record_room_arrival(unsigned after, unsigned events) {
     unsigned direction = travel_room ? travel_direction : infer_move_direction(turn_room, after);
     unsigned expected = direction < GRAPH_DIR_OTHER ? fixed_exit_destination(turn_room, direction) : 0;
-    unsigned kind = arrival_kind(here.chapter, turn_room, after, response, cue);
+    unsigned kind = arrival_kind(here.chapter, turn_room, after, response, events);
     if (kind == ARRIVAL_RETURNED) {
         world_graph_record_transfer(&graph, turn_room, after);
-    } else if (kind == ARRIVAL_FORCED || cue == AUDIO_CUE_BAT ||
-               cue == AUDIO_CUE_DEATH || cue == AUDIO_CUE_REVIVAL || cue == AUDIO_CUE_WRECK ||
+    } else if (kind == ARRIVAL_FORCED || (events & (TURN_BAT_CARRY | TURN_DEATH | TURN_REVIVAL | TURN_WRECK)) ||
                text_has(response, "You can't go that way.")) {
         world_graph_record(&graph, turn_room, GRAPH_DIR_OTHER, after);
     } else if (kind == ARRIVAL_CARRIED || movable_container(here.chapter, turn_container) ||
@@ -617,12 +616,14 @@ TRILOGY_INTERNAL void complete_turn(void) {
     bool looked = result == Z_PROMPT && turn_room && turn_room_look && !restore_completed;
     bool was_dark = here.dark;
     bool restore_failed = !turn_room && text_has(response, "Save could not be read. A new game is starting.");
-    AudioCue cue = committed_story_cue(after, found_cyclops_clue,
+    unsigned events = rules->turn_events(turn_room, after, response);
+    if (text_has(response, "You have died")) events |= TURN_DEATH;
+    AudioCue cue = committed_story_cue(after, events, found_cyclops_clue,
                                       rules->known_spells && known_spells != rules->known_spells());
     AwardTurn award_turn = {
         .chapter = here.chapter, .before = turn_room, .after = after, .response = response,
         .previous_spells = known_spells,
-        .victory = cue == AUDIO_CUE_VICTORY, .restored = restored_snapshot, .latch_command = latch_command,
+        .victory = turn_room && (events & TURN_VICTORY), .restored = restored_snapshot, .latch_command = latch_command,
         .carried_before = sound_state_before,
     };
     if (award_story_turn(&award_turn, world.visited, &world.notes)) save_write_achievements(SRAM, award_ledger);
@@ -632,7 +633,7 @@ TRILOGY_INTERNAL void complete_turn(void) {
     // The Royal Puzzle's steps and ladder attempts depend on the grid square.
     // Only an actual arrival can establish an edge into or out of that room.
     if (turn_room && after != turn_room) {
-        record_room_arrival(after, cue);
+        record_room_arrival(after, events);
     } else if (travel_room && travel_room != rules->puzzle_room &&
                !moving_room(here.chapter, travel_room) && !movable_container(here.chapter, turn_container)) {
         world_graph_blocked(&graph, travel_room, travel_direction);
@@ -644,7 +645,7 @@ TRILOGY_INTERNAL void complete_turn(void) {
     text_pages();
     if (result == Z_ENDED) nav.screen = FINISHED;
     status.finished_prompt = text_has(response, "Would you like to restart the game from the beginning");
-    status.successful_ending = rules->trilogy_won && status.finished_prompt && text_has(response, rules->trilogy_won);
+    status.successful_ending = rules->trilogy_finale && status.finished_prompt && (events & TURN_VICTORY);
     if (status.finished_prompt) {
         remove_finished_parser_prompt();
         nav.screen = FINISHED;

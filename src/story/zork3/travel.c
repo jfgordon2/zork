@@ -1,4 +1,5 @@
 #include "rules.h"
+#include "../turn_events.h"
 #include "../../chapter.h"
 #include "../../travel_rules.h"
 #include "../../zmachine.h"
@@ -240,12 +241,12 @@ static unsigned zork3_swim_direction(unsigned room) { return shore_swim_directio
 // The Scenic Vista's view returns the player, running out of air pushes them
 // up to the lake, and the mirror box, the museum's eras, the rope, the prison
 // cell and the dungeon's knock all carry them.
-static unsigned zork3_arrival(unsigned from, unsigned to, const char *response, AudioCue cue) {
+static unsigned zork3_arrival(unsigned from, unsigned to, const char *response, unsigned events) {
     if (scenic_vista_return(2, to, response)) return ARRIVAL_RETURNED;
     if (forced_surface(2, from, to, response)) return ARRIVAL_FORCED;
     return mirror_interior(2, from) || mirror_interior(2, to) || museum_time_jump(2, from, to) ||
            cliff_rope_lift(2, from, to) || prison_rotation(2, from, to) ||
-           (cue == AUDIO_CUE_KNOCK && dungeon_admission(2, from, to))
+           (events & TURN_DUNGEON_ADMISSION)
         ? ARRIVAL_CARRIED : ARRIVAL_BY_EXIT;
 }
 

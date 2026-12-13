@@ -16,8 +16,7 @@ static void zork1_before_turn(unsigned room) {
 
 // The end of the game.
 static AudioCue opening_cue(const SoundTurn *turn) {
-    SOUND_TURN(turn);
-    if (zork1_barrow_finished() && text_has(response, "mastered the first part")) return AUDIO_CUE_VICTORY;
+    if (turn->events & TURN_VICTORY) return AUDIO_CUE_VICTORY;
     return AUDIO_CUE_NONE;
 }
 
@@ -109,7 +108,7 @@ static AudioCue late_cue(const SoundTurn *turn) {
             return AUDIO_CUE_CYCLOPS_FLEE;
         if (text_has(response, "falls fast asleep")) return AUDIO_CUE_CYCLOPS_SLEEP;
     }
-    if (after != turn_room && text_has(response, "bat grabs you by the scruff"))
+    if (turn->events & TURN_BAT_CARRY)
         return AUDIO_CUE_BAT;
     return AUDIO_CUE_NONE;
 }

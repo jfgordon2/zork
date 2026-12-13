@@ -3,6 +3,8 @@
 
 #include "../chapter_rules.h"
 
+unsigned zork3_turn_events(unsigned before, unsigned after, const char *response);
+
 // Zork III's entries in chapter_rules.
 void zork3_next_steps(NextStepList *list, unsigned player);
 void zork3_award_before_turn(unsigned player_parent);

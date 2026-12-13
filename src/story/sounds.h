@@ -4,6 +4,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 #include "../audio.h"
+#include "turn_events.h"
 #include "../chapter.h"
 #include "../save.h"
 
@@ -11,6 +12,7 @@
 // per object below 256: the objects that were open before a latch command
 // (open, close, lock, unlock, shut), and otherwise what the player carried.
 typedef struct {
+    unsigned events;
     unsigned before, after; // The player's room before and after the command.
     const char *command, *response;
     const uint8_t *marked_before;
