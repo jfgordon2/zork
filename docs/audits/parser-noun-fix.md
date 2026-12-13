@@ -215,8 +215,8 @@ saves the interpreter snapshot once per menu batch; each candidate restores from
 baseline instead of recopying it before every probe. Effect comparisons remain capped at
 24 per menu (the audited maximum is 16).
 
-Run `build/transcript-replay-test --dump-action-profiles tests/fixtures/action-profiles.tsv`
-to refresh the source data after changing story action behavior, then run `make test`.
+Run `make regen-action-profiles` to update `data/action-profiles.tsv` after changing
+story action behavior, then run `make test` and `make test-action-profiles`.
 The tests catch newly discovered verbs on the audited routes and state families; states
 outside that audit can still need more mask coverage. `make test` and the ARM7TDMI ROM
 build pass. Live mGBA latency is still unverified because the emulator is stuck in its
