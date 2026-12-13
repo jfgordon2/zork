@@ -126,7 +126,11 @@ typedef struct {
     bool (*sees_in_darkness)(void);
     // The story's sword glows when danger is near.
     bool glowing_sword;
+    // What a finished command did, as TURN_ bits (story/turn_events.h): the
+    // story's victory, a bat carry, a wreck, a revival or a dungeon admission.
+    // The sounds, the map and the achievements all read the same bits.
     unsigned (*turn_events)(unsigned before, unsigned after, const char *response);
+    // This story's victory wins the whole trilogy (Zork III).
     bool trilogy_finale;
 } ChapterRules;
 
