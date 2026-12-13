@@ -921,6 +921,20 @@ static void check_exact_save_boundaries(void) {
     start(0);
 }
 
+static void check_save_format(void) {
+    static uint8_t slots[SRAM_SIZE];
+    start(0);
+    assert(save_write(slots, 0, &(RunState){.seen = visited}));
+    assert(save_exists(slots, 0));
+    assert(save_read(slots, 0, &(RunState){.seen = visited}));
+
+    // Only the version changes, so the previous signature is rejected even
+    // with a valid payload and checksum.
+    memcpy(slots, "ZOR2", 4);
+    assert(!save_exists(slots, 0));
+    assert(!save_read(slots, 0, &(RunState){.seen = visited}));
+}
+
 static void check_z3_visual_roundtrip(void) {
     start(2);
     static const struct { unsigned room; const char *text; } shown[] = {
@@ -1323,6 +1337,7 @@ int main(void) {
     check_graph_capacity();
     check_save_corruption_bounds();
     check_exact_save_boundaries();
+    check_save_format();
     check_mirror_door_text();
     check_parser_rejection_predicate();
     check_probe_incomplete_effect();

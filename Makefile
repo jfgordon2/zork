@@ -1,3 +1,5 @@
+.DEFAULT_GOAL := all
+
 CROSS ?= arm-none-eabi-
 PYTHON ?= python3
 HOST_CC ?= cc
@@ -119,12 +121,14 @@ STORY_RULES = src/story/chapter_rules.c $(foreach n,1 2 3,src/story/zork$(n)/nex
 # Each host build also writes build/<name>.deps, the headers and other files its C
 # sources include, so a change to any of them rebuilds it with no list kept here.
 # Only files a build generates are named below, so they exist before it compiles.
-# The C sources themselves are left out of the list, since each rule names them
-# and a source that is later renamed or removed would otherwise stop the build
-# until the list was deleted.
+# Omit only the C files passed to the compiler. Each rule already lists those
+# files, which lets a source be renamed or removed. Included C files such as
+# vendor/mojozork/mojozork.c still need to be tracked.
 # $(call host_deps,flags,sources)
 host_deps = $(HOST_CC) $(1) -MM -MP -MT $@ $(filter %.c,$(2)) | \
-	awk '{ out = ""; for (i = 1; i <= NF; i++) if ($$i !~ /\.c$$/) out = out (out == "" ? "" : " ") $$i; print out }' > $@.deps
+	awk -v sources="$(filter %.c,$(2))" '\
+	BEGIN { n = split(sources, names); for (i = 1; i <= n; i++) input[names[i]] = 1 } \
+	{ out = ""; for (i = 1; i <= NF; i++) if (!($$i in input)) out = out (out == "" ? "" : " ") $$i; print out }' > $@.deps
 HOST_DEPS = build/world-graph-test build/world-map-test build/route-saves build/story-test \
             build/transcript-replay-test build/trilogy-qa.o build/button-replay-test build/memory-audit
 -include $(HOST_DEPS:=.deps)
@@ -202,6 +206,9 @@ build/memory-audit: $(BUTTON_TEST_SOURCES) $(HOST_APP_INPUTS) | build
 	$(HOST_CC) $(HOST_APP_FLAGS) -DZ_MEMORY_AUDIT $(BUTTON_TEST_SOURCES) build/trilogy-scenes-host.o build/trilogy-qa.o -o $@
 	$(call host_deps,-DVISUAL_QA -DZ_MEMORY_AUDIT -Isrc -Ibuild,$(BUTTON_TEST_SOURCES))
 
+# Refresh existing dependency lists when the build rules change.
+$(HOST_DEPS): Makefile
+
 zork-trilogy.gba: build/trilogy.elf tools/rom.py
 	$(OBJCOPY) -O binary $< $@
 	$(PYTHON) tools/rom.py $@
@@ -247,7 +254,8 @@ FORCE:
 # such as a helper that is static there and used before its definition. Each
 # source leaves a stamp and a header list, so only changed files compile again.
 CARTRIDGE_SOURCES = $(wildcard $(patsubst build/%.o,src/%.c,$(TRILOGY)))
-CARTRIDGE_GENERATED = build/action_profiles.inc build/encounter_art.h build/item_art.h build/audio_samples.def $(SCENE_LIST)
+CARTRIDGE_GENERATED = build/action_profiles.inc build/encounter_art.h build/item_art.h \
+                      build/audio_samples.def build/invisiclues.inc $(SCENE_LIST)
 CARTRIDGE_CHECK_FLAGS = -std=c11 -O2 -Wall -Wextra -Werror -ffreestanding -fno-builtin -Ibuild
 CARTRIDGE_CHECKS = $(foreach setting,plain profile trace,$(CARTRIDGE_SOURCES:src/%.c=build/cartridge-check/$(setting)/%.ok))
 check-cartridge: $(CARTRIDGE_CHECKS)

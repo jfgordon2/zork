@@ -62,7 +62,7 @@ void save_write_difficulty(volatile uint8_t *sram, unsigned options) {
 
 // The signature is the format's version: a bank written in any other format
 // does not load.
-static const uint32_t signature = 0x32524f5a;  /* ZOR2 */
+static const uint32_t signature = 0x33524f5a;  /* ZOR3 */
 // Saving copies the story payload to SRAM before it encodes the map graph, and
 // restoring never encodes one, so the graph's work buffers can share the space.
 static union {
