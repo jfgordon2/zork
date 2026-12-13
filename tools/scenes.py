@@ -14,7 +14,8 @@ Commands:
 
   scenes.py def OUTPUT.def     X-macro list read by scenes.S, scenes.h, the
                                Zork II room table, the floor table, test stubs
-  scenes.py make OUTPUT.mk     Makefile fragment: SCENE_RGB and the flip rules
+  scenes.py make OUTPUT.mk     Makefile fragment and per-image input stamps
+  scenes.py input NAME.stamp   restore a missing per-image input stamp
   scenes.py host OUTPUT.S      host-linkable assembly of the compiled art
 """
 
@@ -93,20 +94,41 @@ def write_def(rows, output):
     return lines
 
 
+def scene_input(row):
+    return f"{row['source']}\t{row['flip']}"
+
+
+def write_input(rows, output):
+    for row in rows:
+        if row["name"] == output.stem:
+            return [scene_input(row)]
+    raise ManifestError(f"unknown scene: {output.stem}")
+
+
 def write_make(rows, output):
+    inputs = output.parent / "scene-inputs"
+    inputs.mkdir(exist_ok=True)
     lines = [
         "# Generated from data/scenes.tsv by tools/scenes.py. Do not edit.",
+        "build/scene-inputs/%.stamp: | build/scenes.mk",
+        "\t@mkdir -p $(@D)",
+        "\t$(PYTHON) tools/scenes.py input $@",
+        "",
         "SCENE_RGB = \\",
     ]
     lines += [f"    build/{row['name']}.rgb555 \\" for row in rows]
     lines.append("")
     for row in rows:
-        if row["source"] == row["name"] and not row["flip"]:
-            continue
+        name = row["name"]
+        stamp = inputs / f"{name}.stamp"
+        value = scene_input(row) + "\n"
+        # Scene placement and story metadata leave the conversion inputs unchanged.
+        if not stamp.exists() or stamp.read_text(encoding="utf-8") != value:
+            stamp.write_text(value, encoding="utf-8")
         flip = " --flip-horizontal" if row["flip"] else ""
         lines += [
-            f"build/{row['name']}.rgb555: assets/{row['source']}.png tools/scene.py Makefile"
-            " $(SCENE_MANIFEST) | build",
+            f"build/{name}.rgb555: assets/{row['source']}.png build/scene-inputs/{name}.stamp"
+            " tools/scene.py Makefile | build",
             f"\t$(PYTHON) tools/scene.py{flip} $< $@",
         ]
     return lines
@@ -139,7 +161,7 @@ def write_host(rows, output):
     return lines
 
 
-WRITERS = {"def": write_def, "make": write_make, "host": write_host}
+WRITERS = {"def": write_def, "make": write_make, "input": write_input, "host": write_host}
 
 
 def main(argv):
@@ -152,7 +174,10 @@ def main(argv):
     except ManifestError as error:
         raise SystemExit(f"scenes.py: {error}")
     output.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    print(f"Wrote {argv[1]} list of {len(rows)} backgrounds to {output}")
+    if argv[1] == "input":
+        print(f"Wrote conversion inputs for {output.stem} to {output}")
+    else:
+        print(f"Wrote {argv[1]} list of {len(rows)} backgrounds to {output}")
 
 
 if __name__ == "__main__":

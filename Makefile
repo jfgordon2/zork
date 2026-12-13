@@ -326,7 +326,7 @@ build/trilogy-scenes-host.o: build/trilogy-scenes-host.S
 
 build/stories.o: stories/zork1.z3 stories/zork2.z3 stories/zork3.z3
 
-build/%.rgb555: assets/%.png tools/scene.py Makefile $(SCENE_MANIFEST) | build
+build/%.rgb555: assets/%.png tools/scene.py Makefile | build
 	$(PYTHON) tools/scene.py $< $@
 
 build:
