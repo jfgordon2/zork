@@ -17,8 +17,10 @@ CC = $(CROSS)gcc
 OBJCOPY = $(CROSS)objcopy
 
 # Every background is a row of data/scenes.tsv. tools/scenes.py turns the rows
-# into SCENE_RGB and the rules for mirrored art (build/scenes.mk), the scene list
-# the C and assembly include (build/scenes.def), and the host test assembly.
+# into SCENE_RGB and each scene's conversion rule (build/scenes.mk), the scene
+# list the C and assembly include (build/scenes.def), and the host test assembly.
+# Each rule also depends on a stamp in build/scene-inputs that holds the scene's
+# source and mirror flag, so other manifest edits convert no images.
 SCENE_MANIFEST = data/scenes.tsv
 SCENE_LIST = build/scenes.def
 # Every embedded sound is a row of assets/audio/manifest.tsv with a rom_order;
