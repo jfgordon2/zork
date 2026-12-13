@@ -20,12 +20,8 @@ static void zork2_before_turn(unsigned room) {
 
 // The end of the game, and the balloon crashing.
 static AudioCue opening_cue(const SoundTurn *turn) {
-    SOUND_TURN(turn);
-    if (after == ZORK2_LANDING && text_has(response, "conquered the Wizard of Frobozz")) return AUDIO_CUE_VICTORY;
-    if ((text_has(response, "the balloon did not survive") ||
-         text_has(response, "crash into the jagged cliffs of the Flathead Mountains") ||
-         text_has(response, "Sadly, you were still attached to the ledge")))
-        return AUDIO_CUE_WRECK;
+    if (turn->events & TURN_VICTORY) return AUDIO_CUE_VICTORY;
+    if (turn->events & TURN_WRECK) return AUDIO_CUE_WRECK;
     return AUDIO_CUE_NONE;
 }
 

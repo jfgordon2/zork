@@ -78,9 +78,9 @@ unsigned exit_shut_behind(unsigned chapter, unsigned from, unsigned to) {
     return rules->shut_behind ? rules->shut_behind(from, to) : GRAPH_DIR_OTHER;
 }
 
-unsigned arrival_kind(unsigned chapter, unsigned from, unsigned to, const char *response, AudioCue cue) {
+unsigned arrival_kind(unsigned chapter, unsigned from, unsigned to, const char *response, unsigned events) {
     const TravelRules *rules = travel(chapter);
-    return rules->arrival ? rules->arrival(from, to, response, cue) : ARRIVAL_BY_EXIT;
+    return rules->arrival ? rules->arrival(from, to, response, events) : ARRIVAL_BY_EXIT;
 }
 
 bool moving_room(unsigned chapter, unsigned room) {

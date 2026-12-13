@@ -17,10 +17,8 @@ static void zork3_before_turn(unsigned room) {
 
 // The end of the game, and waking at the Endless Stair after a death.
 static AudioCue opening_cue(const SoundTurn *turn) {
-    SOUND_TURN(turn);
-    if (after == ZORK3_TREASURY && text_has(response, "Your potential is")) return AUDIO_CUE_VICTORY;
-    if (after == ZORK3_ENDLESS_STAIR && text_has(response, "You have died") && text_has(response, "awakening"))
-        return AUDIO_CUE_REVIVAL;
+    if (turn->events & TURN_VICTORY) return AUDIO_CUE_VICTORY;
+    if (turn->events & TURN_REVIVAL) return AUDIO_CUE_REVIVAL;
     return AUDIO_CUE_NONE;
 }
 
@@ -90,9 +88,7 @@ static AudioCue late_cue(const SoundTurn *turn) {
         text_has(response, "You experience a brief period of disorientation") &&
         text_has(response, "When your vision returns"))
         return AUDIO_CUE_TIME_TRAVEL;
-    if (dungeon_admission(2, turn_room, after) &&
-        text_has(response, "The knock reverberates along the hall") &&
-        text_has(response, "I am the Master of the Dungeon"))
+    if (turn->events & TURN_DUNGEON_ADMISSION)
         return AUDIO_CUE_KNOCK;
     if (turn_room == ZORK3_LAND_OF_SHADOW_30 && after == ZORK3_LAND_OF_SHADOW_30) {
         if (text_has(response, "recoil in horror at the sight of your own face"))

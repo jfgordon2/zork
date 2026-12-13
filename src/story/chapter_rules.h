@@ -13,7 +13,7 @@
 // chapter it is; each story's rules live in story/zorkN/.
 
 // How a move that reached a new room came about. ARRIVAL_RETURNED and
-// ARRIVAL_CARRIED moved the player without an exit; the story's reply or sound
+// ARRIVAL_CARRIED moved the player without an exit; the story's reply
 // can still overrule a carry. ARRIVAL_FORCED took the player somewhere no
 // exit names.
 enum { ARRIVAL_BY_EXIT, ARRIVAL_RETURNED, ARRIVAL_FORCED, ARRIVAL_CARRIED };
@@ -62,7 +62,7 @@ typedef struct {
     unsigned (*hatch_direction)(unsigned from, unsigned to);
     unsigned (*shut_behind)(unsigned from, unsigned to);
     // How the player came to arrive somewhere new after a command: an ARRIVAL_ value.
-    unsigned (*arrival)(unsigned from, unsigned to, const char *response, AudioCue cue);
+    unsigned (*arrival)(unsigned from, unsigned to, const char *response, unsigned events);
     // A room that moves the player, so a refused exit there is not a dead end.
     bool (*moving_room)(unsigned room);
     // A passage routes treat specially: a PASSAGE_ value.
@@ -126,8 +126,8 @@ typedef struct {
     bool (*sees_in_darkness)(void);
     // The story's sword glows when danger is near.
     bool glowing_sword;
-    // Words in the closing reply that mean the whole trilogy was won, or NULL.
-    const char *trilogy_won;
+    unsigned (*turn_events)(unsigned before, unsigned after, const char *response);
+    bool trilogy_finale;
 } ChapterRules;
 
 extern const ChapterRules chapter_rules[CHAPTERS];

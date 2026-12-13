@@ -45,7 +45,7 @@ bool spinning_room(unsigned chapter, unsigned room);
 bool spin_stopped(unsigned chapter);
 unsigned hatch_direction(unsigned chapter, unsigned from, unsigned to);
 unsigned exit_shut_behind(unsigned chapter, unsigned from, unsigned to);
-unsigned arrival_kind(unsigned chapter, unsigned from, unsigned to, const char *response, AudioCue cue);
+unsigned arrival_kind(unsigned chapter, unsigned from, unsigned to, const char *response, unsigned events);
 bool moving_room(unsigned chapter, unsigned room);
 unsigned passage_kind(unsigned chapter, unsigned from, unsigned direction, unsigned to);
 unsigned return_turns_remaining(unsigned chapter, unsigned room);
