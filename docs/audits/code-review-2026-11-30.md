@@ -4,12 +4,9 @@ Second full code review, covering `src/`, the Makefile/Docker/CI plumbing, `tool
 and `tests/`. Art assets and visual design are out of scope (planned for a later pass);
 findings below are about code behavior and build correctness.
 
-**Actionable worklist:** [code-review-2026-11-30-worklist.md](../superpowers/plans/2026-11-30-code-review-worklist.md)
-turns every finding and coverage gap below into one tracked item (`CR-01`…`CR-48`).
-
-**Status (same day):** 47 of 48 original items are complete; only CR-03 remains open,
-blocked on dedicated Wizard's Quarters art. The final review added test-strength
-follow-ups CR-49…CR-56 (see the worklist).
+**Status:** every finding and coverage gap below was tracked as one item (`CR-01`…`CR-48`),
+and the final review added test-strength follow-ups `CR-49`…`CR-56`. All 56 are done. The
+worklist that tracked them is in git history.
 
 **December 1 follow-up.** CR-03 is complete. Wizard's Quarters now has dedicated
 [spaceship](../../assets/z2_quarters_spaceship.png) and
