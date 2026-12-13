@@ -59,10 +59,7 @@ typedef struct StoryScreens {
     bool (*stateful_vertical)(unsigned room, unsigned direction);
     // Whether a room above is reached by climbing ("Above" instead of "Up").
     bool (*climb_above)(unsigned room, unsigned destination);
-    // A room a route can reach by a rope the player has not tied yet, or 0,
-    // the exit that rope hangs down, and what to do first on such a route.
-    unsigned (*rope_landing)(const uint8_t visited[VISITED_BYTES]);
-    bool (*rope_descent)(unsigned room, unsigned direction);
+    // What the player should do first to prepare a route with an untied rope.
     const char *(*route_hint)(unsigned room, unsigned direction);
     // What the map calls a move that carried the player (NULL: "Past ride").
     const char *(*transfer_label)(const GraphEdge *edge);

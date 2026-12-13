@@ -9,20 +9,7 @@
 #include "../zmachine.h"
 
 // The map screen: the explored rooms laid out around the player, the room the
-// cursor is on, and the route to a room the player has marked. Route guidance
-// lives here too, because marking a room on the map is how a route starts; the
-// room view reads it to point the way.
-
-// The largest bundled story has 111 rooms with exits.
-enum { WORLD_ROUTE_CAP = 128 };
-
-// The marked room, and the route to it from where the player stands. The
-// directions and the mark stay in IWRAM, which is where they fit.
-extern uint8_t route_destination;
-extern uint8_t world_route_rooms[WORLD_ROUTE_CAP];
-extern uint8_t world_route_directions[WORLD_ROUTE_CAP];
-extern unsigned world_route_len;
-extern uint8_t world_route_direction;
+// cursor is on. Selecting a destination starts the shared route guidance.
 
 // What the map is showing: the room it was opened from (or loaded with L/R),
 // the rooms laid out around it, the view's centre and the room under the cursor.
@@ -33,10 +20,8 @@ extern int16_t world_cx, world_cy;
 extern uint8_t world_selected;
 extern bool world_ready;
 
-unsigned available_travel_destination(unsigned room, unsigned direction);
 void world_label(uint8_t room, char out[Z_NAME_MAX]);
 const char *current_room_label(char out[Z_NAME_MAX]);
-void refresh_route_guidance(void);
 const char *path_entry_warning(unsigned room, unsigned direction);
 void open_map(void);
 void map_pressed(uint16_t pressed);
@@ -54,7 +39,6 @@ unsigned vertical_exit(unsigned focus, unsigned direction);
 unsigned map_vertical_destination(uint16_t key);
 void map_select_room(unsigned room);
 void map_move_cursor(int dx, int dy);
-uint8_t route_path_destination(unsigned room, unsigned direction);
 bool map_can_mark(void);
 bool map_maze_directions(char cue[32]);
 const char *map_transfer_hint(void);

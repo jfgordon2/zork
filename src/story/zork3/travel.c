@@ -193,12 +193,6 @@ static bool zork3_unplanned_exit(unsigned room, unsigned direction) {
            mirror_interior(2, room);
 }
 
-static unsigned zork3_known_destination(unsigned room, unsigned direction, unsigned destination) {
-    if (direction == shore_swim_direction(2, room)) return ZORK3_LAKE;
-    unsigned passage = stateful_passage_destination(2, room, direction);
-    return passage ? passage : destination;
-}
-
 static bool zork3_path_alias_blocked(unsigned room, unsigned destination) {
     return (room == ZORK3_DARK_PLACE_177 && destination == ZORK3_DARK_PLACE_155) ||
            (room == ZORK3_DRAFTY_ROOM && destination == ZORK3_TIMBER_ROOM);
@@ -260,12 +254,12 @@ const TravelRules zork3_travel = {
     .passage_destination = zork3_passage_destination,
     .movable_container = zork3_movable_container,
     .unplanned_exit = zork3_unplanned_exit,
-    .known_destination = zork3_known_destination,
     .path_alias_blocked = zork3_path_alias_blocked,
     .preferred_path = zork3_preferred_path,
     .routine_path = zork3_routine_path,
     .fixed_traversal = zork3_fixed_traversal,
     .swim_direction = zork3_swim_direction,
+    .swim_destination = ZORK3_LAKE,
     .swim_command = "enter lake",
     .arrival = zork3_arrival,
     .moving_room = zork3_moving_room,

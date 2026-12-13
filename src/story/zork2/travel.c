@@ -155,8 +155,6 @@ static bool zork2_unplanned_exit(unsigned room, unsigned direction) {
 }
 
 static unsigned zork2_known_destination(unsigned room, unsigned direction, unsigned destination) {
-    unsigned passage = stateful_passage_destination(1, room, direction);
-    if (passage) return passage;
     // Maze observations stay historical. Only the entry's stable stairs are routable.
     if (angled_room_number(1, room) && !(room == ZORK2_ANGLED_ENTRY && direction == GRAPH_DIR_UP)) return 0;
     return destination;

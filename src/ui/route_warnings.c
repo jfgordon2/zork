@@ -10,7 +10,7 @@
 #include "../travel_rules.h"
 #include "../world_graph.h"
 #include "../zmachine.h"
-#include "map_view.h"
+#include "../route_guidance.h"
 #include "ui_state.h"
 
 const char *route_rope_hint(void) {
