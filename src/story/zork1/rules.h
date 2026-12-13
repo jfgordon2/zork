@@ -2,6 +2,7 @@
 #define ZORK_STORY_ZORK1_RULES_H
 
 #include "../chapter_rules.h"
+#include "ids.h"
 
 unsigned zork1_turn_events(unsigned before, unsigned after, const char *response);
 

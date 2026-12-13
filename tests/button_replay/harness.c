@@ -1,6 +1,7 @@
 // Shared replay helpers: starting a story, pressing buttons, choosing menu rows and checking frames.
 
 #include "button_replay.h"
+#include "story/zork3/ids.h"
 
 static unsigned route_seed;
 

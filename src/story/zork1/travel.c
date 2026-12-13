@@ -1,4 +1,5 @@
 #include "rules.h"
+#include "ids.h"
 #include "../../chapter.h"
 #include "../../travel_rules.h"
 #include "../../zmachine.h"

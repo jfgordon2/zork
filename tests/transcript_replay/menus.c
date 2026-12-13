@@ -1,4 +1,5 @@
 #include "transcript_replay.h"
+#include "story/zork3/ids.h"
 
 static bool action_reply_rejects(Action action, unsigned object);
 static bool action_list_has(const Action *actions, unsigned count, const char *name);

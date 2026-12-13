@@ -3,7 +3,7 @@
 
 #include <stdbool.h>
 #include <stdint.h>
-#include "../save.h"
+#include "chapters.h"
 #include "../world_graph.h"
 #include "../world_map.h"
 #include "../zmachine.h"

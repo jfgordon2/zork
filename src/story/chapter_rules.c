@@ -1,4 +1,7 @@
 #include "chapter_rules.h"
+#include "zork1/ids.h"
+#include "zork2/ids.h"
+#include "zork3/ids.h"
 #include "../room_art.h"
 #include "screens.h"
 #include "sounds.h"
@@ -8,7 +11,7 @@
 #include "../zmachine.h"
 
 const ChapterRules chapter_rules[CHAPTERS] = {
-    {
+    [CHAPTER_ZORK1] = {
         .next_steps = zork1_next_steps,
         .turn_events = zork1_turn_events,
         .award_before_turn = zork1_award_before_turn,
@@ -30,7 +33,7 @@ const ChapterRules chapter_rules[CHAPTERS] = {
         .sees_in_darkness = zork1_player_is_ghost,
         .glowing_sword = true,
     },
-    {
+    [CHAPTER_ZORK2] = {
         .next_steps = zork2_next_steps,
         .turn_events = zork2_turn_events,
         .award_before_turn = zork2_award_before_turn,
@@ -52,7 +55,7 @@ const ChapterRules chapter_rules[CHAPTERS] = {
         .sees_in_darkness = zork2_player_always_lit,
         .glowing_sword = true,
     },
-    {
+    [CHAPTER_ZORK3] = {
         .next_steps = zork3_next_steps,
         .turn_events = zork3_turn_events,
         .award_before_turn = zork3_award_before_turn,

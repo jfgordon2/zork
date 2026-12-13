@@ -6,15 +6,10 @@
 #include "audio.h"
 #include "puzzle_map.h"
 #include "world_graph.h"
+#include "story/chapters.h"
 
-enum { CHAPTERS = 3, VISITED_BYTES = 32, SRAM_SIZE = 32768, ACHIEVEMENT_LEDGER_BYTES = 8,
+enum { SRAM_SIZE = 32768, ACHIEVEMENT_LEDGER_BYTES = 8,
        ITEM_ROOM_COUNT = 256, ROOM_ATTENTION_BYTES = ITEM_ROOM_COUNT / 4 };
-
-// The saved visited map has one bit per story object below 256, set for each
-// room seen lit.
-static inline bool visited_has(const uint8_t visited[VISITED_BYTES], unsigned id) {
-    return id && id < VISITED_BYTES * 8 && (visited[id >> 3] & (1u << (id & 7)));
-}
 
 bool save_read_audio(const volatile uint8_t *sram, AudioLevel *music, AudioLevel *effects);
 void save_write_audio(volatile uint8_t *sram, AudioLevel music, AudioLevel effects);

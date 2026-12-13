@@ -1,6 +1,7 @@
 // Screen layout: the room view, story log, menus, keyboard and pixel checks.
 
 #include "button_replay.h"
+#include "story/zork3/ids.h"
 
 void check_pinned_room_description(void) {
     fixture = "pinned room description";

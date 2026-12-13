@@ -1,6 +1,7 @@
 // Music and sound cues.
 
 #include "button_replay.h"
+#include "story/zork1/ids.h"
 
 void check_audio_settings(void) {
     fixture = "pause audio controls";

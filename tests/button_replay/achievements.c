@@ -1,6 +1,9 @@
 // Achievement triggers, reveals and persistence.
 
 #include "button_replay.h"
+#include "story/zork1/ids.h"
+#include "story/zork2/ids.h"
+#include "story/zork3/ids.h"
 
 void check_achievement_routes(void) {
     fixture = "targeted achievement routes";

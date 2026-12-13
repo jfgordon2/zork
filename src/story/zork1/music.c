@@ -1,4 +1,5 @@
 #include "rules.h"
+#include "ids.h"
 #include "../../chapter.h"
 
 // Zork I's music. Room defaults apply across visual variants, and story

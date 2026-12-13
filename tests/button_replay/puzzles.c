@@ -1,6 +1,9 @@
 // Story puzzles and objects driven through the menus, and the difficulty options that change them.
 
 #include "button_replay.h"
+#include "story/zork1/ids.h"
+#include "story/zork2/ids.h"
+#include "story/zork3/ids.h"
 
 static void submit_spoken_word(unsigned speech_row, const char *word, const char *expected) {
     open_room_actions();

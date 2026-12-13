@@ -1,6 +1,9 @@
 // The six winning button routes, the golden trace, and the route guidance each passage gives.
 
 #include "button_replay.h"
+#include "story/zork1/ids.h"
+#include "story/zork2/ids.h"
+#include "story/zork3/ids.h"
 
 // The bytes Start -> Save game would write now, into an otherwise empty SRAM.
 static uint32_t golden_save(void) {

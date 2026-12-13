@@ -1,6 +1,9 @@
 // The explored-rooms map: its layout, labels, vertical exits and the routes it offers.
 
 #include "button_replay.h"
+#include "story/zork1/ids.h"
+#include "story/zork2/ids.h"
+#include "story/zork3/ids.h"
 
 void check_temporary_map_passages(void) {
     fixture = "solid and immaterial rainbow guidance";

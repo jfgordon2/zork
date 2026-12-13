@@ -1,4 +1,6 @@
 #include "transcript_replay.h"
+#include "story/zork1/ids.h"
+#include "story/zork3/ids.h"
 
 static unsigned qa_marker_count, qa_bad_marker_bounds;
 static unsigned qa_scene_checks, qa_target_checks;
