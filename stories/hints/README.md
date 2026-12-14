@@ -26,7 +26,7 @@ about a dimming lamp or the thief, how to say a word with the controller, and
 the difficulty options that help. Next steps and `context.tsv` link to these
 questions by title, so each title must be unique within its chapter's guide.
 
-Its `notes` add an "On this cartridge" clue right after an original clue that
+Its `notes` add a clue right after an original clue that
 assumes typed commands, a disk or paper, saying where to find the same thing in
 the GBA menus. Two notes stand in for drawings the screen can't show: the Zork
 II engraving and the Zork III compass rose. Each note names its question, the

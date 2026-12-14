@@ -46,7 +46,7 @@
       {
         "title": "How do I say a word like ECHO or ODYSSEUS?",
         "clues": [
-          "On this cartridge, a word like that is sent as a command of its own.",
+          "A word like that is sent as a command of its own.",
           "Choose Room actions, then Choose command words. Pick the word's first letter, select the word, and press Start to send it. ODYSSEUS joins the list once you have read the commandment that spells it out.",
           "Greetings such as HELLO SAILOR are under Room actions, then Speak, then Greet. Anything else can be typed: press Start, choose Tools, then Enter command."
         ]
@@ -166,31 +166,31 @@
         "question": "How do I get through the Maze?",
         "clue": 0,
         "shows": "make a map",
-        "text": "On this cartridge, the game draws the map for you: press Start, choose Story, then Map. A small gold bag marks rooms where you last saw items, so anything you drop still marks its room."
+        "text": "The game draws the map for you: press Start, choose Story, then Map. A small gold bag marks rooms where you last saw items, so anything you drop still marks its room."
       },
       {
         "question": "How do I get past the Cyclops?",
         "clue": 7,
         "shows": "ODYSSEUS",
-        "text": "On this cartridge, choose Room actions, then Choose command words, and send ODYSSEUS (or ULYSSES) on its own. The word shows up in that list only after you have read the commandment that spells it out."
+        "text": "Choose Room actions, then Choose command words, and send ODYSSEUS (or ULYSSES) on its own. The word shows up in that list only after you have read the commandment that spells it out."
       },
       {
         "question": "How do I get the platinum bar?",
         "clue": 9,
         "shows": "ECHO",
-        "text": "On this cartridge, choose Room actions, then Choose command words. Pick E, select ECHO, and press Start to send it."
+        "text": "Choose Room actions, then Choose command words. Pick E, select ECHO, and press Start to send it."
       },
       {
         "question": "How do I control the boat?",
         "clue": 1,
         "shows": "LAUNCH",
-        "text": "On this cartridge, focus the boat with L or R and press A to find Enter and Get out. Launch is under Room actions. To land, pick a direction toward the shore under Paths."
+        "text": "Focus the boat with L or R and press A to find Enter and Get out. Launch is under Room actions. To land, pick a direction toward the shore under Paths."
       },
       {
         "question": "How many points are there in the game?",
         "clue": 0,
         "shows": "SCORE",
-        "text": "On this cartridge, choose Room actions, then Score, to see your score at any time."
+        "text": "Choose Room actions, then Score, to see your score at any time."
       }
     ],
     [
@@ -198,7 +198,7 @@
         "question": "What is the solution to the riddle?",
         "clue": 2,
         "shows": "ANSWER",
-        "text": "On this cartridge, choose Room actions, then Speak, then Answer. Pick W, select WELL, and press Start to send it."
+        "text": "Choose Room actions, then Speak, then Answer. Pick W, select WELL, and press Start to send it."
       },
       {
         "question": "What does the engraving say?",
@@ -218,19 +218,19 @@
         "question": "How do I cast a spell?",
         "clue": 2,
         "shows": "FLOAT",
-        "text": "On this cartridge, aim with the wand's Wave at action and pick the target. Then choose Room actions, then Speak, and pick the spell under Learned spells, or spell it out with Say."
+        "text": "Aim with the wand's Wave at action and pick the target. Then choose Room actions, then Speak, and pick the spell under Learned spells, or spell it out with Say."
       },
       {
         "question": "What do I do once I've satisfied the demon?",
         "clue": 2,
         "shows": "GIVE ME THE WAND",
-        "text": "On this cartridge, focus the demon with L or R, press A, then choose Give orders, Give me, and the wand."
+        "text": "Focus the demon with L or R, press A, then choose Give orders, Give me, and the wand."
       },
       {
         "question": "I have all the points but somehow don't feel finished.  What do I do?",
         "clue": 0,
         "shows": "SCORE",
-        "text": "On this cartridge, choose Room actions, then Score."
+        "text": "Choose Room actions, then Score."
       }
     ],
     [
@@ -238,31 +238,31 @@
         "question": "How do I waken the old and wizened man?",
         "clue": 0,
         "shows": "WAKE MAN",
-        "text": "On this cartridge, focus the old man with L or R, press A, and choose Wake."
+        "text": "Focus the old man with L or R, press A, and choose Wake."
       },
       {
         "question": "How do I get to the ship?",
         "clue": 5,
         "shows": "HELLO SAILOR",
-        "text": "On this cartridge, focus the Viking ship and choose Hail sailor. You can also choose Room actions, then Speak, then Greet, and pick SAILOR."
+        "text": "Focus the Viking ship and choose Hail sailor. You can also choose Room actions, then Speak, then Greet, and pick SAILOR."
       },
       {
         "question": "Why won't the Dungeon Master follow me?",
         "clue": 1,
         "shows": "FOLLOW ME",
-        "text": "On this cartridge, focus the Dungeon Master with L or R, press A, then choose Give orders and Follow me."
+        "text": "Focus the Dungeon Master with L or R, press A, then choose Give orders and Follow me."
       },
       {
         "question": "How do I unlock the bronze door?",
         "clue": 3,
         "shows": "TURN THE DIAL TO 8",
-        "text": "On this cartridge, both orders are on the Dungeon Master's Give orders list. Choose Turn dial and set it to 8, then give him the Push button order."
+        "text": "Both orders are on the Dungeon Master's Give orders list. Choose Turn dial and set it to 8, then give him the Push button order."
       },
       {
         "question": "I'm lost in the puzzle. How do I get out?",
         "clue": 4,
         "shows": "AGAIN",
-        "text": "On this cartridge, each AGAIN means pushing the same wall once more. Choose Push on that wall again."
+        "text": "Each AGAIN means pushing the same wall once more. Choose Push on that wall again."
       },
       {
         "question": "How do I climb the endless stair?",
