@@ -14,6 +14,85 @@ static const uint8_t zork1_treasures[] = {
     ZORK1_SCARAB,
 };
 
+// Release 119 punctures the boat when the player boards it holding one of these.
+static const struct { uint8_t object; const char *step; } zork1_sharp_items[] = {
+    {ZORK1_SWORD, "Drop the sword before you board the boat."},
+    {ZORK1_NASTY_KNIFE, "Drop the nasty knife before you board the boat."},
+    {ZORK1_RUSTY_KNIFE, "Drop the rusty knife before you board the boat."},
+    {ZORK1_STILETTO, "Drop the stiletto before you board the boat."},
+    {ZORK1_BLOODY_AXE, "Drop the axe before you board the boat."},
+    {ZORK1_SCEPTRE, "Drop the sceptre before you board the boat."},
+};
+
+// What to say about boarding: the plain step, or a warning about the first sharp thing in hand.
+static const char *zork1_board_step(unsigned player, const char *step) {
+    for (unsigned i = 0; i < sizeof zork1_sharp_items / sizeof *zork1_sharp_items; i++)
+        if (z_parent(zork1_sharp_items[i].object) == player) return zork1_sharp_items[i].step;
+    return step;
+}
+
+static bool zork1_on_river(unsigned room) {
+    return room == ZORK1_FRIGID_RIVER_37 || room == ZORK1_FRIGID_RIVER_174 || room == ZORK1_FRIGID_RIVER_45 ||
+        room == ZORK1_FRIGID_RIVER_182 || room == ZORK1_FRIGID_RIVER_53;
+}
+
+// Shores where LAUNCH puts the boat on the river above the red buoy.
+static bool zork1_upstream_shore(unsigned room) {
+    return room == ZORK1_DAM_BASE || room == ZORK1_WHITE_CLIFFS_BEACH || room == ZORK1_WHITE_CLIFFS_SHORE ||
+        room == ZORK1_SANDY_BEACH;
+}
+
+// The boat trip: inflate, board without anything sharp, launch, take the red
+// buoy at the fourth stretch of river, and land east at Sandy Beach. The
+// current moves the boat every turn or two and the last stretch ends at the falls.
+static void zork1_river_steps(NextStepList *list, unsigned player) {
+    static const char control[] = "How do I control the boat?";
+    unsigned boat = z_parent(ZORK1_MAGIC_BOAT);
+    bool aboard = z_parent(player) == ZORK1_MAGIC_BOAT;
+    bool buoy_floating = z_parent(ZORK1_RED_BUOY) == ZORK1_FRIGID_RIVER_182;
+
+    unsigned punctured = z_parent(ZORK1_PUNCTURED_BOAT);
+    if (punctured) {
+        const char *patch = z_parent(ZORK1_VISCOUS_MATERIAL) == player
+            ? "Patch the punctured boat with the gunk in your hand."
+            : carried_by(ZORK1_TUBE, player) ? "Open the tube and squeeze it, then patch the boat with the gunk."
+                                             : "Get the tube in the Maintenance Room to patch the boat.";
+        suggest(list, true, punctured, patch, "What do I do with the object which looks like a tube of toothpaste?");
+    }
+
+    if (aboard && zork1_on_river(boat)) {
+        const char *ride;
+        if (boat == ZORK1_FRIGID_RIVER_182)
+            ride = buoy_floating ? "Take the red buoy, then land east at Sandy Beach at once."
+                                 : "Land east at Sandy Beach now, before the falls.";
+        else if (boat == ZORK1_FRIGID_RIVER_53)
+            ride = "Land east right away. The falls are just downstream.";
+        else
+            ride = buoy_floating ? "Wait and let the current carry you to the red buoy."
+                                 : "Wait and let the current carry you to Sandy Beach.";
+        suggest(list, true, boat, ride, control);
+        return;
+    }
+
+    // The rest only matters while the buoy still floats or Sandy Beach is unexplored.
+    if (!boat || (!buoy_floating && seen(list, ZORK1_SANDY_BEACH))) return;
+    const char *launch = buoy_floating ? "Launch the boat from Room actions to reach the red buoy."
+                                       : "Launch the boat from Room actions to ride the river.";
+    if (boat == player) {
+        suggest(list, true, 0, "Drop the boat at Dam Base or Sandy Beach, then board it.", control);
+    } else if (boat == ZORK1_SHORE) {
+        suggest(list, true, ZORK1_SHORE, "Carry the boat north to Sandy Beach and launch it there.", control);
+    } else if (zork1_upstream_shore(boat)) {
+        if (aboard) suggest(list, true, boat, launch, control);
+        else if (boat == ZORK1_SANDY_BEACH)
+            suggest(list, true, boat, zork1_board_step(player, "Board the boat at Sandy Beach and launch it."),
+                    control);
+        else if (boat != ZORK1_DAM_BASE)
+            suggest(list, true, boat, zork1_board_step(player, "Board the boat at White Cliffs Beach and launch it."),
+                    control);
+    }
+}
+
 void zork1_next_steps(NextStepList *list, unsigned player) {
     // A spirit can do nothing else until it returns to life.
     if (zork1_player_is_ghost()) {
@@ -74,11 +153,15 @@ void zork1_next_steps(NextStepList *list, unsigned player) {
             "Find a way to inflate the pile of plastic at Dam Base.", "What is the pile of plastic good for?");
     suggest(list, seen(list, ZORK1_DAM_BASE) && z_parent(ZORK1_MAGIC_BOAT) == ZORK1_DAM_BASE &&
         z_parent(player) != ZORK1_MAGIC_BOAT, ZORK1_DAM_BASE,
-            "Board the boat at Dam Base.", "How do I control the boat?");
+            zork1_board_step(player, "Board the boat at Dam Base."), "How do I control the boat?");
+    zork1_river_steps(list, player);
     suggest(list, z_parent(ZORK1_RED_BUOY) == player &&
         !z_attr(ZORK1_RED_BUOY, ATTR_OPEN), 0, NULL, "What is the red buoy for?");
-    suggest(list, seen(list, ZORK1_SANDY_CAVE) && z_attr(ZORK1_SCARAB, ZORK1_ATTR_INVISIBLE), ZORK1_SANDY_CAVE,
-            "Search the sand in the Sandy Cave.", "Where can I use the shovel?");
+    // The scarab is buried in the cave northeast of Sandy Beach, where the shovel lies.
+    unsigned dig_room = list->room == ZORK1_SANDY_BEACH ? ZORK1_SANDY_BEACH : ZORK1_SANDY_CAVE;
+    suggest(list, (seen(list, ZORK1_SANDY_BEACH) || seen(list, ZORK1_SANDY_CAVE)) &&
+        z_attr(ZORK1_SCARAB, ZORK1_ATTR_INVISIBLE), dig_room,
+            "Dig in the Sandy Cave, northeast of Sandy Beach, with the shovel.", "Where can I use the shovel?");
     suggest(list, z_global(ZORK1_ALL_TREASURES_IN_CASE) &&
         z_parent(ZORK1_ANCIENT_MAP) == ZORK1_TROPHY_CASE, ZORK1_LIVING_ROOM,
             "Take the ancient map from the trophy case.", "How do I get into the Stone Barrow?");

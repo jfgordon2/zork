@@ -141,6 +141,7 @@ int main(int argc, char **argv) {
     check_context_ship_visibility();
     check_cross_room_next_steps();
     check_next_steps_room_first();
+    check_river_next_steps();
     check_light_meters();
     check_longer_light_sources();
     check_gentler_thief();
