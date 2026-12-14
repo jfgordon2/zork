@@ -322,8 +322,11 @@ void next_steps_press(uint16_t pressed) {
     if ((pressed & KEY_UP) && count > 1) rotate(&nav.selected, count, false);
     else if ((pressed & KEY_DOWN) && count > 1) rotate(&nav.selected, count, true);
     else if ((pressed & KEY_A) && nav.selected < count && next_step_topic(&steps[nav.selected])) {
-        open_hint(next_step_topic(&steps[nav.selected]), NULL);
+        const HintEntry *topic = next_step_topic(&steps[nav.selected]);
+        open_hint(topic, NULL);
         hint_from_next_steps = true;
+        // A step that already shows the first clue opens with it revealed.
+        if (steps[nav.selected].text == topic->clues[0]) hint_step = 1;
     }
 }
 

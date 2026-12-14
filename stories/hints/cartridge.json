@@ -5,7 +5,7 @@
       {
         "title": "Where do I put the treasures I find?",
         "clues": [
-          "Treasures earn more points once they are stored safely. Somewhere in the white house is a place made for showing them off.",
+          "Treasures score more once they are stored safely in the white house.",
           "Look around the Living Room.",
           "Open the trophy case in the Living Room and put each treasure inside. The thief can't take anything from the case."
         ]
@@ -54,8 +54,8 @@
       {
         "title": "What is the red buoy for?",
         "clues": [
-          "Not everything that floats down the river is junk. This one is worth pulling out of the water.",
-          "It's more than a float. It can hold things.",
+          "The red buoy is more than something that floats.",
+          "It can hold things.",
           "Open it. Inside is a large emerald, one of the treasures. Take it to the trophy case."
         ]
       }
@@ -96,8 +96,8 @@
       {
         "title": "What is in the steel box in the Carousel Room?",
         "clues": [
-          "It wasn't there until the triangular button in the Machine Room was pushed. Something was shut away for safekeeping.",
-          "It isn't locked.",
+          "The steel box appeared when the Machine Room's triangular button was pushed.",
+          "Something was shut away inside for safekeeping, and the box isn't locked.",
           "Open it. Inside is a fancy violin, one of the treasures. The box is heavy, so take the violin out instead of carrying the box."
         ]
       },
@@ -112,7 +112,7 @@
       {
         "title": "What was in the aquarium?",
         "clues": [
-          "Breaking the tank spilled out salt water, sand and glass, and one thing more.",
+          "Breaking the aquarium spilled salt water, sand and glass, and one thing more.",
           "Look on the bottom of the broken aquarium, among the sand and glass.",
           "Take the clear crystal sphere. It is one of the treasures, and the Wizard's Workroom has a place for it."
         ]
@@ -146,7 +146,7 @@
       {
         "title": "What is the cloak for?",
         "clues": [
-          "Someone at the very end of the game will judge you by how you look.",
+          "The cloak matters. Someone at the very end will judge you by how you look.",
           "The great door at the end opens only for someone who looks like the Dungeon Master.",
           "Carry the cloak to the end, along with everything else you've gathered, and don't drop it along the way."
         ]

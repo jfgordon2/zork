@@ -51,6 +51,7 @@ enum { NEXT_STEP_LIMIT = 4, NEXT_STEP_CANDIDATES = 24 };
 // disappears when the story state shows it solved. `room` is where it happens,
 // so suggestions for the current room are listed first; 0 means anywhere.
 // `topic` is the title of the InvisiClues question that answers it, if any.
+// A suggestion with no text of its own shows that question's first clue.
 typedef struct { uint8_t room; const char *text, *topic; } NextStep;
 typedef struct {
     unsigned room;            // Where the player is.
