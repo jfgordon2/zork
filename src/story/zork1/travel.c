@@ -61,11 +61,6 @@ bool boat_launch(unsigned chapter, unsigned from, unsigned to) {
     return chapter == 0 && to && zork1_launch_destination(from) == to;
 }
 
-// Praying at the Altar carries the player, and whatever they hold, out to the forest.
-bool altar_prayer(unsigned chapter, unsigned from, unsigned to) {
-    return chapter == 0 && from == ZORK1_ALTAR && to == ZORK1_FOREST_87;
-}
-
 static unsigned zork1_command_exit(unsigned room, const char **name, const char **command) {
     if (room == ZORK1_ALTAR) {
         *name = "Pray";
@@ -281,11 +276,10 @@ static unsigned zork1_passage_destination(unsigned room, unsigned direction) {
 }
 
 static bool zork1_observed_transfer(const GraphEdge *edge) {
-    // A launch or a prayer has no compass direction. A walk into the drained reservoir
+    // A launch has no compass direction. A walk into the drained reservoir
     // keeps its own compass edge.
-    bool no_direction = (edge->dir_flags & GRAPH_DIRECTION_MASK) == GRAPH_DIR_OTHER;
     return river_drift(0, edge->from, edge->to) ||
-           (no_direction && (boat_launch(0, edge->from, edge->to) || altar_prayer(0, edge->from, edge->to)));
+           ((edge->dir_flags & GRAPH_DIRECTION_MASK) == GRAPH_DIR_OTHER && boat_launch(0, edge->from, edge->to));
 }
 
 static bool zork1_unplanned_exit(unsigned room, unsigned direction) {

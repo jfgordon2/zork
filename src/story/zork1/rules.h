@@ -55,8 +55,6 @@ bool zork1_treasure_room_thief_attack(void);
 bool river_drift(unsigned chapter, unsigned from, unsigned to);
 // LAUNCH from a shore onto the water it leads to.
 bool boat_launch(unsigned chapter, unsigned from, unsigned to);
-// PRAY at the Altar, which carries the player to the forest.
-bool altar_prayer(unsigned chapter, unsigned from, unsigned to);
 bool boat_occupied_at(unsigned room);
 bool trapdoor_open(void);
 bool dome_descent(unsigned chapter, unsigned room, unsigned direction);

@@ -139,8 +139,8 @@ static const char *const zork3_route_steps[] = {
     "Order the Dungeon Master to go north, set the dial to 1 and push the button.",
 };
 
-// Paths offers Pray at the Altar, it carries you to the forest, and the map
-// draws the prayer as a ride.
+// Paths offers Pray at the Altar and it carries you to the forest. The map
+// leaves the prayer out.
 static void check_altar_prayer(void) {
     replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "pray", 1);
     fixture = "Zork I altar prayer";
@@ -158,11 +158,8 @@ static void check_altar_prayer(void) {
     require(status.busy && !strcmp(pending_command, "pray"), "Pray in Paths did not send PRAY");
     finish_turn();
     require(here.room_object == ZORK1_FOREST_87, "praying at the Altar did not reach the forest");
-    unsigned selected = world_selected;
-    world_selected = ZORK1_ALTAR;
-    const char *hint = map_transfer_hint();
-    require(hint && !strcmp(hint, "Past prayer"), "the map did not label the prayer");
-    world_selected = selected;
+    GraphEdge prayer = {ZORK1_ALTAR, GRAPH_DIR_OTHER, ZORK1_FOREST_87};
+    require(map_edge_direction(&prayer) == WORLD_MAP_NO_LINK, "the map drew the prayer");
 }
 
 // Once the earthquake breaks the aqueduct, Paths warns against the manhole.
