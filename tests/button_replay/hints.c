@@ -4,23 +4,30 @@
 #include "story/zork1/ids.h"
 #include "story/zork3/ids.h"
 
-// Next steps rows wrap the way draw_next_steps lays them out.
+// A next step fits the two lines of the Objectives panel.
 static bool next_step_fits(const NextStep *step) {
-    char amount[16];
-    next_step_amount(step, amount);
     const char *end;
-    const char *rest = wrap_line(step->text, next_step_first_width(amount), &end);
-    return !*wrap_line(rest, NEXT_STEP_RIGHT - NEXT_STEP_X, &end);
+    const char *rest = wrap_line(step->text, OBJECTIVE_TEXT_W, &end);
+    return !*wrap_line(rest, OBJECTIVE_TEXT_W, &end);
 }
 
-// Every suggestion Next steps could offer now must fit its two-line row and
-// link to a real guide question, and the candidate list must never fill up
-// (that would silently drop suggestions).
+// Every next step the Objectives screen could show now must fit its panel,
+// belong to one of the story's objectives and link to a real guide question,
+// and the candidate list must never fill up (that would silently drop steps).
+// The objectives found and done stay marked from turn to turn, never include
+// one that only passes, and are never done before they are found.
 bool check_next_step_candidates(void) {
     NextStepList list;
     next_steps_collect(&list, here.chapter, here.room_object, world.visited);
+    const StoryObjectives *goals = story_objectives(here.chapter);
     require(list.count < NEXT_STEP_CANDIDATES, "Next steps ran out of room for suggestions");
+    uint32_t passing = 0;
+    for (unsigned i = 0; i < goals->count; i++)
+        if (goals->items[i].passing) passing |= 1u << i;
+    uint32_t found = world.objectives_found, done = world.objectives_done;
+    require(!(found & passing) && (done & ~found) == 0, "an objective's marks broke their rules");
     for (unsigned i = 0; i < list.count; i++) {
+        require(list.items[i].objective < goals->count, "a next step belongs to no objective");
         require(next_step_fits(&list.items[i]), "a Next steps suggestion is longer than two lines");
         if (list.items[i].topic && !next_step_topic(&list.items[i])) {
             fprintf(stderr, "Next steps topic not in the guide: %s\n", list.items[i].topic);
@@ -165,23 +172,31 @@ static void close_hint_home(void) {
 // Opens Next steps when it has suggestions; otherwise checks its card is dimmed and skipped.
 static bool open_next_steps(void) {
     expect_screen(HINT_HOME);
-    if (!hint_home_enabled(NEXT_STEP_HINTS)) {
-        require_row_skipped(NEXT_STEP_HINTS, HINT_HOME_COUNT);
+    if (!hint_home_enabled(OBJECTIVE_HINTS)) {
+        require_row_skipped(OBJECTIVE_HINTS, HINT_HOME_COUNT);
         return false;
     }
-    select_row(NEXT_STEP_HINTS);
+    select_row(OBJECTIVE_HINTS);
     tap_button('a');
-    expect_screen(NEXT_STEPS);
+    expect_screen(OBJECTIVES);
     return true;
 }
 
 static bool shows_next_step(const char *expected) {
-    expect_screen(NEXT_STEPS);
+    expect_screen(OBJECTIVES);
     NextStep steps[NEXT_STEP_LIMIT];
     unsigned count = story_next_steps(steps);
     for (unsigned i = 0; i < count; i++)
         if (!strcmp(steps[i].text, expected)) return true;
     return false;
+}
+
+// The Objectives row whose next step is these words, or -1.
+static int objective_row(const char *step) {
+    const ObjectiveList *list = story_objectives_list();
+    for (unsigned i = 0; i < list->count; i++)
+        if (list->items[i].step.text && !strcmp(list->items[i].step.text, step)) return (int)i;
+    return -1;
 }
 
 void check_replay_hint(const ReplayHintCheckpoint *checkpoint, bool before) {
@@ -349,8 +364,14 @@ void check_next_steps_room_first(void) {
     // A opens the linked question; B comes back to the same row.
     open_hint_home();
     require(open_next_steps(), "Next steps was not available with open suggestions");
-    require(nav.selected == 0, "Next steps did not start on its first suggestion");
+    require(nav.selected == 0, "Objectives did not start on its first row");
+    require(objective_row(dam) == 0 && story_objectives_list()->items[0].here,
+            "the Dam's objective was not listed first, marked Here");
     render();
+    require(frame_has_label(12, 4, "Objectives", UI_PAPER), "the Objectives screen lost its header");
+    require(frame_has_label(OBJECTIVE_RIGHT - label_width("Here"), OBJECTIVE_ROW_Y + 2, "Here", UI_BACK),
+            "the Dam's objective was not tagged Here");
+    require(footer_key_color(KEY_SELECT, UI_DIM), "Mark was offered for the room the player is in");
     require(footer_key_color(KEY_A, UI_GOLD), "Select was dimmed for a suggestion with a guide question");
     tap_button('a');
     expect_screen(HINTS);
@@ -360,7 +381,7 @@ void check_next_steps_room_first(void) {
                 !strcmp(hint_text(), dam),
             "Select did not open the suggestion's guide question with the suggestion as its first hint");
     render();
-    require(frame_has_label(12, 4, "Next steps", UI_PAPER), "the linked hint did not keep the Next steps header");
+    require(frame_has_label(12, 4, "Objectives", UI_PAPER), "the linked hint did not keep the Objectives header");
     tap_button('a');
     require(hint_step == 2 && hint_text() == hint_topic->clues[0], "the second hint was not the guide's first clue");
     tap_button('a');
@@ -369,12 +390,12 @@ void check_next_steps_room_first(void) {
     tap_button('l');
     require(hint_step == 1 && !strcmp(hint_text(), dam), "Prev did not return to the suggestion's own words");
     tap_button('b');
-    expect_screen(NEXT_STEPS);
+    expect_screen(OBJECTIVES);
     require(nav.selected == 0, "Back from the hint did not return to the same suggestion");
 
     tap_button('b');
     expect_screen(HINT_HOME);
-    require(nav.selected == NEXT_STEP_HINTS, "Back from Next steps lost its row");
+    require(nav.selected == OBJECTIVE_HINTS, "Back from Next steps lost its row");
     close_hint_home();
     require(z_global(2) == turn, "browsing Next steps used a turn");
 
@@ -394,6 +415,7 @@ void check_next_steps_room_first(void) {
             "the Living Room did not lead with its trophy case suggestion");
     open_hint_home();
     require(open_next_steps(), "Next steps was not available in the Living Room");
+    require(objective_row(steps[0].text) == 0, "the trophy case objective was not listed first");
     render();
     require(footer_key_color(KEY_A, UI_GOLD), "Select was dimmed for the trophy case suggestion");
     tap_button('a');
@@ -401,7 +423,7 @@ void check_next_steps_room_first(void) {
     require(hint_topic && !strcmp(hint_topic->title, "Where do I put the treasures I find?") && hint_step == 1,
             "Select did not open the trophy case question with its first clue shown");
     tap_button('b');
-    expect_screen(NEXT_STEPS);
+    expect_screen(OBJECTIVES);
     tap_button('b');
     close_hint_home();
     puts("Next steps listed the current room first, opened linked hints, and cleared the dam suggestion once solved.");
@@ -550,4 +572,86 @@ void check_river_next_steps(void) {
     require(!offers_step("Launch the boat from Room actions to ride the river."),
             "landing with the buoy still suggested the river");
     puts("Zork I next steps guided the boat from puncture and repair down the river to Sandy Beach.");
+}
+
+// The Objectives screen: every title fits its row beside a Here or Now tag,
+// every goal fits the band beside the best score, and each default step fits
+// the panel and links to a real guide question. At the Dam, Select marks an
+// objective's room on the map and clears it again, and a save keeps the
+// objectives found and done.
+void check_objectives_tracker(void) {
+    fixture = "Objectives tracker";
+    fixture_line = 0;
+    int tag = label_width("Here") > label_width("Now") ? label_width("Here") : label_width("Now");
+    for (unsigned chapter = 0; chapter < CHAPTERS; chapter++) {
+        const StoryObjectives *goals = story_objectives(chapter);
+        require(goals && goals->goal && goals->count && goals->count <= OBJECTIVE_MAX, "a chapter has no objectives");
+        char score[32], best[8];
+        number(best, (int)goals->best_score);
+        score[0] = 0;
+        append_text(score, sizeof score, "Score ");
+        append_text(score, sizeof score, best);
+        append_text(score, sizeof score, "/");
+        append_text(score, sizeof score, best);
+        if (8 + label_width(goals->goal) + 8 + label_width(score) > 232) {
+            fprintf(stderr, "Goal does not fit beside its score: %s (%d)\n", goals->goal, label_width(goals->goal));
+            exit(EXIT_FAILURE);
+        }
+        for (unsigned i = 0; i < goals->count; i++) {
+            const Objective *goal = &goals->items[i];
+            if (OBJECTIVE_TITLE_X + label_width(goal->title) + 4 + tag > OBJECTIVE_RIGHT) {
+                fprintf(stderr, "Objective title too long: %s\n", goal->title);
+                exit(EXIT_FAILURE);
+            }
+            for (unsigned j = 0; j < i; j++)
+                require(strcmp(goal->title, goals->items[j].title), "two objectives share a title");
+            NextStep step = {goal->room, (uint8_t)i, false, goal->step, goal->topic};
+            if (goal->step) require(next_step_fits(&step), "an objective's step is longer than its panel");
+            if (goal->topic && !next_step_hint(chapter, &step)) {
+                fprintf(stderr, "Objective topic not in the guide: %s\n", goal->topic);
+                exit(EXIT_FAILURE);
+            }
+        }
+    }
+
+    replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "turn bolt with wrench", 1);
+    route_destination = 0;
+    refresh_route_guidance();
+    const ObjectiveList *list = story_objectives_list();
+    int row = -1;
+    for (unsigned i = 0; i < list->count && row < 0; i++) {
+        unsigned room = list->items[i].step.room;
+        if (!list->items[i].done && room && room != here.room_object && room_seen(room)) row = (int)i;
+    }
+    require(row >= 0, "no open objective at the Dam had a room to mark");
+    unsigned room = list->items[row].step.room, turn = z_global(2);
+    open_hint_home();
+    require(open_next_steps(), "Objectives was not available at the Dam");
+    select_row((unsigned)row);
+    render();
+    require(footer_key_color(KEY_SELECT, UI_GOLD), "Mark was dimmed for an objective's explored room");
+    tap_button('s');
+    require(route_destination == room && nav.screen == OBJECTIVES && nav.selected == (unsigned)row,
+            "Select did not mark the objective's room on the map");
+    render();
+    require(footer_key_color(KEY_SELECT, UI_GOLD), "the marked objective did not offer Unmark");
+    tap_button('s');
+    require(route_destination == 0, "Select did not clear the objective's mark");
+    tap_button('s');
+    tap_button('b');
+    expect_screen(HINT_HOME);
+    close_hint_home();
+    require(z_global(2) == turn && route_destination == room, "marking from Objectives used a turn or lost the mark");
+
+    uint32_t found = world.objectives_found, done = world.objectives_done;
+    require(found && done, "the Dam checkpoint had no objectives found and done");
+    require(write_progress(), "could not save the objectives");
+    world.objectives_found = world.objectives_done = 0;
+    restore_saved_game();
+    finish_turn();
+    require(world.objectives_found == found && world.objectives_done == done,
+            "restoring the save lost the objectives found and done");
+    route_destination = 0;
+    refresh_route_guidance();
+    puts("Objectives passed titles, goals and steps for all three chapters, Mark from the list, and save and restore.");
 }

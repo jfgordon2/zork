@@ -281,14 +281,14 @@ static void browse_room(unsigned *paths, unsigned *targets) {
     expect_screen(HINT_HOME);
     require(nav.selected == ROOM_HINTS, "Back did not return to room hints");
     }
-    if (hint_home_enabled(NEXT_STEP_HINTS)) {
-        select_row(NEXT_STEP_HINTS);
+    if (hint_home_enabled(OBJECTIVE_HINTS)) {
+        select_row(OBJECTIVE_HINTS);
         tap_button('a');
-        expect_screen(NEXT_STEPS);
+        expect_screen(OBJECTIVES);
         render();
         tap_button('b');
         expect_screen(HINT_HOME);
-        require(nav.selected == NEXT_STEP_HINTS, "Back did not return to Next steps");
+        require(nav.selected == OBJECTIVE_HINTS, "Back did not return to Next steps");
     }
     tap_button('b');
     expect_screen(PAUSE);

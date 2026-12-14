@@ -217,6 +217,7 @@ void check_next_steps_room_first(void);
 void check_river_next_steps(void);
 void check_hint_nudges(void);
 void check_next_steps_spirit(void);
+void check_objectives_tracker(void);
 
 // ride_steps.c
 void check_ride_next_steps(void);

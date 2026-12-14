@@ -11,7 +11,22 @@ static inline bool seen(const NextStepList *list, unsigned room) {
 
 static inline void suggest(NextStepList *list, bool when, unsigned room, const char *text, const char *topic) {
     if (when && list->count < NEXT_STEP_CANDIDATES)
-        list->items[list->count++] = (NextStep){(uint8_t)room, text, topic};
+        list->items[list->count++] = (NextStep){(uint8_t)room, list->objective, false, text, topic};
+}
+
+// A suggestion that cannot wait: its objective goes first, tagged Now.
+static inline void warn(NextStepList *list, bool when, unsigned room, const char *text, const char *topic) {
+    unsigned before = list->count;
+    suggest(list, when, room, text, topic);
+    if (list->count > before) list->items[before].urgent = true;
+}
+
+// Notes whether an objective is found and done now, and makes the suggestions
+// that follow its steps.
+static inline void track(NextStepList *list, unsigned objective, bool found, bool done) {
+    list->objective = (uint8_t)objective;
+    if (found) list->found |= 1u << objective;
+    if (done) list->done |= 1u << objective;
 }
 
 static inline bool carried_by(unsigned object, unsigned player) {

@@ -23,7 +23,7 @@ code's license, not part of the PRIZM guides. It adds a **Getting started**
 section to the top of each chapter's guide, for questions the original guides
 leave open or answer in terms of typed commands: where treasures go, what to do
 about a dimming lamp or the thief, how to say a word with the controller, and
-the difficulty options that help. Next steps and `context.tsv` link to these
+the difficulty options that help. Objectives and `context.tsv` link to these
 questions by title, so each title must be unique within its chapter's guide.
 
 Its `notes` add a clue right after an original clue that

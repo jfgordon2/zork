@@ -5,6 +5,67 @@
 // Zork III's Next steps: each suggestion appears once its puzzle has been
 // found and goes away when the story state shows it solved.
 
+// The goals on Zork III's Objectives tracker, in story order.
+enum {
+    Z3_DARK, Z3_AMULET, Z3_DROPPED, Z3_CLIFF_UP, Z3_CHEST, Z3_SAILOR, Z3_FIGURE, Z3_ENGRAVINGS, Z3_IRON_DOOR,
+    Z3_KEY_ROOM, Z3_VISTA, Z3_BOOK, Z3_PUZZLE_EXIT, Z3_JEWELS, Z3_BEAM, Z3_MIRROR, Z3_ENTRANCE, Z3_PARAPET,
+    Z3_CELL, Z3_BRONZE, Z3_OBJECTIVES
+};
+_Static_assert((int)Z3_OBJECTIVES <= (int)OBJECTIVE_MAX, "Zork III has too many objectives");
+
+static const char light_topic[] = "How do I get a light source to the southern end of the lake?";
+static const char vista_topic[] = "What is the table with the \"Scenic Vista\" sign for?";
+static const char jewels_topic[] = "How do I take the royal jewels?";
+
+static const Objective zork3_objective_list[Z3_OBJECTIVES] = {
+    [Z3_DARK] = {ZORK3_SOUTH_SHORE, false, "Get past the darkness", "Find a way past the darkness south of the lake.",
+                 light_topic},
+    [Z3_AMULET] = {ZORK3_LAKE_SHORE, false, "Search beneath the lake", "Search beneath the surface of the lake.",
+                   "How can I get the shiny object?"},
+    [Z3_DROPPED] = {ZORK3_LAKE, true, "Find what you dropped in the lake", "Find what you dropped in the lake.",
+                    light_topic},
+    [Z3_CLIFF_UP] = {ZORK3_CLIFF_LEDGE, false, "Find a way up from the Cliff Ledge", "Find a way up from the Cliff Ledge.",
+                     "Can the man at the cliff be trusted?"},
+    [Z3_CHEST] = {ZORK3_CLIFF_LEDGE, false, "Get the chest off the ledge",
+                  "Find a way to get the chest off the Cliff Ledge.", "How do I open the chest?"},
+    [Z3_SAILOR] = {ZORK3_FLATHEAD_OCEAN_181, false, "Get the sailor's attention",
+                   "Watch the Flathead Ocean for a passing ship.", "How do I get to the ship?"},
+    [Z3_FIGURE] = {ZORK3_LAND_OF_SHADOW_30, false, "Unmask the hooded figure",
+                   "Unmask the hooded figure in the Land of Shadow.", "What do I do about the hooded figure?"},
+    [Z3_ENGRAVINGS] = {ZORK3_ENGRAVINGS_ROOM, false, "Learn the Engravings Room's secret",
+                       "Uncover the secret of the Engravings Room.", "What do I do about the old and wizened man?"},
+    [Z3_IRON_DOOR] = {ZORK3_GREAT_DOOR, false, "Get past the great iron door", "Find a way past the great iron door.",
+                      "How can I open the Great Iron Door?"},
+    [Z3_KEY_ROOM] = {ZORK3_KEY_ROOM, false, "Get through the Key Room",
+                     "Find the way on from the Key Room, and don't take too long.",
+                     "I'm trapped on the Aqueduct. What do I do?"},
+    [Z3_VISTA] = {ZORK3_SCENIC_VISTA, false, "Find out what the Vista's table does",
+                  "Find out what the table at the Scenic Vista does.", vista_topic},
+    [Z3_BOOK] = {ZORK3_ROYAL_PUZZLE_ROOM, false, "Find the book in the Royal Puzzle",
+                 "Find the book hidden in the Royal Puzzle.",
+                 "Is there anything I can do when I'm trapped in the small square room with marble and sandstone walls?"},
+    [Z3_PUZZLE_EXIT] = {ZORK3_ROYAL_PUZZLE_ROOM, false, "Get out of the Royal Puzzle",
+                        "Find your way out of the Royal Puzzle.", "I'm lost in the puzzle. How do I get out?"},
+    [Z3_JEWELS] = {ZORK3_JEWEL_PRESENT, false, "Take the royal jewels",
+                   "Recover the treasure stolen from the Jewel Room.", jewels_topic},
+    [Z3_BEAM] = {ZORK3_BEAM_ROOM, false, "Deal with the red beam", "Find a way to deal with the red beam of light.",
+                 "What do I do about the red beam of light?"},
+    [Z3_MIRROR] = {ZORK3_BUTTON_ROOM, false, "Work the mirror's controls", "Check the controls in the Button Room.",
+                   "What does the red button do?"},
+    [Z3_ENTRANCE] = {ZORK3_DUNGEON_ENTRANCE, false, "Get through the Dungeon Entrance",
+                     "Find a way through the door at the Dungeon Entrance.",
+                     "How do I open the large wooden door with the barred panel?"},
+    [Z3_PARAPET] = {ZORK3_PARAPET, false, "Work the Parapet's dial and button",
+                    "Work out the dial and button on the Parapet.", "What are the sundial and button for?"},
+    [Z3_CELL] = {ZORK3_PRISON_CELL, false, "Get out of the Prison Cell", "Find a way out of the Prison Cell.",
+                 "How do I get out of the cell?"},
+    [Z3_BRONZE] = {ZORK3_PRISON_CELL_ALT, false, "Open the bronze door",
+                   "Find a way to open the bronze door in the Prison Cell.", "How do I unlock the bronze door?"},
+};
+
+const StoryObjectives zork3_objectives = {zork3_objective_list, Z3_OBJECTIVES,
+                                          "Learn the Dungeon Master's purpose", 7};
+
 // Something the player carried before the time machine left them empty-handed.
 static bool zork3_left_in_jewel_room(void) {
     for (unsigned item = z_child(ZORK3_JEWEL_PRESENT); item; item = z_sibling(item))
@@ -17,10 +78,12 @@ static bool zork3_left_in_jewel_room(void) {
 // time), ride back to 948 and look under the seat. The trip leaves everything
 // carried in the Jewel Room.
 static void zork3_time_machine_steps(NextStepList *list, unsigned player) {
-    static const char jewels[] = "How do I take the royal jewels?";
+    static const char *const jewels = jewels_topic;
     unsigned ring = z_parent(ZORK3_GOLDEN_RING);
     unsigned year = z_global(ZORK3_ACTIVE_MUSEUM_YEAR);
     bool hidden = z_global(ZORK3_RING_HIDDEN) != 0;
+    // The ring counts once it is in hand back in the player's own time.
+    track(list, Z3_JEWELS, seen(list, ZORK3_JEWEL_PRESENT), carried_by(ZORK3_GOLDEN_RING, player) && year == 948);
 
     suggest(list, seen(list, ZORK3_JEWEL_PRESENT) && ring == ZORK3_PEDESTAL, ZORK3_JEWEL_PRESENT,
             "Recover the treasure stolen from the Jewel Room.", jewels);
@@ -39,79 +102,100 @@ static void zork3_time_machine_steps(NextStepList *list, unsigned player) {
 // Goals that are easy to miss. Each row names the goal only; the InvisiClue it
 // opens keeps the original first clue and gives the specific answer next.
 static void zork3_hidden_goals(NextStepList *list) {
-    static const char light[] = "How do I get a light source to the southern end of the lake?";
     unsigned repellent = z_parent(ZORK3_GRUE_REPELLENT);
     bool key_room = seen(list, ZORK3_KEY_ROOM);
     // No light survives the lake; the way past the dark starts at the Scenic Vista's table.
+    track(list, Z3_VISTA, seen(list, ZORK3_SCENIC_VISTA), repellent != ZORK3_ROOM_8);
     suggest(list, seen(list, ZORK3_SCENIC_VISTA) && repellent == ZORK3_ROOM_8, ZORK3_SCENIC_VISTA,
-            "Find out what the table at the Scenic Vista does.", "What is the table with the \"Scenic Vista\" sign for?");
+            "Find out what the table at the Scenic Vista does.", vista_topic);
     // The table can also carry the torch to the Damp Passage, ahead of the dark beyond the lake.
     suggest(list, seen(list, ZORK3_SCENIC_VISTA) && repellent != ZORK3_ROOM_8 &&
         z_parent(ZORK3_TORCH) != ZORK3_DAMP_PASSAGE && !key_room, ZORK3_SCENIC_VISTA,
-            "See where else the Scenic Vista's table can take you.",
-            "What is the table with the \"Scenic Vista\" sign for?");
+            "See where else the Scenic Vista's table can take you.", vista_topic);
+    track(list, Z3_DARK, seen(list, ZORK3_SOUTH_SHORE), key_room);
     suggest(list, seen(list, ZORK3_SOUTH_SHORE) && !key_room, ZORK3_SOUTH_SHORE,
-            "Find a way past the darkness south of the lake.", light);
-    suggest(list, repellent == ZORK3_UNDERWATER && !key_room, ZORK3_LAKE, "Find what you dropped in the lake.", light);
+            "Find a way past the darkness south of the lake.", light_topic);
+    track(list, Z3_DROPPED, false, false);
+    suggest(list, repellent == ZORK3_UNDERWATER && !key_room, ZORK3_LAKE, "Find what you dropped in the lake.",
+            light_topic);
     // An earthquake soon breaks the aqueduct beyond the Key Room's manhole.
-    suggest(list, key_room && !seen(list, ZORK3_AQUEDUCT) && !z_global(ZORK3_EARTHQUAKE_DONE), ZORK3_KEY_ROOM,
+    track(list, Z3_KEY_ROOM, key_room, seen(list, ZORK3_AQUEDUCT));
+    warn(list, key_room && !seen(list, ZORK3_AQUEDUCT) && !z_global(ZORK3_EARTHQUAKE_DONE), ZORK3_KEY_ROOM,
             "Find the way on from the Key Room, and don't take too long.", "I'm trapped on the Aqueduct. What do I do?");
     // The man at the cliff takes the chest up first and comes back for you.
+    track(list, Z3_CLIFF_UP, false, list->room == ZORK3_CLIFF_TOP);
     suggest(list, z_parent(ZORK3_CHEST) == ZORK3_CLIFF_TOP_MAN && list->room == ZORK3_CLIFF_LEDGE, ZORK3_CLIFF_LEDGE,
             "Find a way up from the Cliff Ledge.", "Can the man at the cliff be trusted?");
     // The Viking ship passes once, a while after the player arrives, and is in sight only briefly.
+    // The sailor's gift is the vial.
+    track(list, Z3_SAILOR, seen(list, ZORK3_FLATHEAD_OCEAN_181), z_parent(ZORK3_VIAL) != 0);
     suggest(list, list->room == ZORK3_FLATHEAD_OCEAN_181 && z_attr(ZORK3_VIKING_SHIP, ZORK3_ATTR_INVISIBLE) &&
         !z_global(ZORK3_SAILOR_DONE) && !z_parent(ZORK3_VIAL), ZORK3_FLATHEAD_OCEAN_181,
             "Watch the Flathead Ocean for a passing ship.", "How do I get to the ship?");
-    suggest(list, list->room == ZORK3_FLATHEAD_OCEAN_181 && !z_attr(ZORK3_VIKING_SHIP, ZORK3_ATTR_INVISIBLE) &&
+    warn(list, list->room == ZORK3_FLATHEAD_OCEAN_181 && !z_attr(ZORK3_VIKING_SHIP, ZORK3_ATTR_INVISIBLE) &&
         !z_parent(ZORK3_VIAL), ZORK3_FLATHEAD_OCEAN_181,
             "Get the sailor's attention before his ship sails away.", "How do I get to the ship?");
 }
 
 void zork3_next_steps(NextStepList *list, unsigned player) {
     bool mirror_reached = seen(list, ZORK3_MIRROR_INTERIOR);
-    suggest(list, seen(list, ZORK3_LAKE_SHORE) && !z_parent(ZORK3_GOLDEN_AMULET), ZORK3_LAKE_SHORE,
+    bool amulet = z_parent(ZORK3_GOLDEN_AMULET) != 0;
+    track(list, Z3_AMULET, seen(list, ZORK3_LAKE_SHORE), amulet);
+    suggest(list, seen(list, ZORK3_LAKE_SHORE) && !amulet, ZORK3_LAKE_SHORE,
             "Search beneath the surface of the lake.", "How can I get the shiny object?");
-    suggest(list, seen(list, ZORK3_CLIFF_LEDGE) && z_parent(ZORK3_CHEST) == ZORK3_CLIFF_LEDGE, ZORK3_CLIFF_LEDGE,
+    bool chest_on_ledge = z_parent(ZORK3_CHEST) == ZORK3_CLIFF_LEDGE;
+    track(list, Z3_CHEST, seen(list, ZORK3_CLIFF_LEDGE), !chest_on_ledge);
+    suggest(list, seen(list, ZORK3_CLIFF_LEDGE) && chest_on_ledge, ZORK3_CLIFF_LEDGE,
             "Find a way to get the chest off the Cliff Ledge.", "How do I open the chest?");
     // The iron door never opens; the earthquake that follows the Key Room opens a cleft beside it.
-    suggest(list, seen(list, ZORK3_GREAT_DOOR) && !seen(list, ZORK3_MUSEUM_ENTRANCE_PRESENT), ZORK3_GREAT_DOOR,
+    bool museum = seen(list, ZORK3_MUSEUM_ENTRANCE_PRESENT);
+    track(list, Z3_IRON_DOOR, seen(list, ZORK3_GREAT_DOOR), museum);
+    suggest(list, seen(list, ZORK3_GREAT_DOOR) && !museum, ZORK3_GREAT_DOOR,
             "Find a way past the great iron door.", "How can I open the Great Iron Door?");
     zork3_time_machine_steps(list, player);
     zork3_hidden_goals(list);
-    suggest(list, seen(list, ZORK3_ROYAL_PUZZLE_ROOM) && (!z_parent(ZORK3_ANCIENT_BOOK) ||
-        z_parent(ZORK3_ANCIENT_BOOK) == ZORK3_ROYAL_PUZZLE_ROOM),
+    unsigned book = z_parent(ZORK3_ANCIENT_BOOK);
+    track(list, Z3_BOOK, seen(list, ZORK3_ROYAL_PUZZLE_ROOM), book && book != ZORK3_ROYAL_PUZZLE_ROOM);
+    suggest(list, seen(list, ZORK3_ROYAL_PUZZLE_ROOM) && (!book || book == ZORK3_ROYAL_PUZZLE_ROOM),
             ZORK3_ROYAL_PUZZLE_ROOM, "Find the book hidden in the Royal Puzzle.",
             "Is there anything I can do when I'm trapped in the small square room with marble and sandstone walls?");
-    suggest(list, z_parent(ZORK3_ANCIENT_BOOK) == player &&
-        list->room == ZORK3_ROYAL_PUZZLE_ROOM, ZORK3_ROYAL_PUZZLE_ROOM,
+    track(list, Z3_PUZZLE_EXIT, false, list->room != ZORK3_ROYAL_PUZZLE_ROOM);
+    suggest(list, book == player && list->room == ZORK3_ROYAL_PUZZLE_ROOM, ZORK3_ROYAL_PUZZLE_ROOM,
             "Find your way out of the Royal Puzzle.", "I'm lost in the puzzle. How do I get out?");
-    suggest(list, seen(list, ZORK3_LAND_OF_SHADOW_30) &&
-        z_parent(ZORK3_CLOAK) == ZORK3_HOODED_FIGURE, ZORK3_LAND_OF_SHADOW_30,
+    unsigned cloak = z_parent(ZORK3_CLOAK);
+    track(list, Z3_FIGURE, seen(list, ZORK3_LAND_OF_SHADOW_30), cloak != ZORK3_HOODED_FIGURE);
+    suggest(list, seen(list, ZORK3_LAND_OF_SHADOW_30) && cloak == ZORK3_HOODED_FIGURE, ZORK3_LAND_OF_SHADOW_30,
             "Unmask the hooded figure in the Land of Shadow.", "What do I do about the hooded figure?");
-    suggest(list, z_parent(ZORK3_CLOAK) == ZORK3_LAND_OF_SHADOW_30, ZORK3_LAND_OF_SHADOW_30,
-        NULL, "What is the cloak for?");
-    suggest(list, seen(list, ZORK3_ENGRAVINGS_ROOM) &&
-        !z_attr(ZORK3_ENGRAVINGS_SECRET_DOOR, ATTR_OPEN), ZORK3_ENGRAVINGS_ROOM,
+    suggest(list, cloak == ZORK3_LAND_OF_SHADOW_30, ZORK3_LAND_OF_SHADOW_30, NULL, "What is the cloak for?");
+    bool engravings_open = z_attr(ZORK3_ENGRAVINGS_SECRET_DOOR, ATTR_OPEN);
+    track(list, Z3_ENGRAVINGS, seen(list, ZORK3_ENGRAVINGS_ROOM), engravings_open);
+    suggest(list, seen(list, ZORK3_ENGRAVINGS_ROOM) && !engravings_open, ZORK3_ENGRAVINGS_ROOM,
             "Uncover the secret of the Engravings Room.", "What do I do about the old and wizened man?");
+    // The beam is broken while the sword lies in it, and for good once the mirror is reached.
+    bool sword_in_beam = z_parent(ZORK3_SWORD) == ZORK3_BEAM_ROOM;
+    track(list, Z3_BEAM, seen(list, ZORK3_BEAM_ROOM), mirror_reached || sword_in_beam);
     suggest(list, !mirror_reached && seen(list, ZORK3_BEAM_ROOM) && z_parent(ZORK3_SWORD) == player, ZORK3_BEAM_ROOM,
             "Bring the sword to the Beam Room.", "What do I do about the red beam of light?");
-    suggest(list, !mirror_reached && seen(list, ZORK3_BUTTON_ROOM) && z_parent(ZORK3_SWORD) == ZORK3_BEAM_ROOM &&
-            !zork3_mirror_panel_open(), ZORK3_BUTTON_ROOM,
-            "Check the controls in the Button Room.", "What does the red button do?");
+    track(list, Z3_MIRROR, seen(list, ZORK3_BUTTON_ROOM) || mirror_reached, seen(list, ZORK3_DUNGEON_ENTRANCE));
+    suggest(list, !mirror_reached && seen(list, ZORK3_BUTTON_ROOM) && sword_in_beam && !zork3_mirror_panel_open(),
+            ZORK3_BUTTON_ROOM, "Check the controls in the Button Room.", "What does the red button do?");
     suggest(list, mirror_reached && !seen(list, ZORK3_DUNGEON_ENTRANCE), ZORK3_MIRROR_INTERIOR,
             "Work the controls to move the mirror.", "What is the significance of the different colored walls?");
+    track(list, Z3_ENTRANCE, seen(list, ZORK3_DUNGEON_ENTRANCE), seen(list, ZORK3_NARROW_CORRIDOR));
     suggest(list, seen(list, ZORK3_DUNGEON_ENTRANCE) && !seen(list, ZORK3_NARROW_CORRIDOR), ZORK3_DUNGEON_ENTRANCE,
             "Find a way through the door at the Dungeon Entrance.",
             "How do I open the large wooden door with the barred panel?");
     // Cell 4 is the one that leads on; once it is up, the way on is through the cell door.
+    track(list, Z3_PARAPET, seen(list, ZORK3_PARAPET), seen(list, ZORK3_PRISON_CELL));
     suggest(list, seen(list, ZORK3_PARAPET) && !seen(list, ZORK3_PRISON_CELL) && z_global(ZORK3_ACTIVE_CELL) != 4,
             ZORK3_PARAPET,
             "Work out the dial and button on the Parapet.", "What are the sundial and button for?");
+    track(list, Z3_CELL, seen(list, ZORK3_PRISON_CELL), seen(list, ZORK3_PRISON_CELL_ALT));
     suggest(list, seen(list, ZORK3_PRISON_CELL) && !seen(list, ZORK3_PRISON_CELL_ALT), ZORK3_PRISON_CELL,
             "Find a way out of the Prison Cell.", "How do I get out of the cell?");
-    suggest(list, seen(list, ZORK3_PRISON_CELL_ALT) && z_parent(ZORK3_STRANGE_KEY) == player &&
-        !z_attr(ZORK3_BRONZE_DOOR, ATTR_OPEN),
+    bool bronze_open = z_attr(ZORK3_BRONZE_DOOR, ATTR_OPEN);
+    track(list, Z3_BRONZE, seen(list, ZORK3_PRISON_CELL_ALT), bronze_open);
+    suggest(list, seen(list, ZORK3_PRISON_CELL_ALT) && z_parent(ZORK3_STRANGE_KEY) == player && !bronze_open,
             ZORK3_PRISON_CELL_ALT,
             "Revisit the bronze door in the Prison Cell with the strange key.", "How do I unlock the bronze door?");
 }

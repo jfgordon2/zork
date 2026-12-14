@@ -27,6 +27,29 @@ static void golden_row(const char *route, unsigned line, const char *command) {
     golden_taps = FNV_OFFSET;
 }
 
+
+// By the end of a winning route the player has met nearly every objective
+// (a route can skip one, like the grating or the volcano's ledge) and has
+// finished each one met, except that the sailor's gift is a choice the main
+// Zork III route passes up.
+static void check_route_objectives(unsigned game) {
+    const StoryObjectives *goals = story_objectives(here.chapter);
+    unsigned missed = 0;
+    for (unsigned i = 0; i < goals->count; i++) {
+        const Objective *goal = &goals->items[i];
+        uint32_t bit = 1u << i;
+        if (goal->passing) continue;
+        if (!(world.objectives_found & bit)) {
+            missed++;
+            continue;
+        }
+        if ((world.objectives_done & bit) || !strcmp(goal->title, "Get the sailor's attention")) continue;
+        fprintf(stderr, "Zork %u route ended with the objective \"%s\" still open\n", game + 1, goal->title);
+        exit(EXIT_FAILURE);
+    }
+    require(missed <= 1, "a winning route never met several of its chapter's objectives");
+}
+
 void run_route(unsigned game, const char *route, unsigned seed,
                       unsigned final_room, unsigned final_score,
                       const char *alternate_command, FILE *summary) {
@@ -157,6 +180,7 @@ void run_route(unsigned game, const char *route, unsigned seed,
             "controller-only ending did not award Controller in Hand");
     require(!alternate_command || used_alternate, "replay did not use the required alternate action");
     require(checked_hints, "winning replay did not reach its before-and-after hint check");
+    check_route_objectives(game);
     NextStep leftover[NEXT_STEP_LIMIT];
     require(!story_next_steps(leftover), "a Next steps suggestion outlasted the puzzle it describes");
     require(suggested_turns * 3 >= turns, "Next steps had suggestions on too few turns of the route");

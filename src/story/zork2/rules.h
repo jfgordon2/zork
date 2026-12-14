@@ -13,6 +13,7 @@ void zork2_award_turn(const AwardTurn *turn, const uint8_t visited[VISITED_BYTES
 bool zork2_award_hinted(unsigned id, const uint8_t visited[VISITED_BYTES], unsigned notes, unsigned room);
 AudioTrack zork2_music(unsigned room, bool dark);
 extern const StoryHints zork2_hints;
+extern const StoryObjectives zork2_objectives;
 
 // Story state the scenes, screens, sounds and paths read (scene.c).
 bool zork2_fuse_burning(void);
