@@ -38,27 +38,27 @@ void zork1_next_steps(NextStepList *list, unsigned player) {
         !seen(list, ZORK1_TORCH_ROOM), ZORK1_DOME_ROOM,
             "Find a way down from the Dome Room.", "Can I get anywhere from the Dome Room?");
     suggest(list, book_unread && book == player, 0,
-            "Something in your bag may help with the cyclops.", "How do I get past the Cyclops?");
+            "Read the black book in your bag.", "How do I get past the Cyclops?");
     suggest(list, book_unread && (book == ZORK1_ALTAR || (book == ZORK1_TEMPLE_ALTAR &&
         z_parent(ZORK1_TEMPLE_ALTAR) == ZORK1_ALTAR)), ZORK1_ALTAR,
-            "Look closely at what lies on the Altar.", "How do I get past the Cyclops?");
+            "Read the black book at the Altar.", "How do I get past the Cyclops?");
     suggest(list, seen(list, ZORK1_CYCLOPS_ROOM) && z_parent(ZORK1_CYCLOPS) == ZORK1_CYCLOPS_ROOM &&
         !seen(list, ZORK1_TREASURE_ROOM) && !seen(list, ZORK1_STRANGE_PASSAGE), ZORK1_CYCLOPS_ROOM,
             "Get past the cyclops in the Cyclops Room.", "How do I get past the Cyclops?");
     suggest(list, z_parent(ZORK1_EGG) == player && !z_attr(ZORK1_EGG, ATTR_OPEN) && z_parent(ZORK1_THIEF), 0,
-            "Find a way to open the jeweled egg without breaking it.", "How do I open the egg without damaging it?");
+            "Find someone skilled enough to open the jeweled egg.", "How do I open the egg without damaging it?");
     suggest(list, seen(list, ZORK1_TREASURE_ROOM) && z_parent(ZORK1_THIEF), ZORK1_TREASURE_ROOM,
             "Defeat the thief in the Treasure Room when you're ready.", "How do I kill the Thief?");
     suggest(list, seen(list, ZORK1_GRATING_ROOM) && z_parent(ZORK1_SKELETON_KEY) == player &&
         !z_attr(ZORK1_GRATING, ATTR_OPEN), ZORK1_GRATING_ROOM,
-            "Find a way through the grating in the Grating Room.", "How do I open the grating?");
+            "Revisit the Grating Room with the skeleton key.", "How do I open the grating?");
     suggest(list, seen(list, ZORK1_DAM) && !z_global(ZORK1_SLUICES_OPEN), ZORK1_DAM,
             "Find a way to open the gates of the dam.", "How is the control panel operated?");
     suggest(list, seen(list, ZORK1_LOUD_ROOM) && z_parent(ZORK1_PLATINUM_BAR) == ZORK1_LOUD_ROOM &&
         !z_global(ZORK1_LOUD_ROOM_QUIET), ZORK1_LOUD_ROOM,
-            "Find a way to claim the platinum bar in the Loud Room.", "How do I get the platinum bar?");
+            "Quiet the Loud Room to claim the platinum bar.", "How do I get the platinum bar?");
     suggest(list, z_parent(ZORK1_CANARY) == player && !z_parent(ZORK1_BAUBLE), 0,
-            "Find a use for the golden canary.",
+            "Wind the golden canary somewhere in the forest.",
             "Once I have the canary in an undamaged state, what do I do with it?");
     suggest(list, seen(list, ZORK1_HADES_GATE) && !z_global(ZORK1_HADES_CLEARED), ZORK1_HADES_GATE,
             "Find a way past the spirits at the Entrance to Hades.", "How do I enter Hades?");
@@ -71,21 +71,21 @@ void zork1_next_steps(NextStepList *list, unsigned player) {
     suggest(list, seen(list, ZORK1_MACHINE_ROOM) && !z_parent(ZORK1_DIAMOND), ZORK1_MACHINE_ROOM,
             "Figure out the machine in the Machine Room.", "How do I use the machine?");
     suggest(list, seen(list, ZORK1_DAM_BASE) && z_parent(ZORK1_PILE_OF_PLASTIC) == ZORK1_DAM_BASE, ZORK1_DAM_BASE,
-            "Find a use for the pile of plastic at Dam Base.", "What is the pile of plastic good for?");
+            "Find a way to inflate the pile of plastic at Dam Base.", "What is the pile of plastic good for?");
     suggest(list, seen(list, ZORK1_DAM_BASE) && z_parent(ZORK1_MAGIC_BOAT) == ZORK1_DAM_BASE &&
         z_parent(player) != ZORK1_MAGIC_BOAT, ZORK1_DAM_BASE,
-            "Find a way down the river from Dam Base.", "How do I control the boat?");
+            "Board the boat at Dam Base.", "How do I control the boat?");
     suggest(list, z_parent(ZORK1_RED_BUOY) == player &&
         !z_attr(ZORK1_RED_BUOY, ATTR_OPEN), 0, "Take a closer look at the red buoy you're carrying.",
             "What is the red buoy for?");
     suggest(list, seen(list, ZORK1_SANDY_CAVE) && z_attr(ZORK1_SCARAB, ZORK1_ATTR_INVISIBLE), ZORK1_SANDY_CAVE,
-            "Find what the Sandy Cave is hiding.", "Where can I use the shovel?");
+            "Search the sand in the Sandy Cave.", "Where can I use the shovel?");
     suggest(list, z_global(ZORK1_ALL_TREASURES_IN_CASE) &&
         z_parent(ZORK1_ANCIENT_MAP) == ZORK1_TROPHY_CASE, ZORK1_LIVING_ROOM,
-            "Something new has appeared in the trophy case.", "How do I get into the Stone Barrow?");
+            "Take the ancient map from the trophy case.", "How do I get into the Stone Barrow?");
     suggest(list, z_global(ZORK1_ALL_TREASURES_IN_CASE) && z_parent(ZORK1_ANCIENT_MAP) == player &&
         !seen(list, ZORK1_STONE_BARROW_244), 0,
-            "Find where the ancient map leads.", "How do I get into the Stone Barrow?");
+            "Follow the ancient map.", "How do I get into the Stone Barrow?");
 }
 
 // Graded hints for the room puzzles that Hints offers on the spot.

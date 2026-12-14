@@ -245,7 +245,7 @@ static void check_next_steps(const char *expected, bool visible) {
 void check_cross_room_next_steps(void) {
     fixture = "Zork III next steps across rooms";
     fixture_line = 0;
-    const char *beam_step = "Find a way past the red beam in the Beam Room.";
+    const char *beam_step = "Bring the sword to the Beam Room.";
     const char *button_step = "Check the controls in the Button Room.";
     start_story(2, 15);
     check_next_steps(beam_step, false);
