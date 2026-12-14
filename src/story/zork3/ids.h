@@ -223,9 +223,14 @@ enum {
     ZORK3_CLIFF_MAN_HERE = 79,         // MAN-FLAG
     ZORK3_LOAD_ALLOWED = 83,           // LOAD-ALLOWED: how much the player can carry
     ZORK3_CLIFF_ROPE_LOWERED = 85,
+    ZORK3_CELL_IN_PLACE = 88,          // the prison cell the Parapet's button last brought up
+    ZORK3_PARAPET_DIAL = 97,           // 1 to 8
     ZORK3_MIRROR_PANEL_OPEN = 107,     // the Hallway 169 panel
     ZORK3_OLD_MAN_AWAKE = 116,
     ZORK3_HOOD_BLOCKED_PROPERTY = 128,
+    ZORK3_MIRROR_ROOM = 139,           // the hallway the mirror box stands in
+    ZORK3_VISTA_VIEW = 181,            // the Scenic Vista's indicator, 1 to 4
+    ZORK3_MIRROR_ANGLE = 191,          // degrees clockwise from north that the mahogany wall faces
 };
 
 // Properties.

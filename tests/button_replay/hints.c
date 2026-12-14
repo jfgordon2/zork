@@ -337,7 +337,7 @@ void check_hint_word_fingerprints(void) {
 void check_next_steps_room_first(void) {
     fixture = "Zork I next steps ordering and hint links";
     fixture_line = 0;
-    const char *dam = "Find a way to open the gates of the dam.";
+    const char *dam = "Turn the bolt on the Dam with the wrench.";
     replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "turn bolt with wrench", 1);
     require(here.room_object == 178, "the route did not reach the Dam");
     unsigned turn = z_global(2);

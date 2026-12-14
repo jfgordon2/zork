@@ -136,6 +136,7 @@ static const char *zork1_route_hint(unsigned room, unsigned direction) {
 static const char *zork1_transfer_label(const GraphEdge *edge) {
     if (zork1_mirror_crossing(0, edge->from, edge->to)) return "Past mirror crossing";
     if (boat_launch(0, edge->from, edge->to)) return "Past launch";
+    if (altar_prayer(0, edge->from, edge->to)) return "Past prayer";
     return river_drift(0, edge->from, edge->to) ? "Past drift" : NULL;
 }
 

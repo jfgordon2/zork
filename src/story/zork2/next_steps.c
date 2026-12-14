@@ -177,6 +177,183 @@ static void zork2_balloon_steps(NextStepList *list, unsigned player) {
     suggest(list, true, balloon, text, topic);
 }
 
+// The Oddly-angled Room maze is a baseball diamond: from home plate, the room
+// where the club lies, walk southeast, northeast, northwest and southwest. The
+// diamond-shaped window glows brighter with each base reached.
+static bool zork2_angled_room(unsigned room) {
+    switch (room) {
+    case ZORK2_ANGLED_ENTRY: case ZORK2_ODDLY_ANGLED_ROOM_75: case ZORK2_ODDLY_ANGLED_ROOM_95:
+    case ZORK2_ODDLY_ANGLED_ROOM_121: case ZORK2_ODDLY_ANGLED_ROOM_142: case ZORK2_ODDLY_ANGLED_ROOM_185:
+    case ZORK2_ODDLY_ANGLED_ROOM_202: case ZORK2_ODDLY_ANGLED_ROOM_226: case ZORK2_ODDLY_ANGLED_ROOM_242:
+        return true;
+    default:
+        return false;
+    }
+}
+
+static void zork2_angled_steps(NextStepList *list) {
+    static const char topic[] = "What in the world do I do in the Oddly Angled Room?";
+    if (!seen(list, ZORK2_ANGLED_ENTRY)) return;
+    if (z_global(ZORK2_DIAMOND_SOLVED)) {
+        suggest(list, !seen(list, ZORK2_CERBERUS_ROOM), ZORK2_ANGLED_ENTRY,
+                "Go down the passage that opened in the first Oddly-angled Room.", NULL);
+        return;
+    }
+    unsigned room = list->room, glow = z_global(ZORK2_DIAMOND_GLOW);
+    bool club_home = z_parent(ZORK2_WOODEN_CLUB) == ZORK2_ODDLY_ANGLED_ROOM_75;
+    const char *text;
+    if (room == ZORK2_ODDLY_ANGLED_ROOM_75) text = "Go southeast, northeast, northwest, then southwest.";
+    else if (room == ZORK2_ODDLY_ANGLED_ROOM_202 && glow == 2) text = "Go northeast, northwest, then southwest.";
+    else if (room == ZORK2_ODDLY_ANGLED_ROOM_121 && glow == 3) text = "Go northwest, then southwest.";
+    else if (room == ZORK2_ODDLY_ANGLED_ROOM_242 && glow == 4) text = "Go southwest to finish the circuit.";
+    else if (room == ZORK2_ANGLED_ENTRY) text = "Go west, then southeast, northeast, northwest and southwest.";
+    else if (zork2_angled_room(room))
+        text = club_home ? "Get back to the room with the club, then start the circuit again."
+                         : "Get back to the room where the club lay, then start the circuit again.";
+    else text = club_home ? "From the room with the club, go southeast, northeast, northwest, southwest."
+                          : "From the club's room, go southeast, northeast, northwest, southwest.";
+    suggest(list, true, zork2_angled_room(room) ? room : ZORK2_ANGLED_ENTRY, text, topic);
+}
+
+// The bank: the Depository's curtain of light leads by the way you last came
+// in: from the south to the Small Room, from the north to the Vault, and from
+// the east or west to that side's Viewing Room. The alarm stops anyone walking
+// out past the tellers with the bills or the portrait.
+static void zork2_bank_steps(NextStepList *list, unsigned player) {
+    static const char into[] = "How do I get into the vault?";
+    static const char out[] = "How do I get out of the Vault?";
+    if (!seen(list, ZORK2_DEPOSITORY) && !seen(list, ZORK2_BANK_SMALL_ROOM)) return;
+    unsigned room = list->room, curtain = z_global(ZORK2_CURTAIN_DESTINATION);
+    bool bills = carried_by(ZORK2_BANK_BILLS, player), portrait = carried_by(ZORK2_BANK_PORTRAIT, player);
+    bool loot_dropped = z_parent(ZORK2_BANK_BILLS) == ZORK2_DEPOSITORY ||
+        z_parent(ZORK2_BANK_PORTRAIT) == ZORK2_DEPOSITORY;
+    bool loot_here = room == ZORK2_DEPOSITORY && loot_dropped;
+    bool viewing = curtain == ZORK2_EAST_VIEWING_ROOM || curtain == ZORK2_WEST_VIEWING_ROOM;
+
+    bool vault_full = z_parent(ZORK2_BANK_BILLS) == ZORK2_VAULT;
+    if (loot_dropped && (room == ZORK2_EAST_TELLER || room == ZORK2_WEST_TELLER)) {
+        suggest(list, true, room, room == ZORK2_EAST_TELLER ? "Go east, back into the Depository, for the treasures."
+                                                            : "Go west, back into the Depository, for the treasures.",
+                into);
+        return;
+    }
+    if (bills || loot_here || (portrait && !vault_full)) {
+        const char *text = NULL, *topic = into;
+        if (room == ZORK2_VAULT) { text = "Walk through the north wall to leave the vault."; topic = out; }
+        else if (room == ZORK2_BANK_SMALL_ROOM) text = "Walk through the south wall to the Depository.";
+        else if (room != ZORK2_DEPOSITORY) return;
+        else if (loot_here)
+            text = viewing ? "Take the treasures back, then walk through the north wall."
+                           : "Go east and come back in, then take the treasures again.";
+        else if (viewing)
+            text = curtain == ZORK2_EAST_VIEWING_ROOM
+                ? "Walk through the north wall to the East Viewing Room, then go south."
+                : "Walk through the north wall to the West Viewing Room, then go south.";
+        else text = "Drop the treasures, then go east and come back in for them.";
+        suggest(list, true, room, text, topic);
+        return;
+    }
+    if (!vault_full) return;
+    const char *text;
+    if (room == ZORK2_VAULT) text = "Take the stack of zorkmid bills.";
+    else if (room == ZORK2_BANK_SMALL_ROOM) text = "Walk through the south wall, then the north wall, into the vault.";
+    else if (room == ZORK2_DEPOSITORY)
+        text = curtain == ZORK2_VAULT ? "Walk through the north wall into the vault."
+            : curtain == ZORK2_BANK_SMALL_ROOM ? "Walk through the north wall to the Small Room."
+            : "Go south to the Chairman's Office, come back, and walk through the north wall.";
+    else if (room == ZORK2_CHAIRMANS_OFFICE) text = "Go north, then walk through the north wall.";
+    else text = "Go north from the Chairman's Office, then walk through the north wall.";
+    bool in_bank = room == ZORK2_VAULT || room == ZORK2_BANK_SMALL_ROOM || room == ZORK2_DEPOSITORY ||
+        room == ZORK2_CHAIRMANS_OFFICE;
+    suggest(list, true, in_bank ? room : ZORK2_DEPOSITORY, text, into);
+}
+
+// The Tiny Room's door is locked from the far side, with the key in its lock:
+// slide the place mat under the door, push the key out with the letter opener,
+// and pull the mat back with the key on it.
+static void zork2_tiny_room_steps(NextStepList *list, unsigned player) {
+    static const char topic[] = "How do I open the door in the Tiny Room?";
+    if (!seen(list, ZORK2_TINY_ROOM) || z_global(ZORK2_OAK_DOOR_UNLOCKED)) return;
+    unsigned key = z_parent(ZORK2_RUSTY_IRON_KEY);
+    bool mat_under = z_parent(ZORK2_PLACE_MAT) == ZORK2_TINY_ROOM;
+    const char *text = NULL;
+    if (key == ZORK2_KEYHOLE_108) {
+        if (!mat_under)
+            text = carried_by(ZORK2_PLACE_MAT, player) ? "Slide the place mat under the door."
+                : z_parent(ZORK2_PLACE_MAT) == ZORK2_TABLE_178 ? "Bring the place mat from the Gazebo and slide it under the door."
+                : "Bring the place mat and slide it under the door.";
+        else if (carried_by(ZORK2_LETTER_OPENER, player))
+            text = "Open the metal lid and push the key out with the letter opener.";
+        else text = z_parent(ZORK2_LETTER_OPENER) == ZORK2_TABLE_178
+            ? "Bring the letter opener from the Gazebo to push the key out."
+            : "Bring the letter opener to push the key out of the keyhole.";
+    } else if (!key && mat_under) {
+        text = "Take the place mat to pull the key under the door.";
+    } else if (key == ZORK2_TINY_ROOM) {
+        text = "Take the rusty iron key and unlock the door with it.";
+    } else if (key == player) {
+        text = "Unlock the door with the rusty iron key.";
+    }
+    suggest(list, text != NULL, ZORK2_TINY_ROOM, text, topic);
+}
+
+// The dragon follows anyone who attacks it and walks away. Lead it south over
+// the Stone Bridge and west into the Ice Room, where it melts the glacier.
+static void zork2_dragon_steps(NextStepList *list) {
+    static const char topic[] = "How do I kill the dragon?";
+    if (!seen(list, ZORK2_DRAGON_ROOM) || z_global(ZORK2_GLACIER_MELTED)) return;
+    unsigned dragon = z_parent(ZORK2_DRAGON);
+    const char *text = dragon == ZORK2_STONE_BRIDGE ? "Attack the dragon again, then go south."
+        : dragon == ZORK2_COOL_ROOM ? "Attack the dragon again, then go west to the Ice Room."
+        : dragon == ZORK2_DRAGON_ROOM ? "Attack the dragon, then go south. It will follow you."
+        : NULL;
+    suggest(list, text != NULL, dragon, text, topic);
+}
+
+// The rusty box needs a bomb: the brick in its hole, the black string in the
+// brick as a fuse, and a match. The room collapses soon after the blast.
+static void zork2_dusty_room_steps(NextStepList *list, unsigned player) {
+    static const char topic[] = "How can I open or remove the rusty old box?";
+    if (!seen(list, ZORK2_DUSTY_ROOM) || z_parent(ZORK2_GAUDY_CROWN) != ZORK2_BOX) return;
+    const char *text;
+    if (z_attr(ZORK2_BOX, ATTR_OPEN)) text = "Take the crown, then go north before the walls collapse.";
+    else if (z_parent(ZORK2_BRICK) != ZORK2_HOLE)
+        text = carried_by(ZORK2_BRICK, player) ? "Put the brick in the hole in the box."
+            : z_parent(ZORK2_BRICK) == ZORK2_MARBLE_HALL ? "Bring the brick from the Marble Hall to the box's hole."
+            : "Bring the brick back to the hole in the box.";
+    else if (z_parent(ZORK2_BLACK_STRING) != ZORK2_BRICK)
+        text = carried_by(ZORK2_BLACK_STRING, player) ? "Put the black string in the brick."
+            : z_parent(ZORK2_BLACK_STRING) == ZORK2_COBWEBBY_CORRIDOR
+                ? "Bring the black string from the Cobwebby Corridor to the brick."
+                : "Bring the black string back and put it in the brick.";
+    else if (zork2_fuse_burning())
+        text = list->room == ZORK2_DUSTY_ROOM ? "Go north now, before the brick explodes."
+                                              : "Wait out here until the brick explodes.";
+    else text = carried_by(ZORK2_MATCHBOOK, player) ? "Light a match and burn the black string."
+                                                    : "Bring the matchbook to light the black string.";
+    suggest(list, true, ZORK2_DUSTY_ROOM, text, topic);
+}
+
+// The Crypt hides Zork III's door: it shows only in the dark, and the Grue
+// Repellent from Room 8 keeps the grues off while the lamp is out.
+static void zork2_crypt_steps(NextStepList *list, unsigned player) {
+    static const char topic[] = "What do I do with the Grue Repellent?";
+    if (!seen(list, ZORK2_CRYPT) || z_attr(ZORK2_CRYPT_SECRET_DOOR, ATTR_OPEN)) return;
+    bool lamp_lit = carried_by(ZORK2_LAMP, player) && z_attr(ZORK2_LAMP, ATTR_LIT);
+    if (!carried_by(ZORK2_GRUE_REPELLENT, player)) {
+        suggest(list, true, z_parent(ZORK2_GRUE_REPELLENT) == ZORK2_ROOM_8 ? ZORK2_ROOM_8 : ZORK2_CRYPT,
+                z_parent(ZORK2_GRUE_REPELLENT) == ZORK2_ROOM_8
+                    ? "Take the grue repellent from Room 8, west of the Carousel Room, to the Crypt."
+                    : "Bring the grue repellent to the Crypt.", topic);
+    } else if (list->room != ZORK2_CRYPT) {
+        suggest(list, true, ZORK2_CRYPT, "Take the grue repellent to the Crypt.", topic);
+    } else if (lamp_lit) {
+        suggest(list, true, ZORK2_CRYPT, "Spray yourself with the grue repellent, then turn off the lamp.", topic);
+    } else {
+        suggest(list, true, ZORK2_CRYPT, "Open the secret door outlined on the dark south wall.", NULL);
+    }
+}
+
 void zork2_next_steps(NextStepList *list, unsigned player) {
     bool full_teapot = z_parent(ZORK2_WATER_186) == ZORK2_TEAPOT && z_parent(ZORK2_TEAPOT) == player;
     bool holding_sphere = z_parent(ZORK2_RUBY_SPHERE) == player || z_parent(ZORK2_DIAMOND_SPHERE) == player ||
@@ -200,14 +377,12 @@ void zork2_next_steps(NextStepList *list, unsigned player) {
     suggest(list, z_global(ZORK2_CAROUSEL_STOPPED) &&
         z_parent(ZORK2_VIOLIN) == ZORK2_STEEL_BOX, ZORK2_CAROUSEL, NULL,
             "What is in the steel box in the Carousel Room?");
-    suggest(list, seen(list, ZORK2_TINY_ROOM) && !z_global(ZORK2_OAK_DOOR_UNLOCKED), ZORK2_TINY_ROOM,
-            "Find a way through the locked door in the Tiny Room.", "How do I open the door in the Tiny Room?");
-    suggest(list, seen(list, ZORK2_DRAGON_ROOM) && !z_global(ZORK2_GLACIER_MELTED), ZORK2_DRAGON_ROOM,
-            "Find a way past the dragon in the Dragon Room.", "How do I kill the dragon?");
+    zork2_tiny_room_steps(list, player);
+    zork2_dragon_steps(list);
     suggest(list, seen(list, ZORK2_DRAGONS_LAIR) && z_parent(ZORK2_PRINCESS) == ZORK2_DRAGONS_LAIR &&
         !z_global(ZORK2_PRINCESS_AWAKE), ZORK2_DRAGONS_LAIR,
             "Help the princess in the Dragon's Lair.", "Can I kiss the Princess?");
-    suggest(list, z_global(ZORK2_PRINCESS_AWAKE) && z_parent(ZORK2_PRINCESS), 0,
+    suggest(list, z_global(ZORK2_PRINCESS_AWAKE) && z_parent(ZORK2_PRINCESS), z_parent(ZORK2_PRINCESS),
             "Follow the princess.", "How do I catch the unicorn and get the golden key?");
     suggest(list, seen(list, ZORK2_DRAGONS_LAIR) &&
         z_parent(ZORK2_DRAGON_STATUETTE) == ZORK2_WOODEN_CHEST, ZORK2_DRAGONS_LAIR, NULL,
@@ -232,21 +407,18 @@ void zork2_next_steps(NextStepList *list, unsigned player) {
             "Try the black sphere in the Pentagram Room.", "What do I do with the black sphere?");
     suggest(list, z_parent(ZORK2_DEMON) == ZORK2_PENTAGRAM_ROOM &&
         z_parent(ZORK2_WAND) == ZORK2_WIZARD, ZORK2_PENTAGRAM_ROOM,
-            "Win the demon's help in the Pentagram Room.", "How do I satisfy the demon?");
+            "Give the demon your treasures, then order him to give you the wand.",
+            "How do I satisfy the demon?");
     suggest(list, z_parent(ZORK2_WAND) == player && seen(list, ZORK2_MENHIR_ROOM) &&
         !seen(list, ZORK2_KENNEL), ZORK2_MENHIR_ROOM,
             "Use the wand on the menhir in the Menhir Room.", "How do I move the menhir?");
     suggest(list, seen(list, ZORK2_CERBERUS_ROOM) && z_parent(ZORK2_DOG_COLLAR) != ZORK2_CERBERUS, ZORK2_CERBERUS_ROOM,
             "Calm the three-headed dog in the Cerberus Room.", "How do I get past Cerberus?");
-    suggest(list, seen(list, ZORK2_CRYPT) && !z_attr(ZORK2_CRYPT_SECRET_DOOR, ATTR_OPEN), ZORK2_CRYPT,
-            "Search the Crypt for a way onward.",
-            "I have all the points but somehow don't feel finished.  What do I do?");
+    zork2_angled_steps(list);
+    zork2_crypt_steps(list, player);
     zork2_balloon_steps(list, player);
-    suggest(list, seen(list, ZORK2_DUSTY_ROOM) && z_parent(ZORK2_GAUDY_CROWN) == ZORK2_BOX, ZORK2_DUSTY_ROOM,
-            "Find a way to open the box in the Dusty Room.", "How can I open or remove the rusty old box?");
-    suggest(list, (seen(list, ZORK2_DEPOSITORY) || seen(list, ZORK2_BANK_SMALL_ROOM)) &&
-        z_parent(ZORK2_BANK_BILLS) == ZORK2_VAULT, 0,
-            "Find a way into the bank's vault.", "How do I get into the vault?");
+    zork2_dusty_room_steps(list, player);
+    zork2_bank_steps(list, player);
 }
 
 // Graded hints for the room puzzles that Hints offers on the spot.

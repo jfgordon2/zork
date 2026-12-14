@@ -45,8 +45,8 @@ zork1-button-route.tsv	42	tie rope to wooden railing	11	45	2	5	52e9478c	01cb9d15
 zork1-button-route.tsv	43	down	18	45	2	5	d4c44d99	6f3928d9	450c3f62	eb0c1a5b	920895bc
 zork1-button-route.tsv	44	south	2	45	2	5	9cf1fa0a	7e33404c	4d4e8ddd	b355c4d5	e33b2255
 zork1-button-route.tsv	45	south	129	45	2	5	344ebf58	0439da50	9e5ca5af	c71ad9d6	93e5768c
-zork1-button-route.tsv	46	read black book	129	45	2	5	e4cdada2	4b292028	767a6094	7052589b	ca7f74e9
-zork1-button-route.tsv	47	down	176	45	2	2	8a104976	ed7e0ac3	49591aad	5f7880e0	ae797867
+zork1-button-route.tsv	46	read black book	129	45	2	5	e4cdada2	4b292028	487152c3	7052589b	ca7f74e9
+zork1-button-route.tsv	47	down	176	45	2	2	8a104976	ed7e0ac3	9584591d	5f7880e0	ae797867
 zork1-button-route.tsv	48	north	52	45	2	5	e617e0f7	9f725ece	f8cf3896	cabca7f7	4bd2af74
 zork1-button-route.tsv	49	north	228	45	2	2	8e23a6f6	e13b53a2	fdf968c4	1a55cc66	8d0637e5
 zork1-button-route.tsv	50	north	15	45	2	2	74e0e71e	bce0128c	99b03338	bfe3472f	2a15dc40
@@ -206,7 +206,7 @@ zork1-button-route.tsv	203	west	2	170	2	5	4f22cc5c	777f7ff6	91f02da3	167aa285	a4
 zork1-button-route.tsv	204	south	129	170	2	5	904f4a72	2b82e903	9b314565	31f7495c	6a41c900
 zork1-button-route.tsv	205	take black book	129	170	2	5	39df812e	be1ffdf9	6890fd7e	cb6c9ea0	70ee51f0
 zork1-button-route.tsv	206	take candles	129	170	2	5	e9574112	e66a728e	5f40faa8	7ee63f31	8f36024f
-zork1-button-route.tsv	207	down	176	170	2	2	175e4a78	2debb49f	0d4e2c1b	7f39b97a	38306b4d
+zork1-button-route.tsv	207	down	176	170	2	2	175e4a78	2debb49f	49b5de58	7f39b97a	38306b4d
 zork1-button-route.tsv	208	down	38	170	2	4	10b9abae	67e733fa	5c2108c6	9531d90d	b02088af
 zork1-button-route.tsv	209	ring brass bell	38	170	2	4	b9de6b4e	498f3ce7	80bec2b7	f85e991e	be27b8a8
 zork1-button-route.tsv	210	take candles	38	170	2	4	e9574112	732a4b50	07b26749	d8d9f21c	5ee63f2e
@@ -1135,8 +1135,8 @@ zork1-alternate-button-route.tsv	43	tie rope to wooden railing	11	45	2	5	52e9478
 zork1-alternate-button-route.tsv	44	down	18	45	2	5	d4c44d99	6f3928d9	450c3f62	eb0c1a5b	920895bc
 zork1-alternate-button-route.tsv	45	south	2	45	2	5	9cf1fa0a	7e33404c	4d4e8ddd	b355c4d5	e33b2255
 zork1-alternate-button-route.tsv	46	south	129	45	2	5	344ebf58	0439da50	9e5ca5af	c71ad9d6	93e5768c
-zork1-alternate-button-route.tsv	47	read black book	129	45	2	5	e4cdada2	4b292028	767a6094	7052589b	ca7f74e9
-zork1-alternate-button-route.tsv	48	down	176	45	2	2	8a104976	ed7e0ac3	49591aad	5f7880e0	ae797867
+zork1-alternate-button-route.tsv	47	read black book	129	45	2	5	e4cdada2	4b292028	487152c3	7052589b	ca7f74e9
+zork1-alternate-button-route.tsv	48	down	176	45	2	2	8a104976	ed7e0ac3	9584591d	5f7880e0	ae797867
 zork1-alternate-button-route.tsv	49	north	52	45	2	5	e617e0f7	9f725ece	f8cf3896	cabca7f7	4bd2af74
 zork1-alternate-button-route.tsv	50	north	228	45	2	2	8e23a6f6	e13b53a2	fdf968c4	1a55cc66	8d0637e5
 zork1-alternate-button-route.tsv	51	north	15	45	2	2	74e0e71e	bce0128c	99b03338	bfe3472f	2a15dc40
@@ -1310,7 +1310,7 @@ zork1-alternate-button-route.tsv	218	west	2	170	2	5	4f22cc5c	820cf5cc	2105bc34	e
 zork1-alternate-button-route.tsv	219	south	129	170	2	5	904f4a72	318e141d	b3c6942d	9ae03bfc	bb4426d3
 zork1-alternate-button-route.tsv	220	take black book	129	170	2	5	39df812e	4d3d20ef	7e06810b	862f6914	609662e0
 zork1-alternate-button-route.tsv	221	take candles	129	170	2	5	e9574112	fd953848	7729798a	fffaf1fd	754d206e
-zork1-alternate-button-route.tsv	222	down	176	170	2	2	f040ed1c	f21de36b	02bf5832	74744a16	a15dd2c5
+zork1-alternate-button-route.tsv	222	down	176	170	2	2	f040ed1c	f21de36b	fb0e2734	74744a16	a15dd2c5
 zork1-alternate-button-route.tsv	223	down	38	170	2	4	10b9abae	a1a3a4a6	08da7c31	bfde81b1	edf48e53
 zork1-alternate-button-route.tsv	224	ring brass bell	38	170	2	4	b9de6b4e	54fb56d3	563538ac	b7e5629b	a4c5dd24
 zork1-alternate-button-route.tsv	225	take candles	38	170	2	4	e9574112	1187753c	01b26676	749fad65	771aadbb
