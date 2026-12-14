@@ -31,7 +31,7 @@ void zork1_next_steps(NextStepList *list, unsigned player) {
     suggest(list, seen(list, ZORK1_LIVING_ROOM) && !seen(list, ZORK1_CELLAR), ZORK1_LIVING_ROOM,
             "Search the Living Room for a way down.", "How do I get into the dungeons?");
     suggest(list, carrying_treasure && seen(list, ZORK1_LIVING_ROOM), ZORK1_LIVING_ROOM,
-            "Bring your treasures to the trophy case in the Living Room.", NULL);
+            "Bring your treasures to the trophy case in the Living Room.", "Where do I put the treasures I find?");
     suggest(list, seen(list, ZORK1_TROLL_ROOM) && z_parent(ZORK1_TROLL) == ZORK1_TROLL_ROOM, ZORK1_TROLL_ROOM,
             "Get past the troll in the Troll Room.", "How do I negotiate with the Troll?");
     suggest(list, seen(list, ZORK1_DOME_ROOM) && !z_global(ZORK1_DOME_ROPE_TIED) &&
@@ -76,7 +76,7 @@ void zork1_next_steps(NextStepList *list, unsigned player) {
         z_parent(player) != ZORK1_MAGIC_BOAT, ZORK1_DAM_BASE,
             "Board the boat at Dam Base.", "How do I control the boat?");
     suggest(list, z_parent(ZORK1_RED_BUOY) == player &&
-        !z_attr(ZORK1_RED_BUOY, ATTR_OPEN), 0, "Open the red buoy.", NULL);
+        !z_attr(ZORK1_RED_BUOY, ATTR_OPEN), 0, "Open the red buoy.", "What is the red buoy for?");
     suggest(list, seen(list, ZORK1_SANDY_CAVE) && z_attr(ZORK1_SCARAB, ZORK1_ATTR_INVISIBLE), ZORK1_SANDY_CAVE,
             "Search the sand in the Sandy Cave.", "Where can I use the shovel?");
     suggest(list, z_global(ZORK1_ALL_TREASURES_IN_CASE) &&

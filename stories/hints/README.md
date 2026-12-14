@@ -17,3 +17,11 @@ The two shared About and Credits pages are documented here and online.
 `context.tsv` associates selected guide questions with room IDs and, where
 applicable, an object that must appear in Nearby objects. The menu displays
 the shorter context label before revealing the guide's first clue.
+
+`cartridge.json` is this project's own material, under the trilogy source
+code's license, not part of the PRIZM guides. It adds a **Getting started**
+section to the top of each chapter's guide, for questions the original guides
+leave open or answer in terms of typed commands: where treasures go, what to do
+about a dimming lamp or the thief, how to say a word with the controller, and
+the difficulty options that help. Next steps and `context.tsv` link to these
+questions by title, so each title must be unique within its chapter's guide.
