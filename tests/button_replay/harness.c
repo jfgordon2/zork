@@ -211,10 +211,10 @@ void start_story(unsigned game, unsigned seed) {
 }
 
 const ReplayHintCheckpoint replay_hint_checkpoints[] = {
-    {129, "read black book", NULL, "Read the black book at the Altar.", NULL},
+    {129, "read black book", NULL, "Look closely at what lies on the Altar.", NULL},
     {238, "answer \"well\"", "Riddle from the door", "Try an answer to the riddle in the Riddle Room.", NULL},
     {ZORK3_BEAM_ROOM, "break red beam of light with sword", "Red beam of light",
-     "Bring the sword to the Beam Room.", "Check the controls in the Button Room."}
+     "Find a way past the red beam in the Beam Room.", "Check the controls in the Button Room."}
 };
 
 bool has_recorded_transfer(unsigned from, unsigned to) {
