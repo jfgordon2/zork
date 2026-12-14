@@ -45,8 +45,8 @@ zork1-button-route.tsv	42	tie rope to wooden railing	11	45	2	5	52e9478c	01cb9d15
 zork1-button-route.tsv	43	down	18	45	2	5	d4c44d99	6f3928d9	450c3f62	eb0c1a5b	920895bc
 zork1-button-route.tsv	44	south	2	45	2	5	9cf1fa0a	7e33404c	4d4e8ddd	b355c4d5	e33b2255
 zork1-button-route.tsv	45	south	129	45	2	5	344ebf58	0439da50	9e5ca5af	c71ad9d6	93e5768c
-zork1-button-route.tsv	46	read black book	129	45	2	5	e4cdada2	4b292028	9567fc6d	7052589b	ca7f74e9
-zork1-button-route.tsv	47	down	176	45	2	2	8a104976	ed7e0ac3	75adffdb	5f7880e0	ae797867
+zork1-button-route.tsv	46	read black book	129	45	2	5	e4cdada2	4b292028	767a6094	7052589b	ca7f74e9
+zork1-button-route.tsv	47	down	176	45	2	2	8a104976	ed7e0ac3	49591aad	5f7880e0	ae797867
 zork1-button-route.tsv	48	north	52	45	2	5	e617e0f7	9f725ece	f8cf3896	cabca7f7	4bd2af74
 zork1-button-route.tsv	49	north	228	45	2	2	8e23a6f6	e13b53a2	fdf968c4	1a55cc66	8d0637e5
 zork1-button-route.tsv	50	north	15	45	2	2	74e0e71e	bce0128c	99b03338	bfe3472f	2a15dc40
@@ -474,7 +474,7 @@ zork2-button-route.tsv	20	sw	144	0	2	2	187d7f15	b0cfadd3	c7361ca9	2b8eb076	b1945
 zork2-button-route.tsv	21	se	238	0	2	20	5e66c4f0	e2f43e94	b1bbb93e	59398f05	61a5baeb
 zork2-button-route.tsv	22	west	238	0	2	20	abfa6edd	e1ca0483	12450976	509faa01	358f40db
 zork2-button-route.tsv	23	look	238	0	2	20	1e141e02	8f9804fc	21ab6360	0f9f8613	97577b22
-zork2-button-route.tsv	24	answer "well"	238	5	2	20	70f2344a	0d12b251	e44dd506	438c792d	d9c6408d
+zork2-button-route.tsv	24	answer "well"	238	5	2	20	70f2344a	0d12b251	4d20803b	438c792d	d9c6408d
 zork2-button-route.tsv	25	east	38	5	2	2	981590f5	20465454	5899f6d3	70f330d2	8a27b569
 zork2-button-route.tsv	26	take pearl necklace	38	20	2	2	e9574112	8e68db42	d74d476e	1b96f3fd	b335cd36
 zork2-button-route.tsv	27	east	119	20	2	7	1b483689	2b745d1a	3386e4da	66e00dea	6f3368d1
@@ -1135,8 +1135,8 @@ zork1-alternate-button-route.tsv	43	tie rope to wooden railing	11	45	2	5	52e9478
 zork1-alternate-button-route.tsv	44	down	18	45	2	5	d4c44d99	6f3928d9	450c3f62	eb0c1a5b	920895bc
 zork1-alternate-button-route.tsv	45	south	2	45	2	5	9cf1fa0a	7e33404c	4d4e8ddd	b355c4d5	e33b2255
 zork1-alternate-button-route.tsv	46	south	129	45	2	5	344ebf58	0439da50	9e5ca5af	c71ad9d6	93e5768c
-zork1-alternate-button-route.tsv	47	read black book	129	45	2	5	e4cdada2	4b292028	9567fc6d	7052589b	ca7f74e9
-zork1-alternate-button-route.tsv	48	down	176	45	2	2	8a104976	ed7e0ac3	75adffdb	5f7880e0	ae797867
+zork1-alternate-button-route.tsv	47	read black book	129	45	2	5	e4cdada2	4b292028	767a6094	7052589b	ca7f74e9
+zork1-alternate-button-route.tsv	48	down	176	45	2	2	8a104976	ed7e0ac3	49591aad	5f7880e0	ae797867
 zork1-alternate-button-route.tsv	49	north	52	45	2	5	e617e0f7	9f725ece	f8cf3896	cabca7f7	4bd2af74
 zork1-alternate-button-route.tsv	50	north	228	45	2	2	8e23a6f6	e13b53a2	fdf968c4	1a55cc66	8d0637e5
 zork1-alternate-button-route.tsv	51	north	15	45	2	2	74e0e71e	bce0128c	99b03338	bfe3472f	2a15dc40
@@ -1578,7 +1578,7 @@ zork2-alternate-button-route.tsv	21	sw	144	0	2	2	187d7f15	b0cfadd3	c7361ca9	2b8e
 zork2-alternate-button-route.tsv	22	se	238	0	2	20	5e66c4f0	e2f43e94	b1bbb93e	59398f05	61a5baeb
 zork2-alternate-button-route.tsv	23	west	238	0	2	20	abfa6edd	e1ca0483	12450976	509faa01	358f40db
 zork2-alternate-button-route.tsv	24	look	238	0	2	20	1e141e02	8f9804fc	21ab6360	0f9f8613	97577b22
-zork2-alternate-button-route.tsv	25	answer "well"	238	5	2	20	70f2344a	0d12b251	e44dd506	438c792d	d9c6408d
+zork2-alternate-button-route.tsv	25	answer "well"	238	5	2	20	70f2344a	0d12b251	4d20803b	438c792d	d9c6408d
 zork2-alternate-button-route.tsv	26	east	38	5	2	2	981590f5	20465454	5899f6d3	70f330d2	8a27b569
 zork2-alternate-button-route.tsv	27	take pearl necklace	38	20	2	2	e9574112	8e68db42	d74d476e	1b96f3fd	b335cd36
 zork2-alternate-button-route.tsv	28	east	119	20	2	7	1b483689	2b745d1a	3386e4da	66e00dea	6f3368d1

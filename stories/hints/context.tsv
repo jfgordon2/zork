@@ -14,6 +14,7 @@
 1	235	70	Bat	What do I do about the bat?
 1	245	108	Shaft basket	Is the basket on the chain useful?
 1	89	207	Machine	How do I use the machine?
+1	75	197	Trophy case	Where do I put the treasures I find?
 2	238	7	Riddle from the door	What is the solution to the riddle?
 2	8,119	52	Well bucket	Can I get up the well, and if so, how?
 2	46	137	Door and lock	How do I open the door in the Tiny Room?
@@ -25,6 +26,9 @@
 2	159	84	Menhir	How do I move the menhir?
 2	159	84	Using a wand	How do I cast a spell?
 2	162	58	Cerberus	How do I get past Cerberus?
+2	144	22	Steel box	What is in the steel box in the Carousel Room?
+2	201	81	Wooden chest	Is there anything else in the Dragon's Lair?
+2	233	31	Crystal sphere	What was in the aquarium?
 3	136	199	Great Iron Door	How can I open the Great Iron Door?
 3	124	17	Viewing table	What is the table with the "Scenic Vista" sign for?
 3	181	214	Viking ship	How do I get to the ship?
@@ -40,3 +44,4 @@
 3	160	196	Long pole	What is the long pole for?
 3	44,54,224	152	Guardians	How can I pass the Guardians of Zork?
 3	204	209	Bronze door	How do I unlock the bronze door?
+3	30	59	Cloak	What is the cloak for?

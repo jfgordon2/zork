@@ -34,12 +34,20 @@ const ContextHint *context_hint(unsigned chapter, unsigned room, const Targets *
     return NULL;
 }
 
+static const HintEntry *hint_find_topic(unsigned chapter, const char *title);
+
 void next_steps_collect(NextStepList *list, unsigned chapter, unsigned room,
                         const uint8_t visited[VISITED_BYTES]) {
     list->count = 0;
     list->room = room;
     list->visited = visited;
     chapter_rules[chapter].next_steps(list, chapters[chapter].player);
+    for (unsigned i = 0; i < list->count; i++) {
+        NextStep *step = &list->items[i];
+        if (step->text) continue;
+        const HintEntry *topic = step->topic ? hint_find_topic(chapter, step->topic) : NULL;
+        step->text = topic ? topic->clues[0] : step->topic;
+    }
 }
 
 unsigned next_steps_ranked(unsigned chapter, unsigned room, const uint8_t visited[VISITED_BYTES],

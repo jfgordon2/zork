@@ -89,8 +89,8 @@ static void check_hint_section(unsigned *topics, unsigned *clues, unsigned *long
 }
 
 void check_full_hint_guides(void) {
-    static const unsigned expected_topics[] = {90, 94, 88};
-    static const unsigned expected_clues[] = {224, 240, 226};
+    static const unsigned expected_topics[] = {97, 101, 92};
+    static const unsigned expected_clues[] = {251, 265, 243};
     fixture = "Trilogy InvisiClues guide";
     fixture_line = 0;
     for (unsigned game = 0; game < CHAPTERS; game++) {
@@ -375,20 +375,24 @@ void check_next_steps_room_first(void) {
         require(strcmp(steps[i].text, dam), "opening the gates left its suggestion");
 
     // Back in the Living Room with treasures, the trophy case suggestion leads
-    // and has no guide question, so A stays dimmed and does nothing.
+    // with the first clue of the cartridge's own Getting started question about
+    // the case, and opens that question with the clue already shown.
     replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "put trunk of jewels in trophy case", 1);
     count = story_next_steps(steps);
-    require(count >= 2 && !next_step_topic(&steps[0]) && next_step_topic(&steps[1]),
-            "the Living Room did not lead with its unlinked trophy case suggestion");
+    require(count >= 2 && next_step_topic(&steps[0]) &&
+            !strcmp(next_step_topic(&steps[0])->title, "Where do I put the treasures I find?") &&
+            steps[0].text == next_step_topic(&steps[0])->clues[0],
+            "the Living Room did not lead with its trophy case suggestion");
     open_hint_home();
     require(open_next_steps(), "Next steps was not available in the Living Room");
     render();
-    require(footer_key_color(KEY_A, UI_DIM), "Select was not dimmed for a suggestion without a guide question");
+    require(footer_key_color(KEY_A, UI_GOLD), "Select was dimmed for the trophy case suggestion");
     tap_button('a');
+    expect_screen(HINTS);
+    require(hint_topic && !strcmp(hint_topic->title, "Where do I put the treasures I find?") && hint_step == 1,
+            "Select did not open the trophy case question with its first clue shown");
+    tap_button('b');
     expect_screen(NEXT_STEPS);
-    tap_button('d');
-    render();
-    require(nav.selected == 1 && footer_key_color(KEY_A, UI_GOLD), "Select did not light up for a linked suggestion");
     tap_button('b');
     close_hint_home();
     puts("Next steps listed the current room first, opened linked hints, and cleared the dam suggestion once solved.");

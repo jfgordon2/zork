@@ -1,0 +1,283 @@
+{
+  "section": "Getting started",
+  "guides": [
+    [
+      {
+        "title": "Where do I put the treasures I find?",
+        "clues": [
+          "Treasures score more once they are stored safely in the white house.",
+          "Look around the Living Room.",
+          "Open the trophy case in the Living Room and put each treasure inside. The thief can't take anything from the case."
+        ]
+      },
+      {
+        "title": "My score is stuck. What have I missed?",
+        "clues": [
+          "Each treasure scores twice: once when you first pick it up, and again once it is in the trophy case. Check that everything you've found is in the case.",
+          "Some treasures are easy to miss. One hides inside another treasure, one is buried, one floats down the river inside something else, and one appears only when the rainbow is solid.",
+          "Damaged treasures are worth less. Let the thief open the jeweled egg instead of forcing it, and wind the canary in the forest for one more treasure.",
+          "A few points come from reaching places rather than from treasures. For the complete lists, see How Points are Scored."
+        ]
+      },
+      {
+        "title": "My lamp is getting dim. What can I do?",
+        "clues": [
+          "The brass lantern burns down only while it is on. Switch it off whenever you are outdoors or in a lit room.",
+          "One light never burns out: the ivory torch from the Torch Room. Carry it as your light, and put it in the trophy case before you finish. Save the candles for where you need them.",
+          "Your Bag shows how much light the lantern and candles have left. For more, press Start, choose Game, then Adjust difficulty, and turn on Longer-lasting light."
+        ]
+      },
+      {
+        "title": "I keep getting eaten in the dark. What's going on?",
+        "clues": [
+          "Grues live only in the dark. Moving around in pitch-black rooms is how they catch you.",
+          "Carry a light before you go underground. There is a brass lantern in the Living Room.",
+          "Switch the lantern on before you go down the trapdoor. If your light ever fails, light another one before you take another step."
+        ]
+      },
+      {
+        "title": "The thief keeps taking my things. What can I do?",
+        "clues": [
+          "The thief mostly goes after treasures, and anything in the trophy case is safe from him. Bring treasures home often instead of carrying them all.",
+          "What he takes ends up in his Treasure Room. Defeat him there and you get it all back. He gets easier to beat as your score rises.",
+          "If he keeps taking your light, press Start, choose Game, then Adjust difficulty, and turn on Gentler thief. He will leave your lantern, torch, candles, and matchbook alone."
+        ]
+      },
+      {
+        "title": "How do I say a word like ECHO or ODYSSEUS?",
+        "clues": [
+          "A word like that is sent as a command of its own.",
+          "Choose Room actions, then Choose command words. Pick the word's first letter, select the word, and press Start to send it. ODYSSEUS joins the list once you have read the commandment that spells it out.",
+          "Greetings such as HELLO SAILOR are under Room actions, then Speak, then Greet. Anything else can be typed: press Start, choose Tools, then Enter command."
+        ]
+      },
+      {
+        "title": "What is the red buoy for?",
+        "clues": [
+          "The red buoy is more than something that floats.",
+          "It can hold things.",
+          "Open it. Inside is a large emerald, one of the treasures. Take it to the trophy case."
+        ]
+      }
+    ],
+    [
+      {
+        "title": "Where do the treasures go?",
+        "clues": [
+          "There is no trophy case this time. Each treasure scores as soon as you first pick it up, so keep them with you or in one safe place.",
+          "Hold on to all of them. Someone you meet later wants to be paid.",
+          "They are the demon's fee. Once you summon him in the Pentagram Room, give him every treasure and he will do one task for you. See Can the demon help me?"
+        ]
+      },
+      {
+        "title": "The Wizard keeps casting spells on me. What can I do?",
+        "clues": [
+          "His spells wear off after a while. Wait somewhere safe, away from heights and water, until it passes.",
+          "His power is tied to his crystal spheres. Each sphere you carry makes his spells less likely and shorter.",
+          "He flees as soon as he sees you carrying the black crystal sphere. For fewer hostile spells meanwhile, press Start, choose Game, then Adjust difficulty, and turn on Gentler combat."
+        ]
+      },
+      {
+        "title": "My lamp is getting dim. What can I do?",
+        "clues": [
+          "The lamp burns down only while it is on. Switch it off in daylit places such as the Formal Garden.",
+          "Your Bag shows how much light is left. Plan your trips so you aren't backtracking in the dark.",
+          "For more, press Start, choose Game, then Adjust difficulty, and turn on Longer-lasting light. If it runs out late in the game, see What do I do for light when my lamp runs out?"
+        ]
+      },
+      {
+        "title": "How do I say a spell or answer a question?",
+        "clues": [
+          "Words and spells are spoken from Room actions, then Speak.",
+          "After you hear the Wizard cast a spell, it appears under Speak, then Learned spells. Use Say for other words, and Answer to reply to a question.",
+          "To cast a spell on something, aim or wave the wand at it first, then say the spell. Anything else can be typed: press Start, choose Tools, then Enter command."
+        ]
+      },
+      {
+        "title": "What is in the steel box in the Carousel Room?",
+        "clues": [
+          "The steel box appeared when the Machine Room's triangular button was pushed.",
+          "Something was shut away inside for safekeeping, and the box isn't locked.",
+          "Open it. Inside is a fancy violin, one of the treasures. The box is heavy, so take the violin out instead of carrying the box."
+        ]
+      },
+      {
+        "title": "Is there anything else in the Dragon's Lair?",
+        "clues": [
+          "The dragon had been sitting on more than one prize.",
+          "Check Nearby objects in the lair. There is an old wooden chest, and its hinges are rusty.",
+          "Keep trying to open the chest. Inside is a golden dragon statuette, one of the treasures. Opening it may wake the princess."
+        ]
+      },
+      {
+        "title": "What was in the aquarium?",
+        "clues": [
+          "Breaking the aquarium spilled salt water, sand and glass, and one thing more.",
+          "Look on the bottom of the broken aquarium, among the sand and glass.",
+          "Take the clear crystal sphere. It is one of the treasures, and the Wizard's Workroom has a place for it."
+        ]
+      }
+    ],
+    [
+      {
+        "title": "My lamp is getting dim. What can I do?",
+        "clues": [
+          "The lamp burns down only while it is on. Switch it off whenever another light will do.",
+          "Your Bag shows how much light is left. Plan your trips so you aren't backtracking in the dark.",
+          "For more, press Start, choose Game, then Adjust difficulty, and turn on Longer-lasting light. See also How can I repair the lamp?"
+        ]
+      },
+      {
+        "title": "Something keeps killing me before I can finish. Can I get more time?",
+        "clues": [
+          "A few places give you only a handful of turns. Know exactly what you'll do before you start.",
+          "Two of them are the dive into the lake and the pine wall in the Rectangular Box.",
+          "This cartridge can slow both down. Press Start, choose Game, then Adjust difficulty, and turn on More time in hazards."
+        ]
+      },
+      {
+        "title": "How do I talk to people or give orders?",
+        "clues": [
+          "Most characters have their own actions. Focus on one with L or R and press A.",
+          "The Dungeon Master takes orders: choose him, then Give orders. Greetings and other phrases are under Room actions, then Speak.",
+          "Anything not on a list can be typed: press Start, choose Tools, then Enter command."
+        ]
+      },
+      {
+        "title": "What is the cloak for?",
+        "clues": [
+          "The cloak matters. Someone at the very end will judge you by how you look.",
+          "The great door at the end opens only for someone who looks like the Dungeon Master.",
+          "Carry the cloak to the end, along with everything else you've gathered, and don't drop it along the way."
+        ]
+      }
+    ]
+  ],
+  "notes": [
+    [
+      {
+        "question": "Can I eat the lunch?",
+        "clue": 0,
+        "shows": "SAVE",
+        "text": "Try it. Try the water, too. You can't be afraid to try anything in Zork I, but it may make sense to save first: press Start, choose Game, then Save game. Each chapter has one save slot, so saving replaces your last save.",
+        "replaces": true
+      },
+      {
+        "question": "How do I get through the Maze?",
+        "clue": 0,
+        "shows": "make a map",
+        "text": "The game draws the map for you: press Start, choose Story, then Map. A small gold bag marks rooms where you last saw items, so anything you drop still marks its room."
+      },
+      {
+        "question": "How do I get past the Cyclops?",
+        "clue": 7,
+        "shows": "ODYSSEUS",
+        "text": "Choose Room actions, then Choose command words, and send ODYSSEUS (or ULYSSES) on its own. The word shows up in that list only after you have read the commandment that spells it out."
+      },
+      {
+        "question": "How do I get the platinum bar?",
+        "clue": 9,
+        "shows": "ECHO",
+        "text": "Choose Room actions, then Choose command words. Pick E, select ECHO, and press Start to send it."
+      },
+      {
+        "question": "How do I control the boat?",
+        "clue": 1,
+        "shows": "LAUNCH",
+        "text": "Focus the boat with L or R and press A to find Enter and Get out. Launch is under Room actions. To land, pick a direction toward the shore under Paths."
+      },
+      {
+        "question": "How many points are there in the game?",
+        "clue": 0,
+        "shows": "SCORE",
+        "text": "Choose Room actions, then Score, to see your score at any time."
+      }
+    ],
+    [
+      {
+        "question": "What is the solution to the riddle?",
+        "clue": 2,
+        "shows": "ANSWER",
+        "text": "Choose Room actions, then Speak, then Answer. Pick W, select WELL, and press Start to send it."
+      },
+      {
+        "question": "What does the engraving say?",
+        "clue": 1,
+        "shows": "becomes",
+        "text": "The original guide shows a drawing here that doesn't fit this screen. It takes the pieces of the engraving you can read, OBO, AGI, E L and MPA, and fills them out into a ring of letters around the words MAGIC WELL.",
+        "replaces": true
+      },
+      {
+        "question": "What do the cakes do?",
+        "clue": 0,
+        "shows": "SAVE",
+        "text": "Experiment with them. Try eating them. You can't be afraid to try anything in Zork II, but it may make sense to save first: press Start, choose Game, then Save game. Each chapter has one save slot, so saving replaces your last save.",
+        "replaces": true
+      },
+      {
+        "question": "How do I cast a spell?",
+        "clue": 2,
+        "shows": "FLOAT",
+        "text": "Aim with the wand's Wave at action and pick the target. Then choose Room actions, then Speak, and pick the spell under Learned spells, or spell it out with Say."
+      },
+      {
+        "question": "What do I do once I've satisfied the demon?",
+        "clue": 2,
+        "shows": "GIVE ME THE WAND",
+        "text": "Focus the demon with L or R, press A, then choose Give orders, Give me, and the wand."
+      },
+      {
+        "question": "I have all the points but somehow don't feel finished.  What do I do?",
+        "clue": 0,
+        "shows": "SCORE",
+        "text": "Choose Room actions, then Score."
+      }
+    ],
+    [
+      {
+        "question": "How do I waken the old and wizened man?",
+        "clue": 0,
+        "shows": "WAKE MAN",
+        "text": "Focus the old man with L or R, press A, and choose Wake."
+      },
+      {
+        "question": "How do I get to the ship?",
+        "clue": 5,
+        "shows": "HELLO SAILOR",
+        "text": "Focus the Viking ship and choose Hail sailor. You can also choose Room actions, then Speak, then Greet, and pick SAILOR."
+      },
+      {
+        "question": "Why won't the Dungeon Master follow me?",
+        "clue": 1,
+        "shows": "FOLLOW ME",
+        "text": "Focus the Dungeon Master with L or R, press A, then choose Give orders and Follow me."
+      },
+      {
+        "question": "How do I unlock the bronze door?",
+        "clue": 3,
+        "shows": "TURN THE DIAL TO 8",
+        "text": "Both orders are on the Dungeon Master's Give orders list. Choose Turn dial and set it to 8, then give him the Push button order."
+      },
+      {
+        "question": "I'm lost in the puzzle. How do I get out?",
+        "clue": 4,
+        "shows": "AGAIN",
+        "text": "To follow these moves, take each direction (S, NE, SW and so on) with Paths; D and UP mean down and up. For PUSH EAST WALL, focus the east wall with L or R, press A and choose Push. AGAIN means push that same wall once more. TAKE BOOK is Take on the book, and the final YELL is only for fun."
+      },
+      {
+        "question": "How do I climb the endless stair?",
+        "clue": 0,
+        "shows": "diskettes",
+        "text": "You can't. The stair winds back up toward Zork II, and trying to climb it only tells you the stairs are endless. Your adventure in Zork III starts down the trail to the south.",
+        "replaces": true
+      },
+      {
+        "question": "What is a compass rose?",
+        "clue": 0,
+        "shows": "Drawing of compass rose",
+        "text": "A compass rose is the star-shaped drawing on a map that shows the directions. North is at the top, and northeast, east, southeast, south, southwest, west and northwest follow clockwise around it.",
+        "replaces": true
+      }
+    ]
+  ]
+}
