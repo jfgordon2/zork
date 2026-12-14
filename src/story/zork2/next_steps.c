@@ -5,6 +5,78 @@
 // Zork II's Next steps: each suggestion appears once its puzzle has been
 // found and goes away when the story state shows it solved.
 
+// The goals on Zork II's Objectives tracker, in story order.
+enum {
+    Z2_ANGLED, Z2_PASSAGE, Z2_RIDDLE, Z2_WELL, Z2_CAKES, Z2_POOL, Z2_RED_SPHERE, Z2_CAROUSEL, Z2_STEEL_BOX,
+    Z2_TINY_DOOR, Z2_DRAGON, Z2_PRINCESS, Z2_FOLLOW, Z2_LAIR, Z2_LIZARD, Z2_GUARDED_DOOR, Z2_SERPENT,
+    Z2_VAULT, Z2_BANK_EXIT, Z2_DUSTY_BOX, Z2_STANDS, Z2_BLACK_SPHERE, Z2_DEMON, Z2_WAND, Z2_MENHIR,
+    Z2_CERBERUS, Z2_VOLCANO, Z2_LEDGE, Z2_CRYPT, Z2_OBJECTIVES
+};
+_Static_assert((int)Z2_OBJECTIVES <= (int)OBJECTIVE_MAX, "Zork II has too many objectives");
+
+static const Objective zork2_objective_list[Z2_OBJECTIVES] = {
+    [Z2_ANGLED] = {ZORK2_ANGLED_ENTRY, false, "Get through the Oddly-angled Rooms",
+                   "Find the way through the Oddly-angled Rooms.", "What in the world do I do in the Oddly Angled Room?"},
+    [Z2_PASSAGE] = {ZORK2_ANGLED_ENTRY, false, "See where the new passage leads",
+                    "See where the new passage in the Oddly-angled Rooms leads.", NULL},
+    [Z2_RIDDLE] = {ZORK2_RIDDLE_ROOM, false, "Answer the riddle", "Try an answer to the riddle in the Riddle Room.",
+                   "What is the solution to the riddle?"},
+    [Z2_WELL] = {ZORK2_CIRCULAR_ROOM, false, "Go up the well", "Find a way up the well in the Circular Room.",
+                 "Can I get up the well, and if so, how?"},
+    [Z2_CAKES] = {ZORK2_TEA_ROOM, false, "Learn what the cakes do", "Sample the cakes in the Tea Room.",
+                  "What do the cakes do?"},
+    [Z2_POOL] = {ZORK2_POOL_ROOM, false, "Deal with the pool", "Find a way to deal with the pool in the Pool Room.",
+                 "How can I get the object under the water?"},
+    [Z2_RED_SPHERE] = {ZORK2_DINGY_CLOSET, false, "Take the red sphere",
+                       "Find a safe way to take the red sphere in the Dingy Closet.", "How can I take the red sphere?"},
+    [Z2_CAROUSEL] = {ZORK2_CAROUSEL, false, "Stop the carousel", "Find a way to stop the Carousel Room from spinning.",
+                     "I'm getting tired of the carousel; can it be stopped?"},
+    [Z2_STEEL_BOX] = {ZORK2_CAROUSEL, false, "Open the steel box", "Open the steel box in the Carousel Room.",
+                      "What is in the steel box in the Carousel Room?"},
+    [Z2_TINY_DOOR] = {ZORK2_TINY_ROOM, false, "Get through the Tiny Room's door",
+                      "Find a way through the locked door in the Tiny Room.", "How do I open the door in the Tiny Room?"},
+    [Z2_DRAGON] = {ZORK2_DRAGON_ROOM, false, "Get past the dragon", "Find a way past the dragon in the Dragon Room.",
+                   "How do I kill the dragon?"},
+    [Z2_PRINCESS] = {ZORK2_DRAGONS_LAIR, false, "Help the princess", "Help the princess in the Dragon's Lair.",
+                     "How do I wake the princess?"},
+    [Z2_FOLLOW] = {0, false, "Follow the princess", "Follow the princess.",
+                   "How do I catch the unicorn and get the golden key?"},
+    [Z2_LAIR] = {ZORK2_DRAGONS_LAIR, false, "Search the Dragon's Lair",
+                 "Look around the Dragon's Lair for another treasure.", "Is there anything else in the Dragon's Lair?"},
+    [Z2_LIZARD] = {ZORK2_GUARDED_ROOM, false, "Get past the lizard", "Get past the lizard in the Guarded Room.",
+                   "What do I do about the lizard doorkeeper?"},
+    [Z2_GUARDED_DOOR] = {ZORK2_GUARDED_ROOM, false, "Open the Guarded Room door",
+                         "Find a way to open the door in the Guarded Room.", "How do I open the door in the Guarded Room?"},
+    [Z2_SERPENT] = {ZORK2_AQUARIUM_ROOM, false, "Deal with the serpent",
+                    "Find a way to deal with the serpent in the Aquarium Room.", "How do I kill the serpent?"},
+    [Z2_VAULT] = {0, false, "Get into the bank's vault", "Find a way into the bank's vault.",
+                  "How do I get into the vault?"},
+    [Z2_BANK_EXIT] = {0, false, "Leave the bank with the treasures", "Find a way out of the bank with the treasures.",
+                      "How do I turn off the alarm system?"},
+    [Z2_DUSTY_BOX] = {ZORK2_DUSTY_ROOM, false, "Open the box in the Dusty Room",
+                      "Find a way to open the box in the Dusty Room.", "How can I open or remove the rusty old box?"},
+    [Z2_STANDS] = {ZORK2_WORKROOM, false, "Use the Workroom's stands",
+                   "Find what the stands in the Wizard's Workroom are for.", "What are the stands for?"},
+    [Z2_BLACK_SPHERE] = {0, true, "Find a use for the black sphere", "Try the black sphere in the Pentagram Room.",
+                         "What do I do with the black sphere?"},
+    [Z2_DEMON] = {ZORK2_PENTAGRAM_ROOM, false, "Win the demon's help", "Win the demon's help in the Pentagram Room.",
+                  "How do I satisfy the demon?"},
+    [Z2_WAND] = {0, true, "Find a use for the wand", "Find a use for the Wizard's wand.",
+                 "What is the Wizard's wand for?"},
+    [Z2_MENHIR] = {ZORK2_MENHIR_ROOM, false, "Move the menhir", "Find a way to move the menhir in the Menhir Room.",
+                   "How do I move the menhir?"},
+    [Z2_CERBERUS] = {ZORK2_CERBERUS_ROOM, false, "Get past Cerberus", "Calm the three-headed dog in the Cerberus Room.",
+                     "How do I get past Cerberus?"},
+    [Z2_VOLCANO] = {ZORK2_VOLCANO_BOTTOM, false, "Climb the volcano", "Find a way up the volcano.",
+                    "What are the basket and canvas for?"},
+    [Z2_LEDGE] = {0, false, "Get off the ledge", "Wait on the ledge. A gnome comes to help stranded travelers.",
+                  "What do I do about the gnome?"},
+    [Z2_CRYPT] = {ZORK2_CRYPT, false, "Search the Crypt", "Search the Crypt for a way onward.",
+                  "I have all the points but somehow don't feel finished.  What do I do?"},
+};
+
+const StoryObjectives zork2_objectives = {zork2_objective_list, Z2_OBJECTIVES, "Outwit the Wizard", 400};
+
 // The well bucket: pour the teapot's water into it to rise to the Top of Well,
 // and fill the teapot from it there to sink back down.
 static void zork2_well_steps(NextStepList *list, unsigned player, bool full_teapot) {
@@ -96,6 +168,8 @@ static void zork2_balloon_steps(NextStepList *list, unsigned player) {
     bool on_ledge = list->room == ZORK2_NARROW_LEDGE || list->room == ZORK2_WIDE_LEDGE;
 
     // Stranded: the balloon left without the player, and only the gnome can help.
+    // Once stranded, leaving the ledges by any way down solves it.
+    track(list, Z2_LEDGE, false, !on_ledge);
     if (!aboard && on_ledge && balloon != list->room) {
         const char *text = z_global(ZORK2_VOLCANO_ESCAPE_OPEN) ? "Follow the gnome west through his door."
             : z_parent(ZORK2_VOLCANO_GNOME) == list->room ? "Give the gnome a treasure, and he will show you a way out."
@@ -103,6 +177,7 @@ static void zork2_balloon_steps(NextStepList *list, unsigned player) {
         suggest(list, true, list->room, text, gnome);
         return;
     }
+    track(list, Z2_VOLCANO, false, false);
 
     // Until the balloon first lifts off, the goal is the original one.
     if (!seen(list, ZORK2_NARROW_LEDGE) && !seen(list, ZORK2_WIDE_LEDGE) &&
@@ -135,7 +210,7 @@ static void zork2_balloon_steps(NextStepList *list, unsigned player) {
                          : "Bring the newspaper and matchbook to the basket.";
             suggest(list, true, balloon, text, inflate);
         } else if (docked && !tied && list->room == balloon) {
-            suggest(list, true, balloon, "Get back in the basket now, or the balloon floats away.", fly);
+            warn(list, true, balloon, "Get back in the basket now, or the balloon floats away.", fly);
         } else if (docked && tied && seen(list, ledge_exit)) {
             suggest(list, true, balloon, board_for[goal], fly);
         }
@@ -150,11 +225,13 @@ static void zork2_balloon_steps(NextStepList *list, unsigned player) {
         else if (!seen(list, ledge_exit)) text = "Stand up to leave the basket, then explore south.";
         else if (goal_height > height) text = rising ? untie_up[goal] : reopen_untie_up[goal];
         else text = rising ? close_untie_down[goal] : untie_down[goal];
-        suggest(list, true, balloon, text, fly);
+        (tied ? suggest : warn)(list, true, balloon, text, fly);
         return;
     }
 
     const char *text = NULL, *topic = fly;
+    // Landing as the balloon rises, or closing before it leaves the volcano, cannot wait.
+    bool hurry = rising && height == goal_height && goal != BALLOON_FLOOR;
     if (height == goal_height) {
         if (goal == BALLOON_FLOOR) text = "Stand up to leave the basket.";
         else if (goal == BALLOON_NARROW)
@@ -174,10 +251,11 @@ static void zork2_balloon_steps(NextStepList *list, unsigned player) {
         else text = reopen_to[goal];
     } else if (rising) {
         text = height == 4 ? "Close the receptacle now, or the balloon leaves the volcano." : close_to[goal];
+        hurry = height == 4;
     } else {
         text = sink_to[goal];
     }
-    suggest(list, true, balloon, text, topic);
+    (hurry ? warn : suggest)(list, true, balloon, text, topic);
 }
 
 // Goals that are easy to miss. Each row names the goal only; the InvisiClue it
@@ -185,16 +263,23 @@ static void zork2_balloon_steps(NextStepList *list, unsigned player) {
 static void zork2_hidden_goals(NextStepList *list, unsigned player) {
     // The Oddly-angled Rooms open a passage once walked like a baseball diamond.
     bool solved = z_global(ZORK2_DIAMOND_SOLVED);
+    track(list, Z2_ANGLED, seen(list, ZORK2_ANGLED_ENTRY), solved);
     suggest(list, seen(list, ZORK2_ANGLED_ENTRY) && !solved, ZORK2_ANGLED_ENTRY,
             "Find the way through the Oddly-angled Rooms.", "What in the world do I do in the Oddly Angled Room?");
+    track(list, Z2_PASSAGE, solved, seen(list, ZORK2_CERBERUS_ROOM));
     suggest(list, solved && !seen(list, ZORK2_CERBERUS_ROOM), ZORK2_ANGLED_ENTRY,
             "See where the new passage in the Oddly-angled Rooms leads.", NULL);
     // The alarm stops anyone who walks out past the tellers with the bank's treasures.
     unsigned room = list->room;
     bool in_bank = room == ZORK2_VAULT || room == ZORK2_BANK_SMALL_ROOM || room == ZORK2_DEPOSITORY ||
         room == ZORK2_EAST_TELLER || room == ZORK2_WEST_TELLER;
-    bool loot = carried_by(ZORK2_BANK_BILLS, player) || carried_by(ZORK2_BANK_PORTRAIT, player) ||
+    bool carrying = carried_by(ZORK2_BANK_BILLS, player) || carried_by(ZORK2_BANK_PORTRAIT, player);
+    bool loot = carrying ||
         z_parent(ZORK2_BANK_BILLS) == ZORK2_DEPOSITORY || z_parent(ZORK2_BANK_PORTRAIT) == ZORK2_DEPOSITORY;
+    // Out means carrying a treasure beyond the bank's entrance and viewing rooms.
+    bool near_bank = in_bank || room == ZORK2_BANK_ENTRANCE || room == ZORK2_EAST_VIEWING_ROOM ||
+        room == ZORK2_WEST_VIEWING_ROOM;
+    track(list, Z2_BANK_EXIT, false, carrying && !near_bank);
     suggest(list, in_bank && loot, room, "Find a way out of the bank with the treasures.",
             "How do I turn off the alarm system?");
 }
@@ -212,74 +297,116 @@ void zork2_next_steps(NextStepList *list, unsigned player) {
     bool full_teapot = z_parent(ZORK2_WATER_186) == ZORK2_TEAPOT && z_parent(ZORK2_TEAPOT) == player;
     bool holding_sphere = z_parent(ZORK2_RUBY_SPHERE) == player || z_parent(ZORK2_DIAMOND_SPHERE) == player ||
         z_parent(ZORK2_SAPPHIRE_SPHERE) == player;
+    unsigned room = list->room;
 
-    suggest(list, seen(list, ZORK2_RIDDLE_ROOM) && !z_attr(ZORK2_RIDDLE_DOOR, ATTR_OPEN), ZORK2_RIDDLE_ROOM,
+    bool riddle_open = z_attr(ZORK2_RIDDLE_DOOR, ATTR_OPEN);
+    track(list, Z2_RIDDLE, seen(list, ZORK2_RIDDLE_ROOM), riddle_open);
+    suggest(list, seen(list, ZORK2_RIDDLE_ROOM) && !riddle_open, ZORK2_RIDDLE_ROOM,
             "Try an answer to the riddle in the Riddle Room.", "What is the solution to the riddle?");
+    track(list, Z2_WELL, seen(list, ZORK2_CIRCULAR_ROOM), seen(list, ZORK2_TOP_OF_WELL));
     zork2_well_steps(list, player, full_teapot);
+    track(list, Z2_CAKES, seen(list, ZORK2_TEA_ROOM), seen(list, ZORK2_POSTS_ROOM));
     suggest(list, seen(list, ZORK2_TEA_ROOM) && !seen(list, ZORK2_POSTS_ROOM), ZORK2_TEA_ROOM,
             "Sample the cakes in the Tea Room.", "What do the cakes do?");
-    suggest(list, seen(list, ZORK2_POOL_ROOM) && z_parent(ZORK2_POOL_OF_TEARS) == ZORK2_POOL_ROOM, ZORK2_POOL_ROOM,
+    bool pool = z_parent(ZORK2_POOL_OF_TEARS) == ZORK2_POOL_ROOM;
+    track(list, Z2_POOL, seen(list, ZORK2_POOL_ROOM), !pool);
+    suggest(list, seen(list, ZORK2_POOL_ROOM) && pool, ZORK2_POOL_ROOM,
             "Find a way to deal with the pool in the Pool Room.", "How can I get the object under the water?");
-    suggest(list, list->room == ZORK2_GAS_CAGE, ZORK2_GAS_CAGE, "Get someone to lift the cage.",
-        "How can I take the red sphere?");
-    suggest(list, seen(list, ZORK2_DINGY_CLOSET) && z_parent(ZORK2_RUBY_SPHERE) == ZORK2_DINGY_CLOSET &&
-        list->room != ZORK2_GAS_CAGE, ZORK2_DINGY_CLOSET,
+    // Taking the sphere drops a cage over the player; it counts once they are out.
+    bool caged = room == ZORK2_GAS_CAGE;
+    bool sphere_waits = z_parent(ZORK2_RUBY_SPHERE) == ZORK2_DINGY_CLOSET;
+    track(list, Z2_RED_SPHERE, seen(list, ZORK2_DINGY_CLOSET) || caged, !sphere_waits && !caged);
+    suggest(list, caged, ZORK2_GAS_CAGE, "Get someone to lift the cage.", "How can I take the red sphere?");
+    suggest(list, seen(list, ZORK2_DINGY_CLOSET) && sphere_waits && !caged, ZORK2_DINGY_CLOSET,
             "Find a safe way to take the red sphere in the Dingy Closet.", "How can I take the red sphere?");
-    suggest(list, seen(list, ZORK2_CAROUSEL) && !z_global(ZORK2_CAROUSEL_STOPPED), ZORK2_CAROUSEL,
+    bool stopped = z_global(ZORK2_CAROUSEL_STOPPED);
+    track(list, Z2_CAROUSEL, seen(list, ZORK2_CAROUSEL), stopped);
+    suggest(list, seen(list, ZORK2_CAROUSEL) && !stopped, ZORK2_CAROUSEL,
             "Find a way to stop the Carousel Room from spinning.",
             "I'm getting tired of the carousel; can it be stopped?");
-    suggest(list, z_global(ZORK2_CAROUSEL_STOPPED) &&
-        z_parent(ZORK2_VIOLIN) == ZORK2_STEEL_BOX, ZORK2_CAROUSEL,
+    bool violin_boxed = z_parent(ZORK2_VIOLIN) == ZORK2_STEEL_BOX;
+    track(list, Z2_STEEL_BOX, stopped, !violin_boxed);
+    suggest(list, stopped && violin_boxed, ZORK2_CAROUSEL,
             "Open the steel box in the Carousel Room.", "What is in the steel box in the Carousel Room?");
-    suggest(list, seen(list, ZORK2_TINY_ROOM) && !z_global(ZORK2_OAK_DOOR_UNLOCKED), ZORK2_TINY_ROOM,
+    bool oak_open = z_global(ZORK2_OAK_DOOR_UNLOCKED);
+    track(list, Z2_TINY_DOOR, seen(list, ZORK2_TINY_ROOM), oak_open);
+    suggest(list, seen(list, ZORK2_TINY_ROOM) && !oak_open, ZORK2_TINY_ROOM,
             "Find a way through the locked door in the Tiny Room.", "How do I open the door in the Tiny Room?");
-    suggest(list, seen(list, ZORK2_DRAGON_ROOM) && !z_global(ZORK2_GLACIER_MELTED), ZORK2_DRAGON_ROOM,
+    bool melted = z_global(ZORK2_GLACIER_MELTED);
+    track(list, Z2_DRAGON, seen(list, ZORK2_DRAGON_ROOM), melted);
+    suggest(list, seen(list, ZORK2_DRAGON_ROOM) && !melted, ZORK2_DRAGON_ROOM,
             "Find a way past the dragon in the Dragon Room.", "How do I kill the dragon?");
-    suggest(list, seen(list, ZORK2_DRAGONS_LAIR) && z_parent(ZORK2_PRINCESS) == ZORK2_DRAGONS_LAIR &&
-        !z_global(ZORK2_PRINCESS_AWAKE), ZORK2_DRAGONS_LAIR,
+    bool awake = z_global(ZORK2_PRINCESS_AWAKE);
+    unsigned princess = z_parent(ZORK2_PRINCESS);
+    track(list, Z2_PRINCESS, seen(list, ZORK2_DRAGONS_LAIR), awake);
+    suggest(list, seen(list, ZORK2_DRAGONS_LAIR) && princess == ZORK2_DRAGONS_LAIR && !awake, ZORK2_DRAGONS_LAIR,
             "Help the princess in the Dragon's Lair.", "How do I wake the princess?");
-    suggest(list, z_global(ZORK2_PRINCESS_AWAKE) && z_parent(ZORK2_PRINCESS), z_parent(ZORK2_PRINCESS),
+    track(list, Z2_FOLLOW, awake, !princess);
+    suggest(list, awake && princess, princess,
             "Follow the princess.", "How do I catch the unicorn and get the golden key?");
-    suggest(list, seen(list, ZORK2_DRAGONS_LAIR) &&
-        z_parent(ZORK2_DRAGON_STATUETTE) == ZORK2_WOODEN_CHEST, ZORK2_DRAGONS_LAIR,
+    bool statuette = z_parent(ZORK2_DRAGON_STATUETTE) == ZORK2_WOODEN_CHEST;
+    track(list, Z2_LAIR, seen(list, ZORK2_DRAGONS_LAIR), !statuette);
+    suggest(list, seen(list, ZORK2_DRAGONS_LAIR) && statuette, ZORK2_DRAGONS_LAIR,
             "Look around the Dragon's Lair for another treasure.", "Is there anything else in the Dragon's Lair?");
-    suggest(list, seen(list, ZORK2_GUARDED_ROOM) && !z_global(ZORK2_LIZARD_ASLEEP) &&
-        !z_attr(ZORK2_COBWEB_DOOR, ATTR_OPEN), ZORK2_GUARDED_ROOM,
+    bool cobweb_open = z_attr(ZORK2_COBWEB_DOOR, ATTR_OPEN);
+    bool lizard_asleep = z_global(ZORK2_LIZARD_ASLEEP);
+    track(list, Z2_LIZARD, seen(list, ZORK2_GUARDED_ROOM), lizard_asleep || cobweb_open);
+    suggest(list, seen(list, ZORK2_GUARDED_ROOM) && !lizard_asleep && !cobweb_open, ZORK2_GUARDED_ROOM,
             "Get past the lizard in the Guarded Room.", "What do I do about the lizard doorkeeper?");
-    suggest(list, seen(list, ZORK2_GUARDED_ROOM) && z_parent(ZORK2_GOLD_KEY) == player &&
-        !z_attr(ZORK2_COBWEB_DOOR, ATTR_OPEN), ZORK2_GUARDED_ROOM,
-            "Try the delicate gold key on the door in the Guarded Room.",
+    track(list, Z2_GUARDED_DOOR, seen(list, ZORK2_GUARDED_ROOM), cobweb_open);
+    suggest(list, seen(list, ZORK2_GUARDED_ROOM) && z_parent(ZORK2_GOLD_KEY) == player && !cobweb_open,
+            ZORK2_GUARDED_ROOM, "Try the delicate gold key on the door in the Guarded Room.",
             "How do I open the door in the Guarded Room?");
+    bool serpent = z_parent(ZORK2_SERPENT) == ZORK2_AQUARIUM;
+    track(list, Z2_SERPENT, seen(list, ZORK2_AQUARIUM_ROOM), !serpent);
     if (seen(list, ZORK2_AQUARIUM_ROOM)) {
-        suggest(list, z_parent(ZORK2_SERPENT) == ZORK2_AQUARIUM && z_parent(ZORK2_SWORD) == player, ZORK2_AQUARIUM_ROOM,
+        suggest(list, serpent && z_parent(ZORK2_SWORD) == player, ZORK2_AQUARIUM_ROOM,
                 "Bring the sword to the Aquarium Room.", "How do I kill the serpent?");
         suggest(list, z_parent(ZORK2_DIAMOND_SPHERE) == ZORK2_AQUARIUM_ROOM, ZORK2_AQUARIUM_ROOM,
                 NULL, "What was in the aquarium?");
     }
-    suggest(list, seen(list, ZORK2_WORKROOM) && !z_parent(ZORK2_OBSIDIAN_STAND) && holding_sphere, ZORK2_WORKROOM,
+    bool stand = z_parent(ZORK2_OBSIDIAN_STAND) != 0;
+    track(list, Z2_STANDS, seen(list, ZORK2_WORKROOM), stand);
+    suggest(list, seen(list, ZORK2_WORKROOM) && !stand && holding_sphere, ZORK2_WORKROOM,
             "Set the crystal spheres on the stands in the Wizard's Workroom.", "What are the stands for?");
-    suggest(list, z_parent(ZORK2_OBSIDIAN_SPHERE) == player && !z_parent(ZORK2_DEMON) &&
-        seen(list, ZORK2_PENTAGRAM_ROOM), ZORK2_PENTAGRAM_ROOM,
-            "Try the black sphere in the Pentagram Room.", "What do I do with the black sphere?");
-    suggest(list, z_parent(ZORK2_DEMON) == ZORK2_PENTAGRAM_ROOM &&
-        z_parent(ZORK2_WAND) == ZORK2_WIZARD, ZORK2_PENTAGRAM_ROOM,
+    unsigned demon = z_parent(ZORK2_DEMON);
+    unsigned wand = z_parent(ZORK2_WAND);
+    track(list, Z2_BLACK_SPHERE, false, false);
+    suggest(list, z_parent(ZORK2_OBSIDIAN_SPHERE) == player && !demon && seen(list, ZORK2_PENTAGRAM_ROOM),
+            ZORK2_PENTAGRAM_ROOM, "Try the black sphere in the Pentagram Room.", "What do I do with the black sphere?");
+    // The demon's help is the Wizard's wand: done once it has left the Wizard.
+    track(list, Z2_DEMON, demon == ZORK2_PENTAGRAM_ROOM, wand && wand != ZORK2_WIZARD);
+    suggest(list, demon == ZORK2_PENTAGRAM_ROOM && wand == ZORK2_WIZARD, ZORK2_PENTAGRAM_ROOM,
             "Win the demon's help in the Pentagram Room.", "How do I satisfy the demon?");
-    suggest(list, z_parent(ZORK2_WAND) == player && !seen(list, ZORK2_MENHIR_ROOM), 0,
+    track(list, Z2_WAND, false, false);
+    suggest(list, wand == player && !seen(list, ZORK2_MENHIR_ROOM), 0,
             "Find a use for the Wizard's wand.", "What is the Wizard's wand for?");
-    suggest(list, z_parent(ZORK2_WAND) == player && seen(list, ZORK2_MENHIR_ROOM) &&
-        !seen(list, ZORK2_KENNEL), ZORK2_MENHIR_ROOM,
+    track(list, Z2_MENHIR, seen(list, ZORK2_MENHIR_ROOM), seen(list, ZORK2_KENNEL));
+    suggest(list, wand == player && seen(list, ZORK2_MENHIR_ROOM) && !seen(list, ZORK2_KENNEL), ZORK2_MENHIR_ROOM,
             "Use the wand on the menhir in the Menhir Room.", "How do I move the menhir?");
-    suggest(list, seen(list, ZORK2_CERBERUS_ROOM) && z_parent(ZORK2_DOG_COLLAR) != ZORK2_CERBERUS, ZORK2_CERBERUS_ROOM,
+    bool collared = z_parent(ZORK2_DOG_COLLAR) == ZORK2_CERBERUS;
+    track(list, Z2_CERBERUS, seen(list, ZORK2_CERBERUS_ROOM), collared || z_global(ZORK2_CERBERUS_COLLARED));
+    suggest(list, seen(list, ZORK2_CERBERUS_ROOM) && !collared, ZORK2_CERBERUS_ROOM,
             "Calm the three-headed dog in the Cerberus Room.", "How do I get past Cerberus?");
-    suggest(list, seen(list, ZORK2_CRYPT) && !z_attr(ZORK2_CRYPT_SECRET_DOOR, ATTR_OPEN), ZORK2_CRYPT,
+    bool crypt_open = z_attr(ZORK2_CRYPT_SECRET_DOOR, ATTR_OPEN);
+    track(list, Z2_CRYPT, seen(list, ZORK2_CRYPT), crypt_open);
+    suggest(list, seen(list, ZORK2_CRYPT) && !crypt_open, ZORK2_CRYPT,
             "Search the Crypt for a way onward.",
             "I have all the points but somehow don't feel finished.  What do I do?");
+    track(list, Z2_VOLCANO, seen(list, ZORK2_VOLCANO_BOTTOM),
+          seen(list, ZORK2_NARROW_LEDGE) || seen(list, ZORK2_WIDE_LEDGE));
     zork2_balloon_steps(list, player);
-    suggest(list, seen(list, ZORK2_DUSTY_ROOM) && z_parent(ZORK2_GAUDY_CROWN) == ZORK2_BOX &&
-        zork2_box_step(list->room), ZORK2_DUSTY_ROOM,
-            zork2_box_step(list->room), "How can I open or remove the rusty old box?");
-    suggest(list, (seen(list, ZORK2_DEPOSITORY) || seen(list, ZORK2_BANK_SMALL_ROOM)) &&
-        z_parent(ZORK2_BANK_BILLS) == ZORK2_VAULT, 0,
+    // The box opens only to a bomb, so its last steps are warnings.
+    bool crown_boxed = z_parent(ZORK2_GAUDY_CROWN) == ZORK2_BOX;
+    const char *box_step = zork2_box_step(room);
+    track(list, Z2_DUSTY_BOX, seen(list, ZORK2_DUSTY_ROOM), !crown_boxed);
+    (z_attr(ZORK2_BOX, ATTR_OPEN) || zork2_fuse_burning() ? warn : suggest)(
+        list, seen(list, ZORK2_DUSTY_ROOM) && crown_boxed && box_step, ZORK2_DUSTY_ROOM, box_step,
+        "How can I open or remove the rusty old box?");
+    bool bank = seen(list, ZORK2_DEPOSITORY) || seen(list, ZORK2_BANK_SMALL_ROOM);
+    bool bills_in_vault = z_parent(ZORK2_BANK_BILLS) == ZORK2_VAULT;
+    track(list, Z2_VAULT, bank, !bills_in_vault);
+    suggest(list, bank && bills_in_vault, 0,
             "Find a way into the bank's vault.", "How do I get into the vault?");
     zork2_hidden_goals(list, player);
 }

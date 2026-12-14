@@ -21,7 +21,8 @@ bool save_write_achievements(volatile uint8_t *sram, const uint8_t ledger[ACHIEV
 
 // What a story save keeps beside the story itself. A NULL pointer skips that part:
 // it is not written (item_rooms and room_attention write as zeros while the
-// other is kept), and on reading it is left alone.
+// other is kept), and on reading it is left alone. The objectives are written
+// with item_rooms and room_attention, and read as none when they were not.
 typedef struct {
     uint8_t *seen;                  // VISITED_BYTES, one bit per room seen lit
     WorldGraph *graph;
@@ -33,6 +34,8 @@ typedef struct {
     uint8_t attempt;                // award_attempt: milestones toward a controller-only run
     uint8_t route_destination;      // the route's final room, or 0
     uint8_t notes;                  // the story's notes (WorldKnowledge.notes)
+    uint32_t objectives_found;      // objectives the player has met (WorldKnowledge)
+    uint32_t objectives_done;       // and those finished
     uint8_t *item_rooms;            // ITEM_ROOM_COUNT, where each item was last seen
     uint8_t *room_attention;        // ROOM_ATTENTION_BYTES
 } RunState;

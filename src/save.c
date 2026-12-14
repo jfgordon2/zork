@@ -6,7 +6,7 @@
 #include "visual_state.h"
 
 // SRAM holds two banks per story, then the achievements, then a side record
-// for each bank, and the preferences in its last bytes. A story bank is a
+// and an objectives record for each bank, and the preferences in its last bytes. A story bank is a
 // 16-byte header (signature, sequence, payload size, chapter, checksum), then
 // the payload: META_SIZE bytes of resume state, the rooms seen, and the
 // story's memory and stack as XOR runs against the story file. The map graph
@@ -102,9 +102,13 @@ enum {
     // Its checksum includes the bank's, so it loads only with that bank.
     SIDE_OFFSET = AWARD_OFFSET + 2 * AWARD_RECORD_SIZE,
     SIDE_HEADER = 4, SIDE_ATTENTION = SIDE_HEADER + ITEM_ROOM_COUNT,
-    SIDE_SIZE = SIDE_ATTENTION + ROOM_ATTENTION_BYTES
+    SIDE_SIZE = SIDE_ATTENTION + ROOM_ATTENTION_BYTES,
+    // Then each bank's objectives found and done, after a 16-bit check that
+    // also includes the bank's checksum, so they too load only with that bank.
+    OBJECTIVE_OFFSET = SIDE_OFFSET + CHAPTERS * 2 * SIDE_SIZE,
+    OBJECTIVE_FOUND = 2, OBJECTIVE_DONE = 6, OBJECTIVE_RECORD_SIZE = 10
 };
-_Static_assert(SIDE_OFFSET + CHAPTERS * 2 * SIDE_SIZE <= DIFFICULTY_PREFS_OFFSET,
+_Static_assert(OBJECTIVE_OFFSET + CHAPTERS * 2 * OBJECTIVE_RECORD_SIZE <= DIFFICULTY_PREFS_OFFSET,
                "side records overlap preferences");
 _Static_assert(AWARD_BITS + ACHIEVEMENT_LEDGER_BYTES == AWARD_HASH,
                "achievement ledger overlaps checksum");
@@ -377,6 +381,10 @@ static volatile uint8_t *side_record(volatile uint8_t *sram, unsigned chapter, u
     return sram + SIDE_OFFSET + (chapter * 2 + bank) * SIDE_SIZE;
 }
 
+static uint32_t objective_check(const volatile uint8_t *record, uint32_t checksum) {
+    return (hash(record + OBJECTIVE_FOUND, OBJECTIVE_RECORD_SIZE - OBJECTIVE_FOUND) ^ checksum) & 0xffff;
+}
+
 bool save_write(volatile uint8_t *sram, unsigned chapter, const RunState *run) {
     if (chapter >= CHAPTERS) return false;
     ZResume state = z_resume();
@@ -426,6 +434,10 @@ bool save_write(volatile uint8_t *sram, unsigned chapter, const RunState *run) {
         for (unsigned i = 0; i < ROOM_ATTENTION_BYTES; i++)
             side[SIDE_ATTENTION + i] = run->room_attention ? run->room_attention[i] : 0;
         put(side, hash(side + SIDE_HEADER, SIDE_SIZE - SIDE_HEADER) ^ checksum, 4);
+        volatile uint8_t *objectives = sram + OBJECTIVE_OFFSET + (chapter * 2 + bank) * OBJECTIVE_RECORD_SIZE;
+        put(objectives + OBJECTIVE_FOUND, run->objectives_found, 4);
+        put(objectives + OBJECTIVE_DONE, run->objectives_done, 4);
+        put(objectives, objective_check(objectives, checksum), 2);
     }
     put(slot, signature, 4);
     return get(slot, 4) == signature && (hash(slot + HEADER_SIZE, end) ^ sequence) == get(slot + 12, 4);
@@ -463,6 +475,10 @@ bool save_read(const volatile uint8_t *sram, unsigned chapter, RunState *run) {
     unsigned mark = payload[META_ROUTE_MARK];
     // A saved final destination can still be unexplored or temporarily blocked.
     run->route_destination = mark != z_global(Z_GLOBAL_LOCATION) ? (uint8_t)mark : 0;
+    const volatile uint8_t *objectives = sram + OBJECTIVE_OFFSET + (chapter * 2 + index) * OBJECTIVE_RECORD_SIZE;
+    bool objectives_valid = get(objectives, 2) == objective_check(objectives, get(slot + 12, 4));
+    run->objectives_found = objectives_valid ? get(objectives + OBJECTIVE_FOUND, 4) : 0;
+    run->objectives_done = objectives_valid ? get(objectives + OBJECTIVE_DONE, 4) : 0;
     if (run->item_rooms || run->room_attention) {
         const volatile uint8_t *side = sram + SIDE_OFFSET + (chapter * 2 + index) * SIDE_SIZE;
         bool valid = get(side, 4) == (hash(side + SIDE_HEADER, SIDE_SIZE - SIDE_HEADER) ^ get(slot + 12, 4));

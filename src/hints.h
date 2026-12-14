@@ -45,19 +45,46 @@ const RoomHint *room_hint(unsigned chapter, unsigned room);
 // target is in nearby. NULL past the last one.
 const ContextHint *context_hint(unsigned chapter, unsigned room, const Targets *nearby, unsigned row);
 
-enum { NEXT_STEP_LIMIT = 4, NEXT_STEP_CANDIDATES = 24 };
+enum { NEXT_STEP_LIMIT = 4, NEXT_STEP_CANDIDATES = 24, OBJECTIVE_MAX = 32, NO_OBJECTIVE = 0xff };
+
+// One goal on the Objectives tracker. Each story lists its objectives in story
+// order, and its Next steps rules say which are found and done. The title names
+// the goal and never its answer. `step` is what the panel says, and what Hint 1
+// says, while no staged suggestion applies. `room` is where Mark puts the map
+// mark, or 0 where the goal is not in one room or naming the room would give the
+// answer away. A passing objective lists only while one of its suggestions
+// applies, is never checked off, and is not saved: dying, or a warning that
+// belongs to no goal of its own.
+typedef struct {
+    uint8_t room;
+    bool passing;
+    const char *title, *step, *topic;
+} Objective;
+
+// A story's objectives, with the chapter's goal shown above them and the score
+// that completes it.
+typedef struct {
+    const Objective *items;
+    unsigned count;
+    const char *goal;
+    uint16_t best_score;
+} StoryObjectives;
 
 // A suggestion appears once the player has found the puzzle it is about and
 // disappears when the story state shows it solved. `room` is where it happens,
 // so suggestions for the current room are listed first; 0 means anywhere.
 // `topic` is the title of the InvisiClues question that answers it, if any.
 // A suggestion with no text of its own shows that question's first clue.
-typedef struct { uint8_t room; const char *text, *topic; } NextStep;
+// `objective` is the goal it is a step of, and an urgent one is a warning that
+// cannot wait, which puts its objective first with a Now tag.
+typedef struct { uint8_t room, objective; bool urgent; const char *text, *topic; } NextStep;
 typedef struct {
     unsigned room;            // Where the player is.
     const uint8_t *visited;   // The run's visited map.
     NextStep items[NEXT_STEP_CANDIDATES];
     unsigned count;
+    uint8_t objective;        // The objective the next suggestions belong to.
+    uint32_t found, done;     // Objectives the story state shows found, and done, now.
 } NextStepList;
 
 // Every suggestion that applies now, in story order.
@@ -71,5 +98,26 @@ unsigned next_steps_ranked(unsigned chapter, unsigned room, const uint8_t visite
 const HintEntry *next_step_hint(unsigned chapter, const NextStep *step);
 // Whether a suggestion for this room links to a guide question.
 bool next_steps_nudge(unsigned chapter, unsigned room, const uint8_t visited[VISITED_BYTES]);
+
+// What the Objectives tracker lists: the found objectives, warnings first, then
+// those with something to do in this room, then the rest still open in story
+// order, then those done. Each carries the suggestion to show for it: a staged
+// one that applies now (`live`), or else the objective's own step.
+typedef struct {
+    uint8_t id;          // index in the story's objectives
+    bool done, here, now, live;
+    NextStep step;
+} TrackedObjective;
+typedef struct {
+    TrackedObjective items[OBJECTIVE_MAX];
+    unsigned count, open, done;
+} ObjectiveList;
+
+const StoryObjectives *story_objectives(unsigned chapter);
+// Brings the saved found and done bits up to date with the story state now: an
+// objective stays found, and stays done, once it has been. With list, also
+// fills it for the tracker.
+void objectives_update(ObjectiveList *list, unsigned chapter, unsigned room,
+                       const uint8_t visited[VISITED_BYTES], uint32_t *found, uint32_t *done);
 
 #endif

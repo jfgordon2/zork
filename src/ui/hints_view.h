@@ -8,15 +8,18 @@
 #include "ui_state.h"
 
 // The Hints screens opened from the pause menu: the home page, the room's
-// hints and the whole guide in the browser, Next steps, and one question's
+// hints and the whole guide in the browser, Objectives, and one question's
 // hints revealed a step at a time.
 
 // The Hints home rows, and the hint topics shown per page of the browser.
-enum { ROOM_HINTS, NEXT_STEP_HINTS, ALL_HINTS, HINT_HOME_COUNT };
+enum { ROOM_HINTS, OBJECTIVE_HINTS, ALL_HINTS, HINT_HOME_COUNT };
 enum { HINT_BROWSER_ROWS = 4 };
-// Next steps rows match Browse all hints: the clue count sits at the right of
-// the first line, and the second line runs the full width beneath it.
-enum { NEXT_STEP_X = 14, NEXT_STEP_RIGHT = 231, NEXT_STEP_ROW_H = 28 };
+// Objectives: one line for each objective under the goal band, then a panel
+// with the chosen objective's place, hints and next step.
+enum {
+    OBJECTIVE_ROWS = 5, OBJECTIVE_ROW_Y = 41, OBJECTIVE_ROW_H = 13, OBJECTIVE_TITLE_X = 24,
+    OBJECTIVE_RIGHT = 231, OBJECTIVE_PANEL_Y = 109, OBJECTIVE_TEXT_W = 212
+};
 
 // The open question: its guide topic (NULL for the room's own hints), the
 // label of a room hint that leads to a guide topic, how many hints are
@@ -28,12 +31,12 @@ extern const char *hint_context_label;
 void open_hints(void);
 void draw_hint_home(void);
 void draw_hint_browser(void);
-void draw_next_steps(void);
+void draw_objectives(void);
 void draw_hints(void);
 // Buttons other than B on each screen, and B on any of them.
 void hint_home_press(uint16_t pressed);
 void hint_browser_press(uint16_t pressed);
-void next_steps_press(uint16_t pressed);
+void objectives_press(uint16_t pressed);
 void hints_press(uint16_t pressed);
 void hints_back(void);
 
@@ -52,7 +55,9 @@ unsigned next_hint_page(const char *text, unsigned offset);
 unsigned story_next_steps(NextStep steps[NEXT_STEP_LIMIT]);
 // The guide question a suggestion links to, or NULL when it has none.
 const HintEntry *next_step_topic(const NextStep *step);
-int next_step_first_width(const char *amount);
 void next_step_amount(const NextStep *step, char amount[16]);
+// The objectives found so far, in the order the screen lists them.
+const ObjectiveList *story_objectives_list(void);
+bool objective_can_mark(const TrackedObjective *row);
 
 #endif

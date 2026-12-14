@@ -101,6 +101,8 @@ typedef struct {
     AudioTrack (*music)(unsigned room, bool dark);
     // The room puzzles Hints can help with on the spot.
     const StoryHints *hints;
+    // The goals the Objectives tracker lists, which next_steps tracks.
+    const StoryObjectives *objectives;
     const TravelRules *travel;
     const struct RoomArt *art; // room_art.h
     const struct StorySounds *sounds; // sounds.h

@@ -41,6 +41,8 @@ void next_steps_collect(NextStepList *list, unsigned chapter, unsigned room,
     list->count = 0;
     list->room = room;
     list->visited = visited;
+    list->objective = NO_OBJECTIVE;
+    list->found = list->done = 0;
     chapter_rules[chapter].next_steps(list, chapters[chapter].player);
     for (unsigned i = 0; i < list->count; i++) {
         NextStep *step = &list->items[i];
@@ -85,4 +87,71 @@ bool next_steps_nudge(unsigned chapter, unsigned room, const uint8_t visited[VIS
     for (unsigned i = 0; i < list.count && !nudge; i++)
         nudge = list.items[i].room == room && next_step_hint(chapter, &list.items[i]);
     return nudge;
+}
+
+const StoryObjectives *story_objectives(unsigned chapter) {
+    return chapter_rules[chapter].objectives;
+}
+
+// The suggestion that speaks for an objective: a warning first, then one for
+// this room, then the first in story order. -1 when none applies.
+static int objective_step(const NextStepList *steps, unsigned id, unsigned room) {
+    int best = -1, best_rank = 0;
+    for (unsigned i = 0; i < steps->count; i++) {
+        const NextStep *step = &steps->items[i];
+        if (step->objective != id) continue;
+        int rank = step->urgent ? 3 : step->room == room ? 2 : 1;
+        if (rank > best_rank) {
+            best_rank = rank;
+            best = (int)i;
+        }
+    }
+    return best;
+}
+
+void objectives_update(ObjectiveList *list, unsigned chapter, unsigned room,
+                       const uint8_t visited[VISITED_BYTES], uint32_t *found, uint32_t *done) {
+    const StoryObjectives *goals = story_objectives(chapter);
+    NextStepList steps;
+    next_steps_collect(&steps, chapter, room, visited);
+    uint32_t live = 0, passing = 0;
+    for (unsigned i = 0; i < steps.count; i++)
+        if (steps.items[i].objective < goals->count) live |= 1u << steps.items[i].objective;
+    for (unsigned i = 0; i < goals->count; i++)
+        if (goals->items[i].passing) passing |= 1u << i;
+    // A staged step shows its objective has been found. Done counts only for a
+    // found objective, so nothing is checked off before the player meets it.
+    *found |= (steps.found | live) & ~passing;
+    *done |= steps.done & *found;
+    if (!list) return;
+
+    // Warnings, then this room's, then the rest still open, then those done.
+    list->count = list->open = list->done = 0;
+    for (unsigned pass = 0; pass < 4; pass++)
+        for (unsigned i = 0; i < goals->count; i++) {
+            uint32_t bit = 1u << i;
+            if (!(*found & bit) && !(passing & live & bit)) continue;
+            const Objective *goal = &goals->items[i];
+            TrackedObjective row;
+            int step = objective_step(&steps, i, room);
+            row.id = (uint8_t)i;
+            row.done = (*done & bit) != 0;
+            row.live = step >= 0;
+            if (row.live) {
+                row.step = steps.items[step];
+            } else {
+                row.step = (NextStep){goal->room, (uint8_t)i, false, goal->step, goal->topic};
+                if (!row.step.text) {
+                    const HintEntry *topic = goal->topic ? hint_find_topic(chapter, goal->topic) : NULL;
+                    row.step.text = topic ? topic->clues[0] : goal->topic;
+                }
+            }
+            row.now = row.live && row.step.urgent;
+            row.here = row.live ? row.step.room == room : !row.done && goal->room == room;
+            unsigned rank = row.now ? 0 : row.here ? 1 : row.done ? 3 : 2;
+            if (rank != pass) continue;
+            list->items[list->count++] = row;
+            if (row.done) list->done++;
+            else list->open++;
+        }
 }

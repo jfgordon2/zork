@@ -186,6 +186,7 @@ TRILOGY_INTERNAL void reset_run_state(bool clear_text) {
     transcript_clear();
     for (unsigned i = 0; i < VISITED_BYTES; i++) world.visited[i] = 0;
     world.notes = 0;
+    world.objectives_found = world.objectives_done = 0;
     for (unsigned i = 0; i < ITEM_ROOM_COUNT; i++) world.last_seen_item_room[i] = 0;
     for (unsigned i = 0; i < ROOM_ATTENTION_BYTES; i++) room_attention[i] = 0;
     room_attention_turns = 0;
@@ -259,6 +260,7 @@ TRILOGY_INTERNAL RunState current_run(void) {
         .transcript = (uint8_t *)transcript, .transcript_size = transcript_used,
         .transcript_trimmed = transcript_trimmed,
         .attempt = award_attempt, .route_destination = route_destination, .notes = world.notes,
+        .objectives_found = world.objectives_found, .objectives_done = world.objectives_done,
         .item_rooms = world.last_seen_item_room, .room_attention = room_attention,
     };
 }
@@ -278,6 +280,8 @@ TRILOGY_INTERNAL bool restore_progress(void) {
     if (ok) {
         award_attempt = run.attempt;
         world.notes = run.notes;
+        world.objectives_found = run.objectives_found;
+        world.objectives_done = run.objectives_done;
         transcript_load_saved(run.transcript_size, run.transcript_trimmed);
     }
     room_attention_turns = 0;
@@ -645,6 +649,9 @@ TRILOGY_INTERNAL void complete_turn(void) {
     travel_room = turn_room = 0;
     if (result == Z_PROMPT && !restore_completed) note_room_attention(after, arrived);
     refresh_scope();
+    // Objectives stay marked once found or done; this turn's room counts as seen.
+    objectives_update(NULL, here.chapter, here.room_object, world.visited, &world.objectives_found,
+                      &world.objectives_done);
     if (route_destination) refresh_route_guidance();
     text_pages();
     if (result == Z_ENDED) nav.screen = FINISHED;
@@ -779,6 +786,7 @@ TRILOGY_INTERNAL unsigned list_count(void) {
         case DIFFICULTY_SETTINGS: return DIFFICULTY_COUNT;
         case HINT_HOME: return HINT_HOME_COUNT;
         case HINT_BROWSER: return hint_browser_count();
+        case OBJECTIVES: return story_objectives_list()->count;
         case RETURN_CONFIRM: return 2;
         case RESTORE_CONFIRM: return 2;
         default: return 0;
@@ -985,7 +993,7 @@ TRILOGY_INTERNAL void render(void) {
     else if (nav.screen == HINT_HOME) draw_hint_home();
     else if (nav.screen == HINTS) draw_hints();
     else if (nav.screen == HINT_BROWSER) draw_hint_browser();
-    else if (nav.screen == NEXT_STEPS) draw_next_steps();
+    else if (nav.screen == OBJECTIVES) draw_objectives();
     else if (nav.screen == MAP) draw_map();
     else if (nav.screen == STORY_LOG) story_log_draw();
     else if (nav.screen == LETTERS || nav.screen == WORDS) speech_draw(&speech, nav.screen == WORDS);
@@ -1331,7 +1339,7 @@ TRILOGY_INTERNAL void back_out(void) {
         case DESCRIPTION_SETTINGS: nav.screen = PAUSE; nav.selected = PAUSE_DESCRIPTION_ROW; break;
         case DIFFICULTY_SETTINGS: nav.screen = PAUSE; nav.selected = PAUSE_DIFFICULTY_ROW; break;
         case HINTS:
-        case NEXT_STEPS:
+        case OBJECTIVES:
         case HINT_HOME:
         case HINT_BROWSER: hints_back(); break;
         case TEXT_REVIEW: page = page_before_review; nav.screen = PAUSE; nav.selected = 5; break;
@@ -1608,7 +1616,7 @@ static InputFeedback handle_input(uint16_t pressed) {
         }
         case COMMAND: return keyboard_feedback(pressed);
         case HOW_TO_PLAY: how_to_play_press(pressed); break;
-        case NEXT_STEPS: if (pressed & KEY_B) back_out(); else next_steps_press(pressed); break;
+        case OBJECTIVES: if (pressed & KEY_B) back_out(); else objectives_press(pressed); break;
         case HINTS: {
             unsigned step = hint_step, offset = hint_offset;
             if (pressed & KEY_B) back_out();

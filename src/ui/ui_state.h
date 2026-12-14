@@ -17,7 +17,7 @@ typedef enum {
     LAUNCHER, SLOT, EXPLORE, BAG, NEARBY, VERBS, CATEGORIES, GROUP, ORDERS_MENU,
     SECOND_OBJECT, HEADING, DIAL, ROOM_ACTIONS, SPEAK, LETTERS, WORDS,
     PATHS, PAUSE, MAP, TEXT_REVIEW, STORY_LOG, COMMAND, CONTROLS, RETURN_CONFIRM, FINISHED,
-    FINISHED_MENU, RESTORE_CONFIRM, LEARNED_SPELLS, HINTS, HINT_BROWSER, NEXT_STEPS, AUDIO_SETTINGS,
+    FINISHED_MENU, RESTORE_CONFIRM, LEARNED_SPELLS, HINTS, HINT_BROWSER, OBJECTIVES, AUDIO_SETTINGS,
     HINT_HOME, ACHIEVEMENTS, ACHIEVEMENT_DETAIL, DESCRIPTION_SETTINGS, DIFFICULTY_SETTINGS,
     TRILOGY_ACHIEVEMENTS, ACHIEVEMENT_RESET_CONFIRM, HOW_TO_PLAY
 } Screen;
@@ -43,10 +43,12 @@ extern Location here;
 // What the player has learned of the world: the rooms visited, the story's
 // notes (books read, people met; each story's ids.h numbers them), the room
 // where each item was last seen, and the Royal Puzzle's tiles as the player
-// has seen them in Zork III.
+// has seen them in Zork III. The objectives found and done stay marked once
+// met, one bit for each of the story's objectives (story_objectives).
 typedef struct {
     uint8_t visited[VISITED_BYTES];
     uint8_t notes;
+    uint32_t objectives_found, objectives_done;
     uint8_t last_seen_item_room[ITEM_ROOM_COUNT];
     PuzzleMap puzzle_map;
 } WorldKnowledge;
