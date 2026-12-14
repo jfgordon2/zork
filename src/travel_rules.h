@@ -19,6 +19,10 @@
 // these. A routine exit takes three bytes.
 enum { EXIT_REFUSED = 2, EXIT_FLAG = 4, EXIT_DOOR = 5 };
 
+// A Paths row that launches a boat from the shore. It takes no exit property,
+// so it sits past GRAPH_DIR_OTHER and the map never records it as a direction.
+enum { PATH_LAUNCH = GRAPH_DIR_OTHER + 1 };
+
 // A routine exit that goes the same way as another of the room's exits. The
 // aliases are a bit set of directions that share the primary's routine.
 typedef struct {
@@ -40,6 +44,8 @@ bool reachable_in_bag(unsigned chapter, unsigned object);
 // The story's answers to TravelRules' hooks, with a default where it has none.
 unsigned swim_direction(unsigned chapter, unsigned room);
 const char *swim_command(unsigned chapter);
+unsigned launch_destination(unsigned chapter, unsigned room);
+const char *launch_command(unsigned chapter);
 bool instruction_exit(unsigned chapter, unsigned room, unsigned direction);
 bool spinning_room(unsigned chapter, unsigned room);
 bool spin_stopped(unsigned chapter);

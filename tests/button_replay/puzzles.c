@@ -209,6 +209,23 @@ void check_bulk_story_commands(void) {
     puts("Zork I bulk commands preserved successful actions, exceptions, and nested contents.");
 }
 
+// Opens Paths and returns the Launch row, or path_count when Paths has none.
+static unsigned open_launch_row(void) {
+    tap_button('u');
+    expect_screen(PATHS);
+    unsigned row = 0;
+    while (row < path_count && path_options[row] != PATH_LAUNCH) row++;
+    if (row < path_count) {
+        select_row(row);
+        render();
+    }
+    return row;
+}
+
+static bool launch_row_marked(unsigned row, const char *mark) {
+    return frame_has_label(165, TEXT_Y + 15 + (int)(row - view_start(path_count)) * 10, mark, UI_WARNING);
+}
+
 void check_boat_launch(void) {
     fixture = "Zork I boat launch";
     fixture_line = 0;
@@ -216,6 +233,18 @@ void check_boat_launch(void) {
     unsigned player = chapters[here.chapter].player;
     require(here.room_object == 111 && z_parent(player) != 208, "expected to be ashore at Dam Base");
     require(current_audio_track() == AUDIO_WATER, "Dam Base did not select the water bed");
+    unsigned row = open_launch_row();
+    require(row == path_count - 1 && launch_row_marked(row, "Board boat") &&
+            !frame_has_label(48, TEXT_Y + 3, "Frigid River", UI_PAPER),
+            "Paths did not list Launch after the exits, asking to board the boat");
+    tap_button('b');
+    send_command("take boat"); finish_turn();
+    require(z_parent(208) == player, "the inflated boat could not be carried");
+    send_command("board boat"); finish_turn();
+    require(text_has(response, "must be on the ground") && launch_row_marked(open_launch_row(), "Drop boat"),
+            "Paths did not ask to put the carried boat down before launching");
+    tap_button('b');
+    send_command("drop boat"); finish_turn();
     open_target(208);
     choose_verb("enter");
     finish_command("enter magic boat");
@@ -225,23 +254,38 @@ void check_boat_launch(void) {
             "guidance told the player to climb aboard the boat");
     walk_to(0, ZORK1_DAM_BASE);
     require(text_has(response, "boat's instructions"), "the story allowed climbing aboard the boat");
-    open_room_actions();
-    room_option("Launch");
+    row = open_launch_row();
+    require(row < path_count && !launch_row_marked(row, "Board boat") &&
+            !launch_row_marked(row, "Need boat") && !launch_row_marked(row, "Drop boat"),
+            "Paths still asked for the boat the player sits in");
     audio_take_story_cue();
-    finish_command("launch");
+    tap_button('a');
+    require(status.busy && !strcmp(pending_command, "launch"), "Launch in Paths did not send LAUNCH");
+    finish_turn();
     require(here.room_object == 37 && z_parent(player) == 208 && text_has(response, "Frigid River"),
             "launch did not carry the occupied boat onto the river");
     require(current_audio_track() == AUDIO_WATER, "the river changed the water bed after launch");
     require(audio_take_story_cue() == AUDIO_CUE_LAKE, "launching did not play a splash");
+    require(open_launch_row() == path_count, "Paths offered Launch on the river");
+    tap_button('b');
     require(known_travel_destination(here.chapter, 37, 3) == 111 && !known_travel_destination(here.chapter, 37, 9),
             "the boat route did not distinguish a landing from drift");
     send_command("west"); finish_turn();
     require(here.room_object == 111, "the boat did not return to Dam Base");
+    char river[Z_NAME_MAX];
+    world_label(37, river);
+    require(open_launch_row() < path_count && frame_has_label(48, TEXT_Y + 3, river, UI_PAPER),
+            "Launch did not name the river it leads to once seen");
+    tap_button('b');
     send_command("exit magic boat"); finish_turn();
     require(!boat_occupied_at(111) && !known_travel_destination(here.chapter, 37, 3),
             "the water route remained available after disembarking");
     require(available_travel_destination(ZORK1_DAM_BASE, 0) == ZORK1_DAM,
             "disembarking did not restore the uphill route");
+    send_command("deflate boat"); finish_turn();
+    require(!z_parent(208) && launch_row_marked(open_launch_row(), "Need boat"),
+            "Paths did not say a boat is needed once it was deflated");
+    tap_button('b');
 
     restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/river-launched.sav");
     send_command("wait"); finish_turn();

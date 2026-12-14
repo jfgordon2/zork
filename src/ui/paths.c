@@ -23,7 +23,7 @@ static const StoryScreens *screens(void) { return chapter_rules[here.chapter].sc
 // The room whose sliding-wall grid the map surveys, where the Paths menu shows the grid instead.
 static bool puzzle_room(unsigned room) { return room && room == chapter_rules[here.chapter].puzzle_room; }
 
-uint8_t path_options[12];
+uint8_t path_options[PATH_ROWS];
 unsigned path_count;
 uint8_t path_alias[12] IWRAM_DATA;
 
@@ -103,6 +103,18 @@ void collect_paths(void) {
         if (path_alias[direction] == direction)
             path_options[path_count++] = direction;
     }
+    // A shore where the story launches a boat lists Launch after the exits.
+    if (launch_destination(here.chapter, here.room_object)) path_options[path_count++] = PATH_LAUNCH;
+}
+
+const char *path_name(unsigned direction) {
+    return direction == PATH_LAUNCH ? "Launch" : path_names[direction];
+}
+
+// Where Launch puts the boat now, or 0 while the player still has to get into it.
+static unsigned launch_path_destination(void) {
+    unsigned water = launch_destination(here.chapter, here.room_object);
+    return water && !path_restriction(here.chapter, here.room_object, PATH_LAUNCH, water) ? water : 0;
 }
 
 void draw_path_destination(void) {
@@ -121,7 +133,8 @@ void draw_path_destination(void) {
         return;
 
     unsigned direction = path_options[nav.selected];
-    unsigned destination = available_travel_destination(here.room_object, direction);
+    unsigned destination = direction == PATH_LAUNCH ? launch_path_destination()
+                                                    : available_travel_destination(here.room_object, direction);
     if (!destination || destination == here.room_object) return;
     bool seen = room_seen(destination);
     if (!seen && destination != route_destination) return;
@@ -170,12 +183,15 @@ void draw_path_marks(unsigned direction, int y, unsigned route_direction, unsign
     if (direction == route_direction)
         label(110, y, direction == urgent_direction ? "Now" : "Route", UI_BACK);
     else if (direction == back_direction) label(110, y, "Way back", UI_BACK);
-    const char *restriction = path_restriction(here.chapter, here.room_object, direction,
-                                               fixed_exit_destination(here.room_object, direction));
+    unsigned fixed = direction == PATH_LAUNCH ? launch_destination(here.chapter, here.room_object)
+                                              : fixed_exit_destination(here.room_object, direction);
+    const char *restriction = path_restriction(here.chapter, here.room_object, direction, fixed);
+    if (restriction) label(165, y, restriction, UI_WARNING);
+    // Launch has no exit of its own to warn about or to be unsure of.
+    if (restriction || direction >= GRAPH_DIR_OTHER) return;
     const char *warning = path_entry_warning(here.room_object, direction);
     const char *movement = path_movement_cue(direction);
-    if (restriction) label(165, y, restriction, UI_WARNING);
-    else if (warning) label(165, y, warning, UI_WARNING);
+    if (warning) label(165, y, warning, UI_WARNING);
     else if (movement) label(165, y, movement, UI_DIM);
     else {
         const char *uncertainty = path_uncertainty(direction);
@@ -185,6 +201,7 @@ void draw_path_marks(unsigned direction, int y, unsigned route_direction, unsign
 
 // The story command that takes an exit.
 const char *path_command(unsigned direction) {
+    if (direction == PATH_LAUNCH) return launch_command(here.chapter);
     return direction == swim_direction(here.chapter, here.room_object) ? swim_command(here.chapter)
                                                                        : path_commands[direction];
 }

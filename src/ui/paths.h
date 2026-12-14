@@ -7,8 +7,10 @@
 // the marked route, the way back, and anything an exit asks of the player.
 
 // The exits listed, as direction numbers (path_names and path_commands index
-// them), and how many there are.
-extern uint8_t path_options[12];
+// them), and how many there are. A shore where a boat launches adds
+// PATH_LAUNCH after them.
+enum { PATH_ROWS = 13 };
+extern uint8_t path_options[PATH_ROWS];
 extern unsigned path_count;
 // For each direction, the listed direction that takes the same exit, or
 // GRAPH_DIR_OTHER for one the story does not let the player take here.
@@ -29,7 +31,8 @@ void draw_path_marks(unsigned direction, int y, unsigned route_direction, unsign
                      unsigned urgent_direction);
 const char *path_movement_cue(unsigned direction);
 
-// The story command that takes an exit.
+// The name Paths shows for a listed exit, and the story command that takes it.
+const char *path_name(unsigned direction);
 const char *path_command(unsigned direction);
 
 #endif

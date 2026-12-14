@@ -881,7 +881,7 @@ static void draw_drawer(void) {
                                ? speech_options[i].name : "Learned spells..."; break;
             case LEARNED_SPELLS: name = learned_spell_at(i); break;
             case ROOM_ACTIONS: name = room_options[i].name; break;
-            case PATHS: name = path_names[path_options[i]]; break;
+            case PATHS: name = path_name(path_options[i]); break;
             case RETURN_CONFIRM: name = return_options[i]; break;
             case RESTORE_CONFIRM: name = restore_options[i]; break;
             default: name = "";

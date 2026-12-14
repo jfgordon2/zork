@@ -52,6 +52,10 @@ typedef struct {
     unsigned (*swim_direction)(unsigned room);
     uint8_t swim_destination;
     const char *swim_command;
+    // The water a boat launched from a shore reaches (0 where launching does
+    // nothing), and the command that launches it. Paths lists it as Launch.
+    unsigned (*launch_destination)(unsigned room);
+    const char *launch_command;
     // A route that can be prepared by tying a rope, and that rope's descent.
     unsigned (*rope_landing)(const uint8_t visited[VISITED_BYTES]);
     bool (*rope_descent)(unsigned room, unsigned direction);
