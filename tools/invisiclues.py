@@ -5,7 +5,8 @@ Each guide opens with this cartridge's own Getting started section, read from
 stories/hints/cartridge.json, ahead of the original sections. The originals are
 compiled word for word, except that the same file can add an "On this cartridge"
 note after a clue written for typed commands or disks, or stand in for a drawing
-the GBA screen can't show.
+the GBA screen can't show. A note marked "before" goes ahead of its clue, for a
+question whose first original clue already gives the whole answer.
 """
 
 import json
@@ -62,7 +63,7 @@ def cartridge_section(title, questions, path):
 
 
 def apply_notes(root, notes, path):
-    """Add each cartridge note after its original clue, or in place of it."""
+    """Add each cartridge note after its original clue, before it, or in place of it."""
     questions = {}
 
     def collect(node):
@@ -85,6 +86,8 @@ def apply_notes(root, notes, path):
             raise ValueError(f"Invalid cartridge note in {path}: {note.get('question')}")
         if note.get("replaces"):
             clues[index] = text
+        elif note.get("before"):
+            clues.insert(index, text)
         else:
             clues.insert(index + 1, text)
 

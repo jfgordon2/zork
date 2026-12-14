@@ -200,6 +200,11 @@ void zork1_next_steps(NextStepList *list, unsigned player) {
     suggest(list, seen(list, ZORK1_TIMBER_ROOM) && !seen(list, ZORK1_DRAFTY_ROOM), ZORK1_TIMBER_ROOM,
             "Find a way through the narrow passage in the Timber Room.",
             "How do I get through the narrow passage from the Timber Room?");
+    // Without the garlic, the bat carries the player off before they can pass its room. That
+    // happens within one turn, so the room is marked touched without ever counting as seen.
+    suggest(list, z_attr(ZORK1_BAT_ROOM, ZORK1_ATTR_TOUCHED) && !carried_by(ZORK1_GARLIC, player) &&
+        !seen(list, ZORK1_SHAFT_ROOM),
+        ZORK1_SQUEAKY_ROOM, "Find a way to keep the bat from carrying you off.", "What do I do about the bat?");
     suggest(list, seen(list, ZORK1_MACHINE_ROOM) && !z_parent(ZORK1_DIAMOND), ZORK1_MACHINE_ROOM,
             "Figure out the machine in the Machine Room.", "How do I use the machine?");
     suggest(list, seen(list, ZORK1_DAM_BASE) && z_parent(ZORK1_PILE_OF_PLASTIC) == ZORK1_DAM_BASE, ZORK1_DAM_BASE,

@@ -94,6 +94,14 @@
         ]
       },
       {
+        "title": "What is the Wizard's wand for?",
+        "clues": [
+          "With the wand, you can cast the Wizard's spells yourself.",
+          "Something heavy blocks a passage near the Carousel Room.",
+          "In the Menhir Room, south of the Carousel Room, aim or wave the wand at the menhir, then use Say to cast FLOAT."
+        ]
+      },
+      {
         "title": "What is in the steel box in the Carousel Room?",
         "clues": [
           "The steel box appeared when the Machine Room's triangular button was pushed.",
@@ -272,6 +280,12 @@
         "clue": 0,
         "shows": "soft soil",
         "text": "Dig in the sand in the Sandy Cave, northeast of Sandy Beach, with the shovel."
+      },
+      {
+        "question": "What do I do about the bat?",
+        "clue": 2,
+        "shows": "garlic",
+        "text": "Carry the clove of garlic when you go in. It's in the brown sack on the Kitchen table."
       }
     ],
     [
@@ -372,6 +386,12 @@
         "clue": 0,
         "shows": "attached",
         "text": "Bring the newspaper and the matchbook from the Gazebo. Get in the basket, put the newspaper in the open receptacle and burn it with a match. The balloon rises."
+      },
+      {
+        "question": "Can I kiss the Princess?",
+        "clue": 0,
+        "shows": "Only when she's sleeping",
+        "text": "Focus the princess with L or R, press A, choose More actions, then Use, then Kiss. She wakes and leaves the lair, so follow her."
       }
     ],
     [
@@ -477,13 +497,26 @@
         "question": "How do I get to the ship?",
         "clue": 0,
         "shows": "rather rare",
-        "text": "Hail the sailor right away. His ship doesn't stay in sight for long."
+        "text": "The ship passes only once, a while after you arrive. Hail the sailor right away while it's in sight, because it doesn't stay long."
       },
       {
         "question": "How do I take the royal jewels?",
         "clue": 0,
         "shows": "impregnable",
         "text": "Push the gold machine into the Jewel Room, sit in it, set the dial to 776 and push the button. Take the ring, and once the guards leave, hide it under the seat of the gold machine in the Technology Museum. Ride back to 948 and look under the seat. What you carried stays in the Jewel Room."
+      },
+      {
+        "question": "How can I open the Great Iron Door?",
+        "clue": 1,
+        "shows": "after the earthquake",
+        "text": "The earthquake comes a while after you first reach the Key Room, beyond the dark south of the lake. Once it has, go east from the Great Door through the cleft."
+      },
+      {
+        "question": "How can I get the shiny object?",
+        "clue": 0,
+        "shows": "Try to take it",
+        "before": true,
+        "text": "Swim out onto the lake and dive down. Leave your lamp on the shore first, because water ruins it."
       }
     ]
   ]

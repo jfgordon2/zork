@@ -45,6 +45,11 @@ static void zork3_hidden_goals(NextStepList *list) {
     // No light survives the lake; the way past the dark starts at the Scenic Vista's table.
     suggest(list, seen(list, ZORK3_SCENIC_VISTA) && repellent == ZORK3_ROOM_8, ZORK3_SCENIC_VISTA,
             "Find out what the table at the Scenic Vista does.", "What is the table with the \"Scenic Vista\" sign for?");
+    // The table can also carry the torch to the Damp Passage, ahead of the dark beyond the lake.
+    suggest(list, seen(list, ZORK3_SCENIC_VISTA) && repellent != ZORK3_ROOM_8 &&
+        z_parent(ZORK3_TORCH) != ZORK3_DAMP_PASSAGE && !key_room, ZORK3_SCENIC_VISTA,
+            "See where else the Scenic Vista's table can take you.",
+            "What is the table with the \"Scenic Vista\" sign for?");
     suggest(list, seen(list, ZORK3_SOUTH_SHORE) && !key_room, ZORK3_SOUTH_SHORE,
             "Find a way past the darkness south of the lake.", light);
     suggest(list, repellent == ZORK3_UNDERWATER && !key_room, ZORK3_LAKE, "Find what you dropped in the lake.", light);
@@ -54,7 +59,10 @@ static void zork3_hidden_goals(NextStepList *list) {
     // The man at the cliff takes the chest up first and comes back for you.
     suggest(list, z_parent(ZORK3_CHEST) == ZORK3_CLIFF_TOP_MAN && list->room == ZORK3_CLIFF_LEDGE, ZORK3_CLIFF_LEDGE,
             "Find a way up from the Cliff Ledge.", "Can the man at the cliff be trusted?");
-    // The Viking ship is in sight only briefly.
+    // The Viking ship passes once, a while after the player arrives, and is in sight only briefly.
+    suggest(list, list->room == ZORK3_FLATHEAD_OCEAN_181 && z_attr(ZORK3_VIKING_SHIP, ZORK3_ATTR_INVISIBLE) &&
+        !z_global(ZORK3_SAILOR_DONE) && !z_parent(ZORK3_VIAL), ZORK3_FLATHEAD_OCEAN_181,
+            "Watch the Flathead Ocean for a passing ship.", "How do I get to the ship?");
     suggest(list, list->room == ZORK3_FLATHEAD_OCEAN_181 && !z_attr(ZORK3_VIKING_SHIP, ZORK3_ATTR_INVISIBLE) &&
         !z_parent(ZORK3_VIAL), ZORK3_FLATHEAD_OCEAN_181,
             "Get the sailor's attention before his ship sails away.", "How do I get to the ship?");
@@ -66,6 +74,9 @@ void zork3_next_steps(NextStepList *list, unsigned player) {
             "Search beneath the surface of the lake.", "How can I get the shiny object?");
     suggest(list, seen(list, ZORK3_CLIFF_LEDGE) && z_parent(ZORK3_CHEST) == ZORK3_CLIFF_LEDGE, ZORK3_CLIFF_LEDGE,
             "Find a way to get the chest off the Cliff Ledge.", "How do I open the chest?");
+    // The iron door never opens; the earthquake that follows the Key Room opens a cleft beside it.
+    suggest(list, seen(list, ZORK3_GREAT_DOOR) && !seen(list, ZORK3_MUSEUM_ENTRANCE_PRESENT), ZORK3_GREAT_DOOR,
+            "Find a way past the great iron door.", "How can I open the Great Iron Door?");
     zork3_time_machine_steps(list, player);
     zork3_hidden_goals(list);
     suggest(list, seen(list, ZORK3_ROYAL_PUZZLE_ROOM) && (!z_parent(ZORK3_ANCIENT_BOOK) ||
@@ -93,7 +104,9 @@ void zork3_next_steps(NextStepList *list, unsigned player) {
     suggest(list, seen(list, ZORK3_DUNGEON_ENTRANCE) && !seen(list, ZORK3_NARROW_CORRIDOR), ZORK3_DUNGEON_ENTRANCE,
             "Find a way through the door at the Dungeon Entrance.",
             "How do I open the large wooden door with the barred panel?");
-    suggest(list, seen(list, ZORK3_PARAPET) && !seen(list, ZORK3_PRISON_CELL), ZORK3_PARAPET,
+    // Cell 4 is the one that leads on; once it is up, the way on is through the cell door.
+    suggest(list, seen(list, ZORK3_PARAPET) && !seen(list, ZORK3_PRISON_CELL) && z_global(ZORK3_ACTIVE_CELL) != 4,
+            ZORK3_PARAPET,
             "Work out the dial and button on the Parapet.", "What are the sundial and button for?");
     suggest(list, seen(list, ZORK3_PRISON_CELL) && !seen(list, ZORK3_PRISON_CELL_ALT), ZORK3_PRISON_CELL,
             "Find a way out of the Prison Cell.", "How do I get out of the cell?");

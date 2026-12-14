@@ -222,10 +222,12 @@ enum {
     ZORK3_AQUEDUCT_LINK_OPEN = 66,
     ZORK3_CLIFF_MAN_HERE = 79,         // MAN-FLAG
     ZORK3_LOAD_ALLOWED = 83,           // LOAD-ALLOWED: how much the player can carry
+    ZORK3_ACTIVE_CELL = 88,            // the cell the Parapet's button last brought up
     ZORK3_CLIFF_ROPE_LOWERED = 85,
     ZORK3_MIRROR_PANEL_OPEN = 107,     // the Hallway 169 panel
     ZORK3_OLD_MAN_AWAKE = 116,
     ZORK3_HOOD_BLOCKED_PROPERTY = 128,
+    ZORK3_SAILOR_DONE = 164,           // set once the sailor is hailed or his ship sails away
 };
 
 // Properties.
