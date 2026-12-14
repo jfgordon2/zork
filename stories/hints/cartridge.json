@@ -256,6 +256,12 @@
         "text": "Climb the chimney in the Studio. It only lets you through with the brass lantern and at most one other thing."
       },
       {
+        "question": "Is the gas of any use?",
+        "clue": 0,
+        "shows": "open flame",
+        "text": "Leave the torch and the candles behind before you go down to the Gas Room. The brass lantern is safe there."
+      },
+      {
         "question": "How do I find my way through the coal mine?",
         "clue": 0,
         "shows": "maze-mapper",

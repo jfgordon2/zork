@@ -91,7 +91,7 @@ static void check_hint_section(unsigned *topics, unsigned *clues, unsigned *long
 
 void check_full_hint_guides(void) {
     static const unsigned expected_topics[] = {97, 102, 92};
-    static const unsigned expected_clues[] = {262, 279, 254};
+    static const unsigned expected_clues[] = {263, 279, 254};
     fixture = "Trilogy InvisiClues guide";
     fixture_line = 0;
     for (unsigned game = 0; game < CHAPTERS; game++) {
@@ -354,12 +354,20 @@ void check_next_steps_room_first(void) {
     require(footer_key_color(KEY_A, UI_GOLD), "Select was dimmed for a suggestion with a guide question");
     tap_button('a');
     expect_screen(HINTS);
-    require(hint_topic && !strcmp(hint_topic->title, "How is the control panel operated?") && !hint_step,
-            "Select did not open the suggestion's guide question");
+    // The suggestion's own words are the first hint, already shown; the
+    // guide's clues follow, with the specific answer right after its first.
+    require(hint_topic && !strcmp(hint_topic->title, "How is the control panel operated?") && hint_step == 1 &&
+                !strcmp(hint_text(), dam),
+            "Select did not open the suggestion's guide question with the suggestion as its first hint");
     render();
     require(frame_has_label(12, 4, "Next steps", UI_PAPER), "the linked hint did not keep the Next steps header");
     tap_button('a');
-    require(hint_step == 1, "the linked question did not reveal its first clue");
+    require(hint_step == 2 && hint_text() == hint_topic->clues[0], "the second hint was not the guide's first clue");
+    tap_button('a');
+    require(hint_step == 3 && strstr(hint_text(), "yellow button"), "the third hint was not the specific answer");
+    tap_button('l');
+    tap_button('l');
+    require(hint_step == 1 && !strcmp(hint_text(), dam), "Prev did not return to the suggestion's own words");
     tap_button('b');
     expect_screen(NEXT_STEPS);
     require(nav.selected == 0, "Back from the hint did not return to the same suggestion");

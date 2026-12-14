@@ -14,6 +14,9 @@ static unsigned hint_menu;
 unsigned hint_step, hint_offset;
 const HintEntry *hint_topic;
 const char *hint_context_label;
+// A Next step's own words, shown as the first hint when it opens a guide
+// question whose first clue says something else.
+static const char *hint_lead;
 
 const RoomHint *current_room_hint(void) {
     return here.dark ? NULL : room_hint(here.chapter, here.room_object);
@@ -139,7 +142,13 @@ void draw_hint_browser(void) {
 }
 
 static unsigned hint_count(void) {
-    return hint_topic ? hint_topic->count : HINT_STEPS;
+    return hint_topic ? hint_topic->count + (hint_lead != NULL) : HINT_STEPS;
+}
+
+static const char *hint_clue(unsigned index) {
+    if (!hint_topic) return current_room_hint()->steps[index];
+    if (hint_lead) return index ? hint_topic->clues[index - 1] : hint_lead;
+    return hint_topic->clues[index];
 }
 
 unsigned story_next_steps(NextStep steps[NEXT_STEP_LIMIT]) {
@@ -158,7 +167,8 @@ int next_step_first_width(const char *amount) {
 void next_step_amount(const NextStep *step, char amount[16]) {
     const HintEntry *topic = next_step_topic(step);
     amount[0] = 0;
-    if (topic) quantity_text(amount, topic->count, "hint");
+    // A step in its own words counts as the first hint.
+    if (topic) quantity_text(amount, topic->count + (step->text != topic->clues[0]), "hint");
 }
 
 void draw_next_steps(void) {
@@ -200,7 +210,7 @@ bool hint_home_enabled(unsigned row) {
 
 const char *hint_text(void) {
     if (!hint_step) return "Each hint gives away a little more.";
-    return hint_topic ? hint_topic->clues[hint_step - 1] : current_room_hint()->steps[hint_step - 1];
+    return hint_clue(hint_step - 1);
 }
 
 static const char *hint_question(void) {
@@ -287,9 +297,7 @@ void draw_hints(void) {
         for (unsigned i = 0; i < hint_count(); i++)
             box(222 - (hint_count() - i) * 9, layout.top + 6, 6, 5, i < hint_step ? UI_GOLD : UI_INK, UI_LINE);
     if (hint_step >= 2) {
-        const char *previous = hint_topic ? hint_topic->clues[hint_step - 2] :
-                               current_room_hint()->steps[hint_step - 2];
-        draw_previous_hint(layout.top + 17, previous);
+        draw_previous_hint(layout.top + 17, hint_clue(hint_step - 2));
         fill(14, layout.top + 40, HINT_TEXT_W, 1, UI_LINE);
     }
     const char *message = hint_text();
@@ -312,6 +320,7 @@ void open_hints(void) {
 static void open_hint(const HintEntry *topic, const char *context_label) {
     hint_topic = topic;
     hint_context_label = context_label;
+    hint_lead = NULL;
     hint_step = hint_offset = 0;
     nav.screen = HINTS;
 }
@@ -325,8 +334,10 @@ void next_steps_press(uint16_t pressed) {
         const HintEntry *topic = next_step_topic(&steps[nav.selected]);
         open_hint(topic, NULL);
         hint_from_next_steps = true;
-        // A step that already shows the first clue opens with it revealed.
-        if (steps[nav.selected].text == topic->clues[0]) hint_step = 1;
+        // The step's own words are the first hint, already revealed, so the
+        // next press shows the guide's clues in order.
+        if (steps[nav.selected].text != topic->clues[0]) hint_lead = steps[nav.selected].text;
+        hint_step = 1;
     }
 }
 
