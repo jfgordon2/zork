@@ -114,13 +114,16 @@ static void draw_header(const char *name, const char *right, bool show_exits, bo
     };
     int path_width = 0;
     unsigned back_direction = show_exits ? direction_to_previous_room() : GRAPH_DIR_OTHER;
+    // The header names compass exits only; Launch stays in the Paths menu.
+    unsigned exit_count = 0;
     if (show_exits) {
-        for (unsigned i = 0; i < path_count; i++)
+        while (exit_count < path_count && path_options[exit_count] < GRAPH_DIR_OTHER) exit_count++;
+        for (unsigned i = 0; i < exit_count; i++)
             path_width += direction_label_width(path_options[i], directions) + (i ? 4 : 0);
     }
 
     // A divider separates exits from the score so letters and numbers never run together.
-    int divider = show_exits && path_count && show_score ? 11 : 0;
+    int divider = show_exits && exit_count && show_score ? 11 : 0;
     int status_width = show_score ? score_status(233, false) + divider :
                        right && *right ? label_width(right) : 0;
     int name_width = label_width(name);
@@ -137,13 +140,13 @@ static void draw_header(const char *name, const char *right, bool show_exits, bo
     } else if (show_status) label(status_x, 4, right, UI_DIM);
     int path_right = show_status ? (divider ? status_x : status_x - 6) : 233;
     int path_x = path_right - path_width;
-    int available_name = (show_exits && path_count ? path_x - 6 : path_right - 6) - 12;
+    int available_name = (show_exits && exit_count ? path_x - 6 : path_right - 6) - 12;
     if (available_name < 0) available_name = 0;
 
-    if (show_exits && path_count) {
+    if (show_exits && exit_count) {
         int x = path_x;
         unsigned route_direction = displayed_route_direction();
-        for (unsigned i = 0; i < path_count; i++) {
+        for (unsigned i = 0; i < exit_count; i++) {
             unsigned direction = path_options[i];
             int width = direction_label_width(direction, directions);
             bool back = direction == back_direction;

@@ -132,7 +132,7 @@ zork1-button-route.tsv	129	take crystal trident	4	104	2	5	e9574112	f904571b	f055
 zork1-button-route.tsv	130	south	191	104	2	2	0bb77c3d	060742d8	1ba5b611	94a612ca	ab23a898
 zork1-button-route.tsv	131	south	95	104	2	2	e633f7e6	f9319163	d9648f05	d2434524	b2f5d5f2
 zork1-button-route.tsv	132	south	123	104	2	2	e0259797	39b1a386	abb54277	402dee4b	6b8f8b9a
-zork1-button-route.tsv	133	sw	106	104	2	27	ebdcd945	36e95ae9	bcf5be77	7ca4509e	068d79f5
+zork1-button-route.tsv	133	sw	106	104	2	27	ebdcd945	36e95ae9	220f11e4	7ca4509e	068d79f5
 zork1-button-route.tsv	134	south	175	104	2	2	7fa9d764	932d1921	a20d7efe	8d4f1b6a	a0329d96
 zork1-button-route.tsv	135	south	15	104	2	2	74e0e71e	627db601	3772b02f	d77db59e	86d669e6
 zork1-button-route.tsv	136	west	130	104	2	2	f458751c	43c9908c	80e7efc2	7a434a58	69a75708
@@ -422,7 +422,7 @@ zork1-button-route.tsv	419	open red buoy	30	324	2	7	f831cc90	353aeb5a	f3beabbf	a
 zork1-button-route.tsv	420	take large emerald	30	324	2	7	e9574112	4cf6f9c5	592bd565	0deec35e	03be9c8c
 zork1-button-route.tsv	421	drop red buoy	30	324	2	7	d78885f1	40510044	54b4e9fd	dba59482	63308b93
 zork1-button-route.tsv	422	take shovel	30	324	2	7	e9574112	2b3d7d8a	d5b9abc4	3ff183ec	35d03d7d
-zork1-button-route.tsv	423	ne	155	324	2	2	8b93af3e	4f684329	01f995c8	a34e11eb	48025899
+zork1-button-route.tsv	423	ne	155	324	2	2	8b93af3e	4f684329	18cc366d	a34e11eb	48025899
 zork1-button-route.tsv	424	dig sand with shovel	155	324	2	2	f959ce02	c7417858	e7f87c56	43132934	c5916fdc
 zork1-button-route.tsv	425	dig sand with shovel	155	324	2	2	1fd49c65	602f6282	4a16b93c	6426c609	2e68e35a
 zork1-button-route.tsv	426	dig sand with shovel	155	324	2	2	f77b047e	e7030422	fd16b205	8b1e2cc3	1ed59fe3
@@ -1236,7 +1236,7 @@ zork1-alternate-button-route.tsv	144	take crystal trident	4	104	2	5	e9574112	273
 zork1-alternate-button-route.tsv	145	south	191	104	2	2	0bb77c3d	9caa7571	ea2b3c2c	7c95e5ca	155d59d4
 zork1-alternate-button-route.tsv	146	south	95	104	2	2	e633f7e6	47598284	6b0a87b3	a463f01d	64e8bfbc
 zork1-alternate-button-route.tsv	147	south	123	104	2	2	3285bbaa	72d4b016	bc5405ab	18bf3a5c	71f02e11
-zork1-alternate-button-route.tsv	148	sw	106	104	2	27	ebdcd945	7f70f4f9	5ac57b97	f4d506c6	af15562d
+zork1-alternate-button-route.tsv	148	sw	106	104	2	27	ebdcd945	7f70f4f9	29827784	f4d506c6	af15562d
 zork1-alternate-button-route.tsv	149	south	175	104	2	2	7fa9d764	20a98511	315037e4	a52c32e6	17ac551b
 zork1-alternate-button-route.tsv	150	south	15	104	2	2	74e0e71e	9b03a1b1	fcfb0be7	0df9a657	d0d72afa
 zork1-alternate-button-route.tsv	151	west	130	104	2	2	f458751c	a319d4dc	d9824b3c	ffdd0d09	b7d6242d
@@ -1526,7 +1526,7 @@ zork1-alternate-button-route.tsv	434	open red buoy	30	324	2	7	f831cc90	ed4b2a0b	
 zork1-alternate-button-route.tsv	435	take large emerald	30	324	2	7	e9574112	1de6739c	5a4b0a31	4cabd56e	aae0bd0f
 zork1-alternate-button-route.tsv	436	drop red buoy	30	324	2	7	5417e9eb	00bf26a9	ef7ab84c	086f2a22	8399e4e8
 zork1-alternate-button-route.tsv	437	take shovel	30	324	2	7	e9574112	dfafd95d	486051c2	5fe60118	c9f61ee7
-zork1-alternate-button-route.tsv	438	ne	155	324	2	2	8b93af3e	51c6bf90	a6d13760	a57b9697	b797c7cf
+zork1-alternate-button-route.tsv	438	ne	155	324	2	2	8b93af3e	51c6bf90	aa6ed756	a57b9697	b797c7cf
 zork1-alternate-button-route.tsv	439	dig sand with shovel	155	324	2	2	f959ce02	9ad16585	6903a374	389ca135	d2d91660
 zork1-alternate-button-route.tsv	440	dig sand with shovel	155	324	2	2	1fd49c65	9a59925b	b772ae87	6dd2d624	490e3fff
 zork1-alternate-button-route.tsv	441	dig sand with shovel	155	324	2	2	f77b047e	fa264915	6dd99eda	7b69151f	51012ae2

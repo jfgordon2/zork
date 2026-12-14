@@ -13,13 +13,13 @@ static const TravelRules *travel(unsigned chapter) { return chapter_rules[chapte
 // Zork III look the same, but Paths swims from them.
 bool always_refused(unsigned chapter, unsigned room, unsigned direction) {
     const uint8_t *exit;
-    return z_property(room, path_properties[direction], &exit) == EXIT_REFUSED &&
+    return direction < GRAPH_DIR_OTHER && z_property(room, path_properties[direction], &exit) == EXIT_REFUSED &&
            direction != swim_direction(chapter, room);
 }
 
 unsigned fixed_exit_destination(unsigned room, unsigned direction) {
     const uint8_t *exit;
-    return z_property(room, path_properties[direction], &exit) == 1 ? exit[0] : 0;
+    return direction < GRAPH_DIR_OTHER && z_property(room, path_properties[direction], &exit) == 1 ? exit[0] : 0;
 }
 
 bool player_carries_through_containers(unsigned chapter, unsigned object) {
@@ -52,6 +52,13 @@ unsigned swim_direction(unsigned chapter, unsigned room) {
 }
 
 const char *swim_command(unsigned chapter) { return travel(chapter)->swim_command; }
+
+unsigned launch_destination(unsigned chapter, unsigned room) {
+    const TravelRules *rules = travel(chapter);
+    return rules->launch_destination ? rules->launch_destination(room) : 0;
+}
+
+const char *launch_command(unsigned chapter) { return travel(chapter)->launch_command; }
 
 bool instruction_exit(unsigned chapter, unsigned room, unsigned direction) {
     const TravelRules *rules = travel(chapter);
