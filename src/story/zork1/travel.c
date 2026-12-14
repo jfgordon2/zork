@@ -61,6 +61,17 @@ bool boat_launch(unsigned chapter, unsigned from, unsigned to) {
     return chapter == 0 && to && zork1_launch_destination(from) == to;
 }
 
+static unsigned zork1_command_exit(unsigned room, const char **name, const char **command) {
+    if (room == ZORK1_ALTAR) {
+        *name = "Pray";
+        *command = "pray";
+        return ZORK1_FOREST_87;
+    }
+    *name = "Launch";
+    *command = "launch";
+    return zork1_launch_destination(room);
+}
+
 static unsigned reservoir_shore_destination(unsigned room, unsigned direction) {
     if (room == ZORK1_RESERVOIR_SOUTH && direction == GRAPH_DIR_NORTH) return ZORK1_RESERVOIR;
     if (room == ZORK1_RESERVOIR_NORTH && direction == GRAPH_DIR_SOUTH) return ZORK1_RESERVOIR;
@@ -193,7 +204,8 @@ static bool zork1_refusal_worth_reading(unsigned room, unsigned direction) {
 }
 
 static const char *zork1_path_restriction(unsigned room, unsigned direction, unsigned fixed) {
-    if (direction == PATH_LAUNCH) return boat_occupied_at(room) ? NULL : boat_needed(room);
+    if (direction == PATH_COMMAND)
+        return !zork1_launch_destination(room) || boat_occupied_at(room) ? NULL : boat_needed(room);
     if (dome_descent(0, room, direction) && !z_global(ZORK1_DOME_ROPE_TIED))
         return dome_rope_available(0) ? "Tie rope" : "Need rope";
     if (altar_descent(0, room, direction) && z_parent(ZORK1_COFFIN) == chapters[0].player)
@@ -332,8 +344,7 @@ const TravelRules zork1_travel = {
     .rope_descent = zork1_rope_descent,
     .refusal_worth_reading = zork1_refusal_worth_reading,
     .path_restriction = zork1_path_restriction,
-    .launch_destination = zork1_launch_destination,
-    .launch_command = "launch",
+    .command_exit = zork1_command_exit,
     .passage_destination = zork1_passage_destination,
     .observed_transfer = zork1_observed_transfer,
     .unplanned_exit = zork1_unplanned_exit,

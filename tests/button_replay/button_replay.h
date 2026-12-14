@@ -221,6 +221,9 @@ void check_next_steps_spirit(void);
 // ride_steps.c
 void check_ride_next_steps(void);
 
+// guide_steps.c
+void check_guide_next_steps(void);
+
 // layout.c
 void check_pinned_room_description(void);
 void check_light_reveals_room_description(void);

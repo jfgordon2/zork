@@ -12,55 +12,52 @@ static bool zork3_left_in_jewel_room(void) {
     return false;
 }
 
-// The golden ring: push the gold machine into the Jewel Room, ride it to 776,
-// take the ring before the cage is built, hide it under the machine's seat in
-// the Technology Museum (nothing can be carried through time), ride back to
-// 948 and look under the seat. The trip leaves everything carried in the Jewel Room.
+// The golden ring: ride the gold machine to 776, take the ring before the cage
+// is built, hide it under the machine's seat (nothing can be carried through
+// time), ride back to 948 and look under the seat. The trip leaves everything
+// carried in the Jewel Room.
 static void zork3_time_machine_steps(NextStepList *list, unsigned player) {
     static const char jewels[] = "How do I take the royal jewels?";
-    static const char machine_topic[] = "What does pushing the button on the gold machine do?";
     unsigned ring = z_parent(ZORK3_GOLDEN_RING);
-    unsigned machine = z_parent(ZORK3_GOLD_MACHINE);
-    bool seated = z_parent(player) == ZORK3_GOLD_MACHINE;
-    bool past = z_global(ZORK3_ACTIVE_MUSEUM_YEAR) == 776;
+    unsigned year = z_global(ZORK3_ACTIVE_MUSEUM_YEAR);
     bool hidden = z_global(ZORK3_RING_HIDDEN) != 0;
 
-    if (past) {
-        if (ring == ZORK3_PEDESTAL) {
-            suggest(list, true, ZORK3_JEWEL_PAST, "Take the golden ring from the pedestal.", jewels);
-        } else if (ring == player) {
-            suggest(list, true, list->room == ZORK3_JEWEL_PAST ? ZORK3_JEWEL_PAST : machine,
-                    list->room == ZORK3_JEWEL_PAST
-                        ? "Once the guards leave, take the ring to the gold machine in the Technology Museum."
-                        : "Hide the golden ring under the seat of the gold machine.", jewels);
-        } else if (!ring && hidden) {
-            suggest(list, true, machine, seated ? "Set the dial to 948 and push the button."
-                                                : "Sit in the gold machine, set the dial to 948 and push the button.",
-                    machine_topic);
-        }
-        return;
-    }
-
-    if (!ring && hidden) {
-        suggest(list, true, machine, seated ? "Get out of the gold machine and look under its seat."
-                                            : "Look under the seat of the gold machine.", jewels);
-    } else if (ring == ZORK3_PEDESTAL && seen(list, ZORK3_JEWEL_PRESENT)) {
-        unsigned room = machine;
-        const char *text;
-        if (machine == ZORK3_JEWEL_PRESENT)
-            text = seated ? "Set the dial to 776 and push the button. What you carry stays here."
-                          : "Sit in the gold machine, set the dial to 776 and push the button.";
-        else if (machine == ZORK3_MUSEUM_ENTRANCE_PRESENT) text = "Push the gold machine east into the Jewel Room.";
-        else if (machine == ZORK3_TECHNOLOGY_PRESENT && seen(list, ZORK3_TECHNOLOGY_PRESENT))
-            text = "Push the gold machine south, then east into the Jewel Room.";
-        else {
-            room = ZORK3_JEWEL_PRESENT;
-            text = "Recover the treasure stolen from the Jewel Room.";
-        }
-        suggest(list, true, room, text, jewels);
-    }
+    suggest(list, seen(list, ZORK3_JEWEL_PRESENT) && ring == ZORK3_PEDESTAL, ZORK3_JEWEL_PRESENT,
+            "Recover the treasure stolen from the Jewel Room.", jewels);
+    suggest(list, ring == player && year == 776, 0, "Bring the golden ring back to your own time.", jewels);
+    suggest(list, !ring && hidden && year == 948, ZORK3_TECHNOLOGY_PRESENT,
+            "Retrieve the golden ring from where you hid it.", jewels);
+    // With the ring hidden in 776, the next thing is the ride home.
+    suggest(list, !ring && hidden && year == 776, z_parent(ZORK3_GOLD_MACHINE),
+            z_parent(player) == ZORK3_GOLD_MACHINE ? "Set the dial to 948 and push the button."
+                                                   : "Sit in the gold machine, set the dial to 948 and push the button.",
+            "What does pushing the button on the gold machine do?");
     suggest(list, seen(list, ZORK3_JEWEL_PAST) && zork3_left_in_jewel_room(), ZORK3_JEWEL_PRESENT,
             "Pick up what you left in the Jewel Room.", NULL);
+}
+
+// Goals that are easy to miss. Each row names the goal only; the InvisiClue it
+// opens keeps the original first clue and gives the specific answer next.
+static void zork3_hidden_goals(NextStepList *list) {
+    static const char light[] = "How do I get a light source to the southern end of the lake?";
+    unsigned repellent = z_parent(ZORK3_GRUE_REPELLENT);
+    bool key_room = seen(list, ZORK3_KEY_ROOM);
+    // No light survives the lake; the way past the dark starts at the Scenic Vista's table.
+    suggest(list, seen(list, ZORK3_SCENIC_VISTA) && repellent == ZORK3_ROOM_8, ZORK3_SCENIC_VISTA,
+            "Find out what the table at the Scenic Vista does.", "What is the table with the \"Scenic Vista\" sign for?");
+    suggest(list, seen(list, ZORK3_SOUTH_SHORE) && !key_room, ZORK3_SOUTH_SHORE,
+            "Find a way past the darkness south of the lake.", light);
+    suggest(list, repellent == ZORK3_UNDERWATER && !key_room, ZORK3_LAKE, "Find what you dropped in the lake.", light);
+    // An earthquake soon breaks the aqueduct beyond the Key Room's manhole.
+    suggest(list, key_room && !seen(list, ZORK3_AQUEDUCT) && !z_global(ZORK3_EARTHQUAKE_DONE), ZORK3_KEY_ROOM,
+            "Find the way on from the Key Room, and don't take too long.", "I'm trapped on the Aqueduct. What do I do?");
+    // The man at the cliff takes the chest up first and comes back for you.
+    suggest(list, z_parent(ZORK3_CHEST) == ZORK3_CLIFF_TOP_MAN && list->room == ZORK3_CLIFF_LEDGE, ZORK3_CLIFF_LEDGE,
+            "Find a way up from the Cliff Ledge.", "Can the man at the cliff be trusted?");
+    // The Viking ship is in sight only briefly.
+    suggest(list, list->room == ZORK3_FLATHEAD_OCEAN_181 && !z_attr(ZORK3_VIKING_SHIP, ZORK3_ATTR_INVISIBLE) &&
+        !z_parent(ZORK3_VIAL), ZORK3_FLATHEAD_OCEAN_181,
+            "Get the sailor's attention before his ship sails away.", "How do I get to the ship?");
 }
 
 void zork3_next_steps(NextStepList *list, unsigned player) {
@@ -70,6 +67,7 @@ void zork3_next_steps(NextStepList *list, unsigned player) {
     suggest(list, seen(list, ZORK3_CLIFF_LEDGE) && z_parent(ZORK3_CHEST) == ZORK3_CLIFF_LEDGE, ZORK3_CLIFF_LEDGE,
             "Find a way to get the chest off the Cliff Ledge.", "How do I open the chest?");
     zork3_time_machine_steps(list, player);
+    zork3_hidden_goals(list);
     suggest(list, seen(list, ZORK3_ROYAL_PUZZLE_ROOM) && (!z_parent(ZORK3_ANCIENT_BOOK) ||
         z_parent(ZORK3_ANCIENT_BOOK) == ZORK3_ROYAL_PUZZLE_ROOM),
             ZORK3_ROYAL_PUZZLE_ROOM, "Find the book hidden in the Royal Puzzle.",

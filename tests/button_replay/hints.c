@@ -91,7 +91,7 @@ static void check_hint_section(unsigned *topics, unsigned *clues, unsigned *long
 
 void check_full_hint_guides(void) {
     static const unsigned expected_topics[] = {97, 102, 92};
-    static const unsigned expected_clues[] = {251, 269, 243};
+    static const unsigned expected_clues[] = {263, 279, 254};
     fixture = "Trilogy InvisiClues guide";
     fixture_line = 0;
     for (unsigned game = 0; game < CHAPTERS; game++) {
@@ -354,12 +354,20 @@ void check_next_steps_room_first(void) {
     require(footer_key_color(KEY_A, UI_GOLD), "Select was dimmed for a suggestion with a guide question");
     tap_button('a');
     expect_screen(HINTS);
-    require(hint_topic && !strcmp(hint_topic->title, "How is the control panel operated?") && !hint_step,
-            "Select did not open the suggestion's guide question");
+    // The suggestion's own words are the first hint, already shown; the
+    // guide's clues follow, with the specific answer right after its first.
+    require(hint_topic && !strcmp(hint_topic->title, "How is the control panel operated?") && hint_step == 1 &&
+                !strcmp(hint_text(), dam),
+            "Select did not open the suggestion's guide question with the suggestion as its first hint");
     render();
     require(frame_has_label(12, 4, "Next steps", UI_PAPER), "the linked hint did not keep the Next steps header");
     tap_button('a');
-    require(hint_step == 1, "the linked question did not reveal its first clue");
+    require(hint_step == 2 && hint_text() == hint_topic->clues[0], "the second hint was not the guide's first clue");
+    tap_button('a');
+    require(hint_step == 3 && strstr(hint_text(), "yellow button"), "the third hint was not the specific answer");
+    tap_button('l');
+    tap_button('l');
+    require(hint_step == 1 && !strcmp(hint_text(), dam), "Prev did not return to the suggestion's own words");
     tap_button('b');
     expect_screen(NEXT_STEPS);
     require(nav.selected == 0, "Back from the hint did not return to the same suggestion");
@@ -519,7 +527,6 @@ void check_river_next_steps(void) {
     // Landing without the buoy sends the player back out for it.
     river_step("east", "Launch the boat from Room actions to reach the red buoy.");
     require(here.room_object == ZORK1_SANDY_BEACH, "landing east did not reach Sandy Beach");
-    river_step(NULL, "Dig in the Sandy Cave, northeast of Sandy Beach, with the shovel.");
     river_step("get out of magic boat", "Board the boat at Sandy Beach and launch it.");
     river_step("enter magic boat", "Launch the boat from Room actions to reach the red buoy.");
     river_step("launch", "Take the red buoy, then land east at Sandy Beach at once.");
@@ -531,13 +538,15 @@ void check_river_next_steps(void) {
             !offers_step("Launch the boat from Room actions to ride the river."),
             "the river trip stayed suggested after the buoy and Sandy Beach");
     award_command("get out of magic boat");
-    river_step("north", "Dig in the Sandy Cave, northeast of Sandy Beach, with the shovel.");
+    award_command("north");
+    river_step("northeast", "Search the sand in the Sandy Cave.");
 
     // On the winning route's first trip, taking the buoy leaves a turn to land.
     replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "take red buoy", 1);
     fixture = "Zork I river next steps";
     river_step("take red buoy", "Land east at Sandy Beach now, before the falls.");
-    river_step("east", "Dig in the Sandy Cave, northeast of Sandy Beach, with the shovel.");
+    award_command("east");
+    require(here.room_object == ZORK1_SANDY_BEACH, "landing east with the buoy did not reach Sandy Beach");
     require(!offers_step("Launch the boat from Room actions to ride the river."),
             "landing with the buoy still suggested the river");
     puts("Zork I next steps guided the boat from puncture and repair down the river to Sandy Beach.");

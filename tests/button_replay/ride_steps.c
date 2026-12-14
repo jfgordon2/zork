@@ -55,7 +55,7 @@ static void check_balloon_stranded(void) {
     award_command("west");
     require(here.room_object == ZORK2_VOLCANO_BOTTOM, "the gnome's door did not lead to Volcano Bottom");
     require(!ride_offers("Follow the gnome west through his door.") &&
-            !ride_offers("Get in the basket at Volcano Bottom."), "the lost balloon was still suggested");
+            !ride_offers("Find a way up the volcano."), "the lost balloon was still suggested");
 }
 
 // The whole balloon trip: both ledges, tied up at each, and back down to the floor.
@@ -63,11 +63,13 @@ static void check_balloon_next_steps(void) {
     replay_route_commands(1, "tests/fixtures/zork2-button-route.tsv", 4372, "enter basket", 1);
     fixture = "Zork II balloon next steps";
     require(here.room_object == ZORK2_VOLCANO_BOTTOM, "the route did not reach Volcano Bottom");
-    ride_step(NULL, "Get in the basket at Volcano Bottom.");
-    ride_step("enter basket", "Open the receptacle and put the newspaper in it.");
-    ride_step("open receptacle", "Put the newspaper in the receptacle.");
-    ride_step("put newspaper in receptacle", "Light a match and burn the newspaper in the receptacle.");
-    award_command("light match");
+    // Until the balloon lifts off, the row keeps the original goal.
+    static const char up[] = "Find a way up the volcano.";
+    ride_step(NULL, up);
+    ride_step("enter basket", up);
+    ride_step("open receptacle", up);
+    ride_step("put newspaper in receptacle", up);
+    ride_step("light match", up);
     ride_step("burn newspaper with match", "Wait for the balloon to rise beside the Narrow Ledge.");
     ride_step("wait", "Wait for the balloon to rise beside the Narrow Ledge.");
     ride_step("wait", "Land west on the Narrow Ledge before the balloon rises past it.");
@@ -97,7 +99,7 @@ static void check_balloon_next_steps(void) {
     }
     ride_step(NULL, "Stand up to leave the basket.");
     award_command("stand");
-    require(!ride_offers("Stand up to leave the basket.") && !ride_offers("Get in the basket at Volcano Bottom."),
+    require(!ride_offers("Stand up to leave the basket.") && !ride_offers("Find a way up the volcano."),
             "the balloon stayed suggested after both ledges");
 }
 
@@ -106,8 +108,8 @@ static void check_bucket_next_steps(void) {
     replay_route_commands(1, "tests/fixtures/zork2-button-route.tsv", 4372, "enter bucket", 1);
     fixture = "Zork II bucket next steps";
     require(here.room_object == ZORK2_CIRCULAR_ROOM, "the route did not reach the Circular Room");
-    ride_step(NULL, "Get in the bucket, then pour the teapot's water into it.");
-    ride_step("enter bucket", "Pour the teapot's water into the bucket.");
+    ride_step(NULL, "Return to the Circular Room with the full teapot.");
+    ride_step("enter bucket", "Return to the Circular Room with the full teapot.");
     ride_step("pour water in bucket", "Stand up to leave the bucket, then explore east.");
     require(here.room_object == ZORK2_TOP_OF_WELL, "the bucket did not rise");
     award_command("stand");
@@ -116,8 +118,8 @@ static void check_bucket_next_steps(void) {
     ride_step("enter bucket", "Fill the teapot from the bucket to sink back down.");
     award_command("fill teapot");
     require(here.room_object == ZORK2_CIRCULAR_ROOM, "the bucket did not sink");
-    require(!ride_offers("Pour the teapot's water into the bucket.") &&
-            !ride_offers("Get in the bucket, then pour the teapot's water into it."),
+    require(!ride_offers("Find a way up the well in the Circular Room.") &&
+            !ride_offers("Return to the Circular Room with the full teapot."),
             "the climb stayed suggested after the Top of Well");
     award_command("stand");
     award_command("west");
@@ -132,29 +134,31 @@ static void check_time_machine_next_steps(void) {
     require(here.room_object == ZORK3_TECHNOLOGY_PRESENT, "the route did not reach the Technology Museum");
     static const char *const look_at_cage[] = {"south", "open stone door", "east", "west", "north"};
     ride_commands(look_at_cage, sizeof look_at_cage / sizeof *look_at_cage);
-    ride_step(NULL, "Push the gold machine south, then east into the Jewel Room.");
-    ride_step("push gold machine south", "Push the gold machine east into the Jewel Room.");
-    ride_step("push gold machine east", "Sit in the gold machine, set the dial to 776 and push the button.");
-    ride_step("enter gold machine", "Set the dial to 776 and push the button. What you carry stays here.");
+    // The ring's rows keep their original wording; the guide's second clue has the details.
+    static const char recover[] = "Recover the treasure stolen from the Jewel Room.";
+    static const char bring_back[] = "Bring the golden ring back to your own time.";
+    ride_step(NULL, recover);
+    ride_step("push gold machine south", recover);
+    ride_step("push gold machine east", recover);
+    ride_step("enter gold machine", recover);
     award_command("set dial to 776");
-    ride_step("push button", "Take the golden ring from the pedestal.");
+    ride_step("push button", recover);
     require(here.room_object == ZORK3_JEWEL_PAST, "the time machine did not reach 776");
-    ride_step("take golden ring", "Once the guards leave, take the ring to the gold machine in the Technology Museum.");
-    require(!ride_offers("Bring the golden ring back to your own time."), "the misleading ring step came back");
+    ride_step("take golden ring", bring_back);
     static const char *const to_machine[] = {"wait", "wait", "wait", "wait", "open stone door", "west"};
     ride_commands(to_machine, sizeof to_machine / sizeof *to_machine);
-    ride_step(NULL, "Hide the golden ring under the seat of the gold machine.");
+    ride_step(NULL, bring_back);
     award_command("open wooden door");
-    ride_step("north", "Hide the golden ring under the seat of the gold machine.");
+    ride_step("north", bring_back);
     ride_step("put golden ring under seat", "Sit in the gold machine, set the dial to 948 and push the button.");
     ride_step("enter gold machine", "Set the dial to 948 and push the button.");
     award_command("set dial to 948");
-    ride_step("push button", "Get out of the gold machine and look under its seat.");
+    ride_step("push button", "Retrieve the golden ring from where you hid it.");
     ride_step(NULL, "Pick up what you left in the Jewel Room.");
-    ride_step("get out of gold machine", "Look under the seat of the gold machine.");
+    ride_step("get out of gold machine", "Retrieve the golden ring from where you hid it.");
     award_command("look under seat");
     require(z_parent(ZORK3_GOLDEN_RING) == chapters[2].player, "the ring was not under the seat");
-    require(!ride_offers("Look under the seat of the gold machine."), "the seat stayed suggested");
+    require(!ride_offers("Retrieve the golden ring from where you hid it."), "the seat stayed suggested");
     static const char *const to_jewel_room[] = {"open wooden door", "south", "open stone door", "east"};
     ride_commands(to_jewel_room, sizeof to_jewel_room / sizeof *to_jewel_room);
     ride_step(NULL, "Pick up what you left in the Jewel Room.");

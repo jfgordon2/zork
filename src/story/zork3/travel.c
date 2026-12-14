@@ -142,6 +142,8 @@ static bool zork3_refusal_worth_reading(unsigned room, unsigned direction) {
 
 static const char *zork3_path_restriction(unsigned room, unsigned direction, unsigned fixed) {
     if (room == ZORK3_UNDERWATER && direction == GRAPH_DIR_UP && zork3_lake_roc_pending()) return "Dangerous";
+    // The earthquake breaks the aqueduct below, and the manhole can't be climbed back up.
+    if (room == ZORK3_KEY_ROOM && direction == GRAPH_DIR_DOWN && z_global(ZORK3_EARTHQUAKE_DONE)) return "No way back";
     if ((fixed == ZORK3_GUARDIANS_HALL || room == ZORK3_GUARDIANS_HALL ||
          room == ZORK3_GUARDIANS_SOUTH || room == ZORK3_GUARDIANS_NORTH) &&
         guardian_passage_destination(room, direction) && !protected_guardian_destination(room, direction))

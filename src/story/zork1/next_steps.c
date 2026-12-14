@@ -93,6 +93,58 @@ static void zork1_river_steps(NextStepList *list, unsigned player) {
     }
 }
 
+// Rooms above ground, where the trap door's way back down starts.
+static bool zork1_above_ground(unsigned room) {
+    static const uint8_t rooms[] = {
+        ZORK1_WEST_OF_HOUSE, ZORK1_NORTH_OF_HOUSE, ZORK1_SOUTH_OF_HOUSE, ZORK1_BEHIND_HOUSE, ZORK1_KITCHEN,
+        ZORK1_LIVING_ROOM,   ZORK1_ATTIC,          ZORK1_UP_A_TREE,      ZORK1_FOREST_32,    ZORK1_FOREST_87,
+        ZORK1_FOREST_167,    ZORK1_FOREST_221,     ZORK1_FOREST_PATH,    ZORK1_CLEARING_128, ZORK1_GRATING_CLEARING,
+        ZORK1_CANYON_VIEW,   ZORK1_ROCKY_LEDGE,    ZORK1_CANYON_BOTTOM,  ZORK1_RAINBOW_END,  ZORK1_RAINBOW,
+        ZORK1_FALLS,         ZORK1_STONE_BARROW_244,
+    };
+    for (unsigned i = 0; i < sizeof rooms; i++)
+        if (rooms[i] == room) return true;
+    return false;
+}
+
+// The Temple and the rooms around it, which the coffin can only leave by prayer.
+static bool zork1_temple_area(unsigned room) {
+    return room == ZORK1_TORCH_ROOM || room == ZORK1_TEMPLE || room == ZORK1_EGYPTIAN_ROOM || room == ZORK1_ALTAR;
+}
+
+static bool zork1_carrying_flame(unsigned player) {
+    return (carried_by(ZORK1_TORCH, player) && z_attr(ZORK1_TORCH, ATTR_LIT)) ||
+           (carried_by(ZORK1_CANDLES, player) && z_attr(ZORK1_CANDLES, ATTR_LIT));
+}
+
+// Goals that are easy to miss. Each row names the goal only; the InvisiClue it
+// opens keeps the original first clue and gives the specific answer next.
+static void zork1_hidden_goals(NextStepList *list, unsigned player, bool carrying_treasure) {
+    // With the trap door shut behind them and no other way open yet, only the
+    // Studio's chimney leads up, and it takes the lantern and one other thing.
+    bool other_way = trapdoor_open() || z_global(ZORK1_CYCLOPS_FLED) || z_attr(ZORK1_GRATING, ATTR_OPEN);
+    suggest(list, carrying_treasure && !other_way && seen(list, ZORK1_CELLAR) && !zork1_above_ground(list->room),
+            ZORK1_STUDIO, "Find a way back up with your treasure.", "Can the trapdoor be opened from below?");
+    suggest(list, carried_by(ZORK1_COFFIN, player) && zork1_temple_area(list->room), ZORK1_ALTAR,
+            "Find a way out of the Temple area with the coffin.", "How do I get out of the Temple area?");
+    // A flame below the Shaft Room ignites the Gas Room.
+    unsigned room = list->room;
+    unsigned diamond = z_parent(ZORK1_DIAMOND);
+    suggest(list, (room == ZORK1_SHAFT_ROOM || room == ZORK1_SMELLY_ROOM) &&
+        (!diamond || diamond == ZORK1_MACHINE) && zork1_carrying_flame(player), room,
+            "Think about your flame before you go any lower.", "Is the gas of any use?");
+    suggest(list, seen(list, ZORK1_GAS_ROOM) && !seen(list, ZORK1_LADDER_TOP), ZORK1_GAS_ROOM,
+            "Find your way through the coal mine.", "How do I find my way through the coal mine?");
+    // The diamond is too heavy for the Timber Room's squeeze.
+    bool far_side = room == ZORK1_DRAFTY_ROOM || room == ZORK1_MACHINE_ROOM;
+    bool lowered = z_parent(ZORK1_SHAFT_BASKET) == ZORK1_DRAFTY_ROOM;
+    suggest(list, (diamond == player && far_side) || (diamond == ZORK1_SHAFT_BASKET && lowered),
+            far_side ? ZORK1_DRAFTY_ROOM : ZORK1_SHAFT_ROOM, "Find a way to bring the diamond back up.",
+            "How do I get through the narrow passage from the Timber Room?");
+    suggest(list, z_global(ZORK1_SLUICES_OPEN) && z_parent(ZORK1_TRUNK_OF_JEWELS) == ZORK1_RESERVOIR,
+            ZORK1_RESERVOIR_SOUTH, "See what draining the reservoir uncovers.", NULL);
+}
+
 void zork1_next_steps(NextStepList *list, unsigned player) {
     // A spirit can do nothing else until it returns to life.
     if (zork1_player_is_ghost()) {
@@ -111,6 +163,7 @@ void zork1_next_steps(NextStepList *list, unsigned player) {
             "Search the Living Room for a way down.", "How do I get into the dungeons?");
     suggest(list, carrying_treasure && seen(list, ZORK1_LIVING_ROOM), ZORK1_LIVING_ROOM,
             NULL, "Where do I put the treasures I find?");
+    zork1_hidden_goals(list, player, carrying_treasure);
     suggest(list, seen(list, ZORK1_TROLL_ROOM) && z_parent(ZORK1_TROLL) == ZORK1_TROLL_ROOM, ZORK1_TROLL_ROOM,
             "Get past the troll in the Troll Room.", "How do I negotiate with the Troll?");
     suggest(list, seen(list, ZORK1_DOME_ROOM) && !z_global(ZORK1_DOME_ROPE_TIED) &&
@@ -157,11 +210,8 @@ void zork1_next_steps(NextStepList *list, unsigned player) {
     zork1_river_steps(list, player);
     suggest(list, z_parent(ZORK1_RED_BUOY) == player &&
         !z_attr(ZORK1_RED_BUOY, ATTR_OPEN), 0, NULL, "What is the red buoy for?");
-    // The scarab is buried in the cave northeast of Sandy Beach, where the shovel lies.
-    unsigned dig_room = list->room == ZORK1_SANDY_BEACH ? ZORK1_SANDY_BEACH : ZORK1_SANDY_CAVE;
-    suggest(list, (seen(list, ZORK1_SANDY_BEACH) || seen(list, ZORK1_SANDY_CAVE)) &&
-        z_attr(ZORK1_SCARAB, ZORK1_ATTR_INVISIBLE), dig_room,
-            "Dig in the Sandy Cave, northeast of Sandy Beach, with the shovel.", "Where can I use the shovel?");
+    suggest(list, seen(list, ZORK1_SANDY_CAVE) && z_attr(ZORK1_SCARAB, ZORK1_ATTR_INVISIBLE), ZORK1_SANDY_CAVE,
+            "Search the sand in the Sandy Cave.", "Where can I use the shovel?");
     suggest(list, z_global(ZORK1_ALL_TREASURES_IN_CASE) &&
         z_parent(ZORK1_ANCIENT_MAP) == ZORK1_TROPHY_CASE, ZORK1_LIVING_ROOM,
             "Take the ancient map from the trophy case.", "How do I get into the Stone Barrow?");

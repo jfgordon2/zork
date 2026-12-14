@@ -7,8 +7,8 @@
 // the marked route, the way back, and anything an exit asks of the player.
 
 // The exits listed, as direction numbers (path_names and path_commands index
-// them), and how many there are. A shore where a boat launches adds
-// PATH_LAUNCH after them.
+// them), and how many there are. A room with a command exit, such as a shore
+// where a boat launches, adds PATH_COMMAND after them.
 enum { PATH_ROWS = 13 };
 extern uint8_t path_options[PATH_ROWS];
 extern unsigned path_count;

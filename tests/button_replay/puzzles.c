@@ -214,7 +214,7 @@ static unsigned open_launch_row(void) {
     tap_button('u');
     expect_screen(PATHS);
     unsigned row = 0;
-    while (row < path_count && path_options[row] != PATH_LAUNCH) row++;
+    while (row < path_count && path_options[row] != PATH_COMMAND) row++;
     if (row < path_count) {
         select_row(row);
         render();

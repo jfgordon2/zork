@@ -13,15 +13,12 @@ static void zork2_well_steps(NextStepList *list, unsigned player, bool full_teap
     unsigned bucket = z_parent(ZORK2_BUCKET);
     bool aboard = z_parent(player) == ZORK2_BUCKET;
 
-    if (!seen(list, ZORK2_TOP_OF_WELL)) {
-        if (!seen(list, ZORK2_CIRCULAR_ROOM) || bucket != ZORK2_CIRCULAR_ROOM) return;
-        const char *text = !full_teapot ? "Find a way up the well in the Circular Room."
-            : aboard ? "Pour the teapot's water into the bucket."
-            : list->room == ZORK2_CIRCULAR_ROOM ? "Get in the bucket, then pour the teapot's water into it."
-            : "Return to the Circular Room with the full teapot.";
-        suggest(list, true, ZORK2_CIRCULAR_ROOM, text, up);
-        return;
-    }
+    suggest(list, seen(list, ZORK2_CIRCULAR_ROOM) && !seen(list, ZORK2_TOP_OF_WELL) && bucket == ZORK2_CIRCULAR_ROOM &&
+        full_teapot,
+            ZORK2_CIRCULAR_ROOM, "Return to the Circular Room with the full teapot.", up);
+    suggest(list, seen(list, ZORK2_CIRCULAR_ROOM) && !seen(list, ZORK2_TOP_OF_WELL) && !full_teapot,
+            ZORK2_CIRCULAR_ROOM, "Find a way up the well in the Circular Room.", up);
+    if (!seen(list, ZORK2_TOP_OF_WELL)) return;
     if (bucket != ZORK2_TOP_OF_WELL || list->room != ZORK2_TOP_OF_WELL) return;
     // Arriving, the way on is east; coming back from the Tea Room, the way is down.
     if (!seen(list, ZORK2_TEA_ROOM)) {
@@ -107,6 +104,12 @@ static void zork2_balloon_steps(NextStepList *list, unsigned player) {
         return;
     }
 
+    // Until the balloon first lifts off, the goal is the original one.
+    if (!seen(list, ZORK2_NARROW_LEDGE) && !seen(list, ZORK2_WIDE_LEDGE) &&
+        !(aboard && (zork2_balloon_rising() || balloon != ZORK2_VOLCANO_BOTTOM))) {
+        suggest(list, true, ZORK2_VOLCANO_BOTTOM, "Find a way up the volcano.", "What are the basket and canvas for?");
+        return;
+    }
     int height = zork2_balloon_height(balloon);
     if (height < 0) return; // Lost over the rim.
     unsigned goal = zork2_balloon_goal(list);
@@ -177,6 +180,34 @@ static void zork2_balloon_steps(NextStepList *list, unsigned player) {
     suggest(list, true, balloon, text, topic);
 }
 
+// Goals that are easy to miss. Each row names the goal only; the InvisiClue it
+// opens keeps the original first clue and gives the specific answer next.
+static void zork2_hidden_goals(NextStepList *list, unsigned player) {
+    // The Oddly-angled Rooms open a passage once walked like a baseball diamond.
+    bool solved = z_global(ZORK2_DIAMOND_SOLVED);
+    suggest(list, seen(list, ZORK2_ANGLED_ENTRY) && !solved, ZORK2_ANGLED_ENTRY,
+            "Find the way through the Oddly-angled Rooms.", "What in the world do I do in the Oddly Angled Room?");
+    suggest(list, solved && !seen(list, ZORK2_CERBERUS_ROOM), ZORK2_ANGLED_ENTRY,
+            "See where the new passage in the Oddly-angled Rooms leads.", NULL);
+    // The alarm stops anyone who walks out past the tellers with the bank's treasures.
+    unsigned room = list->room;
+    bool in_bank = room == ZORK2_VAULT || room == ZORK2_BANK_SMALL_ROOM || room == ZORK2_DEPOSITORY ||
+        room == ZORK2_EAST_TELLER || room == ZORK2_WEST_TELLER;
+    bool loot = carried_by(ZORK2_BANK_BILLS, player) || carried_by(ZORK2_BANK_PORTRAIT, player) ||
+        z_parent(ZORK2_BANK_BILLS) == ZORK2_DEPOSITORY || z_parent(ZORK2_BANK_PORTRAIT) == ZORK2_DEPOSITORY;
+    suggest(list, in_bank && loot, room, "Find a way out of the bank with the treasures.",
+            "How do I turn off the alarm system?");
+}
+
+// The rusty box opens only to a bomb. Once its fuse is lit, and once it has
+// blown, the room is dangerous, so the row turns into a warning.
+static const char *zork2_box_step(unsigned room) {
+    if (z_attr(ZORK2_BOX, ATTR_OPEN)) return "Take the crown and leave quickly, before the room collapses.";
+    if (zork2_fuse_burning()) return room == ZORK2_DUSTY_ROOM ? "Leave the Dusty Room now, before the brick explodes."
+                                                              : NULL;
+    return "Find a way to open the box in the Dusty Room.";
+}
+
 void zork2_next_steps(NextStepList *list, unsigned player) {
     bool full_teapot = z_parent(ZORK2_WATER_186) == ZORK2_TEAPOT && z_parent(ZORK2_TEAPOT) == player;
     bool holding_sphere = z_parent(ZORK2_RUBY_SPHERE) == player || z_parent(ZORK2_DIAMOND_SPHERE) == player ||
@@ -207,7 +238,7 @@ void zork2_next_steps(NextStepList *list, unsigned player) {
     suggest(list, seen(list, ZORK2_DRAGONS_LAIR) && z_parent(ZORK2_PRINCESS) == ZORK2_DRAGONS_LAIR &&
         !z_global(ZORK2_PRINCESS_AWAKE), ZORK2_DRAGONS_LAIR,
             "Help the princess in the Dragon's Lair.", "Can I kiss the Princess?");
-    suggest(list, z_global(ZORK2_PRINCESS_AWAKE) && z_parent(ZORK2_PRINCESS), 0,
+    suggest(list, z_global(ZORK2_PRINCESS_AWAKE) && z_parent(ZORK2_PRINCESS), z_parent(ZORK2_PRINCESS),
             "Follow the princess.", "How do I catch the unicorn and get the golden key?");
     suggest(list, seen(list, ZORK2_DRAGONS_LAIR) &&
         z_parent(ZORK2_DRAGON_STATUETTE) == ZORK2_WOODEN_CHEST, ZORK2_DRAGONS_LAIR, NULL,
@@ -242,11 +273,13 @@ void zork2_next_steps(NextStepList *list, unsigned player) {
             "Search the Crypt for a way onward.",
             "I have all the points but somehow don't feel finished.  What do I do?");
     zork2_balloon_steps(list, player);
-    suggest(list, seen(list, ZORK2_DUSTY_ROOM) && z_parent(ZORK2_GAUDY_CROWN) == ZORK2_BOX, ZORK2_DUSTY_ROOM,
-            "Find a way to open the box in the Dusty Room.", "How can I open or remove the rusty old box?");
+    suggest(list, seen(list, ZORK2_DUSTY_ROOM) && z_parent(ZORK2_GAUDY_CROWN) == ZORK2_BOX &&
+        zork2_box_step(list->room), ZORK2_DUSTY_ROOM,
+            zork2_box_step(list->room), "How can I open or remove the rusty old box?");
     suggest(list, (seen(list, ZORK2_DEPOSITORY) || seen(list, ZORK2_BANK_SMALL_ROOM)) &&
         z_parent(ZORK2_BANK_BILLS) == ZORK2_VAULT, 0,
             "Find a way into the bank's vault.", "How do I get into the vault?");
+    zork2_hidden_goals(list, player);
 }
 
 // Graded hints for the room puzzles that Hints offers on the spot.

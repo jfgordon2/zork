@@ -53,12 +53,13 @@ unsigned swim_direction(unsigned chapter, unsigned room) {
 
 const char *swim_command(unsigned chapter) { return travel(chapter)->swim_command; }
 
-unsigned launch_destination(unsigned chapter, unsigned room) {
+unsigned command_exit(unsigned chapter, unsigned room, const char **name, const char **command) {
     const TravelRules *rules = travel(chapter);
-    return rules->launch_destination ? rules->launch_destination(room) : 0;
+    const char *unused_name, *unused_command;
+    return rules->command_exit ? rules->command_exit(room, name ? name : &unused_name,
+                                                     command ? command : &unused_command)
+                               : 0;
 }
-
-const char *launch_command(unsigned chapter) { return travel(chapter)->launch_command; }
 
 bool instruction_exit(unsigned chapter, unsigned room, unsigned direction) {
     const TravelRules *rules = travel(chapter);
