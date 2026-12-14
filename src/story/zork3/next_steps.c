@@ -29,7 +29,7 @@ void zork3_next_steps(NextStepList *list, unsigned player) {
         z_parent(ZORK3_CLOAK) == ZORK3_HOODED_FIGURE, ZORK3_LAND_OF_SHADOW_30,
             "Unmask the hooded figure in the Land of Shadow.", "What do I do about the hooded figure?");
     suggest(list, z_parent(ZORK3_CLOAK) == ZORK3_LAND_OF_SHADOW_30, ZORK3_LAND_OF_SHADOW_30,
-        "Take the cloak in the Land of Shadow.", "Should I take the cloak?");
+        "Take the cloak in the Land of Shadow.", "What is the cloak for?");
     suggest(list, seen(list, ZORK3_ENGRAVINGS_ROOM) &&
         !z_attr(ZORK3_ENGRAVINGS_SECRET_DOOR, ATTR_OPEN), ZORK3_ENGRAVINGS_ROOM,
             "Uncover the secret of the Engravings Room.", "What do I do about the old and wizened man?");

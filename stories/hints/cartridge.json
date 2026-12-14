@@ -54,9 +54,9 @@
       {
         "title": "What is the red buoy for?",
         "clues": [
-          "It came down the river for a reason. Take a closer look at it.",
-          "Open it.",
-          "Inside is a large emerald, one of the treasures. Take it to the trophy case."
+          "Not everything that floats down the river is junk. This one is worth pulling out of the water.",
+          "It's more than a float. It can hold things.",
+          "Open it. Inside is a large emerald, one of the treasures. Take it to the trophy case."
         ]
       }
     ],
@@ -96,17 +96,17 @@
       {
         "title": "What is in the steel box in the Carousel Room?",
         "clues": [
-          "The box appears after the triangular button in the Machine Room is pushed. Have a look inside it.",
-          "Open it.",
-          "Inside is a fancy violin, one of the treasures. The box is heavy, so take the violin out instead of carrying the box."
+          "It wasn't there until the triangular button in the Machine Room was pushed. Something was shut away for safekeeping.",
+          "It isn't locked.",
+          "Open it. Inside is a fancy violin, one of the treasures. The box is heavy, so take the violin out instead of carrying the box."
         ]
       },
       {
         "title": "Is there anything else in the Dragon's Lair?",
         "clues": [
-          "Look at everything in the lair, not just the princess.",
-          "There is an old wooden chest. Its hinges are rusty, so it may take more than one try to open.",
-          "Inside is a golden dragon statuette, one of the treasures. Opening the chest may wake the princess."
+          "The dragon was guarding more than the princess.",
+          "Check Nearby objects in the lair. There is an old wooden chest, and its hinges are rusty.",
+          "Keep trying to open the chest. Inside is a golden dragon statuette, one of the treasures. Opening it may wake the princess."
         ]
       },
       {
@@ -144,11 +144,11 @@
         ]
       },
       {
-        "title": "Should I take the cloak?",
+        "title": "What is the cloak for?",
         "clues": [
-          "The hooded figure left something useful behind.",
-          "Take the cloak and keep it with you.",
-          "You will need it at the very end of the game, so don't drop it along the way."
+          "Someone at the very end of the game will judge you by how you look.",
+          "The great door at the end opens only for someone who looks like the Dungeon Master.",
+          "Carry the cloak to the end, along with everything else you've gathered, and don't drop it along the way."
         ]
       }
     ]
