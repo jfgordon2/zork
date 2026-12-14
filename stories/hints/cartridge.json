@@ -104,7 +104,7 @@
       {
         "title": "Is there anything else in the Dragon's Lair?",
         "clues": [
-          "The dragon was guarding more than the princess.",
+          "The dragon had been sitting on more than one prize.",
           "Check Nearby objects in the lair. There is an old wooden chest, and its hinges are rusty.",
           "Keep trying to open the chest. Inside is a golden dragon statuette, one of the treasures. Opening it may wake the princess."
         ]
@@ -112,8 +112,8 @@
       {
         "title": "What was in the aquarium?",
         "clues": [
-          "The serpent was guarding something on the bottom of the tank.",
-          "Look in the sand where the aquarium stood.",
+          "Breaking the tank spilled out salt water, sand and glass, and one thing more.",
+          "Look on the bottom of the broken aquarium, among the sand and glass.",
           "Take the clear crystal sphere. It is one of the treasures, and the Wizard's Workroom has a place for it."
         ]
       }
