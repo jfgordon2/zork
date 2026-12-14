@@ -262,13 +262,14 @@
         "question": "I'm lost in the puzzle. How do I get out?",
         "clue": 4,
         "shows": "AGAIN",
-        "text": "Each AGAIN means pushing the same wall once more. Choose Push on that wall again."
+        "text": "To follow these moves, take each direction (S, NE, SW and so on) with Paths; D and UP mean down and up. For PUSH EAST WALL, focus the east wall with L or R, press A and choose Push. AGAIN means push that same wall once more. TAKE BOOK is Take on the book, and the final YELL is only for fun."
       },
       {
         "question": "How do I climb the endless stair?",
         "clue": 0,
         "shows": "diskettes",
-        "text": "That clue is a joke: you can't climb the stair. It only leads back toward Zork II, and going up just tells you the stairs are endless. The way on is the trail to the south."
+        "text": "You can't. The stair winds back up toward Zork II, and trying to climb it only tells you the stairs are endless. Your adventure in Zork III starts down the trail to the south.",
+        "replaces": true
       },
       {
         "question": "What is a compass rose?",
