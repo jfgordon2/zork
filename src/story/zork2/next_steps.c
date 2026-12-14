@@ -229,20 +229,20 @@ void zork2_next_steps(NextStepList *list, unsigned player) {
             "Find a way to stop the Carousel Room from spinning.",
             "I'm getting tired of the carousel; can it be stopped?");
     suggest(list, z_global(ZORK2_CAROUSEL_STOPPED) &&
-        z_parent(ZORK2_VIOLIN) == ZORK2_STEEL_BOX, ZORK2_CAROUSEL, NULL,
-            "What is in the steel box in the Carousel Room?");
+        z_parent(ZORK2_VIOLIN) == ZORK2_STEEL_BOX, ZORK2_CAROUSEL,
+            "Open the steel box in the Carousel Room.", "What is in the steel box in the Carousel Room?");
     suggest(list, seen(list, ZORK2_TINY_ROOM) && !z_global(ZORK2_OAK_DOOR_UNLOCKED), ZORK2_TINY_ROOM,
             "Find a way through the locked door in the Tiny Room.", "How do I open the door in the Tiny Room?");
     suggest(list, seen(list, ZORK2_DRAGON_ROOM) && !z_global(ZORK2_GLACIER_MELTED), ZORK2_DRAGON_ROOM,
             "Find a way past the dragon in the Dragon Room.", "How do I kill the dragon?");
     suggest(list, seen(list, ZORK2_DRAGONS_LAIR) && z_parent(ZORK2_PRINCESS) == ZORK2_DRAGONS_LAIR &&
         !z_global(ZORK2_PRINCESS_AWAKE), ZORK2_DRAGONS_LAIR,
-            "Help the princess in the Dragon's Lair.", "Can I kiss the Princess?");
+            "Help the princess in the Dragon's Lair.", "How do I wake the princess?");
     suggest(list, z_global(ZORK2_PRINCESS_AWAKE) && z_parent(ZORK2_PRINCESS), z_parent(ZORK2_PRINCESS),
             "Follow the princess.", "How do I catch the unicorn and get the golden key?");
     suggest(list, seen(list, ZORK2_DRAGONS_LAIR) &&
-        z_parent(ZORK2_DRAGON_STATUETTE) == ZORK2_WOODEN_CHEST, ZORK2_DRAGONS_LAIR, NULL,
-            "Is there anything else in the Dragon's Lair?");
+        z_parent(ZORK2_DRAGON_STATUETTE) == ZORK2_WOODEN_CHEST, ZORK2_DRAGONS_LAIR,
+            "Look around the Dragon's Lair for another treasure.", "Is there anything else in the Dragon's Lair?");
     suggest(list, seen(list, ZORK2_GUARDED_ROOM) && !z_global(ZORK2_LIZARD_ASLEEP) &&
         !z_attr(ZORK2_COBWEB_DOOR, ATTR_OPEN), ZORK2_GUARDED_ROOM,
             "Get past the lizard in the Guarded Room.", "What do I do about the lizard doorkeeper?");
@@ -264,6 +264,8 @@ void zork2_next_steps(NextStepList *list, unsigned player) {
     suggest(list, z_parent(ZORK2_DEMON) == ZORK2_PENTAGRAM_ROOM &&
         z_parent(ZORK2_WAND) == ZORK2_WIZARD, ZORK2_PENTAGRAM_ROOM,
             "Win the demon's help in the Pentagram Room.", "How do I satisfy the demon?");
+    suggest(list, z_parent(ZORK2_WAND) == player && !seen(list, ZORK2_MENHIR_ROOM), 0,
+            "Find a use for the Wizard's wand.", "What is the Wizard's wand for?");
     suggest(list, z_parent(ZORK2_WAND) == player && seen(list, ZORK2_MENHIR_ROOM) &&
         !seen(list, ZORK2_KENNEL), ZORK2_MENHIR_ROOM,
             "Use the wand on the menhir in the Menhir Room.", "How do I move the menhir?");
