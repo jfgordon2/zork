@@ -110,6 +110,13 @@
         ]
       },
       {
+        "title": "How do I wake the princess?",
+        "clues": [
+          "She sits almost in a trance and hasn't noticed you yet. Try to get her attention.",
+          "Nearly anything you do with her brings her round, even a close look: focus the princess with L or R, press A and choose Examine. She thanks you and leaves the lair, so follow her."
+        ]
+      },
+      {
         "title": "Is there anything else in the Dragon's Lair?",
         "clues": [
           "The dragon had been sitting on more than one prize.",
@@ -386,12 +393,6 @@
         "clue": 0,
         "shows": "attached",
         "text": "Bring the newspaper and the matchbook from the Gazebo. Get in the basket, put the newspaper in the open receptacle and burn it with a match. The balloon rises."
-      },
-      {
-        "question": "Can I kiss the Princess?",
-        "clue": 0,
-        "shows": "Only when she's sleeping",
-        "text": "Focus the princess with L or R, press A, choose More actions, then Use, then Kiss. She wakes and leaves the lair, so follow her."
       }
     ],
     [

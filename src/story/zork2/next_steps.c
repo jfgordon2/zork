@@ -237,7 +237,7 @@ void zork2_next_steps(NextStepList *list, unsigned player) {
             "Find a way past the dragon in the Dragon Room.", "How do I kill the dragon?");
     suggest(list, seen(list, ZORK2_DRAGONS_LAIR) && z_parent(ZORK2_PRINCESS) == ZORK2_DRAGONS_LAIR &&
         !z_global(ZORK2_PRINCESS_AWAKE), ZORK2_DRAGONS_LAIR,
-            "Help the princess in the Dragon's Lair.", "Can I kiss the Princess?");
+            "Help the princess in the Dragon's Lair.", "How do I wake the princess?");
     suggest(list, z_global(ZORK2_PRINCESS_AWAKE) && z_parent(ZORK2_PRINCESS), z_parent(ZORK2_PRINCESS),
             "Follow the princess.", "How do I catch the unicorn and get the golden key?");
     suggest(list, seen(list, ZORK2_DRAGONS_LAIR) &&
