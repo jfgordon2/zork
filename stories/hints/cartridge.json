@@ -159,7 +159,8 @@
         "question": "Can I eat the lunch?",
         "clue": 0,
         "shows": "SAVE",
-        "text": "On this cartridge, save by pressing Start, choosing Game, then Save game. Each chapter has one save slot, so saving replaces your last save."
+        "text": "Try it. Try the water, too. You can't be afraid to try anything in Zork I, but it may make sense to save first: press Start, choose Game, then Save game. Each chapter has one save slot, so saving replaces your last save.",
+        "replaces": true
       },
       {
         "question": "How do I get through the Maze?",
