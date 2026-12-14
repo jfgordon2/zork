@@ -1,6 +1,7 @@
 // The six winning button routes, the golden trace, and the route guidance each passage gives.
 
 #include "button_replay.h"
+#include "scenes.h"
 #include "story/zork1/ids.h"
 #include "story/zork2/ids.h"
 #include "story/zork3/ids.h"
@@ -922,6 +923,8 @@ void check_cyclops_stair_guidance(void) {
     fixture = "Zork I Cyclops stairs and Thief warning";
     fixture_line = 0;
     restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/cyclops-awake.sav");
+    require(zork1_scene("Cyclops Room") == art_cyclops_room,
+            "awake Cyclops did not show the intact wall");
     require(!available_travel_destination(ZORK1_CYCLOPS_ROOM, 8) &&
             !path_entry_warning(ZORK1_CYCLOPS_ROOM, 8),
             "blocked stairs advertised a destination or danger warning");
@@ -929,6 +932,8 @@ void check_cyclops_stair_guidance(void) {
             "the Living Room advertised an unopened shortcut");
 
     restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/cyclops-sleep.sav");
+    require(zork1_scene("Cyclops Room") == art_cyclops_room,
+            "sleeping Cyclops showed a breach");
     require(available_travel_destination(ZORK1_CYCLOPS_ROOM, 8) == ZORK1_TREASURE_ROOM &&
             path_entry_warning(ZORK1_CYCLOPS_ROOM, 8),
             "sleeping Cyclops did not open the stairs with a warning");
@@ -942,6 +947,8 @@ void check_cyclops_stair_guidance(void) {
             "the Thief's fatal attack became a staircase to the Forest");
 
     restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/cyclops-ran.sav");
+    require(zork1_scene("Cyclops Room") == art_z1_cyclops_fled,
+            "restoring after the Cyclops fled did not reveal the breach");
     require(available_travel_destination(ZORK1_CYCLOPS_ROOM, 8) == ZORK1_TREASURE_ROOM,
             "the stairs had no known destination after the Cyclops fled");
     // The map can mark a visited room even if this player has not used these stairs.
