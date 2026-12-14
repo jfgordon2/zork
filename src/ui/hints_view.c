@@ -225,7 +225,10 @@ static void objectives_goal(const StoryObjectives *goals, const ObjectiveList *l
             box(8 + (int)i * 9, 29, 6, 6, i < score ? UI_GOLD : UI_PANEL, UI_LINE);
     } else {
         box(8, 29, 150, 6, UI_PANEL, UI_LINE);
-        if (score) fill(9, 30, (int)((148 * score + goals->best_score / 2) / goals->best_score), 4, UI_GOLD);
+        // Round 148 * score / best_score by counting, since the GBA has no divide instruction.
+        unsigned width = 0;
+        while (width < 148 && (width + 1) * goals->best_score <= 148 * score + goals->best_score / 2) width++;
+        if (width) fill(9, 30, (int)width, 4, UI_GOLD);
     }
     number(text, (int)list->open);
     append_text(text, sizeof text, " open, ");
