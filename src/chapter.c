@@ -10,6 +10,10 @@ extern const uint8_t story_zork1[], story_zork1_end[], story_zork2[], story_zork
 const Chapter chapters[CHAPTERS] = {
     [CHAPTER_ZORK1] = {
         .title = "Zork I", .subtitle = "The Great Underground Empire",
+        .objective = "Find the treasures of the Great Underground Empire and put them in the "
+                     "trophy case in the living room of the white house. Treasures earn points "
+                     "when you find them and more once they are in the case. "
+                     "A perfect score is 350.",
         .story = story_zork1, .end = story_zork1_end, .opening = art_west,
         .player = ZORK1_PLAYER, .local_prop = ZORK1_GLOBAL,
         .lit_global = ZORK1_LIT, .load_allowed_global = ZORK1_LOAD_ALLOWED, .item_size_property = ZORK1_SIZE,
@@ -18,6 +22,9 @@ const Chapter chapters[CHAPTERS] = {
     },
     [CHAPTER_ZORK2] = {
         .title = "Zork II", .subtitle = "The Wizard of Frobozz",
+        .objective = "Explore the hidden realm of the Wizard of Frobozz. Avoid his tricks, learn "
+                     "to master his magic, and gather the treasures you find. Points come from "
+                     "treasures, puzzles and new places. A perfect score is 400.",
         .story = story_zork2, .end = story_zork2_end, .opening = art_barrow,
         .player = ZORK2_PLAYER, .local_prop = ZORK2_GLOBAL,
         .lit_global = ZORK2_LIT, .load_allowed_global = ZORK2_LOAD_ALLOWED, .item_size_property = ZORK2_SIZE,
@@ -26,6 +33,10 @@ const Chapter chapters[CHAPTERS] = {
     },
     [CHAPTER_ZORK3] = {
         .title = "Zork III", .subtitle = "The Dungeon Master",
+        .objective = "Descend to the bottom of the Great Underground Empire, where the Dungeon "
+                     "Master awaits. Your quest is to discover his secret purpose. Points "
+                     "measure your potential, not your progress, so you can hold all 7 long "
+                     "before the end.",
         .story = story_zork3, .end = story_zork3_end, .opening = art_stairway,
         .player = ZORK3_PLAYER, .local_prop = ZORK3_GLOBAL,
         .lit_global = ZORK3_LIT, .load_allowed_global = ZORK3_LOAD_ALLOWED, .item_size_property = ZORK3_SIZE,
