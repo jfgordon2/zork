@@ -57,6 +57,10 @@ static unsigned zork1_launch_destination(unsigned room) {
     return 0;
 }
 
+bool boat_launch(unsigned chapter, unsigned from, unsigned to) {
+    return chapter == 0 && to && zork1_launch_destination(from) == to;
+}
+
 static unsigned reservoir_shore_destination(unsigned room, unsigned direction) {
     if (room == ZORK1_RESERVOIR_SOUTH && direction == GRAPH_DIR_NORTH) return ZORK1_RESERVOIR;
     if (room == ZORK1_RESERVOIR_NORTH && direction == GRAPH_DIR_SOUTH) return ZORK1_RESERVOIR;
@@ -260,7 +264,10 @@ static unsigned zork1_passage_destination(unsigned room, unsigned direction) {
 }
 
 static bool zork1_observed_transfer(const GraphEdge *edge) {
-    return river_drift(0, edge->from, edge->to);
+    // A launch has no compass direction. A walk into the drained reservoir
+    // keeps its own compass edge.
+    return river_drift(0, edge->from, edge->to) ||
+           ((edge->dir_flags & GRAPH_DIRECTION_MASK) == GRAPH_DIR_OTHER && boat_launch(0, edge->from, edge->to));
 }
 
 static bool zork1_unplanned_exit(unsigned room, unsigned direction) {

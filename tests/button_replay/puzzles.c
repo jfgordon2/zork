@@ -268,6 +268,16 @@ void check_boat_launch(void) {
     require(audio_take_story_cue() == AUDIO_CUE_LAKE, "launching did not play a splash");
     require(open_launch_row() == path_count, "Paths offered Launch on the river");
     tap_button('b');
+    GraphEdge launch = {ZORK1_DAM_BASE, GRAPH_DIR_OTHER, ZORK1_FRIGID_RIVER_37};
+    GraphEdge walk = {ZORK1_RESERVOIR_SOUTH, GRAPH_DIR_NORTH, ZORK1_RESERVOIR};
+    require(world_graph_destination(&graph, 111, GRAPH_DIR_OTHER) == 37 &&
+            map_edge_direction(&launch) == WORLD_MAP_TRANSFER_LINK && map_edge_direction(&walk) == GRAPH_DIR_NORTH,
+            "the map did not draw the launch as a ride, apart from a walk into the drained reservoir");
+    unsigned selected = world_selected;
+    world_selected = ZORK1_DAM_BASE;
+    const char *hint = map_transfer_hint();
+    require(hint && !strcmp(hint, "Past launch"), "the map did not label the launch");
+    world_selected = selected;
     require(known_travel_destination(here.chapter, 37, 3) == 111 && !known_travel_destination(here.chapter, 37, 9),
             "the boat route did not distinguish a landing from drift");
     send_command("west"); finish_turn();

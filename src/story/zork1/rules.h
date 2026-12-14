@@ -53,6 +53,8 @@ bool zork1_treasure_room_thief_attack(void);
 
 // Zork I's travel helpers (travel.c), for its own rules and the tests.
 bool river_drift(unsigned chapter, unsigned from, unsigned to);
+// LAUNCH from a shore onto the water it leads to.
+bool boat_launch(unsigned chapter, unsigned from, unsigned to);
 bool boat_occupied_at(unsigned room);
 bool trapdoor_open(void);
 bool dome_descent(unsigned chapter, unsigned room, unsigned direction);
