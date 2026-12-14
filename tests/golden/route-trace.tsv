@@ -45,8 +45,8 @@ zork1-button-route.tsv	42	tie rope to wooden railing	11	45	2	5	52e9478c	01cb9d15
 zork1-button-route.tsv	43	down	18	45	2	5	d4c44d99	6f3928d9	450c3f62	eb0c1a5b	920895bc
 zork1-button-route.tsv	44	south	2	45	2	5	9cf1fa0a	7e33404c	4d4e8ddd	b355c4d5	e33b2255
 zork1-button-route.tsv	45	south	129	45	2	5	344ebf58	0439da50	9e5ca5af	c71ad9d6	93e5768c
-zork1-button-route.tsv	46	read black book	129	45	2	5	e4cdada2	4b292028	487152c3	7052589b	ca7f74e9
-zork1-button-route.tsv	47	down	176	45	2	2	8a104976	ed7e0ac3	9584591d	5f7880e0	ae797867
+zork1-button-route.tsv	46	read black book	129	45	2	5	e4cdada2	4b292028	078e9ea8	7052589b	ca7f74e9
+zork1-button-route.tsv	47	down	176	45	2	2	8a104976	ed7e0ac3	2409ce93	5f7880e0	ae797867
 zork1-button-route.tsv	48	north	52	45	2	5	e617e0f7	9f725ece	f8cf3896	cabca7f7	4bd2af74
 zork1-button-route.tsv	49	north	228	45	2	2	8e23a6f6	e13b53a2	fdf968c4	1a55cc66	8d0637e5
 zork1-button-route.tsv	50	north	15	45	2	2	74e0e71e	bce0128c	99b03338	bfe3472f	2a15dc40
@@ -1135,8 +1135,8 @@ zork1-alternate-button-route.tsv	43	tie rope to wooden railing	11	45	2	5	52e9478
 zork1-alternate-button-route.tsv	44	down	18	45	2	5	d4c44d99	6f3928d9	450c3f62	eb0c1a5b	920895bc
 zork1-alternate-button-route.tsv	45	south	2	45	2	5	9cf1fa0a	7e33404c	4d4e8ddd	b355c4d5	e33b2255
 zork1-alternate-button-route.tsv	46	south	129	45	2	5	344ebf58	0439da50	9e5ca5af	c71ad9d6	93e5768c
-zork1-alternate-button-route.tsv	47	read black book	129	45	2	5	e4cdada2	4b292028	487152c3	7052589b	ca7f74e9
-zork1-alternate-button-route.tsv	48	down	176	45	2	2	8a104976	ed7e0ac3	9584591d	5f7880e0	ae797867
+zork1-alternate-button-route.tsv	47	read black book	129	45	2	5	e4cdada2	4b292028	078e9ea8	7052589b	ca7f74e9
+zork1-alternate-button-route.tsv	48	down	176	45	2	2	8a104976	ed7e0ac3	2409ce93	5f7880e0	ae797867
 zork1-alternate-button-route.tsv	49	north	52	45	2	5	e617e0f7	9f725ece	f8cf3896	cabca7f7	4bd2af74
 zork1-alternate-button-route.tsv	50	north	228	45	2	2	8e23a6f6	e13b53a2	fdf968c4	1a55cc66	8d0637e5
 zork1-alternate-button-route.tsv	51	north	15	45	2	2	74e0e71e	bce0128c	99b03338	bfe3472f	2a15dc40

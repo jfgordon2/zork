@@ -70,7 +70,6 @@ enum {
     ZORK2_ODDLY_ANGLED_ROOM_202 = 202,    // Oddly-angled Room
     ZORK2_WEST_VIEWING_ROOM = 204,        // West Viewing Room
     ZORK2_COBWEBBY_CORRIDOR = 206,        // Cobwebby Corridor
-    ZORK2_ROOM_8 = 207,                   // Room 8
     ZORK2_PATH_NEAR_STREAM = 212,         // Path Near Stream
     ZORK2_TOPIARY = 218,                  // Topiary
     ZORK2_ROOM_OF_RED_MIST = 224,         // Room of Red Mist
@@ -247,7 +246,6 @@ enum {
     ZORK2_MATCH_COUNT = 79,
     ZORK2_PRINCESS_AWAKE = 82,
     ZORK2_GLACIER_MELTED = 90,
-    ZORK2_CURTAIN_DESTINATION = 99,   // where the Depository's curtain of light leads now
     ZORK2_CERBERUS_COLLARED = 118,
     ZORK2_DRAGON_ANGER = 121,         // 2 or more: the dragon stands
     ZORK2_BALLOON_INFLATED = 133,

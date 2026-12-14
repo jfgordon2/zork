@@ -91,7 +91,7 @@ static void check_hint_section(unsigned *topics, unsigned *clues, unsigned *long
 
 void check_full_hint_guides(void) {
     static const unsigned expected_topics[] = {97, 102, 92};
-    static const unsigned expected_clues[] = {251, 269, 243};
+    static const unsigned expected_clues[] = {262, 279, 254};
     fixture = "Trilogy InvisiClues guide";
     fixture_line = 0;
     for (unsigned game = 0; game < CHAPTERS; game++) {
@@ -337,7 +337,7 @@ void check_hint_word_fingerprints(void) {
 void check_next_steps_room_first(void) {
     fixture = "Zork I next steps ordering and hint links";
     fixture_line = 0;
-    const char *dam = "Turn the bolt on the Dam with the wrench.";
+    const char *dam = "Find a way to open the gates of the dam.";
     replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "turn bolt with wrench", 1);
     require(here.room_object == 178, "the route did not reach the Dam");
     unsigned turn = z_global(2);
@@ -519,7 +519,6 @@ void check_river_next_steps(void) {
     // Landing without the buoy sends the player back out for it.
     river_step("east", "Launch the boat from Room actions to reach the red buoy.");
     require(here.room_object == ZORK1_SANDY_BEACH, "landing east did not reach Sandy Beach");
-    river_step(NULL, "Dig in the Sandy Cave, northeast of Sandy Beach, with the shovel.");
     river_step("get out of magic boat", "Board the boat at Sandy Beach and launch it.");
     river_step("enter magic boat", "Launch the boat from Room actions to reach the red buoy.");
     river_step("launch", "Take the red buoy, then land east at Sandy Beach at once.");
@@ -531,13 +530,15 @@ void check_river_next_steps(void) {
             !offers_step("Launch the boat from Room actions to ride the river."),
             "the river trip stayed suggested after the buoy and Sandy Beach");
     award_command("get out of magic boat");
-    river_step("north", "Dig in the Sandy Cave, northeast of Sandy Beach, with the shovel.");
+    award_command("north");
+    river_step("northeast", "Search the sand in the Sandy Cave.");
 
     // On the winning route's first trip, taking the buoy leaves a turn to land.
     replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "take red buoy", 1);
     fixture = "Zork I river next steps";
     river_step("take red buoy", "Land east at Sandy Beach now, before the falls.");
-    river_step("east", "Dig in the Sandy Cave, northeast of Sandy Beach, with the shovel.");
+    award_command("east");
+    require(here.room_object == ZORK1_SANDY_BEACH, "landing east with the buoy did not reach Sandy Beach");
     require(!offers_step("Launch the boat from Room actions to ride the river."),
             "landing with the buoy still suggested the river");
     puts("Zork I next steps guided the boat from puncture and repair down the river to Sandy Beach.");

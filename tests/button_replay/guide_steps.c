@@ -1,6 +1,6 @@
-// Next steps for the less obvious goals across the trilogy: Zork I's coffin,
-// chimney, Hades and coal mine; Zork II's maze, Crypt, bank, Tiny Room, dragon
-// and Dusty Room; Zork III's Key Room, mirror box, prison cell and cliff.
+// Next steps for the less obvious goals across the trilogy. Each row keeps its
+// original wording, or names a new goal without solving it, and the guide
+// question it opens gives the specific answer as its second clue.
 
 #include "button_replay.h"
 #include "story/zork1/ids.h"
@@ -9,7 +9,8 @@
 
 enum { SEEN_LIMIT = 96 };
 
-static const char *seen_texts[SEEN_LIMIT];
+// What a step said, and the second clue of the guide question it opens.
+static struct { const char *text, *second; } seen_steps[SEEN_LIMIT];
 static unsigned seen_count;
 
 static void note_offered(void) {
@@ -18,10 +19,12 @@ static void note_offered(void) {
     next_steps_collect(&list, here.chapter, here.room_object, world.visited);
     for (unsigned i = 0; i < list.count; i++) {
         unsigned j = 0;
-        while (j < seen_count && strcmp(seen_texts[j], list.items[i].text)) j++;
+        while (j < seen_count && strcmp(seen_steps[j].text, list.items[i].text)) j++;
         if (j == seen_count) {
             require(seen_count < SEEN_LIMIT, "too many Next steps to track");
-            seen_texts[seen_count++] = list.items[i].text;
+            const HintEntry *hint = next_step_hint(here.chapter, &list.items[i]);
+            seen_steps[seen_count].text = list.items[i].text;
+            seen_steps[seen_count++].second = hint && hint->count > 1 ? hint->clues[1] : NULL;
         }
     }
 }
@@ -61,82 +64,72 @@ static void play_route_noting(unsigned game, const char *route, unsigned seed) {
     fclose(file);
 }
 
-static void require_offered(const char *const *texts, unsigned count) {
+// A step the route must show, and how its question's second clue begins (NULL to skip).
+typedef struct { const char *text, *second; } RouteStep;
+
+static void require_offered(const RouteStep *steps, unsigned count) {
     for (unsigned i = 0; i < count; i++) {
         unsigned j = 0;
-        while (j < seen_count && strcmp(seen_texts[j], texts[i])) j++;
+        while (j < seen_count && strcmp(seen_steps[j].text, steps[i].text)) j++;
         if (j == seen_count) {
-            fprintf(stderr, "%s: Next steps never offered \"%s\"\n", fixture, texts[i]);
+            fprintf(stderr, "%s: Next steps never offered \"%s\"\n", fixture, steps[i].text);
+            exit(EXIT_FAILURE);
+        }
+        const char *second = seen_steps[j].second;
+        if (steps[i].second && (!second || strncmp(second, steps[i].second, strlen(steps[i].second)))) {
+            fprintf(stderr, "%s: \"%s\" opens a question whose second clue is \"%s\"\n", fixture, steps[i].text,
+                    second ? second : "(none)");
             exit(EXIT_FAILURE);
         }
     }
 }
 
-// What the route itself shows, stage by stage, for each of the new goals.
-static const char *const zork1_route_steps[] = {
-    "Go southwest from West of House to the Stone Barrow.",
-    "Turn the bolt on the Dam with the wrench.",
-    "Wait at Reservoir South while the reservoir drains.",
-    "Walk north into the drained reservoir for the trunk.",
-    "Ring the bell at the gate, then light the candles and read the black book.",
-    "Quickly light the candles with a match.",
-    "Read the black book now, while the spirits cower.",
-    "Pray at the Altar to carry the coffin out to the forest.",
-    "Leave the torch up here. Its flame would ignite the Gas Room below.",
-    "From the Gas Room, go east, northeast, southeast, southwest, then down.",
-    "Put the coal in the machine.",
-    "Turn the machine's switch with the screwdriver.",
-    "Take the diamond from the machine.",
-    "Raise the basket in the Shaft Room to collect the diamond.",
-    "Wave the sceptre at the End of Rainbow.",
-    "Give the egg to the thief, or leave it underground. He will open it.",
+#define STEPS(list) list, sizeof list / sizeof *list
+
+static const RouteStep zork1_route_steps[] = {
+    {"Find someone skilled enough to open the jeweled egg.", "Give the egg to the thief"},
+    {"Find a way to open the gates of the dam.", "Push the yellow button"},
+    {"See what draining the reservoir uncovers.", NULL},
+    {"Find a way past the spirits at the Entrance to Hades.", "Bring the bell, candles"},
+    {"Find a way to make the rainbow solid.", "Bring the sceptre to the End of Rainbow"},
+    {"Find a way back up with your treasure.", "Climb the chimney in the Studio"},
+    {"Find a way out of the Temple area with the coffin.", "Pray at the Altar"},
+    {"Think about your flame before you go any lower.", NULL},
+    {"Find your way through the coal mine.", "From the Gas Room, go east"},
+    {"Find a way through the narrow passage in the Timber Room.", "First put a lit light"},
+    {"Figure out the machine in the Machine Room.", "Put the coal in the machine"},
+    {"Find a way to bring the diamond back up.", "First put a lit light"},
+    {"Follow the ancient map.", "Once every treasure is in the trophy case"},
 };
 
-static const char *const zork2_route_steps[] = {
-    "Go southeast, northeast, northwest, then southwest.",
-    "Go southwest to finish the circuit.",
-    "Go down the passage that opened in the first Oddly-angled Room.",
-    "Spray yourself with the grue repellent, then turn off the lamp.",
-    "Open the secret door outlined on the dark south wall.",
-    "Walk through the north wall into the vault.",
-    "Take the stack of zorkmid bills.",
-    "Walk through the north wall to leave the vault.",
-    "Drop the treasures, then go east and come back in for them.",
-    "Take the treasures back, then walk through the north wall.",
-    "Slide the place mat under the door.",
-    "Open the metal lid and push the key out with the letter opener.",
-    "Take the place mat to pull the key under the door.",
-    "Unlock the door with the rusty iron key.",
-    "Attack the dragon, then go south. It will follow you.",
-    "Attack the dragon again, then go west to the Ice Room.",
-    "Put the brick in the hole in the box.",
-    "Light a match and burn the black string.",
-    "Go north now, before the brick explodes.",
-    "Take the crown, then go north before the walls collapse.",
-    "Give the demon your treasures, then order him to give you the wand.",
+static const RouteStep zork2_route_steps[] = {
+    {"Find the way through the Oddly-angled Rooms.", "Start in the room where the club lies"},
+    {"See where the new passage in the Oddly-angled Rooms leads.", NULL},
+    {"Search the Crypt for a way onward.", "Choose Room actions, then Score."},
+    {"Find a way into the bank's vault.", "Go north from the Chairman's Office"},
+    {"Find a way out of the bank with the treasures.", "In the Depository, drop the treasures"},
+    {"Find a way through the locked door in the Tiny Room.", "Slide the place mat under the door"},
+    {"Find a way past the dragon in the Dragon Room.", "Attack the dragon, then go south"},
+    {"Find a way to open the box in the Dusty Room.", "Put the brick from the Marble Hall"},
+    {"Leave the Dusty Room now, before the brick explodes.", "Put the brick from the Marble Hall"},
+    {"Take the crown and leave quickly, before the room collapses.", "Put the brick from the Marble Hall"},
+    {"Win the demon's help in the Pentagram Room.", "Give the demon your treasures"},
+    {"Return to the Circular Room with the full teapot.", "Bring the teapot full of water"},
+    {"Find a way up the volcano.", "Bring the newspaper and the matchbook"},
 };
 
-static const char *const zork3_route_steps[] = {
-    "Touch the viewing table now, while its indicator reads II.",
-    "Take the grue repellent before the view sends you back.",
-    "Touch the viewing table now, while it reads III, to leave the torch there.",
-    "Drop the torch here, to light your way back later.",
-    "Spray yourself with the grue repellent, then go south, south and east.",
-    "Take the strange key, then open the manhole cover.",
-    "Open the manhole cover and go down, before the earthquake.",
-    "Follow the aqueduct north, then slide down into the Damp Passage.",
-    "Wait on the Cliff Ledge until a man lowers a rope.",
-    "Tie the rope to the chest.",
-    "Grab the rope.",
-    "Give the old man the waybread.",
-    "Open the secret door in the north wall.",
-    "Lift the short pole, then push the red wall until the arrow points north.",
-    "Lower the short pole to steady the box, then push the mahogany wall.",
-    "Lower the short pole, then push the pine wall.",
-    "Go out through the open pine wall.",
-    "Turn the Parapet's dial to 4, then push the large button.",
-    "Open the cell door and go south into it.",
-    "Order the Dungeon Master to go north, set the dial to 1 and push the button.",
+static const RouteStep zork3_route_steps[] = {
+    {"Find out what the table at the Scenic Vista does.", "Its indicator changes"},
+    {"Find a way past the darkness south of the lake.", "Touch the Scenic Vista's table"},
+    {"Find the way on from the Key Room, and don't take too long.", "An earthquake comes"},
+    {"Find a way to get the chest off the Cliff Ledge.", "Wait on the Cliff Ledge"},
+    {"Uncover the secret of the Engravings Room.", "He appears only now and then"},
+    {"Work the controls to move the mirror.", "Lift the short pole"},
+    {"Work out the dial and button on the Parapet.", "Turn the dial to 4"},
+    {"Find a way out of the Prison Cell.", "Only cell 4 leads on."},
+    {"Recover the treasure stolen from the Jewel Room.", "Push the gold machine into the Jewel Room"},
+    {"Bring the golden ring back to your own time.", "Push the gold machine into the Jewel Room"},
+    {"Retrieve the golden ring from where you hid it.", "Push the gold machine into the Jewel Room"},
 };
 
 // Paths offers Pray at the Altar and it carries you to the forest. The map
@@ -178,7 +171,7 @@ static void check_manhole_after_quake(void) {
             "guidance still sent the player down the manhole after the earthquake");
 }
 
-// Bringing up the wrong cell says so, and points back to the Parapet.
+// The wrong cell keeps the original goal, and its question's second clue says which cell leads on.
 static void check_wrong_cell(void) {
     replay_route_commands(2, "tests/fixtures/zork3-button-route.tsv", 15, "turn dial to 4", 1);
     fixture = "Zork III wrong prison cell";
@@ -186,19 +179,18 @@ static void check_wrong_cell(void) {
                                              "south"};
     for (unsigned i = 0; i < sizeof wrong_cell / sizeof *wrong_cell; i++) award_command(wrong_cell[i]);
     require(here.room_object == ZORK3_PRISON_CELL, "the wrong cell could not be entered");
-    require(guide_offers("This is the wrong cell. Bring up cell 4 from the Parapet."),
-            "Next steps did not say the cell was the wrong one");
+    require(guide_offers("Find a way out of the Prison Cell."), "Next steps did not offer the cell's original goal");
 }
 
 void check_guide_next_steps(void) {
     play_route_noting(0, "tests/fixtures/zork1-button-route.tsv", 7);
-    require_offered(zork1_route_steps, sizeof zork1_route_steps / sizeof *zork1_route_steps);
+    require_offered(STEPS(zork1_route_steps));
     play_route_noting(1, "tests/fixtures/zork2-button-route.tsv", 4372);
-    require_offered(zork2_route_steps, sizeof zork2_route_steps / sizeof *zork2_route_steps);
+    require_offered(STEPS(zork2_route_steps));
     play_route_noting(2, "tests/fixtures/zork3-button-route.tsv", 15);
-    require_offered(zork3_route_steps, sizeof zork3_route_steps / sizeof *zork3_route_steps);
+    require_offered(STEPS(zork3_route_steps));
     check_altar_prayer();
     check_manhole_after_quake();
     check_wrong_cell();
-    puts("Next steps staged the Hades, mine, maze, bank, Crypt, Key Room, mirror and prison goals, with Pray in Paths.");
+    puts("Next steps kept the original goals first and linked each to its specific answer, with Pray in Paths.");
 }
