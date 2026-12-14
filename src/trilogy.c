@@ -134,7 +134,10 @@ _Static_assert(sizeof speech_options / sizeof speech_options[0] == SPEECH_OPTION
 static const char *const category_options[] = {"Inspect", "Handle", "Use", "Combine", "Use a tool", "Movement"};
 TRILOGY_INTERNAL const ActionGroup groups[] = {INSPECT, HANDLE, USE, COMBINE, TOOLS, MOVE};
 
-static const char *const slot_options[] = {"Continue saved game", "New game"};
+static const char *const slot_options[] = {"Continue saved game", "New game", "How to play"};
+enum { SLOT_CONTINUE, SLOT_NEW_GAME, SLOT_HOW_TO_PLAY, SLOT_ROWS = sizeof slot_options / sizeof *slot_options };
+// The How to play screen opened from New game, where A starts the story.
+static bool how_to_play_begins;
 static const char *const return_options[] = {"Keep playing", "Return to trilogy"};
 static const char *const restore_options[] = {"Keep playing", "Restore saved game"};
 
@@ -752,7 +755,7 @@ TRILOGY_INTERNAL const char *learned_spell_at(unsigned row) {
 
 TRILOGY_INTERNAL unsigned list_count(void) {
     switch (nav.screen) {
-        case SLOT: return 2;
+        case SLOT: return SLOT_ROWS;
         case BAG: return carried.count;
         case NEARBY: return here.nearby.count;
         case VERBS:
@@ -905,16 +908,16 @@ static void draw_launcher(void) {
                     chapters[here.chapter].opening + 17 * SCREEN_W);
         box(6, 22, 77, 30, UI_INK, UI_LINE);
         title(12, 27, "ZORK", UI_GOLD, 3);
-        label(22, 86, chapters[here.chapter].subtitle, UI_GOLD);
+        label(22, 84, chapters[here.chapter].subtitle, UI_GOLD);
         bool saved = save_exists(SRAM, here.chapter);
-        for (unsigned i = 0; i < sizeof(slot_options) / sizeof(slot_options[0]); i++) {
-            int y = 102 + i * 18;
+        for (unsigned i = 0; i < SLOT_ROWS; i++) {
+            int y = 98 + i * 15;
             bool active = i == nav.selected;
             if (active) draw_selected_row(8, y, 224, 13);
-            label(22, y + 3, slot_options[i], i == 0 && !saved ? UI_DIM : active ? UI_FOCUS_TEXT : UI_PAPER);
+            label(22, y + 3, slot_options[i],
+                  i == SLOT_CONTINUE && !saved ? UI_DIM : active ? UI_FOCUS_TEXT : UI_PAPER);
         }
-        FOOTER({KEY_UP | KEY_DOWN, "Choose", DIM_IF(!saved, KEY_UP | KEY_DOWN)},
-               {KEY_A, "Select", 0}, {KEY_B, "Back", 0});
+        FOOTER({KEY_UP | KEY_DOWN, "Choose", 0}, {KEY_A, "Select", 0}, {KEY_B, "Back", 0});
         return;
     }
 
@@ -935,6 +938,31 @@ static void draw_launcher(void) {
            {KEY_SELECT, "Achievements", 0});
 }
 
+// The chapter's goal for a new player, under a strip of its opening art.
+static void draw_how_to_play(void) {
+    const Chapter *chapter = &chapters[here.chapter];
+    menu_banner("How to play", chapter->title, 45, chapter->opening + 30 * SCREEN_W);
+    label(8, 50, chapter->subtitle, UI_GOLD);
+    paragraph(8, 63, 224, 6, chapter->objective, UI_PAPER);
+    fill(8, 125, 224, 1, UI_LINE);
+    label(8, 131, "Stuck? Start > Story > Hints", UI_DIM);
+    if (how_to_play_begins) FOOTER({KEY_A, "Begin", 0}, {KEY_B, "Back", 0});
+    else FOOTER({KEY_B, "Back", 0});
+}
+
+static void open_how_to_play(bool begins) {
+    how_to_play_begins = begins;
+    nav.screen = HOW_TO_PLAY;
+    nav.selected = 0;
+}
+
+static void how_to_play_press(uint16_t pressed) {
+    if (pressed & KEY_B) {
+        nav.screen = SLOT;
+        nav.selected = how_to_play_begins ? SLOT_NEW_GAME : SLOT_HOW_TO_PLAY;
+    } else if ((pressed & KEY_A) && how_to_play_begins) begin_story(false);
+}
+
 static void update_hint_nudge(void) {
     status.hint_nudge = false;
     if (room_attention_level(here.room_object) < ROOM_ATTENTION_FULL) return;
@@ -945,6 +973,7 @@ TRILOGY_INTERNAL void render(void) {
     // A filter batch must never draw from speculative probe state.
     if (z_probe_menu_is_live()) z_probe_menu_flush();
     if (nav.screen == LAUNCHER || nav.screen == SLOT) draw_launcher();
+    else if (nav.screen == HOW_TO_PLAY) draw_how_to_play();
     else if (nav.screen == COMMAND) keyboard_draw(&keyboard);
     else if (nav.screen == PAUSE) draw_pause();
     else if (nav.screen == AUDIO_SETTINGS) draw_audio_settings();
@@ -1445,11 +1474,11 @@ static InputFeedback list_choose(void) {
             }
             break;
         case SLOT:
-            if (nav.selected == 0) {
+            if (nav.selected == SLOT_CONTINUE) {
                 if (save_exists(SRAM, here.chapter)) begin_story(true);
                 return INPUT_ACTION_CUE;
             }
-            begin_story(false);
+            open_how_to_play(nav.selected == SLOT_NEW_GAME);
             break;
         case BAG: pick_object(carried.id[nav.selected]); break;
         case NEARBY: focus = nav.selected; pick_object(here.nearby.id[nav.selected]); break;
@@ -1578,6 +1607,7 @@ static InputFeedback handle_input(uint16_t pressed) {
             return previous != transcript_page ? INPUT_PAGE : INPUT_DEFAULT;
         }
         case COMMAND: return keyboard_feedback(pressed);
+        case HOW_TO_PLAY: how_to_play_press(pressed); break;
         case NEXT_STEPS: if (pressed & KEY_B) back_out(); else next_steps_press(pressed); break;
         case HINTS: {
             unsigned step = hint_step, offset = hint_offset;
@@ -1824,7 +1854,8 @@ TRILOGY_INTERNAL void menu_prefill_before_input(uint16_t pressed) {
 }
 
 TRILOGY_INTERNAL AudioTrack current_audio_track(void) {
-    if (nav.screen == LAUNCHER || nav.screen == SLOT || title_achievement_screen(nav.screen)) return AUDIO_TITLE;
+    if (nav.screen == LAUNCHER || nav.screen == SLOT || nav.screen == HOW_TO_PLAY ||
+        title_achievement_screen(nav.screen)) return AUDIO_TITLE;
     if (nav.screen == FINISHED || nav.screen == FINISHED_MENU) return AUDIO_SILENCE;
     if (here.chapter >= CHAPTERS) return here.dark ? AUDIO_OMINOUS : AUDIO_SILENCE;
     return chapter_rules[here.chapter].music(here.room_object, here.dark);

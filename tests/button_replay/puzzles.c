@@ -632,6 +632,35 @@ void check_longer_lantern_life(void) {
     z_set_difficulty(0);
 }
 
+// How to play shows the chapter's goal. After New game it offers Begin; from
+// its own row it only goes back, and Back returns to the row that opened it.
+static void check_how_to_play(void) {
+    update(KEY_A);
+    expect_screen(HOW_TO_PLAY);
+    render();
+    require(frame_has_label(12, 4, "How to play", UI_PAPER) &&
+            frame_has_label(8, 50, chapters[here.chapter].subtitle, UI_GOLD),
+            "How to play did not show its header and the chapter subtitle");
+    require(footer_has("Begin", UI_PAPER) && footer_has("Back", UI_PAPER),
+            "How to play after New game did not offer Begin and Back");
+    update(KEY_B);
+    expect_screen(SLOT);
+    require(nav.selected == 1, "Back from How to play did not return to New game");
+    update(KEY_DOWN);
+    require(nav.selected == 2, "Down from New game did not reach How to play");
+    update(KEY_A);
+    expect_screen(HOW_TO_PLAY);
+    render();
+    require(!footer_has("Begin", UI_PAPER) && footer_has("Back", UI_PAPER),
+            "How to play from its own row offered Begin");
+    update(KEY_A);
+    expect_screen(HOW_TO_PLAY);
+    update(KEY_B);
+    expect_screen(SLOT);
+    require(nav.selected == 2, "Back from How to play did not return to its row");
+    update(KEY_UP);
+}
+
 void check_interaction_consistency(void) {
     fixture = "shared interaction rules";
     fixture_line = 0;
@@ -716,9 +745,10 @@ void check_interaction_consistency(void) {
         expect_screen(SLOT);
         require(nav.selected == 1, "a chapter without a save did not start on New game");
         update(KEY_UP);
-        require(nav.selected == 1, "the cursor landed on Continue without a save");
+        require(nav.selected == 2, "Up from New game did not skip Continue to How to play");
         update(KEY_DOWN);
-        require(nav.selected == 1, "the cursor landed on Continue without a save");
+        require(nav.selected == 1, "Down from How to play did not skip Continue to New game");
+        check_how_to_play();
     }
     here.chapter = saved_chapter;
     puts("Shared interaction rules passed: Start resumes, disabled rows skip, Select clears, lists page.");

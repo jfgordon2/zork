@@ -11,6 +11,8 @@ enum { TARGET_LIMIT = 96 };
 
 typedef struct {
     const char *title, *subtitle;
+    // The goal the boxed game's manual gave, shown on the How to play screen.
+    const char *objective;
     const uint8_t *story, *end;
     uint8_t player, local_prop;
     uint8_t lit_global, load_allowed_global, item_size_property;
