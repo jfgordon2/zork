@@ -57,7 +57,7 @@ Apply these rules to new backgrounds, edits, connected-room sets, and state vari
 
 - Match approved room and encounter references: detailed late 16-bit clustered pixels, restrained colored edges, limited black outlines, readable materials, and subdued atmospheric color.
 - Favor structural silhouettes over noisy texture, blur, elaborate ornament, or ambiguous black recesses.
-- Backgrounds are **240 × 102 pixels**. The game displays source rows **10–85 inclusive** as a **240 × 76** crop at screen rows **15–90 inclusive**. Within that crop, source `(x, y)` appears at screen `(x, y + 5)`.
+- Background PNGs can be **240 × 102 pixels** or **240 × 76 pixels**. The build places a 240 × 76 PNG at rows **10–85 inclusive** of the 240 × 102 cartridge background. The game displays those rows at screen rows **15–90 inclusive**. When measuring screen positions from a 240 × 76 PNG, add 15 to its y coordinate.
 - Keep important entrances, thresholds, approaches, obstacles, supports, and character contacts inside the visible band. Inspect the reduced asset and in-game crop, not only the large generated source.
 - Check the full 240 × 160 screen with focus, menus, target pickers, and story pagination. Required visual cues and controls must remain visible and accessible.
 

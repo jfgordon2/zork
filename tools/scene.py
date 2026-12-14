@@ -7,8 +7,14 @@ from PIL import Image
 
 def convert(source, target, flip_horizontal=False):
     with Image.open(source) as image:
-        if image.size != (240, 102):
-            raise ValueError(f"{source} must be 240 by 102 pixels")
+        if image.size == (240, 76):
+            viewport = image.convert("RGB")
+            image = Image.new("RGB", (240, 102))
+            image.paste(viewport.crop((0, 0, 240, 1)).resize((240, 10)), (0, 0))
+            image.paste(viewport, (0, 10))
+            image.paste(viewport.crop((0, 75, 240, 76)).resize((240, 16)), (0, 86))
+        elif image.size != (240, 102):
+            raise ValueError(f"{source} must be 240 by 76 or 240 by 102 pixels")
         if flip_horizontal:
             image = image.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
         pixels = image.convert("RGB").getdata()

@@ -456,7 +456,7 @@ static const ItemPlacement zork1_placements[] = {
     {ZORK1_FRIGID_RIVER_53, ZORK1_MAGIC_BOAT, ZORK1_FRIGID_RIVER_53, {125, 86}, false, NULL},
     {ZORK1_LIVING_ROOM, ZORK1_BRASS_LANTERN, ZORK1_LIVING_ROOM, {169, 47}, true, NULL},
     {ZORK1_LIVING_ROOM, ZORK1_SWORD, ZORK1_LIVING_ROOM, {179, 30}, false, NULL},
-    {ZORK1_TREASURE_ROOM, ZORK1_CHALICE, ZORK1_TREASURE_ROOM, {120, 80}, true, NULL},
+    {ZORK1_TREASURE_ROOM, ZORK1_CHALICE, ZORK1_TREASURE_ROOM, {116, 83}, true, NULL},
     // Place the painting over the pale portrait-shaped patch on the right side
     // of the Gallery's far wall.
     {ZORK1_GALLERY, ZORK1_PAINTING, ZORK1_GALLERY, {193, 53}, false, NULL},
@@ -509,7 +509,7 @@ static const ItemPlacement zork1_placements[] = {
 
 static const Encounter zork1_encounters[] = {
     GROUNDED(ZORK1_TROLL, ZORK1_TROLL_ROOM, 124, 82, FACE_LEFT, TROLL, RGB(130, 165, 91), &ArtTrollArmed),
-    GROUNDED(ZORK1_THIEF, ZORK1_TREASURE_ROOM, 153, 87, FACE_RIGHT, THIEF, RGB(102, 127, 121), &ArtThiefEncounter),
+    GROUNDED(ZORK1_THIEF, ZORK1_TREASURE_ROOM, 169, 87, FACE_RIGHT, THIEF, RGB(102, 127, 121), &ArtThiefEncounter),
     HANGING(ZORK1_BAT, ZORK1_BAT_ROOM, 50, 26, FACE_PLAYER, BAT, RGB(127, 102, 125),
             &ArtBatEncounter), // clings to cave ceiling
     // Keep the Cyclops clear of the stair flight at the room's right edge.
@@ -632,7 +632,7 @@ static const RoomAnchor zork1_anchors[] = {
     {ZORK1_ATTIC, ZORK1_TABLE, 104, 52, 124, 23},
     {ZORK1_CELLAR, ZORK1_STAIRS, 92, 22, 55, 41},
     {ZORK1_CYCLOPS_ROOM, ZORK1_STAIRS, 172, 28, 66, 60},
-    {ZORK1_TREASURE_ROOM, ZORK1_STAIRS, 2, 48, 30, 40},
+    {ZORK1_TREASURE_ROOM, ZORK1_STAIRS, 15, 26, 34, 56},
     {ZORK1_SLIDE_ROOM, ZORK1_CHUTE, 54, 23, 95, 68},
     // The troll holds this axe in some states; its floor sprite is framed by
     // the ordinary item renderer once the story drops it into the room.
