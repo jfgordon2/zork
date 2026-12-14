@@ -31,8 +31,7 @@ void zork2_next_steps(NextStepList *list, unsigned player) {
             "Find a way to stop the Carousel Room from spinning.",
             "I'm getting tired of the carousel; can it be stopped?");
     suggest(list, z_global(ZORK2_CAROUSEL_STOPPED) &&
-        z_parent(ZORK2_VIOLIN) == ZORK2_STEEL_BOX, ZORK2_CAROUSEL,
-            "Check the steel box that appeared in the Carousel Room.",
+        z_parent(ZORK2_VIOLIN) == ZORK2_STEEL_BOX, ZORK2_CAROUSEL, "Open the steel box in the Carousel Room.",
             "What is in the steel box in the Carousel Room?");
     suggest(list, seen(list, ZORK2_TINY_ROOM) && !z_global(ZORK2_OAK_DOOR_UNLOCKED), ZORK2_TINY_ROOM,
             "Find a way through the locked door in the Tiny Room.", "How do I open the door in the Tiny Room?");
@@ -44,8 +43,7 @@ void zork2_next_steps(NextStepList *list, unsigned player) {
     suggest(list, z_global(ZORK2_PRINCESS_AWAKE) && z_parent(ZORK2_PRINCESS), 0,
             "Follow the princess.", "How do I catch the unicorn and get the golden key?");
     suggest(list, seen(list, ZORK2_DRAGONS_LAIR) &&
-        z_parent(ZORK2_DRAGON_STATUETTE) == ZORK2_WOODEN_CHEST, ZORK2_DRAGONS_LAIR,
-            "Look past the princess in the Dragon's Lair.",
+        z_parent(ZORK2_DRAGON_STATUETTE) == ZORK2_WOODEN_CHEST, ZORK2_DRAGONS_LAIR, "Search the Dragon's Lair.",
             "Is there anything else in the Dragon's Lair?");
     suggest(list, seen(list, ZORK2_GUARDED_ROOM) && !z_global(ZORK2_LIZARD_ASLEEP) &&
         !z_attr(ZORK2_COBWEB_DOOR, ATTR_OPEN), ZORK2_GUARDED_ROOM,
@@ -58,7 +56,7 @@ void zork2_next_steps(NextStepList *list, unsigned player) {
         suggest(list, z_parent(ZORK2_SERPENT) == ZORK2_AQUARIUM && z_parent(ZORK2_SWORD) == player, ZORK2_AQUARIUM_ROOM,
                 "Bring the sword to the Aquarium Room.", "How do I kill the serpent?");
         suggest(list, z_parent(ZORK2_DIAMOND_SPHERE) == ZORK2_AQUARIUM_ROOM, ZORK2_AQUARIUM_ROOM,
-                "Pick through what the broken aquarium spilled.", "What was in the aquarium?");
+                "Collect the exposed sphere in the Aquarium Room.", "What was in the aquarium?");
     }
     suggest(list, seen(list, ZORK2_WORKROOM) && !z_parent(ZORK2_OBSIDIAN_STAND) && holding_sphere, ZORK2_WORKROOM,
             "Set the crystal spheres on the stands in the Wizard's Workroom.", "What are the stands for?");
