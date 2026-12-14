@@ -148,6 +148,7 @@ int main(int argc, char **argv) {
     check_keep_belongings();
     check_hint_nudges();
     check_next_steps_spirit();
+    check_ride_next_steps();
     check_pause_from_room_menus();
     check_interaction_consistency();
     require(!footer_overflowed, "a footer needed more than the screen width");

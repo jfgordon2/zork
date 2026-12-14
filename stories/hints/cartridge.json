@@ -116,6 +116,15 @@
           "Look on the bottom of the broken aquarium, among the sand and glass.",
           "Take the clear crystal sphere. It is one of the treasures, and the Wizard's Workroom has a place for it."
         ]
+      },
+      {
+        "title": "How do I land the balloon and get back down?",
+        "clues": [
+          "The balloon only goes up and down. It rises while the newspaper burns in the open receptacle, and it sinks once you close the receptacle.",
+          "It passes two ledges on the west wall: the Narrow Ledge partway up and the Wide Ledge near the rim. Don't rise past the Wide Ledge. Above it, the balloon leaves the volcano and crashes.",
+          "Beside a ledge, choose Land in the basket's Movement actions, or West in Paths. Before you stand up, tie the braided wire to the hook, or the balloon floats away without you.",
+          "To fly on, get back in and untie the wire. Close the receptacle to sink back to the volcano floor, then stand up to leave the basket."
+        ]
       }
     ],
     [
