@@ -1,6 +1,7 @@
 // Hints and Next steps.
 
 #include "button_replay.h"
+#include "story/zork1/ids.h"
 #include "story/zork3/ids.h"
 
 // Next steps rows wrap the way draw_next_steps lays them out.
@@ -461,4 +462,83 @@ void check_next_steps_spirit(void) {
     for (unsigned i = 0; i < count; i++)
         require(strcmp(steps[i].text, revive), "the spirit suggestion outlasted coming back to life");
     puts("Zork I next steps guided a spirit back to life and cleared once revived.");
+}
+
+// True when Next steps would offer this suggestion now; also checks every
+// suggestion fits its row and links to a real guide question.
+static bool offers_step(const char *expected) {
+    check_next_step_candidates();
+    NextStepList list;
+    next_steps_collect(&list, here.chapter, here.room_object, world.visited);
+    for (unsigned i = 0; i < list.count; i++)
+        if (!strcmp(list.items[i].text, expected)) return true;
+    return false;
+}
+
+static void river_step(const char *command, const char *expected) {
+    if (command) award_command(command);
+    if (!offers_step(expected)) {
+        fprintf(stderr, "after \"%s\" in room %u, Next steps did not offer \"%s\"\n",
+                command ? command : "", here.room_object, expected);
+        exit(EXIT_FAILURE);
+    }
+}
+
+// Next steps keeps guiding the boat trip in Zork I: a sharp knife punctures
+// the boat, the tube patches it, and the river runs from launch past the red
+// buoy to Sandy Beach, including a landing that misses the buoy.
+void check_river_next_steps(void) {
+    replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "take pump", 3);
+    fixture = "Zork I river next steps";
+    require(here.room_object == ZORK1_LIVING_ROOM, "the route did not return to the Living Room");
+    static const char *const to_dam_base[] = {"down", "north", "east", "east", "north", "north", "ne", "east", "down"};
+    award_command("take nasty knife");
+    award_command("take pump");
+    for (unsigned i = 0; i < sizeof to_dam_base / sizeof *to_dam_base; i++) award_command(to_dam_base[i]);
+    require(here.room_object == ZORK1_DAM_BASE, "the walk did not reach Dam Base");
+    river_step("inflate plastic with pump", "Drop the nasty knife before you board the boat.");
+    river_step("enter magic boat", "Get the tube in the Maintenance Room to patch the boat.");
+    require(z_parent(ZORK1_PUNCTURED_BOAT) == ZORK1_DAM_BASE, "boarding with the knife did not puncture the boat");
+    static const char *const to_tube[] = {"up", "north", "north", "take tube", "south", "south", "down"};
+    for (unsigned i = 0; i < sizeof to_tube / sizeof *to_tube; i++) award_command(to_tube[i]);
+    river_step(NULL, "Open the tube and squeeze it, then patch the boat with the gunk.");
+    award_command("open tube");
+    river_step("squeeze tube", "Patch the punctured boat with the gunk in your hand.");
+    river_step("plug punctured boat with viscous material", "Find a way to inflate the pile of plastic at Dam Base.");
+    river_step("inflate plastic with pump", "Drop the nasty knife before you board the boat.");
+    river_step("drop nasty knife", "Board the boat at Dam Base.");
+    river_step("enter magic boat", "Launch the boat from Room actions to reach the red buoy.");
+    river_step("launch", "Wait and let the current carry you to the red buoy.");
+    while (here.room_object != ZORK1_FRIGID_RIVER_182) {
+        require(here.room_object != ZORK1_FRIGID_RIVER_53, "the boat drifted past the red buoy");
+        award_command("wait");
+        river_step(NULL, here.room_object == ZORK1_FRIGID_RIVER_182
+                             ? "Take the red buoy, then land east at Sandy Beach at once."
+                             : "Wait and let the current carry you to the red buoy.");
+    }
+    // Landing without the buoy sends the player back out for it.
+    river_step("east", "Launch the boat from Room actions to reach the red buoy.");
+    require(here.room_object == ZORK1_SANDY_BEACH, "landing east did not reach Sandy Beach");
+    river_step(NULL, "Dig in the Sandy Cave, northeast of Sandy Beach, with the shovel.");
+    river_step("get out of magic boat", "Board the boat at Sandy Beach and launch it.");
+    river_step("enter magic boat", "Launch the boat from Room actions to reach the red buoy.");
+    river_step("launch", "Take the red buoy, then land east at Sandy Beach at once.");
+    // Launching beside the buoy leaves one turn before the current moves on.
+    river_step("take red buoy", "Land east right away. The falls are just downstream.");
+    award_command("east");
+    require(here.room_object == ZORK1_SHORE, "landing east from the last stretch did not reach the Shore");
+    require(!offers_step("Carry the boat north to Sandy Beach and launch it there.") &&
+            !offers_step("Launch the boat from Room actions to ride the river."),
+            "the river trip stayed suggested after the buoy and Sandy Beach");
+    award_command("get out of magic boat");
+    river_step("north", "Dig in the Sandy Cave, northeast of Sandy Beach, with the shovel.");
+
+    // On the winning route's first trip, taking the buoy leaves a turn to land.
+    replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "take red buoy", 1);
+    fixture = "Zork I river next steps";
+    river_step("take red buoy", "Land east at Sandy Beach now, before the falls.");
+    river_step("east", "Dig in the Sandy Cave, northeast of Sandy Beach, with the shovel.");
+    require(!offers_step("Launch the boat from Room actions to ride the river."),
+            "landing with the buoy still suggested the river");
+    puts("Zork I next steps guided the boat from puncture and repair down the river to Sandy Beach.");
 }
