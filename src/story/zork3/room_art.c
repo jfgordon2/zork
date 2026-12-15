@@ -38,7 +38,7 @@ static void draw_z3_jewel_display(unsigned room, const Color *background,
 
     static const unsigned jewels[] = {ZORK3_GOLDEN_RING, ZORK3_KNIFE, ZORK3_SCEPTRE};
     static const int8_t shifts[] = {-10, 0, 10};
-    bool behind_cage = background == art_jewel_room;
+    bool behind_cage = background == art_jewel_room || background == art_jewel_room_open;
     int center = behind_cage ? 133 : 119;
     int baseline = behind_cage ? 71 : 66;
     bool focused_drawn = false;
@@ -307,29 +307,21 @@ static void draw_jewel_room_door(unsigned room, unsigned focused) {
     if (room != ZORK3_JEWEL_947 && room != ZORK3_JEWEL_PRESENT && room != ZORK3_JEWEL_PAST)
         return;
     bool unfinished = room == ZORK3_JEWEL_PAST;
-    bool open = z_attr(ZORK3_STONE_DOOR, ATTR_OPEN);
-    // Facing the cage, the west exit is on the left wall in both eras.
-    int x = 13, y = 31;
-    int width = unfinished ? 25 : 26, height = unfinished ? 49 : 48;
-    if (open) {
-        Color edge = unfinished ? RGB(132, 87, 59) : RGB(79, 106, 92);
-        if (unfinished)
-            fill(x + 1, y + 1, width - 2, height - 2, RGB(47, 31, 34));
-        // Preserve the arch in the finished Jewel Room. The slab is seen
-        // edge-on against the left jamb, with the threshold below it.
+    // Facing the cage, the west exit is on the left wall in both eras. The
+    // finished room's stone door is painted into its two backgrounds, shut and
+    // open, matching the door on the Museum Entrance side.
+    if (!unfinished) {
+        if (focused == ZORK3_STONE_DOOR) focus_feature_box(ZORK3_STONE_DOOR, 12, 20, 19, 52, 3);
+        return;
+    }
+    int x = 13, y = 31, width = 25, height = 49;
+    if (z_attr(ZORK3_STONE_DOOR, ATTR_OPEN)) {
+        // The slab is seen edge-on against the left jamb, with the threshold below it.
+        Color edge = RGB(132, 87, 59);
+        fill(x + 1, y + 1, width - 2, height - 2, RGB(47, 31, 34));
         fill(x + 2, y + 3, 4, height - 4, edge);
-        fill(x + 4, y + 3, 1, height - 4,
-             unfinished ? RGB(158, 105, 66) : RGB(100, 122, 103));
+        fill(x + 4, y + 3, 1, height - 4, RGB(158, 105, 66));
         fill(x + 4, y + height - 2, width - 6, 1, edge);
-    } else if (!unfinished) {
-        box(x, y, width, height, RGB(53, 72, 67), RGB(100, 113, 96));
-        fill(x + 2, y + 2, width - 4, 1, RGB(127, 135, 112));
-        fill(x + width - 4, y + 4, 1, height - 8, RGB(72, 91, 80));
-        fill(x + 2, y + 3, 2, height - 6, RGB(36, 55, 53));
-        for (int row = 5; row < height - 3; row++) {
-            int grain = (row * 7) % 9;
-            fill(x + width - 9 - grain, y + row, 4, 1, RGB(57 + grain, 75 + grain, 69 + grain));
-        }
     }
     if (focused == ZORK3_STONE_DOOR) focus_feature_box(ZORK3_STONE_DOOR, x - 1, y - 1, width + 2, height + 2, 3);
 }

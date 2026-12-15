@@ -114,7 +114,8 @@ const Color *zork3_scene(const char *room) {
     if (text_equal(room, "Inside Mirror")) return art_mirror_room_v2;
     if (text_equal(room, "Parapet")) return art_z3_parapet;
     if (text_equal(room, "Lake Shore")) return art_lake_shore;
-    if (text_equal(room, "Jewel Room")) return art_jewel_room;
+    if (text_equal(room, "Jewel Room"))
+        return z_attr(ZORK3_STONE_DOOR, ATTR_OPEN) ? art_jewel_room_open : art_jewel_room;
     if (text_equal(room, "Cliff Ledge")) return art_cliff_ledge_upper_shelf;
     if (text_equal(room, "Cliff")) return art_cliff_top;
     if (text_equal(room, "Cliff Base")) return art_cliff_base;
