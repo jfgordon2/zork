@@ -824,7 +824,7 @@ void check_objective_stages(void) {
     // Zork II demon: counts the gifts up to the 10 it asks for.
     replay_route_commands(1, "tests/fixtures/zork2-button-route.tsv", 4372, "give portrait to demon", 1);
     fixture = "Objective stages";
-    const char *demon = "Win the demon's help";
+    const char *demon = "Make a deal with the devil";
     ObjectiveDetail gifts = detail_of(demon);
     require(gifts.counted == 4, "the demon count was not 4 before the portrait");
     award_command("give portrait to demon");
