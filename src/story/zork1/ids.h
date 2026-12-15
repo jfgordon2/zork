@@ -245,6 +245,7 @@ enum {
     ZORK1_TROLL_PASSAGE_CLEAR = 21,
     ZORK1_GRATE_UNLOCKED = 26,
     ZORK1_LIT = 51,                     // LIT: 0 when the player's room is dark
+    ZORK1_HADES_BELL_RUNG = 63,         // XB: the bell has rung at the Entrance to Hades
     ZORK1_SLUICES_OPEN = 56,
     ZORK1_LOAD_ALLOWED = 70,            // LOAD-ALLOWED: how much the player can carry
     ZORK1_MATCH_COUNT = 77,
@@ -256,6 +257,7 @@ enum {
     ZORK1_ALL_TREASURES_IN_CASE = 107,  // the ancient map appears in the case
     ZORK1_RAINBOW_SOLID = 108,
     ZORK1_HADES_CLEARED = 111,
+    ZORK1_HADES_CANDLES_LIT = 141,      // XC: the candles are lit at the Entrance to Hades
 };
 
 // Values the story compares its globals against.

@@ -205,10 +205,72 @@ static void mark_flag(int x, int y) {
     fill(x + 1, y, 4, 4, UI_GOLD);
 }
 
+// "n of m", for a count.
+static void count_text(char out[16], unsigned counted, unsigned total) {
+    char part[8];
+    number(out, (int)counted);
+    append_text(out, 16, " of ");
+    number(part, (int)total);
+    append_text(out, 16, part);
+}
+
+// The tracker's lines: each objective, then while it is open the parts of it
+// that are shown or done, and one line counting the rest.
+enum { OBJECTIVE_LINE_MAX = OBJECTIVE_MAX * (OBJECTIVE_PART_MAX + 2), OBJECTIVE_ITSELF = 0xff,
+       OBJECTIVE_MORE_STEPS = OBJECTIVE_PART_MAX };
+typedef struct { uint8_t row, part; } ObjectiveLine;
+
+static bool part_listed(const ObjectivePart *part) {
+    return part->shown || part->done;
+}
+
+static unsigned objective_lines(const ObjectiveList *list, ObjectiveLine lines[OBJECTIVE_LINE_MAX]) {
+    unsigned count = 0;
+    for (unsigned r = 0; r < list->count; r++) {
+        lines[count++] = (ObjectiveLine){(uint8_t)r, OBJECTIVE_ITSELF};
+        if (list->items[r].done) continue;
+        ObjectiveDetail detail;
+        objective_detail(here.chapter, list->items[r].id, world.visited, &detail);
+        bool more = false;
+        for (unsigned p = 0; p < detail.part_count; p++) {
+            if (part_listed(&detail.parts[p])) lines[count++] = (ObjectiveLine){(uint8_t)r, (uint8_t)p};
+            else more = true;
+        }
+        if (more) lines[count++] = (ObjectiveLine){(uint8_t)r, OBJECTIVE_MORE_STEPS};
+    }
+    return count;
+}
+
+// A part under its objective: a dot and its words, crossed out and dimmed once
+// done, or a dim count of the parts not shown yet.
+static void draw_objective_part(int y, const ObjectiveDetail *detail, unsigned part) {
+    if (part == OBJECTIVE_MORE_STEPS) {
+        unsigned more = 0;
+        for (unsigned p = 0; p < detail->part_count; p++) more += !part_listed(&detail->parts[p]);
+        char text[24];
+        quantity_text(text, more, "more step");
+        fill(OBJECTIVE_PART_X - 6, y + 5, 2, 2, UI_LINE);
+        label(OBJECTIVE_PART_X, y + 2, text, UI_LINE);
+        return;
+    }
+    const ObjectivePart *item = &detail->parts[part];
+    Color color = item->done ? UI_DIM : UI_PAPER;
+    fill(OBJECTIVE_PART_X - 6, y + 5, 2, 2, color);
+    label(OBJECTIVE_PART_X, y + 2, item->text, color);
+    if (item->done) fill(OBJECTIVE_PART_X - 1, y + 5, label_width(item->text) + 2, 1, UI_DIM);
+}
+
 // The chapter's goal, the score toward it, and how many objectives are found.
 static void objectives_goal(const StoryObjectives *goals, const ObjectiveList *list) {
     fill(0, ART_Y, SCREEN_W, 23, UI_BLACK);
     label(8, 19, goals->goal, UI_GOLD);
+    ObjectiveDetail goal;
+    objective_detail(here.chapter, NO_OBJECTIVE, world.visited, &goal);
+    if (goal.total) {
+        char count[16];
+        count_text(count, goal.counted, goal.total);
+        label(8 + label_width(goals->goal) + 6, 19, count, UI_PAPER);
+    }
     int16_t points = (int16_t)z_global(Z_GLOBAL_SCORE);
     unsigned score = points < 0 ? 0 : (unsigned)points > goals->best_score ? goals->best_score : (unsigned)points;
     char text[32], part[8];
@@ -250,13 +312,27 @@ void draw_objectives(void) {
         return;
     }
     if (nav.selected >= list->count) nav.selected = list->count - 1;
-    unsigned first = nav.selected < OBJECTIVE_ROWS ? 0 : nav.selected - OBJECTIVE_ROWS + 1;
+    ObjectiveLine lines[OBJECTIVE_LINE_MAX];
+    unsigned line_count = objective_lines(list, lines);
+    // Scroll so the chosen objective shows with the parts under it.
+    unsigned chosen = 0, last;
+    while (lines[chosen].row != nav.selected || lines[chosen].part != OBJECTIVE_ITSELF) chosen++;
+    for (last = chosen; last + 1 < line_count && lines[last + 1].row == nav.selected; last++) {}
+    unsigned first = last < OBJECTIVE_ROWS ? 0 : last - OBJECTIVE_ROWS + 1;
+    if (first > chosen) first = chosen;
     const StoryObjectives *goals = story_objectives(here.chapter);
-    for (unsigned r = 0; r < OBJECTIVE_ROWS && first + r < list->count; r++) {
-        const TrackedObjective *row = &list->items[first + r];
+    for (unsigned r = 0; r < OBJECTIVE_ROWS && first + r < line_count; r++) {
+        const ObjectiveLine *line = &lines[first + r];
+        const TrackedObjective *row = &list->items[line->row];
         int y = OBJECTIVE_ROW_Y + (int)r * OBJECTIVE_ROW_H;
-        bool active = first + r == nav.selected;
-        if (active) draw_selected_row(7, y, 226, OBJECTIVE_ROW_H - 2);
+        ObjectiveDetail detail;
+        objective_detail(here.chapter, row->id, world.visited, &detail);
+        if (line->part != OBJECTIVE_ITSELF) {
+            draw_objective_part(y, &detail, line->part);
+            continue;
+        }
+        bool active = line->row == nav.selected;
+        if (active) draw_selected_row(7, y, 226, OBJECTIVE_ROW_H - 1);
         check_box(12, y + 2, row->done);
         bool finished = row->done && !row->live;
         label(OBJECTIVE_TITLE_X, y + 2, goals->items[row->id].title,
@@ -265,9 +341,14 @@ void draw_objectives(void) {
         else if (row->here) label(OBJECTIVE_RIGHT - label_width("Here"), y + 2, "Here", UI_BACK);
         else if (!finished && row->step.room && row->step.room == route_destination)
             mark_flag(OBJECTIVE_RIGHT - 6, y + 2);
+        else if (!row->done && detail.total) {
+            char count[16];
+            count_text(count, detail.counted, detail.total);
+            label(OBJECTIVE_RIGHT - label_width(count), y + 2, count, UI_DIM);
+        }
     }
-    if (list->count > OBJECTIVE_ROWS)
-        scroll_arrows(219, 103, first != 0, first + OBJECTIVE_ROWS < list->count);
+    if (line_count > OBJECTIVE_ROWS)
+        scroll_arrows(219, OBJECTIVE_PANEL_Y - 4, first != 0, first + OBJECTIVE_ROWS < line_count);
 
     // The chosen objective: where it happens, its hints, and its next step.
     const TrackedObjective *row = &list->items[nav.selected];
@@ -295,8 +376,22 @@ void draw_objectives(void) {
     paragraph(place_x, OBJECTIVE_PANEL_Y + 3, place_w, 1, place,
               marked ? UI_GOLD : room && room == here.room_object && !finished ? UI_BACK : UI_DIM);
     if (amount[0]) label(226 - label_width(amount), OBJECTIVE_PANEL_Y + 3, amount, finished ? UI_GOLD : UI_DIM);
+    // An open objective's count takes the first line under its place.
+    ObjectiveDetail detail;
+    objective_detail(here.chapter, row->id, world.visited, &detail);
+    int text_y = OBJECTIVE_PANEL_Y + 13;
+    unsigned text_lines = 2;
+    if (!finished && detail.total) {
+        char count[64];
+        count_text(count, detail.counted, detail.total);
+        append_text(count, sizeof count, " ");
+        append_text(count, sizeof count, detail.count_label);
+        paragraph(14, text_y, OBJECTIVE_TEXT_W, 1, count, UI_GOLD);
+        text_y += 10;
+        text_lines = 1;
+    }
     if (row->step.text)
-        paragraph(14, OBJECTIVE_PANEL_Y + 13, OBJECTIVE_TEXT_W, 2, row->step.text, finished ? UI_DIM : UI_PAPER);
+        paragraph(14, text_y, OBJECTIVE_TEXT_W, text_lines, row->step.text, finished ? UI_DIM : UI_PAPER);
     FOOTER({KEY_UP | KEY_DOWN, "Choose", DIM_IF(list->count < 2, KEY_UP | KEY_DOWN)},
            {KEY_SELECT, marked ? "Unmark" : "Mark", DIM_IF(!objective_can_mark(row), KEY_SELECT)},
            {KEY_A, "Hints", DIM_IF(!objective_has_hints(row), KEY_A)},

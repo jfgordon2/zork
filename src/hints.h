@@ -61,13 +61,29 @@ typedef struct {
     const char *title, *step, *topic;
 } Objective;
 
+// What the tracker shows beside an objective, or beside the chapter's goal: the
+// parts it breaks into, or a count toward a total. The tracker lists a part
+// under its open objective once it is shown (obvious from the story) or done,
+// and crosses it out when done; the rest are counted as more steps, so their
+// names never give an answer away.
+enum { OBJECTIVE_PART_MAX = 3 };
+typedef struct { const char *text; bool shown, done; } ObjectivePart;
+typedef struct {
+    ObjectivePart parts[OBJECTIVE_PART_MAX];
+    unsigned part_count;
+    unsigned counted, total; // total 0 when there is no count
+    const char *count_label; // what is counted, after "n of m"
+} ObjectiveDetail;
+
 // A story's objectives, with the chapter's goal shown above them and the score
-// that completes it.
+// that completes it. `detail` fills in an objective's parts or count, or the
+// goal's when objective is NO_OBJECTIVE; NULL when the story has none.
 typedef struct {
     const Objective *items;
     unsigned count;
     const char *goal;
     uint16_t best_score;
+    void (*detail)(unsigned objective, const uint8_t visited[VISITED_BYTES], ObjectiveDetail *detail);
 } StoryObjectives;
 
 // A suggestion appears once the player has found the puzzle it is about and
@@ -119,5 +135,9 @@ const StoryObjectives *story_objectives(unsigned chapter);
 // fills it for the tracker.
 void objectives_update(ObjectiveList *list, unsigned chapter, unsigned room,
                        const uint8_t visited[VISITED_BYTES], uint32_t *found, uint32_t *done);
+// An objective's parts or count, or the chapter goal's for NO_OBJECTIVE. Empty
+// when it has neither.
+void objective_detail(unsigned chapter, unsigned objective, const uint8_t visited[VISITED_BYTES],
+                      ObjectiveDetail *detail);
 
 #endif

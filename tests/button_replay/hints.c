@@ -593,7 +593,20 @@ void check_objectives_tracker(void) {
         append_text(score, sizeof score, best);
         append_text(score, sizeof score, "/");
         append_text(score, sizeof score, best);
-        if (8 + label_width(goals->goal) + 8 + label_width(score) > 232) {
+        // The goal's count sits after it, as wide as it can get ("19 of 19").
+        ObjectiveDetail goal_detail;
+        objective_detail(chapter, NO_OBJECTIVE, world.visited, &goal_detail);
+        int count_w = 0;
+        if (goal_detail.total) {
+            char count[24];
+            number(count, (int)goal_detail.total);
+            append_text(count, sizeof count, " of ");
+            char total[8];
+            number(total, (int)goal_detail.total);
+            append_text(count, sizeof count, total);
+            count_w = 6 + label_width(count);
+        }
+        if (8 + label_width(goals->goal) + count_w + 8 + label_width(score) > 232) {
             fprintf(stderr, "Goal does not fit beside its score: %s (%d)\n", goals->goal, label_width(goals->goal));
             exit(EXIT_FAILURE);
         }
@@ -605,6 +618,28 @@ void check_objectives_tracker(void) {
             }
             for (unsigned j = 0; j < i; j++)
                 require(strcmp(goal->title, goals->items[j].title), "two objectives share a title");
+            // Every part fits its indented line, and so does its count.
+            ObjectiveDetail detail;
+            objective_detail(chapter, i, world.visited, &detail);
+            require(detail.part_count <= OBJECTIVE_PART_MAX, "an objective has too many parts");
+            for (unsigned p = 0; p < detail.part_count; p++)
+                if (OBJECTIVE_PART_X + label_width(detail.parts[p].text) + 1 > OBJECTIVE_RIGHT) {
+                    fprintf(stderr, "Objective part too long: %s\n", detail.parts[p].text);
+                    exit(EXIT_FAILURE);
+                }
+            if (detail.total) {
+                char count[64];
+                number(count, (int)detail.total);
+                append_text(count, sizeof count, " of ");
+                char total[8];
+                number(total, (int)detail.total);
+                append_text(count, sizeof count, total);
+                require(OBJECTIVE_TITLE_X + label_width(goal->title) + 4 + label_width(count) <= OBJECTIVE_RIGHT,
+                        "an objective's count does not fit beside its title");
+                append_text(count, sizeof count, " ");
+                append_text(count, sizeof count, detail.count_label);
+                require(label_width(count) <= OBJECTIVE_TEXT_W, "an objective's count line is wider than its panel");
+            }
             NextStep step = {goal->room, (uint8_t)i, false, goal->step, goal->topic};
             if (goal->step) require(next_step_fits(&step), "an objective's step is longer than its panel");
             if (goal->topic && !next_step_hint(chapter, &step)) {
@@ -654,4 +689,164 @@ void check_objectives_tracker(void) {
     route_destination = 0;
     refresh_route_guidance();
     puts("Objectives passed titles, goals and steps for all three chapters, Mark from the list, and save and restore.");
+}
+
+// The objective titled this in the current chapter's table.
+static unsigned objective_titled(const char *title) {
+    const StoryObjectives *goals = story_objectives(here.chapter);
+    for (unsigned i = 0; i < goals->count; i++)
+        if (!strcmp(goals->items[i].title, title)) return i;
+    fail("no objective has that title");
+}
+
+static ObjectiveDetail detail_of(const char *title) {
+    ObjectiveDetail detail;
+    objective_detail(here.chapter, title ? objective_titled(title) : NO_OBJECTIVE, world.visited, &detail);
+    return detail;
+}
+
+// Whether the objective is listed, and whether it is checked off.
+static bool objective_listed(const char *title, bool *done) {
+    const ObjectiveList *list = story_objectives_list();
+    unsigned id = objective_titled(title);
+    for (unsigned i = 0; i < list->count; i++)
+        if (list->items[i].id == id) {
+            if (done) *done = list->items[i].done;
+            return true;
+        }
+    return false;
+}
+
+// A part's state: -1 not listed yet, 0 open, 1 done.
+static int part_state(const char *title, const char *part) {
+    ObjectiveDetail detail = detail_of(title);
+    for (unsigned p = 0; p < detail.part_count; p++)
+        if (!strcmp(detail.parts[p].text, part))
+            return detail.parts[p].done ? 1 : detail.parts[p].shown ? 0 : -1;
+    fail("an objective has no part with those words");
+}
+
+// Opens Objectives on this objective and checks one indented line on screen.
+static bool objective_screen_shows(const char *title, const char *text, Color color) {
+    const ObjectiveList *list = story_objectives_list();
+    unsigned id = objective_titled(title), row = 0;
+    while (row < list->count && list->items[row].id != id) row++;
+    require(row < list->count, "the objective was not listed");
+    open_hint_home();
+    require(open_next_steps(), "Objectives was not available");
+    select_row(row);
+    render();
+    bool shown = false;
+    for (unsigned r = 0; r < OBJECTIVE_ROWS && !shown; r++)
+        shown = frame_has_label(OBJECTIVE_PART_X, OBJECTIVE_ROW_Y + (int)r * OBJECTIVE_ROW_H + 2, text, color);
+    tap_button('b');
+    close_hint_home();
+    return shown;
+}
+
+// Objectives with stages list them under the objective as they become plain,
+// crossed out once done, with a dim line counting the ones not shown yet; the
+// trophy case and the demon's gifts count up; and the Zork I maze is tracked.
+void check_objective_stages(void) {
+    // Zork I maze: found inside it, done once out the far side.
+    replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "take leather bag of coins", 1);
+    fixture = "Objective stages";
+    bool done = true;
+    require(objective_listed("Find your way through the maze", &done) && !done,
+            "the maze was not an open objective inside the maze");
+    replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "ulysses", 1);
+    fixture = "Objective stages";
+    require(objective_listed("Find your way through the maze", &done) && done,
+            "reaching the Cyclops Room did not check off the maze");
+
+    // Hades: each step stays hidden until it is done.
+    replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "ring brass bell", 1);
+    fixture = "Objective stages";
+    const char *hades = "Get past the spirits";
+    require(part_state(hades, "Ring the bell") == -1 && part_state(hades, "Read the prayer") == -1,
+            "a Hades step showed before it was done");
+    require(objective_screen_shows(hades, "3 more steps", UI_LINE), "Hades did not count its 3 hidden steps");
+    award_command("ring brass bell");
+    require(part_state(hades, "Ring the bell") == 1 && part_state(hades, "Light the candles") == -1,
+            "ringing the bell did not cross out only that step");
+    require(objective_screen_shows(hades, "Ring the bell", UI_DIM), "the rung bell was not crossed out and dimmed");
+    require(objective_screen_shows(hades, "2 more steps", UI_LINE), "Hades did not count the 2 steps left");
+    award_command("take candles");
+    award_command("light match");
+    award_command("light candles with match");
+    require(part_state(hades, "Light the candles") == 1, "lighting the candles was not crossed out");
+
+    // Dam: the button shows from the start and crosses out once pressed.
+    replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "press yellow button", 1);
+    fixture = "Objective stages";
+    const char *dam = "Open the dam's gates";
+    require(part_state(dam, "Light the green bubble") == 0 && part_state(dam, "Turn the bolt") == 0,
+            "the Dam steps were not both shown and open");
+    award_command("press yellow button");
+    replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "turn bolt with wrench", 1);
+    fixture = "Objective stages";
+    require(part_state(dam, "Light the green bubble") == 1 && part_state(dam, "Turn the bolt") == 0,
+            "the green bubble was not crossed out before the bolt");
+    require(objective_screen_shows(dam, "Light the green bubble", UI_DIM), "the lit bubble was not drawn crossed out");
+    require(objective_screen_shows(dam, "Turn the bolt", UI_PAPER), "the bolt step was not drawn open");
+
+    // Trophy case: counts treasures in the case, nested ones included.
+    replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "put torch in trophy case", 1);
+    fixture = "Objective stages";
+    ObjectiveDetail chest = detail_of(NULL);
+    require(chest.total == 19 && chest.counted == 18, "the trophy case did not count 18 of 19 before the torch");
+    award_command("put torch in trophy case");
+    chest = detail_of(NULL);
+    require(chest.counted == 19, "the trophy case did not reach 19 of 19");
+
+    // Zork II demon: counts the gifts up to the 10 it asks for.
+    replay_route_commands(1, "tests/fixtures/zork2-button-route.tsv", 4372, "give portrait to demon", 1);
+    fixture = "Objective stages";
+    const char *demon = "Win the demon's help";
+    ObjectiveDetail gifts = detail_of(demon);
+    require(gifts.counted == 4, "the demon count was not 4 before the portrait");
+    award_command("give portrait to demon");
+    require(detail_of(demon).counted == 5, "giving the portrait did not count");
+    replay_route_commands(1, "tests/fixtures/zork2-button-route.tsv", 4372, "demon, give me wand", 1);
+    fixture = "Objective stages";
+    require(detail_of(demon).counted == 10, "the demon count did not reach 10 of 10");
+
+    // Zork II volcano: the ledges show once the balloon lifts, one at a time.
+    const char *volcano = "Climb the volcano";
+    replay_route_commands(1, "tests/fixtures/zork2-button-route.tsv", 4372, "enter basket", 1);
+    fixture = "Objective stages";
+    require(part_state(volcano, "Fill the balloon with hot air") == -1 &&
+                part_state(volcano, "Land on the Narrow Ledge") == -1,
+            "a volcano step showed before the balloon lifted");
+    replay_route_commands(1, "tests/fixtures/zork2-button-route.tsv", 4372, "land", 1);
+    fixture = "Objective stages";
+    require(part_state(volcano, "Fill the balloon with hot air") == 1 &&
+                part_state(volcano, "Land on the Narrow Ledge") == 0 &&
+                part_state(volcano, "Land on the Wide Ledge") == -1,
+            "the lifted balloon did not show the Narrow Ledge next");
+    replay_route_commands(1, "tests/fixtures/zork2-button-route.tsv", 4372, "enter basket", 2);
+    fixture = "Objective stages";
+    require(part_state(volcano, "Land on the Narrow Ledge") == 1 && part_state(volcano, "Land on the Wide Ledge") == 0,
+            "the Narrow Ledge was not crossed out with the Wide Ledge next");
+    replay_route_commands(1, "tests/fixtures/zork2-button-route.tsv", 4372, "tie braided wire to hook", 2);
+    fixture = "Objective stages";
+    award_command("tie braided wire to hook");
+    require(objective_listed(volcano, &done) && done, "landing on both ledges did not check off the volcano");
+
+    // Zork III mirror: each step stays hidden until it is done.
+    const char *mirror = "Work the mirror's controls";
+    replay_route_commands(2, "tests/fixtures/zork3-button-route.tsv", 15, "lift short pole", 1);
+    fixture = "Objective stages";
+    require(part_state(mirror, "Step inside the mirror") == 1 &&
+                part_state(mirror, "Move it past the guardians") == -1,
+            "stepping inside the mirror was not crossed out alone");
+    replay_route_commands(2, "tests/fixtures/zork3-button-route.tsv", 15, "push pine panel", 1);
+    fixture = "Objective stages";
+    require(part_state(mirror, "Move it past the guardians") == 1 &&
+                part_state(mirror, "Get out at the Dungeon Entrance") == -1,
+            "moving the mirror past the guardians was not crossed out");
+    award_command("push pine panel");
+    award_command("out");
+    require(part_state(mirror, "Get out at the Dungeon Entrance") == 1, "leaving at the Dungeon Entrance was not crossed out");
+    puts("Objective stages passed the maze, Hades, the Dam, the trophy case, the demon, the volcano and the mirror.");
 }

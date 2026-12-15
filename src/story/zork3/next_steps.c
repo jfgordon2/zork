@@ -63,8 +63,9 @@ static const Objective zork3_objective_list[Z3_OBJECTIVES] = {
                    "Find a way to open the bronze door in the Prison Cell.", "How do I unlock the bronze door?"},
 };
 
+static void zork3_objective_detail(unsigned objective, const uint8_t visited[VISITED_BYTES], ObjectiveDetail *detail);
 const StoryObjectives zork3_objectives = {zork3_objective_list, Z3_OBJECTIVES,
-                                          "Learn the Dungeon Master's purpose", 7};
+                                          "Learn the Dungeon Master's purpose", 7, zork3_objective_detail};
 
 // Something the player carried before the time machine left them empty-handed.
 static bool zork3_left_in_jewel_room(void) {
@@ -215,3 +216,14 @@ static const RoomHint zork3_room_hints[] = {
 };
 
 const StoryHints zork3_hints = {zork3_room_hints, sizeof(zork3_room_hints) / sizeof(zork3_room_hints[0])};
+
+// The mirror's trip: step inside, move it north past the guardians, and leave it
+// at the Dungeon Entrance. Each shows only once done.
+static void zork3_objective_detail(unsigned objective, const uint8_t visited[VISITED_BYTES], ObjectiveDetail *detail) {
+    if (objective != Z3_MIRROR) return;
+    objective_part(detail, "Step inside the mirror", false, visited_has(visited, ZORK3_MIRROR_INTERIOR));
+    objective_part(detail, "Move it past the guardians", false,
+                   z_global(ZORK3_MIRROR_HALLWAY) == ZORK3_GUARDIANS_NORTH ||
+                       visited_has(visited, ZORK3_DUNGEON_ENTRANCE));
+    objective_part(detail, "Get out at the Dungeon Entrance", false, visited_has(visited, ZORK3_DUNGEON_ENTRANCE));
+}

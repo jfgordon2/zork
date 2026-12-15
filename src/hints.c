@@ -93,6 +93,13 @@ const StoryObjectives *story_objectives(unsigned chapter) {
     return chapter_rules[chapter].objectives;
 }
 
+void objective_detail(unsigned chapter, unsigned objective, const uint8_t visited[VISITED_BYTES],
+                      ObjectiveDetail *detail) {
+    const StoryObjectives *goals = story_objectives(chapter);
+    *detail = (ObjectiveDetail){0};
+    if (goals->detail) goals->detail(objective, visited, detail);
+}
+
 // The suggestion that speaks for an objective: a warning first, then one for
 // this room, then the first in story order. -1 when none applies.
 static int objective_step(const NextStepList *steps, unsigned id, unsigned room) {
