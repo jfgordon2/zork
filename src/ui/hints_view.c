@@ -341,11 +341,6 @@ void draw_objectives(void) {
         else if (row->here) label(OBJECTIVE_RIGHT - label_width("Here"), y + 2, "Here", UI_BACK);
         else if (!finished && row->step.room && row->step.room == route_destination)
             mark_flag(OBJECTIVE_RIGHT - 6, y + 2);
-        else if (!row->done && detail.total) {
-            char count[16];
-            count_text(count, detail.counted, detail.total);
-            label(OBJECTIVE_RIGHT - label_width(count), y + 2, count, UI_DIM);
-        }
     }
     if (line_count > OBJECTIVE_ROWS)
         scroll_arrows(219, OBJECTIVE_PANEL_Y - 4, first != 0, first + OBJECTIVE_ROWS < line_count);

@@ -618,7 +618,7 @@ void check_objectives_tracker(void) {
             }
             for (unsigned j = 0; j < i; j++)
                 require(strcmp(goal->title, goals->items[j].title), "two objectives share a title");
-            // Every part fits its indented line, and so does its count.
+            // Every part fits its indented line, and its count fits the panel.
             ObjectiveDetail detail;
             objective_detail(chapter, i, world.visited, &detail);
             require(detail.part_count <= OBJECTIVE_PART_MAX, "an objective has too many parts");
@@ -634,8 +634,6 @@ void check_objectives_tracker(void) {
                 char total[8];
                 number(total, (int)detail.total);
                 append_text(count, sizeof count, total);
-                require(OBJECTIVE_TITLE_X + label_width(goal->title) + 4 + label_width(count) <= OBJECTIVE_RIGHT,
-                        "an objective's count does not fit beside its title");
                 append_text(count, sizeof count, " ");
                 append_text(count, sizeof count, detail.count_label);
                 require(label_width(count) <= OBJECTIVE_TEXT_W, "an objective's count line is wider than its panel");
