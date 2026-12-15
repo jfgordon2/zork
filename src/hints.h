@@ -99,6 +99,7 @@ typedef struct {
     const uint8_t *visited;   // The run's visited map.
     NextStep items[NEXT_STEP_CANDIDATES];
     unsigned count;
+    unsigned came_from;       // The room this turn started in, while objectives update; 0 otherwise.
     uint8_t objective;        // The objective the next suggestions belong to.
     uint32_t found, done;     // Objectives the story state shows found, and done, now.
 } NextStepList;
@@ -132,8 +133,9 @@ typedef struct {
 const StoryObjectives *story_objectives(unsigned chapter);
 // Brings the saved found and done bits up to date with the story state now: an
 // objective stays found, and stays done, once it has been. With list, also
-// fills it for the tracker.
-void objectives_update(ObjectiveList *list, unsigned chapter, unsigned room,
+// fills it for the tracker. came_from is the room the turn started in, or 0, so
+// a trip no exit makes (such as the Zork I mirrors) can count as done.
+void objectives_update(ObjectiveList *list, unsigned chapter, unsigned room, unsigned came_from,
                        const uint8_t visited[VISITED_BYTES], uint32_t *found, uint32_t *done);
 // An objective's parts or count, or the chapter goal's for NO_OBJECTIVE. Empty
 // when it has neither.

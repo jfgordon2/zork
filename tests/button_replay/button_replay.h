@@ -219,6 +219,7 @@ void check_hint_nudges(void);
 void check_next_steps_spirit(void);
 void check_objectives_tracker(void);
 void check_objective_stages(void);
+void check_objective_gaps(void);
 
 // ride_steps.c
 void check_ride_next_steps(void);

@@ -646,11 +646,12 @@ TRILOGY_INTERNAL void complete_turn(void) {
                !moving_room(here.chapter, travel_room) && !movable_container(here.chapter, turn_container)) {
         world_graph_blocked(&graph, travel_room, travel_direction);
     }
+    unsigned came_from = turn_room;
     travel_room = turn_room = 0;
     if (result == Z_PROMPT && !restore_completed) note_room_attention(after, arrived);
     refresh_scope();
     // Objectives stay marked once found or done; this turn's room counts as seen.
-    objectives_update(NULL, here.chapter, here.room_object, world.visited, &world.objectives_found,
+    objectives_update(NULL, here.chapter, here.room_object, came_from, world.visited, &world.objectives_found,
                       &world.objectives_done);
     if (route_destination) refresh_route_guidance();
     text_pages();

@@ -8,7 +8,7 @@
 // The goals on Zork III's Objectives tracker, in story order.
 enum {
     Z3_DARK, Z3_AMULET, Z3_DROPPED, Z3_CLIFF_UP, Z3_CHEST, Z3_SAILOR, Z3_FIGURE, Z3_ENGRAVINGS, Z3_IRON_DOOR,
-    Z3_KEY_ROOM, Z3_VISTA, Z3_BOOK, Z3_PUZZLE_EXIT, Z3_JEWELS, Z3_BEAM, Z3_MIRROR, Z3_ENTRANCE, Z3_PARAPET,
+    Z3_KEY_ROOM, Z3_VISTA, Z3_BOOK, Z3_PUZZLE_EXIT, Z3_JEWELS, Z3_BEAM, Z3_MIRROR, Z3_ENTRANCE, Z3_GEAR, Z3_PARAPET,
     Z3_CELL, Z3_BRONZE, Z3_OBJECTIVES
 };
 _Static_assert((int)Z3_OBJECTIVES <= (int)OBJECTIVE_MAX, "Zork III has too many objectives");
@@ -16,6 +16,18 @@ _Static_assert((int)Z3_OBJECTIVES <= (int)OBJECTIVE_MAX, "Zork III has too many 
 static const char light_topic[] = "How do I get a light source to the southern end of the lake?";
 static const char vista_topic[] = "What is the table with the \"Scenic Vista\" sign for?";
 static const char jewels_topic[] = "How do I take the royal jewels?";
+
+// What the Dungeon Master wears and carries, which the player must gather to
+// take his place.
+static const uint8_t zork3_gear[] = {ZORK3_HOOD,         ZORK3_CLOAK,        ZORK3_GOLDEN_AMULET, ZORK3_GOLDEN_RING,
+                                     ZORK3_STRANGE_KEY,  ZORK3_WOODEN_STAFF, ZORK3_ANCIENT_BOOK};
+enum { ZORK3_GEAR_COUNT = sizeof zork3_gear };
+
+static unsigned zork3_gear_carried(unsigned player) {
+    unsigned count = 0;
+    for (unsigned i = 0; i < ZORK3_GEAR_COUNT; i++) count += carried_by(zork3_gear[i], player);
+    return count;
+}
 
 static const Objective zork3_objective_list[Z3_OBJECTIVES] = {
     [Z3_DARK] = {ZORK3_SOUTH_SHORE, false, "Get past the darkness", "Find a way past the darkness south of the lake.",
@@ -55,6 +67,9 @@ static const Objective zork3_objective_list[Z3_OBJECTIVES] = {
     [Z3_ENTRANCE] = {ZORK3_DUNGEON_ENTRANCE, false, "Get through the Dungeon Entrance",
                      "Find a way through the door at the Dungeon Entrance.",
                      "How do I open the large wooden door with the barred panel?"},
+    [Z3_GEAR] = {0, false, "Gather the Dungeon Master's things",
+                 "Carry everything the old man at the Dungeon Entrance wears and holds.",
+                 "What must I do to satisfy the old man at the large door?"},
     [Z3_PARAPET] = {ZORK3_PARAPET, false, "Work the Parapet's dial and button",
                     "Work out the dial and button on the Parapet.", "What are the sundial and button for?"},
     [Z3_CELL] = {ZORK3_PRISON_CELL, false, "Get out of the Prison Cell", "Find a way out of the Prison Cell.",
@@ -186,6 +201,13 @@ void zork3_next_steps(NextStepList *list, unsigned player) {
     suggest(list, seen(list, ZORK3_DUNGEON_ENTRANCE) && !seen(list, ZORK3_NARROW_CORRIDOR), ZORK3_DUNGEON_ENTRANCE,
             "Find a way through the door at the Dungeon Entrance.",
             "How do I open the large wooden door with the barred panel?");
+    // The old man at the Dungeon Entrance is the first plain sight of what
+    // the Dungeon Master wears and holds.
+    unsigned gear = zork3_gear_carried(player);
+    track(list, Z3_GEAR, seen(list, ZORK3_DUNGEON_ENTRANCE), gear == ZORK3_GEAR_COUNT);
+    suggest(list, seen(list, ZORK3_DUNGEON_ENTRANCE) && gear < ZORK3_GEAR_COUNT, 0,
+            "Carry everything the old man at the Dungeon Entrance wears and holds.",
+            "What must I do to satisfy the old man at the large door?");
     // Cell 4 is the one that leads on; once it is up, the way on is through the cell door.
     track(list, Z3_PARAPET, seen(list, ZORK3_PARAPET), seen(list, ZORK3_PRISON_CELL));
     suggest(list, seen(list, ZORK3_PARAPET) && !seen(list, ZORK3_PRISON_CELL) && z_global(ZORK3_ACTIVE_CELL) != 4,
@@ -220,6 +242,12 @@ const StoryHints zork3_hints = {zork3_room_hints, sizeof(zork3_room_hints) / siz
 // The mirror's trip: step inside, move it north past the guardians, and leave it
 // at the Dungeon Entrance. Each shows only once done.
 static void zork3_objective_detail(unsigned objective, const uint8_t visited[VISITED_BYTES], ObjectiveDetail *detail) {
+    if (objective == Z3_GEAR) {
+        detail->counted = zork3_gear_carried(ZORK3_PLAYER);
+        detail->total = ZORK3_GEAR_COUNT;
+        detail->count_label = "of his things carried";
+        return;
+    }
     if (objective != Z3_MIRROR) return;
     objective_part(detail, "Step inside the mirror", false, visited_has(visited, ZORK3_MIRROR_INTERIOR));
     objective_part(detail, "Move it past the guardians", false,

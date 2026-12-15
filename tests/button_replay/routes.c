@@ -30,8 +30,8 @@ static void golden_row(const char *route, unsigned line, const char *command) {
 
 // By the end of a winning route the player has met nearly every objective
 // (a route can skip one, like the grating or the volcano's ledge) and has
-// finished each one met, except that the sailor's gift is a choice the main
-// Zork III route passes up.
+// finished each one met, except for optional ones a route may pass up: the
+// sailor's gift in Zork III and the Zork I mirror shortcut.
 static void check_route_objectives(unsigned game) {
     const StoryObjectives *goals = story_objectives(here.chapter);
     unsigned missed = 0;
@@ -43,7 +43,8 @@ static void check_route_objectives(unsigned game) {
             missed++;
             continue;
         }
-        if ((world.objectives_done & bit) || !strcmp(goal->title, "Get the sailor's attention")) continue;
+        if ((world.objectives_done & bit) || !strcmp(goal->title, "Get the sailor's attention") ||
+            !strcmp(goal->title, "Find what the mirrors do")) continue;
         fprintf(stderr, "Zork %u route ended with the objective \"%s\" still open\n", game + 1, goal->title);
         exit(EXIT_FAILURE);
     }

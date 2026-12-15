@@ -172,7 +172,7 @@ void next_step_amount(const NextStep *step, char amount[16]) {
 
 const ObjectiveList *story_objectives_list(void) {
     static ObjectiveList list;
-    objectives_update(&list, here.chapter, here.room_object, world.visited,
+    objectives_update(&list, here.chapter, here.room_object, 0, world.visited,
                       &world.objectives_found, &world.objectives_done);
     return &list;
 }

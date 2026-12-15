@@ -8,7 +8,7 @@
 // The goals on Zork II's Objectives tracker, in story order.
 enum {
     Z2_ANGLED, Z2_PASSAGE, Z2_RIDDLE, Z2_WELL, Z2_CAKES, Z2_POOL, Z2_RED_SPHERE, Z2_CAROUSEL, Z2_STEEL_BOX,
-    Z2_TINY_DOOR, Z2_DRAGON, Z2_PRINCESS, Z2_FOLLOW, Z2_LAIR, Z2_LIZARD, Z2_GUARDED_DOOR, Z2_SERPENT,
+    Z2_TINY_DOOR, Z2_DRAGON, Z2_RUBY, Z2_PRINCESS, Z2_FOLLOW, Z2_LAIR, Z2_LIZARD, Z2_GUARDED_DOOR, Z2_SERPENT,
     Z2_VAULT, Z2_BANK_EXIT, Z2_DUSTY_BOX, Z2_STANDS, Z2_BLACK_SPHERE, Z2_DEMON, Z2_WAND, Z2_MENHIR,
     Z2_CERBERUS, Z2_VOLCANO, Z2_LEDGE, Z2_CRYPT, Z2_OBJECTIVES
 };
@@ -37,6 +37,9 @@ static const Objective zork2_objective_list[Z2_OBJECTIVES] = {
                       "Find a way through the locked door in the Tiny Room.", "How do I open the door in the Tiny Room?"},
     [Z2_DRAGON] = {ZORK2_DRAGON_ROOM, false, "Get past the dragon", "Find a way past the dragon in the Dragon Room.",
                    "How do I kill the dragon?"},
+    [Z2_RUBY] = {ZORK2_ICE_ROOM, false, "Explore past the melted glacier",
+                 "See where the Ice Room leads now that the glacier has melted.",
+                 "Is there a way to get past the ice in the Ice Room?"},
     [Z2_PRINCESS] = {ZORK2_DRAGONS_LAIR, false, "Help the princess", "Help the princess in the Dragon's Lair.",
                      "How do I wake the princess?"},
     [Z2_FOLLOW] = {0, false, "Follow the princess", "Follow the princess.",
@@ -338,6 +341,12 @@ void zork2_next_steps(NextStepList *list, unsigned player) {
     track(list, Z2_DRAGON, seen(list, ZORK2_DRAGON_ROOM), melted);
     suggest(list, seen(list, ZORK2_DRAGON_ROOM) && !melted, ZORK2_DRAGON_ROOM,
             "Find a way past the dragon in the Dragon Room.", "How do I kill the dragon?");
+    // The ruby waits in the Lava Room, which the glacier blocked.
+    bool ruby_waits = z_parent(ZORK2_RUBY) == ZORK2_LAVA_ROOM;
+    track(list, Z2_RUBY, melted, !ruby_waits);
+    suggest(list, melted && ruby_waits, ZORK2_ICE_ROOM,
+            "See where the Ice Room leads now that the glacier has melted.",
+            "Is there a way to get past the ice in the Ice Room?");
     bool awake = z_global(ZORK2_PRINCESS_AWAKE);
     unsigned princess = z_parent(ZORK2_PRINCESS);
     track(list, Z2_PRINCESS, seen(list, ZORK2_DRAGONS_LAIR), awake);
@@ -437,6 +446,32 @@ static void zork2_objective_detail(unsigned objective, const uint8_t visited[VIS
         detail->counted = gifts < ZORK2_DEMON_GIFTS_NEEDED ? gifts : ZORK2_DEMON_GIFTS_NEEDED;
         detail->total = ZORK2_DEMON_GIFTS_NEEDED;
         detail->count_label = "treasures given to the demon";
+    } else if (objective == Z2_DRAGON) {
+        bool melted = z_global(ZORK2_GLACIER_MELTED);
+        unsigned dragon = z_parent(ZORK2_DRAGON);
+        objective_part(detail, "Get the dragon to follow you", false,
+                       melted || (dragon && dragon != ZORK2_DRAGON_ROOM));
+        objective_part(detail, "Lead it into the Ice Room", false, melted);
+    } else if (objective == Z2_TINY_DOOR) {
+        // The key starts in the far side's keyhole, drops onto the mat when
+        // pushed, and lands in the Tiny Room when the mat is pulled back.
+        bool open = z_global(ZORK2_OAK_DOOR_UNLOCKED);
+        unsigned key = z_parent(ZORK2_RUSTY_IRON_KEY);
+        bool pushed = open || key != ZORK2_KEYHOLE_108;
+        objective_part(detail, "Slide the place mat under the door", false,
+                       pushed || z_parent(ZORK2_PLACE_MAT) == ZORK2_TINY_ROOM);
+        objective_part(detail, "Push the key out of the lock", false, pushed);
+        objective_part(detail, "Pull the mat back with the key", false, open || (pushed && key != 0));
+    } else if (objective == Z2_STANDS) {
+        static const uint8_t spheres[][2] = {{ZORK2_RUBY_SPHERE, ZORK2_RUBY_STAND},
+                                             {ZORK2_SAPPHIRE_SPHERE, ZORK2_SAPPHIRE_STAND},
+                                             {ZORK2_DIAMOND_SPHERE, ZORK2_DIAMOND_STAND}};
+        // Once all three are set they vanish and the black sphere appears.
+        unsigned placed = 0;
+        for (unsigned i = 0; i < 3; i++) placed += z_parent(spheres[i][0]) == spheres[i][1];
+        detail->counted = z_parent(ZORK2_OBSIDIAN_STAND) ? 3 : placed;
+        detail->total = 3;
+        detail->count_label = "spheres set on their stands";
     } else if (objective == Z2_VOLCANO) {
         bool narrow = visited_has(visited, ZORK2_NARROW_LEDGE), wide = visited_has(visited, ZORK2_WIDE_LEDGE);
         bool lifted = z_global(ZORK2_BALLOON_INFLATED) || narrow || wide;

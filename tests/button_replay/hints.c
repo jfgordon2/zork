@@ -850,3 +850,93 @@ void check_objective_stages(void) {
     require(part_state(mirror, "Get out at the Dungeon Entrance") == 1, "leaving at the Dungeon Entrance was not crossed out");
     puts("Objective stages passed the maze, Hades, the Dam, the trophy case, the demon, the volcano and the mirror.");
 }
+
+// The six objectives added after the first stages: the Zork I mirrors, the
+// Zork II dragon, ruby, Tiny Room door and sphere stands, and the Dungeon
+// Master's things in Zork III.
+void check_objective_gaps(void) {
+    // Zork I mirrors: found at the mirror, done once rubbing it moves you.
+    const char *mirrors = "Find what the mirrors do";
+    bool done = true;
+    replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "north", 5);
+    fixture = "Objective gaps";
+    require(objective_listed(mirrors, &done) && !done, "the mirrors were not an open objective at the mirror");
+    award_command("rub mirror");
+    require(objective_listed(mirrors, &done) && done, "riding the mirror did not check off the mirrors");
+    replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "north", 5);
+    fixture = "Objective gaps";
+    award_command("break mirror with sword");
+    require(objective_listed(mirrors, &done) && done, "breaking the mirror did not close the mirrors");
+
+    // Zork II Tiny Room door: each step stays hidden until it is done.
+    const char *door = "Get through the Tiny Room's door";
+    replay_route_commands(1, "tests/fixtures/zork2-button-route.tsv", 4372, "put place mat under door", 1);
+    fixture = "Objective gaps";
+    require(part_state(door, "Slide the place mat under the door") == -1 &&
+                part_state(door, "Push the key out of the lock") == -1,
+            "a Tiny Room step showed before it was done");
+    award_command("put place mat under door");
+    require(part_state(door, "Slide the place mat under the door") == 1 &&
+                part_state(door, "Push the key out of the lock") == -1,
+            "sliding the mat under the door was not crossed out alone");
+    award_command("open metal lid");
+    award_command("put letter opener in keyhole");
+    require(part_state(door, "Push the key out of the lock") == 1 &&
+                part_state(door, "Pull the mat back with the key") == -1,
+            "pushing the key out was not crossed out");
+    award_command("take place mat");
+    require(part_state(door, "Pull the mat back with the key") == 1, "pulling the mat back was not crossed out");
+
+    // Zork II dragon: following, then led into the Ice Room; the ruby after.
+    const char *dragon = "Get past the dragon", *ruby = "Explore past the melted glacier";
+    replay_route_commands(1, "tests/fixtures/zork2-button-route.tsv", 4372, "attack dragon with elvish sword", 1);
+    fixture = "Objective gaps";
+    require(part_state(dragon, "Get the dragon to follow you") == -1, "the dragon's first step showed too soon");
+    require(!objective_listed(ruby, NULL), "the ruby objective showed before the glacier melted");
+    award_command("attack dragon with elvish sword");
+    award_command("south");
+    require(part_state(dragon, "Get the dragon to follow you") == 1 &&
+                part_state(dragon, "Lead it into the Ice Room") == -1,
+            "the dragon following was not crossed out alone");
+    replay_route_commands(1, "tests/fixtures/zork2-button-route.tsv", 4372, "take ruby", 1);
+    fixture = "Objective gaps";
+    require(part_state(dragon, "Lead it into the Ice Room") == 1, "leading the dragon to the ice was not crossed out");
+    require(objective_listed(ruby, &done) && !done, "the ruby was not an open objective once the glacier melted");
+    award_command("take ruby");
+    require(objective_listed(ruby, &done) && done, "taking the ruby did not check it off");
+
+    // Zork II stands: counts the spheres set on their stands.
+    const char *stands = "Use the Workroom's stands";
+    replay_route_commands(1, "tests/fixtures/zork2-button-route.tsv", 4372, "put clear sphere on diamond stand", 1);
+    fixture = "Objective gaps";
+    require(detail_of(stands).counted == 0 && detail_of(stands).total == 3, "the stands did not start at 0 of 3");
+    award_command("put clear sphere on diamond stand");
+    require(detail_of(stands).counted == 1, "the first sphere did not count");
+    award_command("put red sphere on ruby stand");
+    require(detail_of(stands).counted == 2, "the second sphere did not count");
+    award_command("put blue sphere on sapphire stand");
+    require(detail_of(stands).counted == 3, "the third sphere did not count after the stands vanished");
+
+    // Zork III gear: counts what the player carries of the old man's things.
+    const char *gear = "Gather the Dungeon Master's things";
+    replay_route_commands(2, "tests/fixtures/zork3-button-route.tsv", 15, "take cloak", 1);
+    fixture = "Objective gaps";
+    ObjectiveDetail things = detail_of(gear);
+    require(things.total == 7 && things.counted == 6, "the old man's things did not count 6 of 7 before the cloak");
+    award_command("take cloak");
+    require(detail_of(gear).counted == 7, "the cloak did not bring the count to 7 of 7");
+    replay_route_commands(2, "tests/fixtures/zork3-button-route.tsv", 15, "push pine panel", 1);
+    fixture = "Objective gaps";
+    award_command("push pine panel");
+    award_command("drop cloak");
+    award_command("out");
+    require(objective_listed(gear, &done) && !done && detail_of(gear).counted == 6,
+            "arriving without the cloak did not leave the old man's things open at 6 of 7");
+    replay_route_commands(2, "tests/fixtures/zork3-button-route.tsv", 15, "push pine panel", 1);
+    fixture = "Objective gaps";
+    award_command("push pine panel");
+    award_command("out");
+    require(objective_listed(gear, &done) && done,
+            "reaching the Dungeon Entrance with all seven did not check off the old man's things");
+    puts("Objective gaps passed the mirrors, the Tiny Room door, the dragon, the ruby, the stands and the old man's things.");
+}
