@@ -993,6 +993,24 @@ older reconstructed prompts for these backgrounds.
 - Stone door, entrance and jewel sides. Retract the stone slab sideways into the wall. Leave a clear arched gap and continuous threshold with a view into the adjoining room. Remove projecting slabs, hinges and wedges. Preserve the arch, floor and other exits. The unfinished jewel view shows rough stone beyond the opening.
 
 All edits use the existing 240 × 102 backgrounds and their 240 × 76 visible crop.
+
+### Great Door cleft continuity
+
+Zork III room 227 connects west to room 136 after the earthquake. The
+Museum Entrance shows the cleft left of the iron door, and the Great Door
+shows the reverse approach to its right. The closed and open Great Door
+backgrounds share the same iron door and surrounding hall. The museum cleft
+also remains identical with the eastern stone door open or closed.
+
+The ImageGen edits used the existing `z3_great_door_cleft` and
+`z3_museum_cleft` backgrounds as opposing references. The Great Door prompt
+requested a walkable irregular rock opening beside the closed iron door,
+matching the museum cleft's height, jagged silhouette and continuous floor.
+The museum edit requested the reverse shape with green-gray masonry and warm
+light. Both edits preserved the rooms' camera and surrounding architecture.
+Selected areas were reduced to native size and blended into the original
+backgrounds. The Great Door's closed wall uses the same revised door placement.
+See `qa/museum-cleft-review.png` for the mGBA views.
 Door interiors are composited into fixed frames. The gallery captures for this
 revision are checked separately from the source images.
 

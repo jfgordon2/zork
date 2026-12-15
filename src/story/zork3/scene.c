@@ -77,7 +77,8 @@ const Color *zork3_scene(const char *room) {
     if (here == ZORK3_TREASURY) return art_z3_treasury;
     if (here == ZORK3_CRYSTAL_GROTTO) return art_z3_crystal_grotto;
     if (here == ZORK3_FOGGY_ROOM) return art_z3_foggy_room;
-    if (here == ZORK3_GREAT_DOOR) return art_z3_great_door;
+    if (here == ZORK3_GREAT_DOOR)
+        return zork3_great_door_cleft_open() ? art_z3_great_door_cleft : art_z3_great_door;
     if (here == ZORK3_ENDLESS_STAIR) return art_z3_endless_stair;
     if (here == ZORK3_NORTH_CORRIDOR)
         return z_attr(ZORK3_CELL_DOOR, ATTR_OPEN) ? art_z3_marble_hall_prison_open : art_z3_marble_hall;

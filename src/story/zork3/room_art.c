@@ -402,15 +402,6 @@ static bool zork3_scenery(unsigned room, const Color *background, const Targets 
             }
         }
     }
-    if (room == ZORK3_GREAT_DOOR && !room_art_measuring() && zork3_great_door_cleft_open()) {
-        // Fit the cleft artwork into the masonry beside the iron door.
-        for (int y = 15; y < 89; y++) {
-            for (int x = 225; x < SCREEN_W; x++) {
-                int source_x = 203 + (x - 225) * 2;
-                pixel(x, y, art_z3_great_door_cleft[(y - 5) * SCREEN_W + source_x]);
-            }
-        }
-    }
     if (room == ZORK3_HIGH_ARCH) {
         const SceneSprite *moss = &ArtHighArchMossPatch;
         draw_room_item(ZORK3_MOSS_AND_LICHEN, moss, item_bounds(moss, (ScenePoint){89, 73}),
@@ -515,10 +506,10 @@ static bool zork3_target_anchor(unsigned room, const Targets *targets, unsigned 
     if (room == ZORK3_GREAT_DOOR && in_scene(targets, focused)) {
         bool cleft_open = zork3_great_door_cleft_open();
         if (focused == ZORK3_CLEFT) {
-            if (cleft_open) focus_feature_box(focused, 224, 15, 16, 74, 4);
-            else focus_feature_box(focused, 226, 23, 12, 57, 3);
+            if (cleft_open) focus_feature_box(focused, 204, 18, 32, 68, 4);
+            else focus_feature_box(focused, 205, 23, 31, 57, 3);
         } else if (focused == ZORK3_IRON_DOOR) {
-            focus_feature_box(focused, 154, 15, 72, 68, 4);
+            focus_feature_box(focused, 148, 15, 57, 66, 4);
         }
         return true;
     }
