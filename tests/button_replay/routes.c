@@ -44,7 +44,7 @@ static void check_route_objectives(unsigned game) {
             continue;
         }
         if ((world.objectives_done & bit) || !strcmp(goal->title, "Ahoy there!") ||
-            !strcmp(goal->title, "Find what the mirrors do")) continue;
+            !strcmp(goal->title, "Mirror, mirror")) continue;
         fprintf(stderr, "Zork %u route ended with the objective \"%s\" still open\n", game + 1, goal->title);
         exit(EXIT_FAILURE);
     }

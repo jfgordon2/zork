@@ -161,7 +161,7 @@ static const Objective zork1_objective_list[Z1_OBJECTIVES] = {
                  "Can I get anywhere from the Dome Room?"},
     [Z1_BOOK] = {ZORK1_ALTAR, false, "Read the black book", "Find the black book again and read it.",
                  "How do I get past the Cyclops?"},
-    [Z1_MIRRORS] = {ZORK1_MIRROR_NORTH, false, "Find what the mirrors do",
+    [Z1_MIRRORS] = {ZORK1_MIRROR_NORTH, false, "Mirror, mirror",
                     "Find out what is special about the mirror in the Mirror Room.",
                     "Is there anything special about the mirror?"},
     [Z1_MAZE] = {ZORK1_MAZE_ENTRANCE, false, "Twisty little passages", "Find the exit on the far side of the maze.",

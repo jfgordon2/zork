@@ -879,7 +879,7 @@ void check_objective_stages(void) {
 // Master's things in Zork III.
 void check_objective_gaps(void) {
     // Zork I mirrors: found at the mirror, done once rubbing it moves you.
-    const char *mirrors = "Find what the mirrors do";
+    const char *mirrors = "Mirror, mirror";
     bool done = true;
     replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "north", 5);
     fixture = "Objective gaps";

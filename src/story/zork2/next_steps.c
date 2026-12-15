@@ -42,7 +42,7 @@ static const Objective zork2_objective_list[Z2_OBJECTIVES] = {
                  "Is there a way to get past the ice in the Ice Room?"},
     [Z2_PRINCESS] = {ZORK2_DRAGONS_LAIR, false, "Help the princess", "Help the princess in the Dragon's Lair.",
                      "How do I wake the princess?"},
-    [Z2_FOLLOW] = {0, false, "Follow the princess", "Follow the princess.",
+    [Z2_FOLLOW] = {0, false, "Follow the leader", "Follow the princess.",
                    "How do I catch the unicorn and get the golden key?"},
     [Z2_LAIR] = {ZORK2_DRAGONS_LAIR, false, "Finders keepers",
                  "Look around the Dragon's Lair for another treasure.", "Is there anything else in the Dragon's Lair?"},
