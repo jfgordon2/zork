@@ -774,17 +774,17 @@ void check_objective_stages(void) {
     replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "take leather bag of coins", 1);
     fixture = "Objective stages";
     bool done = true;
-    require(objective_listed("Find your way through the maze", &done) && !done,
+    require(objective_listed("Twisty little passages", &done) && !done,
             "the maze was not an open objective inside the maze");
     replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "ulysses", 1);
     fixture = "Objective stages";
-    require(objective_listed("Find your way through the maze", &done) && done,
+    require(objective_listed("Twisty little passages", &done) && done,
             "reaching the Cyclops Room did not check off the maze");
 
     // Hades: each step stays hidden until it is done.
     replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "ring brass bell", 1);
     fixture = "Objective stages";
-    const char *hades = "Get past the spirits";
+    const char *hades = "Give up the ghosts";
     require(part_state(hades, "Ring the bell") == -1 && part_state(hades, "Read the prayer") == -1,
             "a Hades step showed before it was done");
     require(objective_screen_shows(hades, "3 more steps", UI_LINE), "Hades did not count its 3 hidden steps");
@@ -801,7 +801,7 @@ void check_objective_stages(void) {
     // Dam: the button shows from the start and crosses out once pressed.
     replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "press yellow button", 1);
     fixture = "Objective stages";
-    const char *dam = "Open the dam's gates";
+    const char *dam = "Dam busters";
     require(part_state(dam, "Light the green bubble") == 0 && part_state(dam, "Turn the bolt") == 0,
             "the Dam steps were not both shown and open");
     award_command("press yellow button");
@@ -835,7 +835,7 @@ void check_objective_stages(void) {
     require(detail_of(demon).counted == 10, "the demon count did not reach 10 of 10");
 
     // Zork II volcano: the ledges show once the balloon lifts, one at a time.
-    const char *volcano = "Climb the volcano";
+    const char *volcano = "Up, up and away";
     replay_route_commands(1, "tests/fixtures/zork2-button-route.tsv", 4372, "enter basket", 1);
     fixture = "Objective stages";
     require(part_state(volcano, "Fill the balloon with hot air") == -1 &&
@@ -911,7 +911,7 @@ void check_objective_gaps(void) {
     require(part_state(door, "Pull the mat back with the key") == 1, "pulling the mat back was not crossed out");
 
     // Zork II dragon: following, then led into the Ice Room; the ruby after.
-    const char *dragon = "Get past the dragon", *ruby = "Explore past the melted glacier";
+    const char *dragon = "Here be dragons", *ruby = "Explore past the melted glacier";
     replay_route_commands(1, "tests/fixtures/zork2-button-route.tsv", 4372, "attack dragon with elvish sword", 1);
     fixture = "Objective gaps";
     require(part_state(dragon, "Get the dragon to follow you") == -1, "the dragon's first step showed too soon");
@@ -942,7 +942,7 @@ void check_objective_gaps(void) {
     require(detail_of(stands).counted == 3, "the third sphere did not count after the stands vanished");
 
     // Zork III gear: counts what the player carries of the old man's things.
-    const char *gear = "Gather the Dungeon Master's things";
+    const char *gear = "Dress for the job you want";
     replay_route_commands(2, "tests/fixtures/zork3-button-route.tsv", 15, "take cloak", 1);
     fixture = "Objective gaps";
     ObjectiveDetail things = detail_of(gear);
