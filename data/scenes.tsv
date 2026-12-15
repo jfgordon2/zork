@@ -70,6 +70,13 @@ z3_water_slide				24	86	63	87
 z3_damp_passage				71	84	166	84
 z3_aqueduct_view				78	83	168	82
 z3_scenic_vista				83	84	172	84
+z3_museum_entrance_unfinished				84	85	155	86
+z3_museum_wood_closed				84	85	155	86
+z3_technology_open				94	84	159	86
+z3_technology_later				94	84	159	86
+z3_jewel_museum				63	85	184	85
+z3_jewel_door_open				63	85	184	85
+z3_jewel_unfinished_door_open				62	85	173	85
 z3_technology_unfinished				72	84	170	84
 z3_jewel_unfinished				62	85	173	85
 z3_treasury				66	85	178	84
