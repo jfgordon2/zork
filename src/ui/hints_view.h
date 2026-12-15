@@ -33,11 +33,14 @@ void open_hints(void);
 void draw_hint_home(void);
 void draw_hint_browser(void);
 void draw_objectives(void);
+// The chosen objective's notes: each clue the story showed, in its own words.
+void draw_objective_notes(void);
 void draw_hints(void);
 // Buttons other than B on each screen, and B on any of them.
 void hint_home_press(uint16_t pressed);
 void hint_browser_press(uint16_t pressed);
 void objectives_press(uint16_t pressed);
+void objective_notes_press(uint16_t pressed);
 void hints_press(uint16_t pressed);
 void hints_back(void);
 
@@ -60,5 +63,9 @@ void next_step_amount(const NextStep *step, char amount[16]);
 // The objectives found so far, in the order the screen lists them.
 const ObjectiveList *story_objectives_list(void);
 bool objective_can_mark(const TrackedObjective *row);
+// The objective's notes read so far; returns how many.
+unsigned objective_notes_read_for(const TrackedObjective *row, const ObjectiveNote *notes[OBJECTIVE_NOTE_MAX]);
+// Whether the Notes page can scroll further down from where it is.
+bool objective_notes_scroll_down(void);
 
 #endif

@@ -78,9 +78,26 @@ static const Objective zork3_objective_list[Z3_OBJECTIVES] = {
                    "Find a way to open the bronze door in the Prison Cell.", "How do I unlock the bronze door?"},
 };
 
+// Clues the story shows, kept on their objectives' Notes pages in its own words.
+static const ObjectiveNote zork3_notes[] = {
+    {Z3_PUZZLE_EXIT, true, "Royal Puzzle Entrance, the note", "The Royal Puzzle is dangerous",
+     "Warning:\n"
+     "    The Royal Puzzle is dangerous and it is possible to become trapped within its confines. Please do not "
+     "enter the puzzle after hours when museum personnel are not present."},
+    {Z3_JEWELS, true, "Jewel Room, the plaque", "The plaque explains that this room was to be the home",
+     "The plaque explains that this room was to be the home of the Crown Jewels of the Empire. However, following "
+     "the unexplained disappearance of a priceless ring during the final stages of construction, Lord Flathead "
+     "decided to place the remaining jewels in a safer location. Interestingly, he placed his most prized "
+     "possesion, an incredibly gaudy crown, in a locked safe in a volcano specifically hollowed out for that "
+     "purpose."},
+};
+enum { Z3_NOTES = sizeof zork3_notes / sizeof *zork3_notes };
+_Static_assert((unsigned)Z3_NOTES <= (unsigned)OBJECTIVE_NOTE_MAX, "Zork III has too many notes");
+
 static void zork3_objective_detail(unsigned objective, const uint8_t visited[VISITED_BYTES], ObjectiveDetail *detail);
 const StoryObjectives zork3_objectives = {zork3_objective_list, Z3_OBJECTIVES,
-                                          "Learn the Dungeon Master's purpose", 7, zork3_objective_detail};
+                                          "Learn the Dungeon Master's purpose", 7, zork3_objective_detail,
+                                          zork3_notes, Z3_NOTES};
 
 // Something the player carried before the time machine left them empty-handed.
 static bool zork3_left_in_jewel_room(void) {

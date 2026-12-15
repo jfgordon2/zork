@@ -187,6 +187,7 @@ TRILOGY_INTERNAL void reset_run_state(bool clear_text) {
     for (unsigned i = 0; i < VISITED_BYTES; i++) world.visited[i] = 0;
     world.notes = 0;
     world.objectives_found = world.objectives_done = 0;
+    world.clues_read = 0;
     for (unsigned i = 0; i < ITEM_ROOM_COUNT; i++) world.last_seen_item_room[i] = 0;
     for (unsigned i = 0; i < ROOM_ATTENTION_BYTES; i++) room_attention[i] = 0;
     room_attention_turns = 0;
@@ -261,7 +262,8 @@ TRILOGY_INTERNAL RunState current_run(void) {
         .transcript_trimmed = transcript_trimmed,
         .attempt = award_attempt, .route_destination = route_destination, .notes = world.notes,
         .objectives_found = world.objectives_found, .objectives_done = world.objectives_done,
-        .item_rooms = world.last_seen_item_room, .room_attention = room_attention,
+        .clues_read = world.clues_read, .item_rooms = world.last_seen_item_room,
+        .room_attention = room_attention,
     };
 }
 TRILOGY_INTERNAL bool write_progress(void) {
@@ -282,6 +284,7 @@ TRILOGY_INTERNAL bool restore_progress(void) {
         world.notes = run.notes;
         world.objectives_found = run.objectives_found;
         world.objectives_done = run.objectives_done;
+        world.clues_read = run.clues_read;
         transcript_load_saved(run.transcript_size, run.transcript_trimmed);
     }
     room_attention_turns = 0;
@@ -651,6 +654,8 @@ TRILOGY_INTERNAL void complete_turn(void) {
     if (result == Z_PROMPT && !restore_completed) note_room_attention(after, arrived);
     refresh_scope();
     // Objectives stay marked once found or done; this turn's room counts as seen.
+    // A clue read this turn is kept as a note, and may show its objective.
+    objective_notes_read(here.chapter, response, &world.clues_read, &world.objectives_found);
     objectives_update(NULL, here.chapter, here.room_object, came_from, world.visited, &world.objectives_found,
                       &world.objectives_done);
     if (route_destination) refresh_route_guidance();
@@ -995,6 +1000,7 @@ TRILOGY_INTERNAL void render(void) {
     else if (nav.screen == HINTS) draw_hints();
     else if (nav.screen == HINT_BROWSER) draw_hint_browser();
     else if (nav.screen == OBJECTIVES) draw_objectives();
+    else if (nav.screen == OBJECTIVE_NOTES) draw_objective_notes();
     else if (nav.screen == MAP) draw_map();
     else if (nav.screen == STORY_LOG) story_log_draw();
     else if (nav.screen == LETTERS || nav.screen == WORDS) speech_draw(&speech, nav.screen == WORDS);
@@ -1341,6 +1347,7 @@ TRILOGY_INTERNAL void back_out(void) {
         case DIFFICULTY_SETTINGS: nav.screen = PAUSE; nav.selected = PAUSE_DIFFICULTY_ROW; break;
         case HINTS:
         case OBJECTIVES:
+        case OBJECTIVE_NOTES:
         case HINT_HOME:
         case HINT_BROWSER: hints_back(); break;
         case TEXT_REVIEW: page = page_before_review; nav.screen = PAUSE; nav.selected = 5; break;
@@ -1618,6 +1625,7 @@ static InputFeedback handle_input(uint16_t pressed) {
         case COMMAND: return keyboard_feedback(pressed);
         case HOW_TO_PLAY: how_to_play_press(pressed); break;
         case OBJECTIVES: if (pressed & KEY_B) back_out(); else objectives_press(pressed); break;
+        case OBJECTIVE_NOTES: if (pressed & KEY_B) back_out(); else objective_notes_press(pressed); break;
         case HINTS: {
             unsigned step = hint_step, offset = hint_offset;
             if (pressed & KEY_B) back_out();
@@ -1738,7 +1746,7 @@ TRILOGY_INTERNAL uint16_t repeat_dpad(uint16_t held) {
         (direction & (KEY_LEFT | KEY_RIGHT))) paging = true;
     if (nav.screen == HINTS && (direction & (KEY_LEFT | KEY_RIGHT)) &&
         (hint_offset || next_hint_page(hint_text(), 0) != 0)) paging = true;
-    if (nav.screen == ACHIEVEMENTS) paging = (direction & (KEY_UP | KEY_DOWN)) != 0;
+    if (nav.screen == ACHIEVEMENTS || nav.screen == OBJECTIVE_NOTES) paging = (direction & (KEY_UP | KEY_DOWN)) != 0;
     if (!paging && !list_count() && nav.screen != LAUNCHER && nav.screen != FINISHED_MENU &&
         nav.screen != MAP && nav.screen != COMMAND && nav.screen != LETTERS &&
         nav.screen != WORDS && nav.screen != DIAL) return 0;

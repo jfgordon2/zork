@@ -98,6 +98,8 @@ void enter_gallery_room(unsigned game, const char *save, unsigned start_room,
 void set_fixture_parent(uint8_t *dynamic, unsigned object, unsigned parent);
 void open_pause_row(unsigned row);
 void award_command(const char *command);
+// Called after each command replay_route_commands submits, when set.
+extern void (*route_command_check)(const char *command);
 void replay_route_commands(unsigned game, const char *route, unsigned seed, const char *stop,
                                   unsigned occurrence);
 
@@ -220,6 +222,7 @@ void check_next_steps_spirit(void);
 void check_objectives_tracker(void);
 void check_objective_stages(void);
 void check_objective_gaps(void);
+void check_objective_notes(void);
 
 // ride_steps.c
 void check_ride_next_steps(void);

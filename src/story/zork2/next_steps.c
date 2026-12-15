@@ -78,9 +78,41 @@ static const Objective zork2_objective_list[Z2_OBJECTIVES] = {
                   "I have all the points but somehow don't feel finished.  What do I do?"},
 };
 
+// Clues the story shows, kept on their objectives' Notes pages in its own words.
+static const ObjectiveNote zork2_notes[] = {
+    {Z2_RIDDLE, true, "Riddle Room, above the stone door", "What is tall as a house",
+     "\"No man shall pass this door without solving this riddle:\n"
+     "\n"
+     "  What is tall as a house,\n"
+     "    round as a cup,\n"
+     "      and all the king's horses\n"
+     "        can't draw it up?\""},
+    {Z2_CAKES, true, "Tea Room, the green cake", "The icing spells out \"Eat Me.\"",
+     "The icing spells out \"Eat Me.\""},
+    {Z2_CAKES, true, "Tea Room, the other cakes", "The first letter is a capital E. The rest is too small to read.",
+     "The first letter is a capital E. The rest is too small to read."},
+    // The robot fetches the red sphere from its cage; reading this in the Low Room
+    // waits until the cage has been seen.
+    {Z2_RED_SPHERE, false, "The green piece of paper", "FROBOZZ MAGIC ROBOT COMPANY",
+     "   To activate me, say the following:\n"
+     "        >ROBOT, <things to do>"},
+    {Z2_VAULT, true, "Safety Depository, the worn paper", "The paper is barely readable.",
+     "The paper is barely readable. You can only make out \"... valuables are completely safe ... advanced magic "
+     "technology ... impossible to take valuables from the depository ... either teller's ... Many customers "
+     "faint ... teller pops in ... seems to walk through ... walls ...\""},
+    {Z2_VOLCANO, true, "The blue label", "FROBOZZ MAGIC BALLOON COMPANY",
+     "Hello, Aviator!\n"
+     "To land your balloon, say LAND\n"
+     "Otherwise, you're on your own!"},
+    {Z2_MENHIR, true, "Menhir Room", "On this side of the menhir is carved an ornate letter \"F\".",
+     "On this side of the menhir is carved an ornate letter \"F\"."},
+};
+enum { Z2_NOTES = sizeof zork2_notes / sizeof *zork2_notes };
+_Static_assert((unsigned)Z2_NOTES <= (unsigned)OBJECTIVE_NOTE_MAX, "Zork II has too many notes");
+
 static void zork2_objective_detail(unsigned objective, const uint8_t visited[VISITED_BYTES], ObjectiveDetail *detail);
 const StoryObjectives zork2_objectives = {zork2_objective_list, Z2_OBJECTIVES, "Outwit the Wizard", 400,
-                                          zork2_objective_detail};
+                                          zork2_objective_detail, zork2_notes, Z2_NOTES};
 
 // The well bucket: pour the teapot's water into it to rise to the Top of Well,
 // and fill the teapot from it there to sink back down.

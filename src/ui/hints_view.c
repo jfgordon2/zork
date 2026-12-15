@@ -252,6 +252,21 @@ static void draw_objective_part(int y, const ObjectiveDetail *detail, unsigned p
     if (item->done) fill(OBJECTIVE_PART_X - 1, y + 5, label_width(item->text) + 2, 1, UI_DIM);
 }
 
+unsigned objective_notes_read_for(const TrackedObjective *row, const ObjectiveNote *notes[OBJECTIVE_NOTE_MAX]) {
+    return objective_notes(here.chapter, row->id, world.clues_read, notes);
+}
+
+// A small page with two lines, beside an objective that has notes.
+static void note_mark(int x, int y, Color color, Color background) {
+    fill(x, y, 6, 8, color);
+    fill(x + 1, y + 1, 4, 6, background);
+    fill(x + 4, y, 2, 2, background);
+    fill(x + 4, y, 1, 2, color);
+    fill(x + 5, y + 1, 1, 1, color);
+    fill(x + 2, y + 3, 2, 1, color);
+    fill(x + 2, y + 5, 2, 1, color);
+}
+
 // The chapter's goal and the score toward it.
 static void objectives_goal(const StoryObjectives *goals) {
     fill(0, ART_Y, SCREEN_W, 23, UI_BLACK);
@@ -323,10 +338,23 @@ void draw_objectives(void) {
         bool finished = row->done && !row->live;
         label(OBJECTIVE_TITLE_X, y + 2, goals->items[row->id].title,
               active ? UI_FOCUS_TEXT : finished ? UI_DIM : UI_PAPER);
-        if (row->now) label(OBJECTIVE_RIGHT - label_width("Now"), y + 2, "Now", UI_GOLD);
-        else if (row->here) label(OBJECTIVE_RIGHT - label_width("Here"), y + 2, "Here", UI_BACK);
-        else if (!finished && row->step.room && row->step.room == route_destination)
-            mark_flag(OBJECTIVE_RIGHT - 6, y + 2);
+        int right = OBJECTIVE_RIGHT;
+        if (row->now) {
+            right -= label_width("Now");
+            label(right, y + 2, "Now", UI_GOLD);
+        } else if (row->here) {
+            right -= label_width("Here");
+            label(right, y + 2, "Here", UI_BACK);
+        } else if (!finished && row->step.room && row->step.room == route_destination) {
+            right -= 6;
+            mark_flag(right, y + 2);
+        }
+        const ObjectiveNote *notes[OBJECTIVE_NOTE_MAX];
+        if (objective_notes_read_for(row, notes)) {
+            if (right < OBJECTIVE_RIGHT) right -= 5;
+            note_mark(right - 6, y + 1, active ? UI_FOCUS_TEXT : finished ? UI_DIM : UI_BACK,
+                      active ? UI_CURSOR_FILL : UI_INK);
+        }
     }
     if (line_count > OBJECTIVE_ROWS)
         scroll_arrows(219, OBJECTIVE_PANEL_Y - 4, first != 0, first + OBJECTIVE_ROWS < line_count);
@@ -362,15 +390,133 @@ void draw_objectives(void) {
     if (!finished && detail.total) counter_text(count, detail.counted, detail.total);
     int amount_w = amount[0] ? label_width(amount) : 0;
     int count_x = 226 - amount_w - (amount[0] ? 6 : 0) - label_width(count);
-    int place_w = (count[0] ? count_x : 226 - amount_w) - 6 - place_x;
+    // Notes read, with their page mark, come before the count.
+    const ObjectiveNote *notes[OBJECTIVE_NOTE_MAX];
+    unsigned note_count = objective_notes_read_for(row, notes);
+    char note_text[16];
+    note_text[0] = 0;
+    if (note_count) quantity_text(note_text, note_count, "note");
+    int notes_x = (count[0] ? count_x - 6 : count_x) - label_width(note_text);
+    int left_edge = note_count ? notes_x - 10 : count[0] ? count_x : 226 - amount_w;
+    int place_w = left_edge - 6 - place_x;
     paragraph(place_x, OBJECTIVE_PANEL_Y + 3, place_w, 1, place,
               marked ? UI_GOLD : room && room == here.room_object && !finished ? UI_BACK : UI_DIM);
+    if (note_count) {
+        note_mark(notes_x - 10, OBJECTIVE_PANEL_Y + 3, UI_BACK, UI_PANEL);
+        label(notes_x, OBJECTIVE_PANEL_Y + 3, note_text, UI_BACK);
+    }
     if (count[0]) label(count_x, OBJECTIVE_PANEL_Y + 3, count, UI_GOLD);
     if (amount[0]) label(226 - amount_w, OBJECTIVE_PANEL_Y + 3, amount, finished ? UI_GOLD : UI_DIM);
     if (row->step.text)
         paragraph(14, OBJECTIVE_PANEL_Y + 13, OBJECTIVE_TEXT_W, 2, row->step.text, finished ? UI_DIM : UI_PAPER);
     FOOTER({KEY_UP | KEY_DOWN, "Choose", DIM_IF(list->count < 2, KEY_UP | KEY_DOWN)},
            {KEY_SELECT, marked ? "Unmark" : "Mark", DIM_IF(!objective_can_mark(row), KEY_SELECT)},
+           {KEY_R, "Notes", DIM_IF(!note_count, KEY_R)},
+           {KEY_A, "Hints", DIM_IF(!objective_has_hints(row), KEY_A)},
+           {KEY_B, "Back", 0});
+}
+
+// The Notes page, laid out as lines: where each note was read, then its words
+// wrapped to the page, keeping the story's own line breaks and indents.
+enum { NOTE_WHERE, NOTE_TEXT, NOTE_BLANK, NOTE_GAP };
+enum { NOTE_LINE_MAX = 64, NOTES_TOP = 19, NOTES_BOTTOM = FOOT_Y - 2, NOTE_TEXT_X = 16, NOTE_TEXT_W = 200 };
+typedef struct {
+    uint8_t kind;
+    uint8_t indent;
+    const char *text, *end;
+} NoteLine;
+static unsigned notes_first;
+
+static int note_line_height(const NoteLine *line) {
+    return line->kind == NOTE_WHERE ? 11 : line->kind == NOTE_TEXT ? 10 : line->kind == NOTE_BLANK ? 5 : 6;
+}
+
+static unsigned note_lines(const ObjectiveNote *const *notes, unsigned count, NoteLine lines[NOTE_LINE_MAX]) {
+    unsigned total = 0;
+    int space = label_width(" ");
+    for (unsigned n = 0; n < count && total < NOTE_LINE_MAX; n++) {
+        if (n) lines[total++] = (NoteLine){NOTE_GAP, 0, NULL, NULL};
+        if (total < NOTE_LINE_MAX) lines[total++] = (NoteLine){NOTE_WHERE, 0, notes[n]->where, NULL};
+        const char *text = notes[n]->text;
+        while (*text && total < NOTE_LINE_MAX) {
+            unsigned spaces = 0;
+            while (text[spaces] == ' ') spaces++;
+            if (text[spaces] == '\n' || !text[spaces]) {
+                lines[total++] = (NoteLine){NOTE_BLANK, 0, NULL, NULL};
+                text += spaces + (text[spaces] == '\n');
+                continue;
+            }
+            // Each line the story starts keeps its indent while it wraps.
+            int indent = (int)spaces * space;
+            text += spaces;
+            while (*text && *text != '\n' && total < NOTE_LINE_MAX) {
+                const char *end;
+                const char *next = wrap_line(text, NOTE_TEXT_W - indent, &end);
+                lines[total++] = (NoteLine){NOTE_TEXT, (uint8_t)indent, text, end};
+                // wrap_line skips the next line's indent, which this page keeps.
+                if (*end == '\n') {
+                    text = end + 1;
+                    break;
+                }
+                text = next;
+            }
+        }
+    }
+    return total;
+}
+
+// The first line that shows the last lines at the bottom of the page.
+static unsigned notes_last_first(const NoteLine *lines, unsigned count) {
+    int room = NOTES_BOTTOM - NOTES_TOP;
+    unsigned first = count;
+    while (first && room >= note_line_height(&lines[first - 1])) room -= note_line_height(&lines[--first]);
+    return first;
+}
+
+static unsigned chosen_note_lines(NoteLine lines[NOTE_LINE_MAX]) {
+    const ObjectiveList *list = story_objectives_list();
+    if (nav.selected >= list->count) return 0;
+    const ObjectiveNote *notes[OBJECTIVE_NOTE_MAX];
+    unsigned count = objective_notes_read_for(&list->items[nav.selected], notes);
+    return note_lines(notes, count, lines);
+}
+
+bool objective_notes_scroll_down(void) {
+    NoteLine lines[NOTE_LINE_MAX];
+    unsigned count = chosen_note_lines(lines);
+    return notes_first < notes_last_first(lines, count);
+}
+
+void draw_objective_notes(void) {
+    const ObjectiveList *list = story_objectives_list();
+    const TrackedObjective *row = &list->items[nav.selected];
+    fill(0, 0, SCREEN_W, FOOT_Y, UI_INK);
+    header(story_objectives(here.chapter)->items[row->id].title, "Notes");
+    NoteLine lines[NOTE_LINE_MAX] = {{0}};
+    unsigned count = chosen_note_lines(lines);
+    unsigned last_first = notes_last_first(lines, count);
+    if (notes_first > last_first) notes_first = last_first;
+    int y = NOTES_TOP;
+    for (unsigned i = notes_first; i < count && y + note_line_height(&lines[i]) <= NOTES_BOTTOM; i++) {
+        const NoteLine *line = &lines[i];
+        if (line->kind == NOTE_WHERE) {
+            label(8, y, line->text, UI_BACK);
+        } else if (line->kind != NOTE_GAP) {
+            // A gold bar beside the story's words, the way a quotation is set off.
+            fill(10, y, 1, note_line_height(line), UI_GOLD);
+            if (line->kind == NOTE_TEXT) {
+                char text[96];
+                unsigned length = 0;
+                for (const char *c = line->text; c < line->end && length + 1 < sizeof text; c++) text[length++] = *c;
+                text[length] = 0;
+                label(NOTE_TEXT_X + line->indent, y, text, UI_PAPER);
+            }
+        }
+        y += note_line_height(line);
+    }
+    bool more = notes_first < last_first;
+    if (notes_first || more) scroll_arrows(219, NOTES_BOTTOM - 6, notes_first != 0, more);
+    FOOTER({KEY_UP | KEY_DOWN, "Scroll", (uint16_t)(DIM_IF(!notes_first, KEY_UP) | DIM_IF(!more, KEY_DOWN))},
            {KEY_A, "Hints", DIM_IF(!objective_has_hints(row), KEY_A)},
            {KEY_B, "Back", 0});
 }
@@ -498,6 +644,20 @@ static void open_hint(const HintEntry *topic, const char *context_label) {
     nav.screen = HINTS;
 }
 
+// Opens the objective's guide question from Objectives or its Notes page; B
+// comes back to Objectives.
+static void open_objective_hints(const TrackedObjective *row) {
+    if (!objective_has_hints(row)) return;
+    const NextStep *step = &row->step;
+    const HintEntry *topic = next_step_topic(step);
+    open_hint(topic, NULL);
+    hint_from_objectives = true;
+    // The step's own words are the first hint, already revealed, so the
+    // next press shows the guide's clues in order.
+    if (step->text != topic->clues[0]) hint_lead = step->text;
+    hint_step = 1;
+}
+
 void objectives_press(uint16_t pressed) {
     const ObjectiveList *list = story_objectives_list();
     unsigned count = list->count;
@@ -511,16 +671,22 @@ void objectives_press(uint16_t pressed) {
         route_destination = route_destination == row->step.room ? 0 : row->step.room;
         refresh_route_guidance();
         audio_play_ui_cue(AUDIO_CUE_CONFIRM);
-    } else if ((pressed & KEY_A) && objective_has_hints(&list->items[nav.selected])) {
-        const NextStep *step = &list->items[nav.selected].step;
-        const HintEntry *topic = next_step_topic(step);
-        open_hint(topic, NULL);
-        hint_from_objectives = true;
-        // The step's own words are the first hint, already revealed, so the
-        // next press shows the guide's clues in order.
-        if (step->text != topic->clues[0]) hint_lead = step->text;
-        hint_step = 1;
+    } else if (pressed & KEY_R) {
+        const ObjectiveNote *notes[OBJECTIVE_NOTE_MAX];
+        if (!objective_notes_read_for(&list->items[nav.selected], notes)) return;
+        notes_first = 0;
+        nav.screen = OBJECTIVE_NOTES;
+    } else if (pressed & KEY_A) {
+        open_objective_hints(&list->items[nav.selected]);
     }
+}
+
+void objective_notes_press(uint16_t pressed) {
+    const ObjectiveList *list = story_objectives_list();
+    if (nav.selected >= list->count) return;
+    if ((pressed & KEY_UP) && notes_first) notes_first--;
+    else if ((pressed & KEY_DOWN) && objective_notes_scroll_down()) notes_first++;
+    else if (pressed & KEY_A) open_objective_hints(&list->items[nav.selected]);
 }
 
 void hints_press(uint16_t pressed) {
@@ -579,6 +745,7 @@ void hints_back(void) {
     switch (nav.screen) {
         case HINTS: nav.screen = hint_from_objectives ? OBJECTIVES : HINT_BROWSER; break;
         case OBJECTIVES: nav.screen = HINT_HOME; nav.selected = OBJECTIVE_HINTS; hint_from_objectives = false; break;
+        case OBJECTIVE_NOTES: nav.screen = OBJECTIVES; break;
         case HINT_HOME: nav.screen = PAUSE; nav.selected = PAUSE_HINTS_ROW; break;
         case HINT_BROWSER:
             if (hint_menu) {

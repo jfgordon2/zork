@@ -8,8 +8,10 @@
 #include "world_graph.h"
 #include "story/chapters.h"
 
+// No story has an object numbered ITEM_OBJECT_LIMIT or more, so the side
+// record keeps the clues read in the item slots past it.
 enum { SRAM_SIZE = 32768, ACHIEVEMENT_LEDGER_BYTES = 8,
-       ITEM_ROOM_COUNT = 256, ROOM_ATTENTION_BYTES = ITEM_ROOM_COUNT / 4 };
+       ITEM_ROOM_COUNT = 256, ROOM_ATTENTION_BYTES = ITEM_ROOM_COUNT / 4, ITEM_OBJECT_LIMIT = 252 };
 
 bool save_read_audio(const volatile uint8_t *sram, AudioLevel *music, AudioLevel *effects);
 void save_write_audio(volatile uint8_t *sram, AudioLevel music, AudioLevel effects);
@@ -36,6 +38,7 @@ typedef struct {
     uint8_t notes;                  // the story's notes (WorldKnowledge.notes)
     uint32_t objectives_found;      // objectives the player has met (WorldKnowledge)
     uint32_t objectives_done;       // and those finished
+    uint16_t clues_read;            // the story's objective notes read (WorldKnowledge)
     uint8_t *item_rooms;            // ITEM_ROOM_COUNT, where each item was last seen
     uint8_t *room_attention;        // ROOM_ATTENTION_BYTES
 } RunState;

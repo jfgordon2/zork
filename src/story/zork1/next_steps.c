@@ -405,8 +405,41 @@ static void zork1_objective_detail(unsigned objective, const uint8_t visited[VIS
     }
 }
 
+// Clues the story shows, kept on their objectives' Notes pages in its own words.
+static const ObjectiveNote zork1_notes[] = {
+    // The commandment's allusions name the cyclops's old enemy; reading it in the
+    // Temple shows nothing of a cyclops the player may not have met.
+    {Z1_CYCLOPS, false, "The black book", "Commandment #12592",
+     "Commandment #12592\n"
+     "Oh ye who go about saying unto each:  \"Hello sailor\":\n"
+     "Dost thou know the magnitude of thy sin before the gods?\n"
+     "Yea, verily, thou shalt be ground between two stones.\n"
+     "Shall the angry gods cast thy body into the whirlpool?\n"
+     "Surely, thy eye shall be put out with a sharp stick!\n"
+     "Even unto the ends of the earth shalt thou wander and\n"
+     "Unto the land of the dead shalt thou be sent at last.\n"
+     "Surely thou shalt repent of thy cunning."},
+    {Z1_DAM, true, "Dam", "Directly above the bolt is a small green plastic bubble.",
+     "There is a control panel here, on which a large metal bolt is mounted. Directly above the bolt is a small "
+     "green plastic bubble."},
+    {Z1_DAM, true, "Maintenance Room", "a group of buttons colored blue, yellow, brown, and red",
+     "On the wall in front of you is a group of buttons colored blue, yellow, brown, and red."},
+    {Z1_RIVER, true, "The tan label", "FROBOZZ MAGIC BOAT COMPANY",
+     "Instructions for use:\n"
+     "   To get into a body of water, say \"Launch\".\n"
+     "   To get to shore, say \"Land\" or the direction in which you want to maneuver the boat."},
+    {Z1_MACHINE, true, "Machine Room", "On its face is a switch which is labelled \"START\".",
+     "On its face is a switch which is labelled \"START\". The switch does not appear to be manipulable by any "
+     "human hand (unless the fingers are about 1/16 by 1/4 inch)."},
+    {Z1_MAP, true, "The ancient map", "The map shows a forest with three clearings.",
+     "The map shows a forest with three clearings. The largest clearing contains a house. Three paths leave the "
+     "large clearing. One of these paths, leading southwest, is marked \"To Stone Barrow\"."},
+};
+enum { Z1_NOTES = sizeof zork1_notes / sizeof *zork1_notes };
+_Static_assert((unsigned)Z1_NOTES <= (unsigned)OBJECTIVE_NOTE_MAX, "Zork I has too many notes");
+
 const StoryObjectives zork1_objectives = {zork1_objective_list, Z1_OBJECTIVES, "Fill the trophy case", 350,
-                                          zork1_objective_detail};
+                                          zork1_objective_detail, zork1_notes, Z1_NOTES};
 
 // Graded hints for the room puzzles that Hints offers on the spot.
 static const RoomHint zork1_room_hints[] = {
