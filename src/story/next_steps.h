@@ -29,6 +29,12 @@ static inline void track(NextStepList *list, unsigned objective, bool found, boo
     if (done) list->done |= 1u << objective;
 }
 
+// Adds a part to an objective's detail: shown once it is obvious from the story.
+static inline void objective_part(ObjectiveDetail *detail, const char *text, bool shown, bool done) {
+    if (detail->part_count < OBJECTIVE_PART_MAX)
+        detail->parts[detail->part_count++] = (ObjectivePart){text, shown, done};
+}
+
 static inline bool carried_by(unsigned object, unsigned player) {
     unsigned holder = z_parent(object);
     return holder && (holder == player || z_parent(holder) == player);

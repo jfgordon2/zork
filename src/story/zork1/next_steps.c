@@ -120,14 +120,23 @@ static bool zork1_carrying_flame(unsigned player) {
 }
 
 // The goals on Zork I's Objectives tracker, in story order. Filling the trophy
-// case is the chapter's goal, so it has no row of its own.
+// case is the chapter's goal, so it has no row of its own; the goal band counts
+// the treasures in it instead.
 enum {
     Z1_GHOST, Z1_HOUSE, Z1_WAY_DOWN, Z1_TREASURE_HOME, Z1_TROLL, Z1_WAY_UP, Z1_EGG, Z1_CANARY, Z1_DOME,
-    Z1_BOOK, Z1_CYCLOPS, Z1_THIEF, Z1_GRATING, Z1_COFFIN, Z1_HADES, Z1_DAM, Z1_RESERVOIR, Z1_LOUD_ROOM,
+    Z1_BOOK, Z1_MAZE, Z1_CYCLOPS, Z1_THIEF, Z1_GRATING, Z1_COFFIN, Z1_HADES, Z1_DAM, Z1_RESERVOIR, Z1_LOUD_ROOM,
     Z1_PLASTIC, Z1_RIVER, Z1_BUOY, Z1_SANDY_CAVE, Z1_RAINBOW, Z1_BAT, Z1_FLAME, Z1_COAL_MINE, Z1_TIMBER,
     Z1_MACHINE, Z1_DIAMOND_UP, Z1_MAP, Z1_OBJECTIVES
 };
 _Static_assert((int)Z1_OBJECTIVES <= (int)OBJECTIVE_MAX, "Zork I has too many objectives");
+
+// The maze's rooms; its dead ends are left out, since every way into them passes
+// through one of these.
+static const uint8_t zork1_maze[] = {
+    ZORK1_MAZE_19,  ZORK1_MAZE_34,  ZORK1_MAZE_42,  ZORK1_MAZE_50,  ZORK1_MAZE_51,  ZORK1_MAZE_54,
+    ZORK1_MAZE_81,  ZORK1_MAZE_ENTRANCE, ZORK1_MAZE_134, ZORK1_MAZE_152, ZORK1_MAZE_158, ZORK1_MAZE_161,
+    ZORK1_MAZE_170, ZORK1_MAZE_193, ZORK1_MAZE_218,
+};
 
 static const char river_topic[] = "How do I control the boat?";
 
@@ -152,6 +161,8 @@ static const Objective zork1_objective_list[Z1_OBJECTIVES] = {
                  "Can I get anywhere from the Dome Room?"},
     [Z1_BOOK] = {ZORK1_ALTAR, false, "Read the black book", "Find the black book again and read it.",
                  "How do I get past the Cyclops?"},
+    [Z1_MAZE] = {ZORK1_MAZE_ENTRANCE, false, "Find your way through the maze", "Find the exit on the far side of the maze.",
+                 "How do I get through the Maze?"},
     [Z1_CYCLOPS] = {ZORK1_CYCLOPS_ROOM, false, "Get past the cyclops", "Get past the cyclops in the Cyclops Room.",
                     "How do I get past the Cyclops?"},
     [Z1_THIEF] = {ZORK1_TREASURE_ROOM, false, "Defeat the thief",
@@ -269,6 +280,16 @@ void zork1_next_steps(NextStepList *list, unsigned player) {
     suggest(list, book_unread && (book == ZORK1_ALTAR || (book == ZORK1_TEMPLE_ALTAR &&
         z_parent(ZORK1_TEMPLE_ALTAR) == ZORK1_ALTAR)), ZORK1_ALTAR,
             "Read the black book at the Altar.", "How do I get past the Cyclops?");
+    // The maze opens onto the Cyclops Room, and onto the Grating Room by its other way out.
+    bool maze_found = false, in_maze = false;
+    for (unsigned i = 0; i < sizeof zork1_maze; i++) {
+        maze_found |= seen(list, zork1_maze[i]);
+        in_maze |= list->room == zork1_maze[i];
+    }
+    bool maze_done = seen(list, ZORK1_CYCLOPS_ROOM) || seen(list, ZORK1_GRATING_ROOM);
+    track(list, Z1_MAZE, maze_found, maze_done);
+    suggest(list, maze_found && !maze_done, in_maze ? list->room : ZORK1_MAZE_ENTRANCE,
+            "Find the exit on the far side of the maze.", "How do I get through the Maze?");
     bool cyclops_here = z_parent(ZORK1_CYCLOPS) == ZORK1_CYCLOPS_ROOM;
     bool cyclops_passed = seen(list, ZORK1_TREASURE_ROOM) || seen(list, ZORK1_STRANGE_PASSAGE);
     track(list, Z1_CYCLOPS, seen(list, ZORK1_CYCLOPS_ROOM), !cyclops_here || cyclops_passed);
@@ -346,7 +367,33 @@ void zork1_next_steps(NextStepList *list, unsigned player) {
             "Follow the ancient map.", "How do I get into the Stone Barrow?");
 }
 
-const StoryObjectives zork1_objectives = {zork1_objective_list, Z1_OBJECTIVES, "Fill the trophy case", 350};
+// The treasures in the trophy case, and the parts of the dam's gates and the
+// spirits of Hades. The dam's own description shows its bolt and green bubble;
+// the steps of the Hades ritual show only once taken.
+static void zork1_objective_detail(unsigned objective, const uint8_t visited[VISITED_BYTES],
+                                   ObjectiveDetail *detail) {
+    (void)visited;
+    if (objective == NO_OBJECTIVE) {
+        // A treasure counts inside another one in the case, like the canary in its egg.
+        for (unsigned i = 0; i < sizeof zork1_treasures; i++) {
+            unsigned holder = z_parent(zork1_treasures[i]);
+            while (holder && holder != ZORK1_TROPHY_CASE && holder != ZORK1_LIVING_ROOM) holder = z_parent(holder);
+            detail->counted += holder == ZORK1_TROPHY_CASE;
+        }
+        detail->total = ZORK1_TREASURE_COUNT;
+        detail->count_label = "treasures in the case";
+    } else if (objective == Z1_DAM) {
+        objective_part(detail, "Light the green bubble", true, z_global(ZORK1_DAM_BUTTON_ON));
+        objective_part(detail, "Turn the bolt", true, z_global(ZORK1_SLUICES_OPEN));
+    } else if (objective == Z1_HADES) {
+        objective_part(detail, "Ring the bell", false, z_global(ZORK1_HADES_BELL_RUNG));
+        objective_part(detail, "Light the candles", false, z_global(ZORK1_HADES_CANDLES_LIT));
+        objective_part(detail, "Read the prayer", false, z_global(ZORK1_HADES_CLEARED));
+    }
+}
+
+const StoryObjectives zork1_objectives = {zork1_objective_list, Z1_OBJECTIVES, "Fill the trophy case", 350,
+                                          zork1_objective_detail};
 
 // Graded hints for the room puzzles that Hints offers on the spot.
 static const RoomHint zork1_room_hints[] = {

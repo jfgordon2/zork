@@ -29,6 +29,8 @@ enum { Z1_RETURNED_TO_HADES_GATE = 2, Z1_SAW_CANARY = 4 };
 // The trophy case must hold this many treasures before The Full Collection
 // shows in the list; Out of the Maze needs this many maze rooms seen.
 enum { ZORK1_FULL_COLLECTION_HINT = 10, MAZE_ROOMS_TO_ESCAPE = 5 };
+// How many treasures fill the trophy case.
+enum { ZORK1_TREASURE_COUNT = 19 };
 // The status an unearned award shows once its clue is read, or NULL.
 const char *zork1_award_status(unsigned id);
 

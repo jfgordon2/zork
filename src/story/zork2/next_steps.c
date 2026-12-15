@@ -75,7 +75,9 @@ static const Objective zork2_objective_list[Z2_OBJECTIVES] = {
                   "I have all the points but somehow don't feel finished.  What do I do?"},
 };
 
-const StoryObjectives zork2_objectives = {zork2_objective_list, Z2_OBJECTIVES, "Outwit the Wizard", 400};
+static void zork2_objective_detail(unsigned objective, const uint8_t visited[VISITED_BYTES], ObjectiveDetail *detail);
+const StoryObjectives zork2_objectives = {zork2_objective_list, Z2_OBJECTIVES, "Outwit the Wizard", 400,
+                                          zork2_objective_detail};
 
 // The well bucket: pour the teapot's water into it to rise to the Top of Well,
 // and fill the teapot from it there to sink back down.
@@ -393,8 +395,9 @@ void zork2_next_steps(NextStepList *list, unsigned player) {
     suggest(list, seen(list, ZORK2_CRYPT) && !crypt_open, ZORK2_CRYPT,
             "Search the Crypt for a way onward.",
             "I have all the points but somehow don't feel finished.  What do I do?");
+    // The balloon's trip goes on to both ledges, so the climb is done once both are reached.
     track(list, Z2_VOLCANO, seen(list, ZORK2_VOLCANO_BOTTOM),
-          seen(list, ZORK2_NARROW_LEDGE) || seen(list, ZORK2_WIDE_LEDGE));
+          seen(list, ZORK2_NARROW_LEDGE) && seen(list, ZORK2_WIDE_LEDGE));
     zork2_balloon_steps(list, player);
     // The box opens only to a bomb, so its last steps are warnings.
     bool crown_boxed = z_parent(ZORK2_GAUDY_CROWN) == ZORK2_BOX;
@@ -425,3 +428,20 @@ static const RoomHint zork2_room_hints[] = {
 };
 
 const StoryHints zork2_hints = {zork2_room_hints, sizeof(zork2_room_hints) / sizeof(zork2_room_hints[0])};
+
+// How many treasures the demon has been given, and the stages of the balloon's
+// climb. Each ledge shows once the balloon has risen within sight of it.
+static void zork2_objective_detail(unsigned objective, const uint8_t visited[VISITED_BYTES], ObjectiveDetail *detail) {
+    if (objective == Z2_DEMON) {
+        unsigned gifts = z_global(ZORK2_DEMON_GIFTS);
+        detail->counted = gifts < ZORK2_DEMON_GIFTS_NEEDED ? gifts : ZORK2_DEMON_GIFTS_NEEDED;
+        detail->total = ZORK2_DEMON_GIFTS_NEEDED;
+        detail->count_label = "treasures given to the demon";
+    } else if (objective == Z2_VOLCANO) {
+        bool narrow = visited_has(visited, ZORK2_NARROW_LEDGE), wide = visited_has(visited, ZORK2_WIDE_LEDGE);
+        bool lifted = z_global(ZORK2_BALLOON_INFLATED) || narrow || wide;
+        objective_part(detail, "Fill the balloon with hot air", false, lifted);
+        objective_part(detail, "Land on the Narrow Ledge", lifted, narrow);
+        objective_part(detail, "Land on the Wide Ledge", narrow, wide);
+    }
+}

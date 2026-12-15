@@ -225,6 +225,7 @@ enum {
     ZORK3_ACTIVE_CELL = 88,            // the cell the Parapet's button last brought up
     ZORK3_CLIFF_ROPE_LOWERED = 85,
     ZORK3_MIRROR_PANEL_OPEN = 107,     // the Hallway 169 panel
+    ZORK3_MIRROR_HALLWAY = 139,        // the Hallway the mirror stands in
     ZORK3_OLD_MAN_AWAKE = 116,
     ZORK3_HOOD_BLOCKED_PROPERTY = 128,
     ZORK3_SAILOR_DONE = 164,           // set once the sailor is hailed or his ship sails away

@@ -20,6 +20,9 @@ bool zork2_fuse_burning(void);
 bool zork2_volcano_escape_open(void);
 
 // Zork II's milestones in award_attempt (bit 0 is ATTEMPT_TYPED_COMMAND).
+// The demon grants a wish once given this many treasures.
+enum { ZORK2_DEMON_GIFTS_NEEDED = 10 };
+
 enum { Z2_CAGE_FREED = 2, Z2_SHRUNK = 4, Z2_BUCKET_UP = 8, Z2_BALLOON_LANDED = 16, Z2_MET_DEMON = 32 };
 
 // The Wizard's spells the player can overhear, and the demon's faraway fetches.

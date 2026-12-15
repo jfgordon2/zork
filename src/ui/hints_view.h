@@ -14,11 +14,12 @@
 // The Hints home rows, and the hint topics shown per page of the browser.
 enum { ROOM_HINTS, OBJECTIVE_HINTS, ALL_HINTS, HINT_HOME_COUNT };
 enum { HINT_BROWSER_ROWS = 4 };
-// Objectives: one line for each objective under the goal band, then a panel
-// with the chosen objective's place, hints and next step.
+// Objectives: one line for each objective under the goal band, with an open
+// objective's parts indented under it, then a panel with the chosen objective's
+// place, hints, count and next step.
 enum {
-    OBJECTIVE_ROWS = 5, OBJECTIVE_ROW_Y = 41, OBJECTIVE_ROW_H = 13, OBJECTIVE_TITLE_X = 24,
-    OBJECTIVE_RIGHT = 231, OBJECTIVE_PANEL_Y = 109, OBJECTIVE_TEXT_W = 212
+    OBJECTIVE_ROWS = 6, OBJECTIVE_ROW_Y = 40, OBJECTIVE_ROW_H = 11, OBJECTIVE_TITLE_X = 24,
+    OBJECTIVE_PART_X = 31, OBJECTIVE_RIGHT = 231, OBJECTIVE_PANEL_Y = 110, OBJECTIVE_TEXT_W = 212
 };
 
 // The open question: its guide topic (NULL for the room's own hints), the
