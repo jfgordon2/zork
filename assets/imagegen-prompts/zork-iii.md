@@ -1014,6 +1014,12 @@ For the closed Great Door state, ImageGen filled the cleft on the revised open
 view with fitted ochre blocks and aligned mortar courses. That wall section
 replaces only the blank right edge; the door and the rest of the hall remain
 fixed. See `qa/museum-cleft-review.png` for the mGBA views.
+
+The central arch in both Great Door states leads north to Royal Hall (116).
+An ImageGen edit used `z3_royal_hall.png` as the reference for the view through
+the arch. It requested warm white veined marble, a continuous tiled floor,
+the long gallery, a distant north arch, and the carved seal on the right wall.
+Only the arch opening was blended into the two Great Door backgrounds.
 Door interiors are composited into fixed frames. The gallery captures for this
 revision are checked separately from the source images.
 
