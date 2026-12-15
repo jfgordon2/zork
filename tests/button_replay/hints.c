@@ -593,17 +593,13 @@ void check_objectives_tracker(void) {
         append_text(score, sizeof score, best);
         append_text(score, sizeof score, "/");
         append_text(score, sizeof score, best);
-        // The goal's count sits after it, as wide as it can get ("19 of 19").
+        // The goal's count sits after it, as wide as it can get ("19/19").
         ObjectiveDetail goal_detail;
         objective_detail(chapter, NO_OBJECTIVE, world.visited, &goal_detail);
         int count_w = 0;
         if (goal_detail.total) {
-            char count[24];
-            number(count, (int)goal_detail.total);
-            append_text(count, sizeof count, " of ");
-            char total[8];
-            number(total, (int)goal_detail.total);
-            append_text(count, sizeof count, total);
+            char count[16];
+            counter_text(count, goal_detail.total, goal_detail.total);
             count_w = 6 + label_width(count);
         }
         if (8 + label_width(goals->goal) + count_w + 8 + label_width(score) > 232) {

@@ -205,14 +205,6 @@ static void mark_flag(int x, int y) {
     fill(x + 1, y, 4, 4, UI_GOLD);
 }
 
-// "n of m", for a count.
-static void count_text(char out[16], unsigned counted, unsigned total) {
-    char part[8];
-    number(out, (int)counted);
-    append_text(out, 16, " of ");
-    number(part, (int)total);
-    append_text(out, 16, part);
-}
 
 // The tracker's lines: each objective, then while it is open the parts of it
 // that are shown or done, and one line counting the rest.
@@ -268,7 +260,7 @@ static void objectives_goal(const StoryObjectives *goals) {
     objective_detail(here.chapter, NO_OBJECTIVE, world.visited, &goal);
     if (goal.total) {
         char count[16];
-        count_text(count, goal.counted, goal.total);
+        counter_text(count, goal.counted, goal.total);
         label(8 + label_width(goals->goal) + 6, 19, count, UI_PAPER);
     }
     int16_t points = (int16_t)z_global(Z_GLOBAL_SCORE);
