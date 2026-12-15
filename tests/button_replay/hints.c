@@ -1061,18 +1061,21 @@ void check_objective_notes(void) {
         unsigned game, seed;
         const char *route, *stop;
         unsigned occurrence;
-        const char *commands[3];
+        const char *commands[6];
     } probes[] = {
         {0, 7, "tests/fixtures/zork1-button-route.tsv", "enter magic boat", 1, {"read label"}},
         {0, 7, "tests/fixtures/zork1-button-route.tsv", "take ancient map", 1, {"take ancient map", "read map"}},
         {1, 4372, "tests/fixtures/zork2-button-route.tsv", "eat green cake", 1, {"read green cake", "read orange cake"}},
         {1, 4372, "tests/fixtures/zork2-button-route.tsv", "walk through north wall", 1, {"read paper"}},
+        {1, 4372, "tests/fixtures/zork2-button-route.tsv", "eat blue cake", 1,
+         {"e", "take flask", "read red cake through flask", "read orange cake through flask", "w",
+          "read blue cake through flask"}},
         {2, 15, "tests/fixtures/zork3-button-route.tsv", "down", 6, {"read note"}},
     };
     for (unsigned p = 0; p < sizeof probes / sizeof probes[0]; p++) {
         route_command_check = NULL;
         replay_route_commands(probes[p].game, probes[p].route, probes[p].seed, probes[p].stop, probes[p].occurrence);
-        for (unsigned c = 0; c < 3 && probes[p].commands[c]; c++) {
+        for (unsigned c = 0; c < 6 && probes[p].commands[c]; c++) {
             award_command(probes[p].commands[c]);
             check_notes_this_turn(probes[p].commands[c]);
         }
@@ -1155,5 +1158,5 @@ void check_objective_notes(void) {
     require(objective_row_of(riddle) < 0 && !notes_for(riddle), "the riddle showed before the Riddle Room");
     award_command("se");
     require(objective_row_of(riddle) >= 0 && notes_for(riddle) == 1, "the riddle's words did not show its objective");
-    puts("Objective notes passed the story's words for all 15 clues, revealing, the Notes page, and save and restore.");
+    puts("Objective notes passed the story's words for all 18 clues, revealing, the Notes page, and save and restore.");
 }

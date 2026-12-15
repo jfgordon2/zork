@@ -34,5 +34,10 @@ void title(int x, int y, const char *text, Color color, int scale);
 int label_width(const char *text);
 const char *wrap_line(const char *text, int width, const char **line_end);
 void paragraph(int x, int y, int width, int lines, const char *text, Color color);
+// wrap_line and paragraph for story text, where base is the start of the text:
+// a row that continues a line set out among lines (verse, a list) is indented
+// so each line's first letter lines up. indent is that row's indent in pixels.
+const char *story_wrap_line(const char *base, const char *text, int width, const char **line_end, int *indent);
+void story_paragraph(int x, int y, int width, int lines, const char *base, const char *text, Color color);
 
 #endif

@@ -21,7 +21,7 @@ void story_pages_clear(void);
 // Adds story output, folding control characters and runs of blank lines.
 void story_pages_append(const char *s, size_t size);
 // The start of the page after the one that begins at line.
-const char *next_story_page(const char *line);
+const char *next_story_page(const char *base, const char *line);
 // Trims the reply and works out its pages, starting again at page 0.
 void text_pages(void);
 

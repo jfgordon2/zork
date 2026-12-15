@@ -191,7 +191,8 @@ unsigned transcript_entry_rows(unsigned entry) {
     unsigned rows = 0;
     while (*line) {
         const char *end;
-        line = wrap_line(line, 224, &end);
+        int indent;
+        line = story_wrap_line(transcript_expanded, line, 224, &end, &indent);
         rows++;
     }
     if (!rows) rows = 1;
@@ -209,13 +210,13 @@ unsigned transcript_page_count(void) {
     return (rows + LOG_SCREEN_LINES - 1) / LOG_SCREEN_LINES;
 }
 
-static void draw_transcript_row(const char *start, const char *end, int y, Color color) {
+static void draw_transcript_row(const char *start, const char *end, int x, int y, Color color) {
     char line[225];
     unsigned length = (unsigned)(end - start);
     if (length > sizeof(line) - 1) length = sizeof(line) - 1;
     for (unsigned i = 0; i < length; i++) line[i] = start[i];
     line[length] = 0;
-    label(8, y, line, color);
+    label(x, y, line, color);
 }
 
 void story_log_draw(void) {
@@ -251,10 +252,11 @@ void story_log_draw(void) {
             while (*command_end && *command_end != '\n') command_end++;
         while (*line && row < LOG_SCREEN_LINES) {
             const char *end;
-            const char *next = wrap_line(line, 224, &end);
+            int indent;
+            const char *next = story_wrap_line(transcript_expanded, line, 224, &end, &indent);
             if (skip) skip--;
             else {
-                draw_transcript_row(line, end, y, line < command_end ? UI_GOLD : UI_PAPER);
+                draw_transcript_row(line, end, 8 + indent, y, line < command_end ? UI_GOLD : UI_PAPER);
                 y += 10;
                 row++;
             }

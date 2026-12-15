@@ -146,6 +146,67 @@ const char *wrap_line(const char *text, int width, const char **line_end) {
     return end;
 }
 
+// Story text set out in lines (a poem, a commandment, a list) keeps each
+// line's first letter at the left edge: a row that continues such a line is
+// indented. A line counts when it fits in two rows and sits in a run of at
+// least STORY_VERSE_RUN such lines, which room descriptions never form.
+enum { STORY_HANG = 12, STORY_VERSE_RUN = 4 };
+
+static const char *source_line_start(const char *base, const char *p) {
+    while (p > base && p[-1] != '\n') p--;
+    return p;
+}
+
+static bool blank_source_line(const char *line) {
+    while (*line == ' ') line++;
+    return !*line || *line == '\n';
+}
+
+static bool fits_two_rows(const char *line, int width) {
+    while (*line == ' ') line++;
+    const char *end;
+    const char *rest = wrap_line(line, width, &end);
+    if (!*end || *end == '\n') return true;
+    wrap_line(rest, width - STORY_HANG, &end);
+    return !*end || *end == '\n';
+}
+
+static bool set_in_lines(const char *base, const char *line, int width) {
+    if (blank_source_line(line) || !fits_two_rows(line, width)) return false;
+    unsigned run = 0;
+    for (const char *p = line; !blank_source_line(p) && fits_two_rows(p, width);) {
+        if (++run >= STORY_VERSE_RUN) return true;
+        if (p == base) break;
+        p = source_line_start(base, p - 1);
+    }
+    const char *p = line;
+    while (*p && *p != '\n') p++;
+    while (*p == '\n' && !blank_source_line(p + 1) && fits_two_rows(p + 1, width)) {
+        if (++run >= STORY_VERSE_RUN) return true;
+        p++;
+        while (*p && *p != '\n') p++;
+    }
+    return false;
+}
+
+const char *story_wrap_line(const char *base, const char *text, int width, const char **line_end, int *indent) {
+    const char *start = source_line_start(base, text);
+    while (*start == ' ' && start < text) start++;
+    *indent = text > start && set_in_lines(base, start, width) ? STORY_HANG : 0;
+    return wrap_line(text, width - *indent, line_end);
+}
+
+void story_paragraph(int x, int y, int width, int lines, const char *base, const char *text, Color color) {
+    for (int row = 0; *text && row < lines; row++, y += 10) {
+        const char *end;
+        int indent;
+        const char *next = story_wrap_line(base, text, width, &end, &indent);
+        int px = x + indent;
+        while (text < end) px = letter(px, y, *text++, color, 1);
+        text = next;
+    }
+}
+
 void paragraph(int x, int y, int width, int lines, const char *text, Color color) {
     for (int row = 0; *text && row < lines; row++, y += 10) {
         const char *end;
