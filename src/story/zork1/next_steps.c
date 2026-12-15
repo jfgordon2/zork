@@ -188,7 +188,7 @@ static const Objective zork1_objective_list[Z1_OBJECTIVES] = {
     [Z1_BUOY] = {0, false, "Find a use for the red buoy", NULL, "What is the red buoy for?"},
     [Z1_SANDY_CAVE] = {ZORK1_SANDY_CAVE, false, "Search the Sandy Cave", "Search the sand in the Sandy Cave.",
                        "Where can I use the shovel?"},
-    [Z1_RAINBOW] = {ZORK1_RAINBOW_END, false, "Make the rainbow solid", "Find a way to make the rainbow solid.",
+    [Z1_RAINBOW] = {ZORK1_RAINBOW_END, false, "Take the rainbow road", "Find a way to cross Aragain Falls.",
                     "What is the significance of the rainbow?"},
     [Z1_BAT] = {ZORK1_BAT_ROOM, false, "Deal with the bat", "Find a way to keep the bat from carrying you off.",
                 "What do I do about the bat?"},
@@ -342,7 +342,7 @@ void zork1_next_steps(NextStepList *list, unsigned player) {
     bool rainbow = seen(list, ZORK1_RAINBOW_END) || seen(list, ZORK1_FALLS);
     track(list, Z1_RAINBOW, rainbow, z_global(ZORK1_RAINBOW_SOLID));
     suggest(list, rainbow && !z_global(ZORK1_RAINBOW_SOLID), ZORK1_RAINBOW_END,
-            "Find a way to make the rainbow solid.", "What is the significance of the rainbow?");
+            "Find a way to cross Aragain Falls.", "What is the significance of the rainbow?");
     track(list, Z1_TIMBER, seen(list, ZORK1_TIMBER_ROOM), seen(list, ZORK1_DRAFTY_ROOM));
     suggest(list, seen(list, ZORK1_TIMBER_ROOM) && !seen(list, ZORK1_DRAFTY_ROOM), ZORK1_TIMBER_ROOM,
             "Find a way through the narrow passage in the Timber Room.",
