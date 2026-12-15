@@ -1,5 +1,6 @@
 #include "hints.h"
 #include "story/chapter_rules.h"
+#include "text.h"
 
 // Hint text, and the generic part of Next steps; each story's suggestions and
 // room hints are in story/zorkN/next_steps.c. The screens that show them live in trilogy.c.
@@ -102,6 +103,25 @@ void objective_detail(unsigned chapter, unsigned objective, const uint8_t visite
     const StoryObjectives *goals = story_objectives(chapter);
     *detail = (ObjectiveDetail){0};
     if (goals->detail) goals->detail(objective, visited, detail);
+}
+
+void objective_notes_read(unsigned chapter, const char *response, uint16_t *read, uint32_t *found) {
+    const StoryObjectives *goals = story_objectives(chapter);
+    for (unsigned i = 0; i < goals->note_count; i++) {
+        const ObjectiveNote *note = &goals->notes[i];
+        if ((*read & (1u << i)) || !text_has(response, note->match)) continue;
+        *read |= (uint16_t)(1u << i);
+        if (note->reveals) *found |= 1u << note->objective;
+    }
+}
+
+unsigned objective_notes(unsigned chapter, unsigned objective, uint16_t read,
+                         const ObjectiveNote *notes[OBJECTIVE_NOTE_MAX]) {
+    const StoryObjectives *goals = story_objectives(chapter);
+    unsigned count = 0;
+    for (unsigned i = 0; i < goals->note_count && count < OBJECTIVE_NOTE_MAX; i++)
+        if ((read & (1u << i)) && goals->notes[i].objective == objective) notes[count++] = &goals->notes[i];
+    return count;
 }
 
 // The suggestion that speaks for an objective: a warning first, then one for

@@ -482,6 +482,8 @@ void open_pause_row(unsigned row) {
     tap_button('a');
 }
 
+void (*route_command_check)(const char *command);
+
 void award_command(const char *command) {
     send_command(command);
     require(status.busy, "award replay did not submit a command");
@@ -511,6 +513,7 @@ void replay_route_commands(unsigned game, const char *route, unsigned seed, cons
         command[strcspn(command, "\r\n")] = 0;
         if (!strcmp(command, stop) && !--occurrence) break;
         award_command(command);
+        if (route_command_check) route_command_check(command);
     }
     fclose(file);
 }

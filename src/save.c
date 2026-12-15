@@ -97,11 +97,13 @@ enum {
     AWARD_OFFSET = CHAPTERS * 2 * BANK_SIZE,
     AWARD_RECORD_SIZE = 20, AWARD_MAGIC = 0x4341, AWARD_FORMAT = 1,
     AWARD_SEQ = 4, AWARD_BITS = 8, AWARD_HASH = 16,
-    // Each story bank's side record: where each item was last seen and the
-    // hint nudges' attention, kept apart so they take no room from the transcript.
+    // Each story bank's side record: where each item was last seen, the objective
+    // notes read in two spare item slots, and the hint nudges' attention, kept
+    // apart so they take no room from the transcript. A save from before notes
+    // has zeros there, so it loads with none read.
     // Its checksum includes the bank's, so it loads only with that bank.
     SIDE_OFFSET = AWARD_OFFSET + 2 * AWARD_RECORD_SIZE,
-    SIDE_HEADER = 4, SIDE_ATTENTION = SIDE_HEADER + ITEM_ROOM_COUNT,
+    SIDE_HEADER = 4, SIDE_CLUES = SIDE_HEADER + ITEM_OBJECT_LIMIT, SIDE_ATTENTION = SIDE_HEADER + ITEM_ROOM_COUNT,
     SIDE_SIZE = SIDE_ATTENTION + ROOM_ATTENTION_BYTES,
     // Then each bank's objectives found and done, after a 16-bit check that
     // also includes the bank's checksum, so they too load only with that bank.
@@ -430,7 +432,8 @@ bool save_write(volatile uint8_t *sram, unsigned chapter, const RunState *run) {
     if (run->item_rooms || run->room_attention) {
         volatile uint8_t *side = side_record(sram, chapter, bank);
         for (unsigned i = 0; i < ITEM_ROOM_COUNT; i++)
-            side[SIDE_HEADER + i] = run->item_rooms ? run->item_rooms[i] : 0;
+            side[SIDE_HEADER + i] = run->item_rooms && i < ITEM_OBJECT_LIMIT ? run->item_rooms[i] : 0;
+        put(side + SIDE_CLUES, run->clues_read, 2);
         for (unsigned i = 0; i < ROOM_ATTENTION_BYTES; i++)
             side[SIDE_ATTENTION + i] = run->room_attention ? run->room_attention[i] : 0;
         put(side, hash(side + SIDE_HEADER, SIDE_SIZE - SIDE_HEADER) ^ checksum, 4);
@@ -484,7 +487,8 @@ bool save_read(const volatile uint8_t *sram, unsigned chapter, RunState *run) {
         bool valid = get(side, 4) == (hash(side + SIDE_HEADER, SIDE_SIZE - SIDE_HEADER) ^ get(slot + 12, 4));
         if (run->item_rooms)
             for (unsigned i = 0; i < ITEM_ROOM_COUNT; i++)
-                run->item_rooms[i] = valid ? side[SIDE_HEADER + i] : 0;
+                run->item_rooms[i] = valid && i < ITEM_OBJECT_LIMIT ? side[SIDE_HEADER + i] : 0;
+        run->clues_read = valid ? (uint16_t)get(side + SIDE_CLUES, 2) : 0;
         if (run->room_attention)
             for (unsigned i = 0; i < ROOM_ATTENTION_BYTES; i++)
                 run->room_attention[i] = valid ? side[SIDE_ATTENTION + i] : 0;

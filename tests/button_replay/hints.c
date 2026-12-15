@@ -965,3 +965,195 @@ void check_objective_gaps(void) {
             "reaching the Dungeon Entrance with all seven did not check off the old man's things");
     puts("Objective gaps passed the mirrors, the Tiny Room door, the dragon, the ruby, the stands and the old man's things.");
 }
+
+// Whether the note's words are in the reply, with any run of spaces and line
+// breaks counting as one space.
+static bool reply_holds(const char *reply, const char *words) {
+    static char flat_reply[4096], flat_words[1024];
+    const char *sources[2] = {reply, words};
+    char *targets[2] = {flat_reply, flat_words};
+    size_t sizes[2] = {sizeof flat_reply, sizeof flat_words};
+    for (unsigned t = 0; t < 2; t++) {
+        size_t n = 0;
+        bool space = true;
+        for (const char *c = sources[t]; *c && n + 1 < sizes[t]; c++) {
+            bool blank = *c == ' ' || *c == '\n' || *c == '\r' || *c == '\t';
+            if (blank) {
+                if (!space) targets[t][n++] = ' ';
+                space = true;
+            } else {
+                targets[t][n++] = *c;
+                space = false;
+            }
+        }
+        while (n && targets[t][n - 1] == ' ') n--;
+        targets[t][n] = 0;
+    }
+    return strstr(flat_reply, flat_words) != NULL;
+}
+
+static uint16_t notes_checked[CHAPTERS];
+
+// After each turn: any note read this turn holds the story's words exactly.
+static void check_notes_this_turn(const char *command) {
+    (void)command;
+    const StoryObjectives *goals = story_objectives(here.chapter);
+    for (unsigned i = 0; i < goals->note_count; i++) {
+        const ObjectiveNote *note = &goals->notes[i];
+        if (!text_has(response, note->match)) continue;
+        require(world.clues_read & (1u << i), "a clue the story showed was not kept as a note");
+        if (!reply_holds(response, note->text)) {
+            fprintf(stderr, "Note not in the story's words: %s\n%s\n", note->where, response);
+            exit(EXIT_FAILURE);
+        }
+        notes_checked[here.chapter] |= (uint16_t)(1u << i);
+    }
+}
+
+// The row on Objectives for this objective, or -1 when it is not listed.
+static int objective_row_of(const char *title) {
+    const ObjectiveList *list = story_objectives_list();
+    unsigned id = objective_titled(title);
+    for (unsigned i = 0; i < list->count; i++)
+        if (list->items[i].id == id) return (int)i;
+    return -1;
+}
+
+static unsigned notes_for(const char *title) {
+    const ObjectiveNote *notes[OBJECTIVE_NOTE_MAX];
+    return objective_notes(here.chapter, objective_titled(title), world.clues_read, notes);
+}
+
+// Clue notes: every note is the story's own words, read on a route or by a
+// probe; a note that shows its objective lists it; R opens the Notes page,
+// which scrolls, opens the objective's hints and returns to Objectives; and
+// the notes survive a save.
+void check_objective_notes(void) {
+    for (unsigned chapter = 0; chapter < CHAPTERS; chapter++) {
+        const StoryObjectives *goals = story_objectives(chapter);
+        require(goals->notes && goals->note_count && goals->note_count <= OBJECTIVE_NOTE_MAX,
+                "a chapter has no notes or too many");
+        for (unsigned i = 0; i < goals->note_count; i++) {
+            const ObjectiveNote *note = &goals->notes[i];
+            require(note->objective < goals->count && !goals->items[note->objective].passing,
+                    "a note belongs to no lasting objective");
+            require(label_width(note->where) <= 222, "a note's place is wider than the page");
+        }
+    }
+    static const struct {
+        unsigned game, seed;
+        const char *route;
+    } routes[] = {
+        {0, 7, "tests/fixtures/zork1-button-route.tsv"},
+        {1, 4372, "tests/fixtures/zork2-button-route.tsv"},
+        {2, 15, "tests/fixtures/zork3-button-route.tsv"},
+        {0, 7, "tests/fixtures/zork1-alternate-button-route.tsv"},
+        {1, 4372, "tests/fixtures/zork2-alternate-button-route.tsv"},
+        {2, 15, "tests/fixtures/zork3-alternate-button-route.tsv"},
+    };
+    route_command_check = check_notes_this_turn;
+    for (unsigned r = 0; r < sizeof routes / sizeof routes[0]; r++) {
+        replay_route_commands(routes[r].game, routes[r].route, routes[r].seed, "", 1);
+        require(z_object_count() < ITEM_OBJECT_LIMIT, "a story's objects reach the side record's clue bytes");
+    }
+    // Clues no route reads.
+    static const struct {
+        unsigned game, seed;
+        const char *route, *stop;
+        unsigned occurrence;
+        const char *commands[3];
+    } probes[] = {
+        {0, 7, "tests/fixtures/zork1-button-route.tsv", "enter magic boat", 1, {"read label"}},
+        {0, 7, "tests/fixtures/zork1-button-route.tsv", "take ancient map", 1, {"take ancient map", "read map"}},
+        {1, 4372, "tests/fixtures/zork2-button-route.tsv", "eat green cake", 1, {"read green cake", "read orange cake"}},
+        {1, 4372, "tests/fixtures/zork2-button-route.tsv", "walk through north wall", 1, {"read paper"}},
+        {2, 15, "tests/fixtures/zork3-button-route.tsv", "down", 6, {"read note"}},
+    };
+    for (unsigned p = 0; p < sizeof probes / sizeof probes[0]; p++) {
+        route_command_check = NULL;
+        replay_route_commands(probes[p].game, probes[p].route, probes[p].seed, probes[p].stop, probes[p].occurrence);
+        for (unsigned c = 0; c < 3 && probes[p].commands[c]; c++) {
+            award_command(probes[p].commands[c]);
+            check_notes_this_turn(probes[p].commands[c]);
+        }
+    }
+    route_command_check = NULL;
+    fixture = "Objective notes";
+    fixture_line = 0;
+    for (unsigned chapter = 0; chapter < CHAPTERS; chapter++) {
+        unsigned all = (1u << story_objectives(chapter)->note_count) - 1;
+        if (notes_checked[chapter] != all) {
+            fprintf(stderr, "Chapter %u notes never read: %x\n", chapter + 1, all & ~notes_checked[chapter]);
+            exit(EXIT_FAILURE);
+        }
+    }
+
+    // Zork I black book: kept as a note before the cyclops is met, but the
+    // cyclops waits until he is plain.
+    const char *cyclops = "It's all Greek to the cyclops";
+    replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "read black book", 1);
+    fixture = "Objective notes";
+    require(objective_row_of(cyclops) < 0, "the cyclops was listed before the book was read");
+    award_command("read black book");
+    require(notes_for(cyclops) == 1 && objective_row_of(cyclops) < 0,
+            "reading the book did not keep its note, or showed the cyclops too soon");
+    replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "ulysses", 1);
+    fixture = "Objective notes";
+    int row = objective_row_of(cyclops);
+    require(row >= 0 && notes_for(cyclops) == 1, "the cyclops had no note at the Cyclops Room");
+    open_hint_home();
+    require(open_next_steps(), "Objectives was not available at the Cyclops Room");
+    select_row((unsigned)row);
+    render();
+    require(footer_key_color(KEY_R, UI_GOLD), "Notes was dimmed for an objective with a note");
+    tap_button('r');
+    expect_screen(OBJECTIVE_NOTES);
+    render();
+    require(frame_has_label(8, 19, "The black book", UI_BACK), "the Notes page did not name where the note was read");
+    require(footer_key_color(KEY_DOWN, UI_GOLD), "the commandment did not scroll");
+    uint32_t before = golden_frame();
+    tap_button('d');
+    render();
+    require(golden_frame() != before, "Down did not scroll the notes");
+    tap_button('b');
+    expect_screen(OBJECTIVES);
+    require(nav.selected == (unsigned)row, "leaving the notes lost the chosen objective");
+    tap_button('r');
+    tap_button('a');
+    expect_screen(HINTS);
+    tap_button('b');
+    expect_screen(OBJECTIVES);
+    // An objective with no notes dims R and stays put.
+    int quiet = -1;
+    const ObjectiveList *list = story_objectives_list();
+    for (unsigned i = 0; i < list->count && quiet < 0; i++) {
+        const ObjectiveNote *notes[OBJECTIVE_NOTE_MAX];
+        if (!objective_notes_read_for(&list->items[i], notes)) quiet = (int)i;
+    }
+    require(quiet >= 0, "every objective had a note");
+    select_row((unsigned)quiet);
+    render();
+    require(!footer_key_color(KEY_R, UI_GOLD), "Notes was offered for an objective with none");
+    tap_button('r');
+    expect_screen(OBJECTIVES);
+    tap_button('b');
+    close_hint_home();
+
+    // Notes are saved with the run.
+    uint16_t read = world.clues_read;
+    require(read, "no notes were read by the Cyclops Room");
+    require(write_progress(), "could not save the notes");
+    world.clues_read = 0;
+    restore_saved_game();
+    finish_turn();
+    require(world.clues_read == read, "restoring the save lost the notes");
+
+    // Zork II riddle: reading it shows the objective, with its note.
+    const char *riddle = "Riddle me this";
+    replay_route_commands(1, "tests/fixtures/zork2-button-route.tsv", 4372, "se", 2);
+    fixture = "Objective notes";
+    require(objective_row_of(riddle) < 0 && !notes_for(riddle), "the riddle showed before the Riddle Room");
+    award_command("se");
+    require(objective_row_of(riddle) >= 0 && notes_for(riddle) == 1, "the riddle's words did not show its objective");
+    puts("Objective notes passed the story's words for all 15 clues, revealing, the Notes page, and save and restore.");
+}

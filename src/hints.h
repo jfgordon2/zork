@@ -74,6 +74,19 @@ typedef struct {
     unsigned counted, total; // total 0 when there is no count; shown as "counted/total"
 } ObjectiveDetail;
 
+// A clue the story shows the player, kept as a note on its objective in the
+// story's own words. It counts as read once a turn's reply contains `match`.
+// `where` names where it was read, and `text` is the part of the story's words
+// the note keeps, with a newline where the story starts a line and spaces after
+// it for the story's indent. A note that reveals shows its objective as found
+// once read; the rest wait until the objective shows, so they spoil nothing.
+enum { OBJECTIVE_NOTE_MAX = 16 };
+typedef struct {
+    uint8_t objective;
+    bool reveals;
+    const char *where, *match, *text;
+} ObjectiveNote;
+
 // A story's objectives, with the chapter's goal shown above them and the score
 // that completes it. `detail` fills in an objective's parts or count, or the
 // goal's when objective is NO_OBJECTIVE; NULL when the story has none.
@@ -83,6 +96,8 @@ typedef struct {
     const char *goal;
     uint16_t best_score;
     void (*detail)(unsigned objective, const uint8_t visited[VISITED_BYTES], ObjectiveDetail *detail);
+    const ObjectiveNote *notes;
+    unsigned note_count;
 } StoryObjectives;
 
 // A suggestion appears once the player has found the puzzle it is about and
@@ -140,5 +155,12 @@ void objectives_update(ObjectiveList *list, unsigned chapter, unsigned room, uns
 // when it has neither.
 void objective_detail(unsigned chapter, unsigned objective, const uint8_t visited[VISITED_BYTES],
                       ObjectiveDetail *detail);
+// Marks in read the notes whose clue this reply shows, and in found the
+// objectives those that reveal belong to.
+void objective_notes_read(unsigned chapter, const char *response, uint16_t *read, uint32_t *found);
+// The objective's notes that have been read, in story order, up to
+// OBJECTIVE_NOTE_MAX of them; returns how many.
+unsigned objective_notes(unsigned chapter, unsigned objective, uint16_t read,
+                         const ObjectiveNote *notes[OBJECTIVE_NOTE_MAX]);
 
 #endif
