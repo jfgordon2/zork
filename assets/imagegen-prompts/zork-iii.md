@@ -1010,7 +1010,10 @@ The museum edit requested the reverse shape with green-gray masonry and warm
 light. Both edits preserved the rooms' camera and surrounding architecture.
 Selected areas were reduced to native size and blended into the original
 backgrounds. The Great Door's closed wall uses the same revised door placement.
-See `qa/museum-cleft-review.png` for the mGBA views.
+For the closed Great Door state, ImageGen filled the cleft on the revised open
+view with fitted ochre blocks and aligned mortar courses. That wall section
+replaces only the blank right edge; the door and the rest of the hall remain
+fixed. See `qa/museum-cleft-review.png` for the mGBA views.
 Door interiors are composited into fixed frames. The gallery captures for this
 revision are checked separately from the source images.
 
