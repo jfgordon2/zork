@@ -434,6 +434,10 @@ static const ObjectiveNote zork1_notes[] = {
     {Z1_MAP, true, "The ancient map", "The map shows a forest with three clearings.",
      "The map shows a forest with three clearings. The largest clearing contains a house. Three paths leave the "
      "large clearing. One of these paths, leading southwest, is marked \"To Stone Barrow\"."},
+    // Fed the lunch, the cyclops says what else would satisfy him.
+    {Z1_CYCLOPS, true, "Cyclops Room, after the lunch", "But oh, could I use a drink.",
+     "The cyclops says \"Mmm Mmm. I love hot peppers! But oh, could I use a drink. Perhaps I could drink the blood "
+     "of that thing.\""},
 };
 enum { Z1_NOTES = sizeof zork1_notes / sizeof *zork1_notes };
 _Static_assert((unsigned)Z1_NOTES <= (unsigned)OBJECTIVE_NOTE_MAX, "Zork I has too many notes");

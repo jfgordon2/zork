@@ -1071,6 +1071,9 @@ void check_objective_notes(void) {
          {"e", "take flask", "read red cake through flask", "read orange cake through flask", "w",
           "read blue cake through flask"}},
         {2, 15, "tests/fixtures/zork3-button-route.tsv", "down", 6, {"read note"}},
+        {1, 4372, "tests/fixtures/zork2-button-route.tsv", "open purple book", 1, {"read white book"}},
+        {1, 4372, "tests/fixtures/zork2-button-route.tsv", "apply repellent to me", 1, {"read repellent"}},
+        {2, 15, "tests/fixtures/zork3-button-route.tsv", "turn dial to 4", 1, {"read book"}},
     };
     for (unsigned p = 0; p < sizeof probes / sizeof probes[0]; p++) {
         route_command_check = NULL;
@@ -1080,6 +1083,10 @@ void check_objective_notes(void) {
             check_notes_this_turn(probes[p].commands[c]);
         }
     }
+    // The cyclops asks for a drink only once he has eaten the lunch.
+    restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/cyclops-food-start.sav");
+    award_command("give lunch to cyclops");
+    check_notes_this_turn("give lunch to cyclops");
     route_command_check = NULL;
     fixture = "Objective notes";
     fixture_line = 0;
@@ -1158,5 +1165,5 @@ void check_objective_notes(void) {
     require(objective_row_of(riddle) < 0 && !notes_for(riddle), "the riddle showed before the Riddle Room");
     award_command("se");
     require(objective_row_of(riddle) >= 0 && notes_for(riddle) == 1, "the riddle's words did not show its objective");
-    puts("Objective notes passed the story's words for all 18 clues, revealing, the Notes page, and save and restore.");
+    puts("Objective notes passed the story's words for all 22 clues, revealing, the Notes page, and save and restore.");
 }

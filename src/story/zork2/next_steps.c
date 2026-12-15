@@ -113,6 +113,15 @@ static const ObjectiveNote zork2_notes[] = {
      "Otherwise, you're on your own!"},
     {Z2_MENHIR, true, "Menhir Room", "On this side of the menhir is carved an ornate letter \"F\".",
      "On this side of the menhir is carved an ornate letter \"F\"."},
+    // The white book tells how the wand moves the menhir; read early, these two wait
+    // until their objectives are plain.
+    {Z2_MENHIR, false, "Library, the white book", "chanting the appropriate magic words",
+     "It is written in an unfamiliar tongue and details the use of various magical objects, chiefly the so-called "
+     "\"magic wand\". Apparently these devices work by pointing them at the object to be ensorcelled, and then "
+     "chanting the appropriate magic words. (It's truly amazing how credulous these ancients were, isn't it?)"},
+    {Z2_CRYPT, false, "The grue repellent label", "Use only in place of death!",
+     "Instructions for use: Apply liberally to creature to be protected. Duration of effect is unpredictable. Use "
+     "only in place of death!"},
 };
 enum { Z2_NOTES = sizeof zork2_notes / sizeof *zork2_notes };
 _Static_assert((unsigned)Z2_NOTES <= (unsigned)OBJECTIVE_NOTE_MAX, "Zork II has too many notes");
