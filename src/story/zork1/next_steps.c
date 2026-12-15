@@ -395,7 +395,6 @@ static void zork1_objective_detail(unsigned objective, const uint8_t visited[VIS
             detail->counted += holder == ZORK1_TROPHY_CASE;
         }
         detail->total = ZORK1_TREASURE_COUNT;
-        detail->count_label = "treasures in the case";
     } else if (objective == Z1_DAM) {
         objective_part(detail, "Light the green bubble", true, z_global(ZORK1_DAM_BUTTON_ON));
         objective_part(detail, "Turn the bolt", true, z_global(ZORK1_SLUICES_OPEN));

@@ -445,7 +445,6 @@ static void zork2_objective_detail(unsigned objective, const uint8_t visited[VIS
         unsigned gifts = z_global(ZORK2_DEMON_GIFTS);
         detail->counted = gifts < ZORK2_DEMON_GIFTS_NEEDED ? gifts : ZORK2_DEMON_GIFTS_NEEDED;
         detail->total = ZORK2_DEMON_GIFTS_NEEDED;
-        detail->count_label = "treasures given to the demon";
     } else if (objective == Z2_DRAGON) {
         bool melted = z_global(ZORK2_GLACIER_MELTED);
         unsigned dragon = z_parent(ZORK2_DRAGON);
@@ -471,7 +470,6 @@ static void zork2_objective_detail(unsigned objective, const uint8_t visited[VIS
         for (unsigned i = 0; i < 3; i++) placed += z_parent(spheres[i][0]) == spheres[i][1];
         detail->counted = z_parent(ZORK2_OBSIDIAN_STAND) ? 3 : placed;
         detail->total = 3;
-        detail->count_label = "spheres set on their stands";
     } else if (objective == Z2_VOLCANO) {
         bool narrow = visited_has(visited, ZORK2_NARROW_LEDGE), wide = visited_has(visited, ZORK2_WIDE_LEDGE);
         bool lifted = z_global(ZORK2_BALLOON_INFLATED) || narrow || wide;

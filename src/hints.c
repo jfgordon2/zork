@@ -139,7 +139,7 @@ void objectives_update(ObjectiveList *list, unsigned chapter, unsigned room, uns
     if (!list) return;
 
     // Warnings, then this room's, then the rest still open, then those done.
-    list->count = list->open = list->done = 0;
+    list->count = 0;
     for (unsigned pass = 0; pass < 4; pass++)
         for (unsigned i = 0; i < goals->count; i++) {
             uint32_t bit = 1u << i;
@@ -164,7 +164,5 @@ void objectives_update(ObjectiveList *list, unsigned chapter, unsigned room, uns
             unsigned rank = row.now ? 0 : row.here ? 1 : row.done ? 3 : 2;
             if (rank != pass) continue;
             list->items[list->count++] = row;
-            if (row.done) list->done++;
-            else list->open++;
         }
 }

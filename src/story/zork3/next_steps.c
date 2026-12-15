@@ -245,7 +245,6 @@ static void zork3_objective_detail(unsigned objective, const uint8_t visited[VIS
     if (objective == Z3_GEAR) {
         detail->counted = zork3_gear_carried(ZORK3_PLAYER);
         detail->total = ZORK3_GEAR_COUNT;
-        detail->count_label = "of his things carried";
         return;
     }
     if (objective != Z3_MIRROR) return;

@@ -71,8 +71,7 @@ typedef struct { const char *text; bool shown, done; } ObjectivePart;
 typedef struct {
     ObjectivePart parts[OBJECTIVE_PART_MAX];
     unsigned part_count;
-    unsigned counted, total; // total 0 when there is no count
-    const char *count_label; // what is counted, after "n of m"
+    unsigned counted, total; // total 0 when there is no count; shown as "counted/total"
 } ObjectiveDetail;
 
 // A story's objectives, with the chapter's goal shown above them and the score
@@ -127,7 +126,7 @@ typedef struct {
 } TrackedObjective;
 typedef struct {
     TrackedObjective items[OBJECTIVE_MAX];
-    unsigned count, open, done;
+    unsigned count;
 } ObjectiveList;
 
 const StoryObjectives *story_objectives(unsigned chapter);
