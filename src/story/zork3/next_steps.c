@@ -90,6 +90,10 @@ static const ObjectiveNote zork3_notes[] = {
      "decided to place the remaining jewels in a safer location. Interestingly, he placed his most prized "
      "possesion, an incredibly gaudy crown, in a locked safe in a volcano specifically hollowed out for that "
      "purpose."},
+    {Z3_PARAPET, true, "The lore book", "The Dungeon and Treasury of Zork.",
+     "The book seems to will itself open to a specific page. It shows a picture of eight small rooms located around "
+     "a great circle of flame. All are identical save one, which has a bronze door leading to a room bathed in "
+     "golden light. A legend beneath the picture says \"The Dungeon and Treasury of Zork.\""},
 };
 enum { Z3_NOTES = sizeof zork3_notes / sizeof *zork3_notes };
 _Static_assert((unsigned)Z3_NOTES <= (unsigned)OBJECTIVE_NOTE_MAX, "Zork III has too many notes");
