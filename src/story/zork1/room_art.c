@@ -572,8 +572,8 @@ static const RoomAnchor zork1_anchors[] = {
     {ZORK1_FRIGID_RIVER_182, ZORK1_RIVER, 20, 65, 200, 22},
     {ZORK1_SANDY_BEACH, ZORK1_WATER_6, 2, 44, 100, 22},
     {ZORK1_SANDY_BEACH, ZORK1_RIVER, 2, 44, 100, 22},
-    {ZORK1_SHORE, ZORK1_WATER_6, 2, 48, 139, 41},
-    {ZORK1_SHORE, ZORK1_RIVER, 2, 48, 139, 41},
+    {ZORK1_SHORE, ZORK1_WATER_6, 99, 48, 139, 41},
+    {ZORK1_SHORE, ZORK1_RIVER, 99, 48, 139, 41},
     {ZORK1_FALLS, ZORK1_WATER_6, 108, 63, 59, 26},
 
     // Zork I house and forest landmarks.

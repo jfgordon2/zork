@@ -39,7 +39,7 @@ static void draw_z3_jewel_display(unsigned room, const Color *background,
     static const unsigned jewels[] = {ZORK3_GOLDEN_RING, ZORK3_KNIFE, ZORK3_SCEPTRE};
     static const int8_t shifts[] = {-10, 0, 10};
     bool behind_cage = background == art_jewel_room;
-    int center = behind_cage ? 106 : 120;
+    int center = behind_cage ? 133 : 119;
     int baseline = behind_cage ? 71 : 66;
     bool focused_drawn = false;
     for (unsigned i = 0; i < sizeof(jewels) / sizeof(jewels[0]); i++) {
@@ -55,7 +55,7 @@ static void draw_z3_jewel_display(unsigned room, const Color *background,
     // of the background art; copying their original pixels keeps the props behind
     // the cage instead of making them appear to float in front of it.
     if (behind_cage) {
-        static const uint8_t bars[] = {98, 99, 100, 111, 112, 113, 122, 123, 124};
+        static const uint8_t bars[] = {115, 116, 117, 126, 127, 128, 139, 140, 141};
         for (int row = baseline - 10; row <= baseline; row++) {
             unsigned source_row = (unsigned)(row - 5);
             for (unsigned i = 0; i < sizeof(bars); i++) {
@@ -308,27 +308,27 @@ static void draw_jewel_room_door(unsigned room, unsigned focused) {
         return;
     bool unfinished = room == ZORK3_JEWEL_PAST;
     bool open = z_attr(ZORK3_STONE_DOOR, ATTR_OPEN);
-    // The west exit is seen on the right, matching the unfinished room.
-    int x = unfinished ? 202 : 201, y = 31;
+    // Facing the cage, the west exit is on the left wall in both eras.
+    int x = 13, y = 31;
     int width = unfinished ? 25 : 26, height = unfinished ? 49 : 48;
     if (open) {
         Color edge = unfinished ? RGB(132, 87, 59) : RGB(79, 106, 92);
         if (unfinished)
             fill(x + 1, y + 1, width - 2, height - 2, RGB(47, 31, 34));
         // Preserve the arch in the finished Jewel Room. The slab is seen
-        // edge-on against the right jamb, with the threshold below it.
-        fill(x + width - 6, y + 3, 4, height - 4, edge);
-        fill(x + width - 5, y + 3, 1, height - 4,
+        // edge-on against the left jamb, with the threshold below it.
+        fill(x + 2, y + 3, 4, height - 4, edge);
+        fill(x + 4, y + 3, 1, height - 4,
              unfinished ? RGB(158, 105, 66) : RGB(100, 122, 103));
-        fill(x + 2, y + height - 2, width - 6, 1, edge);
+        fill(x + 4, y + height - 2, width - 6, 1, edge);
     } else if (!unfinished) {
         box(x, y, width, height, RGB(53, 72, 67), RGB(100, 113, 96));
         fill(x + 2, y + 2, width - 4, 1, RGB(127, 135, 112));
-        fill(x + 3, y + 4, 1, height - 8, RGB(72, 91, 80));
-        fill(x + width - 4, y + 3, 2, height - 6, RGB(36, 55, 53));
+        fill(x + width - 4, y + 4, 1, height - 8, RGB(72, 91, 80));
+        fill(x + 2, y + 3, 2, height - 6, RGB(36, 55, 53));
         for (int row = 5; row < height - 3; row++) {
             int grain = (row * 7) % 9;
-            fill(x + 5 + grain, y + row, 4, 1, RGB(57 + grain, 75 + grain, 69 + grain));
+            fill(x + width - 9 - grain, y + row, 4, 1, RGB(57 + grain, 75 + grain, 69 + grain));
         }
     }
     if (focused == ZORK3_STONE_DOOR) focus_feature_box(ZORK3_STONE_DOOR, x - 1, y - 1, width + 2, height + 2, 3);
@@ -616,7 +616,7 @@ static const ItemPlacement zork3_placements[] = {
     {ZORK3_CLIFF_TOP, ZORK3_VALUABLES, ZORK3_CLIFF_TOP_MAN, {164, 83}, true, NULL},
     {ZORK3_TECHNOLOGY_PRESENT, ZORK3_GOLD_MACHINE, ZORK3_TECHNOLOGY_PRESENT, {120, 86}, true, NULL},
     {ZORK3_MUSEUM_ENTRANCE_PRESENT, ZORK3_GOLD_MACHINE, ZORK3_MUSEUM_ENTRANCE_PRESENT, {142, 84}, true, NULL},
-    {ZORK3_JEWEL_PRESENT, ZORK3_GOLD_MACHINE, ZORK3_JEWEL_PRESENT, {200, 86}, true, NULL},
+    {ZORK3_JEWEL_PRESENT, ZORK3_GOLD_MACHINE, ZORK3_JEWEL_PRESENT, {39, 86}, true, NULL},
     {ZORK3_JUNCTION, ZORK3_SWORD_ROCK, ZORK3_JUNCTION, {145, 86}, true, NULL},
     {ZORK3_FLATHEAD_OCEAN_181, ZORK3_VIAL, ZORK3_FLATHEAD_OCEAN_181, {174, 85}, true, NULL},
     {ZORK3_CLIFF_TOP, ZORK3_WAYBREAD, ZORK3_CLIFF_TOP, {92, 78}, true, NULL},
@@ -718,8 +718,8 @@ static const RoomAnchor zork3_anchors[] = {
     {ZORK3_PARAPET, ZORK3_PARAPET_206, 4, 65, 232, 20},
     {ZORK3_PRISON_CELL, ZORK3_BRONZE_DOOR, 108, 15, 42, 39},
     {ZORK3_BUTTON_ROOM, ZORK3_STAIRS, 84, 57, 72, 27},
-    {ZORK3_JEWEL_PRESENT, ZORK3_MACHINE_SEAT, 112, 59, 26, 16},
-    {ZORK3_JEWEL_PRESENT, ZORK3_BRONZE_PLAQUE, 100, 24, 26, 15},
+    {ZORK3_JEWEL_PRESENT, ZORK3_MACHINE_SEAT, 102, 59, 26, 16},
+    {ZORK3_JEWEL_PRESENT, ZORK3_BRONZE_PLAQUE, 114, 24, 26, 15},
     {ZORK3_DUNGEON_ENTRANCE, ZORK3_WOODEN_WALL, 8, 34, 57, 44},
     {ZORK3_DUNGEON_ENTRANCE, ZORK3_PANEL_147, 71, 42, 18, 19},
     {ZORK3_CRYSTAL_GROTTO, ZORK3_ROCK_STRUCTURE, 10, 30, 67, 46},
@@ -743,8 +743,8 @@ static const RoomAnchor zork3_anchors[] = {
     {ZORK3_ROYAL_HALL, ZORK3_ROYAL_SEAL, 175, 20, 42, 36},
     {ZORK3_LAND_OF_SHADOW_69, ZORK3_RUBBLE, 94, 46, 62, 31},
     {ZORK3_LAND_OF_SHADOW_69, ZORK3_STONE_WALL, 5, 20, 230, 54},
-    {ZORK3_WEST_SHORE, ZORK3_REEDS, 146, 66, 34, 21},
-    {ZORK3_WEST_SHORE, ZORK3_LAKE_223, 106, 45, 126, 32},
+    {ZORK3_WEST_SHORE, ZORK3_REEDS, 60, 66, 34, 21},
+    {ZORK3_WEST_SHORE, ZORK3_LAKE_223, 8, 45, 126, 32},
     {ZORK3_NARROW_GUARDIANS_EAST, ZORK3_PANEL_147, 13, 30, 55, 38},
     {ZORK3_NARROW_GUARDIANS_WEST, ZORK3_DUNGEON_DOOR, 13, 30, 55, 38},
     {ZORK3_ENGRAVINGS_ROOM, ZORK3_RUNES, 41, 23, 62, 32},
@@ -772,10 +772,10 @@ static const RoomAnchor zork3_anchors[] = {
     {ZORK3_HALLWAY_169, ZORK3_MIRROR, 165, 25, 28, 42},
     {ZORK3_HALLWAY_169, ZORK3_STONE_CHANNEL, 117, 66, 6, 11},
     // Jewel Room (947): the cage, its plaque, and the pedestal.
-    {ZORK3_JEWEL_947, ZORK3_STEEL_CAGE, 52, 15, 114, 75},
-    {ZORK3_JEWEL_947, ZORK3_BRONZE_PLAQUE, 101, 23, 24, 14},
-    {ZORK3_JEWEL_947, ZORK3_PEDESTAL, 89, 69, 36, 21},
-    {ZORK3_JEWEL_PRESENT, ZORK3_PEDESTAL, 89, 69, 36, 21},
+    {ZORK3_JEWEL_947, ZORK3_STEEL_CAGE, 74, 15, 114, 75},
+    {ZORK3_JEWEL_947, ZORK3_BRONZE_PLAQUE, 115, 23, 24, 14},
+    {ZORK3_JEWEL_947, ZORK3_PEDESTAL, 115, 69, 36, 21},
+    {ZORK3_JEWEL_PRESENT, ZORK3_PEDESTAL, 115, 69, 36, 21},
     // Land of Shadow clifftop: the ruined north wall and the rubble crossing.
     {ZORK3_LAND_OF_SHADOW_170, ZORK3_STONE_WALL, 119, 29, 65, 16},
     {ZORK3_LAND_OF_SHADOW_170, ZORK3_RUBBLE, 182, 36, 45, 18}, // rubble at the inland end of the wall
@@ -789,16 +789,16 @@ static const RoomAnchor zork3_anchors[] = {
     {ZORK3_TECHNOLOGY_947, ZORK3_WOODEN_DOOR_82, 85, 26, 69, 37},
     // Aqueduct View: the aqueduct arches across the east side.
     {ZORK3_AQUEDUCT_VIEW, ZORK3_AQUEDUCT_156, 115, 15, 125, 70},
-    {ZORK3_JEWEL_PAST, ZORK3_PEDESTAL, 104, 60, 31, 13},
-    {ZORK3_JEWEL_PAST, ZORK3_ROBOT, 164, 54, 35, 26},
+    {ZORK3_JEWEL_PAST, ZORK3_PEDESTAL, 105, 60, 31, 13},
+    {ZORK3_JEWEL_PAST, ZORK3_ROBOT, 41, 54, 35, 26},
     {ZORK3_SOUTH_CORRIDOR, ZORK3_BRONZE_DOOR, 91, 28, 58, 33},
     {ZORK3_SOUTH_SHORE, ZORK3_LAKE_223, 128, 32, 109, 44},
     {ZORK3_LAKE, ZORK3_FISH, 119, 63, 25, 12},
     {ZORK3_MINE_DEAD_END, ZORK3_LADDER, 119, 50, 22, 20},
 
     // Zork III lake-side stair and water surface.
-    {ZORK3_LAKE_SHORE, ZORK3_LAKE_223, 62, 33, 127, 50},
-    {ZORK3_LAKE_SHORE, ZORK3_STAIRS, 168, 45, 72, 46},
+    {ZORK3_LAKE_SHORE, ZORK3_LAKE_223, 51, 33, 127, 50},
+    {ZORK3_LAKE_SHORE, ZORK3_STAIRS, 0, 45, 72, 46},
 
     // The room inside the mirror has several small, individually selectable props.
     {ZORK3_MIRROR_INTERIOR, ZORK3_SHORT_POLE, 18, 40, 14, 18},

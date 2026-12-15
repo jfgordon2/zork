@@ -343,8 +343,8 @@ All three are independent 240×102 production plates; the game shows source rows
 Their style references are `z1_river_valley.png`, `z1_river_beach.png`, `aragain_falls.png`,
 `z1_sandy_beach.png`, `z1_canyon_bottom.png`, `cavern.png`, and `z1_reservoir_south.png`.
 
-- **Z1 room 40, Shore (`z1_shore.png`):** east-bank path with the river on the left,
-  running north-south and bending west toward Aragain Falls. Preserve a continuous walking
+- **Z1 room 40, Shore (`z1_shore.png`):** east-bank path with the river on the right (the art was flipped
+  after generation), running north-south and bending west toward Aragain Falls. Preserve a continuous walking
   surface, chalk cliffs, treacherous water, and clear foreground for item overlays.
 - **Z1 room 67, Stream View (`z1_stream_view.png`):** a modest damp-rock stream flowing
   west to east, with the path following it and bending toward Reservoir South. Keep a low

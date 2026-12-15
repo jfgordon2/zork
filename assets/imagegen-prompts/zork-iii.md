@@ -36,6 +36,7 @@ These prompts were reconstructed from the production PNGs and bundled Zork III s
 - Room: Lake Shore.
 - In-game description:
   > You are in a wide cavern on the north shore of a small lake. Some polished stone steps lead to the southeast and a sheer rock face prevents any movement around the lake to the southwest. The cavern is dimly lit from above.
+- The production art was flipped left to right after generation. Facing the lake to the south, the steps to the southeast now sit on the left and the rock face to the southwest on the right.
 
 > **Saved ImageGen prompt:** An atmospheric first-person 16-bit clustered pixel-art background for an authentic Game Boy Advance fantasy adventure. Landscape wide composition with the key props confined to the middle horizontal band so it reads at a 240 by 76 pixel viewport after cropping. Deliberate chunky, hand-clustered pixels, subdued early-1990s fantasy palette, readable shapes in deep shadow, no UI, text, letters, borders, numbers, watermarks, people, characters, or collectible props. North shore of a silent underground lake in an open wide cavern. At left a dark sheer basalt rock face meets still blue-green water, on the right polished ancient pale stone steps rise southeast. Ripples, dim cold diffused light from somewhere above, a small wedge of damp clear rock in the center foreground. Subdued slate cyan, deep indigo and gray with restrained pale reflections. No vessels or objects in the water.
 
@@ -45,6 +46,7 @@ These prompts were reconstructed from the production PNGs and bundled Zork III s
 - In-game description:
   > You are in a high-ceilinged chamber in the middle of which sits a tall, round steel cage, which is securely locked. In the middle of the cage is a pedestal on which sit the Crown Jewels of the Great Underground Empire: a sceptre, a jewelled knife, and a golden ring. A small bronze plaque, now tarnished, is on the cage.
 - The cage, pedestal, and plaque are built into the background; the Crown Jewels are separate sprites placed inside the cage.
+- The production art was flipped left to right after generation, so the west doorway sits on the left wall beside the cage.
 
 > **Saved ImageGen prompt:** An atmospheric first-person 16-bit clustered pixel-art background for an authentic Game Boy Advance fantasy adventure. Landscape wide composition with the key props confined to the middle horizontal band so it reads at a 240 by 76 pixel viewport after cropping. Deliberate chunky, hand-clustered pixels, subdued early-1990s fantasy palette, readable shapes in deep shadow, no UI, text, letters, borders, numbers, watermarks, people, characters, or collectible props. High-ceilinged circular stone vault in a fallen underground empire. At center a tall round locked steel-bar cage, its lower bars and latch visible in the middle band, a low bare stone pedestal inside. A small blank tarnished bronze plaque is fastened to the cage. Side of room at right remains open and empty for game sprites, no machinery, people or jewels baked into background. Dim atmospheric amber reflected through dusty teal vault stone, large distinct shapes.
 
@@ -145,6 +147,7 @@ These prompts were reconstructed from the production PNGs and bundled Zork III s
 - In-game description:
   > You are in a high-ceilinged chamber, in the center of which is a pedestal which is the intended home of the Crown Jewels of the Great Underground Empire: a jewelled knife, a golden ring, and the royal sceptre. The room is, by appearances, unfinished.
   > Through the door you can hear voices which, from their sound, belong to military or police personnel.
+- The production art was flipped left to right after generation, so the doorway west sits on the left wall, matching the present-day Jewel Room.
 
 > **Reconstructed ImageGen prompt:** Create Zork III room 179, the unfinished Jewel Room, matching the production reference's broad high-ceilinged chamber cut from warm gray-brown stone. Show rough, partly unfinished masonry and a recessed doorway at the back. Center one low, empty stone pedestal on the floor as the intended display place for the Crown Jewels. Keep the pedestal top bare: the jewelled knife, golden ring and royal sceptre are separate game sprites and must not be painted into the background. Suggest a large vaulted volume without adding decorative exhibits. Detailed late-16-bit clustered pixels, native 240×102, with the pedestal and clear walking floor in rows 10–85. No cage, characters, guards, other props, legible writing, UI or border.
 
@@ -287,6 +290,7 @@ These prompts were reconstructed from the production PNGs and bundled Zork III s
 - Room: Zork III room 140, Western Shore. [Production reference](../z3_west_shore.png).
 - In-game description:
   > You are on the western shore of the lake. The ground here is quite hard, but a few sickly reeds manage to grow near the water's edge. The only path leads into the rock to the south.
+- The production art was flipped left to right after generation: the water is now on the left and the path south on the right.
 
 > **Reconstructed ImageGen prompt:** Create Zork III room 140, Western Shore, matching the production reference's rocky edge of an underground lake. A hard stone shelf fills the foreground and curves beside still blue-green water on the right. A few weak, sickly reeds grow at the water's edge. At the left, one dark path enters the rock to the south; do not add another shore route. Use cool teal water light against brown-gray cavern stone. Detailed late-16-bit clustered pixels, native 240×102. No boats, people, other plants, props, text, UI or border.
 
@@ -436,6 +440,7 @@ These prompts were reconstructed from the production PNGs and bundled Zork III s
 - Room: Zork III room 136, Great Door. [Production reference](../z3_great_door.png).
 - In-game description:
   > You are in the southern half of a monumental hall. To the east lies a tremendous iron door which appears to be rusted shut.
+- The view through the northern arch was recoloured after generation to the Royal Hall's pale marble, so the arch shows the hall it leads to.
 
 > **Reconstructed ImageGen prompt:** Create Zork III room 136, Great Door, matching the production reference's southern half of a monumental underground hall. Use an imposing first-person view through a broad vaulted stone corridor, with a huge closed rusted iron door dominating the east wall at right. Keep the northern archway open as the way onward, and leave a narrow area of rough wall immediately beside the iron door where a natural rock cleft can be revealed in a later game state. Amber light grazes the old masonry; use detailed late-16-bit clustered pixels, native 240×102. No extra doors, furniture, people, props, lettering, UI or border.
 

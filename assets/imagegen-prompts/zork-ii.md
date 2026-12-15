@@ -1333,6 +1333,7 @@ These saved scene prompts describe backgrounds selected by story title when no `
 - In-game description and state event:
   > The anteroom is large and empty. Marble bas reliefs depict the stirring times and afterlife of the Flatheads (the latter a bit optimistically). The exit is to the west. A huge marble door stands to the south. The door is closed. Above the door is the cryptic inscription: “Feel Free”.
   > When opened: “The crypt door squeaks open.”
+- Both plates were flipped left to right after generation, so the western arch sits on the right of the south-facing view.
 
 > **Reconstructed prompt:** Create the closed Crypt Anteroom as an empty, formal marble chamber in late-16-bit clustered pixel art, native 240×102. The far wall has one huge ornate marble door centered to the south, with shallow bas-relief panels depicting the Flatheads' history on both sides; keep only the western arch as a passage. Place a narrow carved inscription band above the door, but do not render legible letters. Use cool gray marble, deep blue-gray recesses, and soft warm highlights on the floor. Then make the open-state version by changing only the central door to a dark open passage; preserve the camera, reliefs, walls, western exit, floor, lighting, and proportions exactly. No figures, loose objects, UI, or border.
 
