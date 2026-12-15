@@ -150,6 +150,7 @@ int main(int argc, char **argv) {
     check_next_steps_spirit();
     check_objectives_tracker();
     check_objective_stages();
+    check_objective_gaps();
     check_ride_next_steps();
     check_guide_next_steps();
     check_pause_from_room_menus();

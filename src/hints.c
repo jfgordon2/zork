@@ -36,10 +36,14 @@ const ContextHint *context_hint(unsigned chapter, unsigned room, const Targets *
 
 static const HintEntry *hint_find_topic(unsigned chapter, const char *title);
 
+// The room this turn started in, while objectives_update collects; 0 otherwise.
+static unsigned collect_came_from;
+
 void next_steps_collect(NextStepList *list, unsigned chapter, unsigned room,
                         const uint8_t visited[VISITED_BYTES]) {
     list->count = 0;
     list->room = room;
+    list->came_from = collect_came_from;
     list->visited = visited;
     list->objective = NO_OBJECTIVE;
     list->found = list->done = 0;
@@ -116,11 +120,13 @@ static int objective_step(const NextStepList *steps, unsigned id, unsigned room)
     return best;
 }
 
-void objectives_update(ObjectiveList *list, unsigned chapter, unsigned room,
+void objectives_update(ObjectiveList *list, unsigned chapter, unsigned room, unsigned came_from,
                        const uint8_t visited[VISITED_BYTES], uint32_t *found, uint32_t *done) {
     const StoryObjectives *goals = story_objectives(chapter);
     NextStepList steps;
+    collect_came_from = came_from;
     next_steps_collect(&steps, chapter, room, visited);
+    collect_came_from = 0;
     uint32_t live = 0, passing = 0;
     for (unsigned i = 0; i < steps.count; i++)
         if (steps.items[i].objective < goals->count) live |= 1u << steps.items[i].objective;
@@ -133,7 +139,7 @@ void objectives_update(ObjectiveList *list, unsigned chapter, unsigned room,
     if (!list) return;
 
     // Warnings, then this room's, then the rest still open, then those done.
-    list->count = list->open = list->done = 0;
+    list->count = 0;
     for (unsigned pass = 0; pass < 4; pass++)
         for (unsigned i = 0; i < goals->count; i++) {
             uint32_t bit = 1u << i;
@@ -158,7 +164,5 @@ void objectives_update(ObjectiveList *list, unsigned chapter, unsigned room,
             unsigned rank = row.now ? 0 : row.here ? 1 : row.done ? 3 : 2;
             if (rank != pass) continue;
             list->items[list->count++] = row;
-            if (row.done) list->done++;
-            else list->open++;
         }
 }

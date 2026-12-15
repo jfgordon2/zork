@@ -593,17 +593,13 @@ void check_objectives_tracker(void) {
         append_text(score, sizeof score, best);
         append_text(score, sizeof score, "/");
         append_text(score, sizeof score, best);
-        // The goal's count sits after it, as wide as it can get ("19 of 19").
+        // The goal's count sits after it, as wide as it can get ("19/19").
         ObjectiveDetail goal_detail;
         objective_detail(chapter, NO_OBJECTIVE, world.visited, &goal_detail);
         int count_w = 0;
         if (goal_detail.total) {
-            char count[24];
-            number(count, (int)goal_detail.total);
-            append_text(count, sizeof count, " of ");
-            char total[8];
-            number(total, (int)goal_detail.total);
-            append_text(count, sizeof count, total);
+            char count[16];
+            counter_text(count, goal_detail.total, goal_detail.total);
             count_w = 6 + label_width(count);
         }
         if (8 + label_width(goals->goal) + count_w + 8 + label_width(score) > 232) {
@@ -618,7 +614,7 @@ void check_objectives_tracker(void) {
             }
             for (unsigned j = 0; j < i; j++)
                 require(strcmp(goal->title, goals->items[j].title), "two objectives share a title");
-            // Every part fits its indented line, and so does its count.
+            // Every part fits its indented line, and its count fits the panel's first line.
             ObjectiveDetail detail;
             objective_detail(chapter, i, world.visited, &detail);
             require(detail.part_count <= OBJECTIVE_PART_MAX, "an objective has too many parts");
@@ -628,17 +624,13 @@ void check_objectives_tracker(void) {
                     exit(EXIT_FAILURE);
                 }
             if (detail.total) {
-                char count[64];
-                number(count, (int)detail.total);
-                append_text(count, sizeof count, " of ");
-                char total[8];
-                number(total, (int)detail.total);
-                append_text(count, sizeof count, total);
-                require(OBJECTIVE_TITLE_X + label_width(goal->title) + 4 + label_width(count) <= OBJECTIVE_RIGHT,
-                        "an objective's count does not fit beside its title");
-                append_text(count, sizeof count, " ");
-                append_text(count, sizeof count, detail.count_label);
-                require(label_width(count) <= OBJECTIVE_TEXT_W, "an objective's count line is wider than its panel");
+                // The count shares the panel's first line with the objective's
+                // place and hint count, leaving both lines below for its step.
+                char count[16];
+                counter_text(count, detail.total, detail.total);
+                require(label_width(count) + 6 + label_width("99 hints") + 6 + label_width("Not explored yet") <=
+                            OBJECTIVE_TEXT_W,
+                        "an objective's count does not fit beside its place and hints");
             }
             NextStep step = {goal->room, (uint8_t)i, false, goal->step, goal->topic};
             if (goal->step) require(next_step_fits(&step), "an objective's step is longer than its panel");
@@ -744,6 +736,36 @@ static bool objective_screen_shows(const char *title, const char *text, Color co
     return shown;
 }
 
+// Opens Objectives on this objective and checks its panel's gold count, just
+// before the hint count on the first line, and that its step keeps both lines.
+static bool objective_panel_shows(const char *title, const char *count) {
+    const ObjectiveList *list = story_objectives_list();
+    unsigned id = objective_titled(title), row = 0;
+    while (row < list->count && list->items[row].id != id) row++;
+    require(row < list->count, "the objective was not listed");
+    const char *end, *step = list->items[row].step.text;
+    char second[64] = "";
+    const char *rest = wrap_line(step, OBJECTIVE_TEXT_W, &end);
+    if (*rest) {
+        wrap_line(rest, OBJECTIVE_TEXT_W, &end);
+        size_t n = (size_t)(end - rest) < sizeof second - 1 ? (size_t)(end - rest) : sizeof second - 1;
+        memcpy(second, rest, n);
+        second[n] = 0;
+    }
+    open_hint_home();
+    require(open_next_steps(), "Objectives was not available");
+    select_row(row);
+    render();
+    char amount[16];
+    next_step_amount(&list->items[row].step, amount);
+    int count_x = 226 - label_width(amount) - 6 - label_width(count);
+    bool shown = frame_has_label(count_x, OBJECTIVE_PANEL_Y + 3, count, UI_GOLD) &&
+                 (!second[0] || frame_has_label(14, OBJECTIVE_PANEL_Y + 23, second, UI_PAPER));
+    tap_button('b');
+    close_hint_home();
+    return shown;
+}
+
 // Objectives with stages list them under the objective as they become plain,
 // crossed out once done, with a dim line counting the ones not shown yet; the
 // trophy case and the demon's gifts count up; and the Zork I maze is tracked.
@@ -807,6 +829,7 @@ void check_objective_stages(void) {
     require(gifts.counted == 4, "the demon count was not 4 before the portrait");
     award_command("give portrait to demon");
     require(detail_of(demon).counted == 5, "giving the portrait did not count");
+    require(objective_panel_shows(demon, "5/10"), "the panel did not show 5/10 beside the hint count");
     replay_route_commands(1, "tests/fixtures/zork2-button-route.tsv", 4372, "demon, give me wand", 1);
     fixture = "Objective stages";
     require(detail_of(demon).counted == 10, "the demon count did not reach 10 of 10");
@@ -849,4 +872,96 @@ void check_objective_stages(void) {
     award_command("out");
     require(part_state(mirror, "Get out at the Dungeon Entrance") == 1, "leaving at the Dungeon Entrance was not crossed out");
     puts("Objective stages passed the maze, Hades, the Dam, the trophy case, the demon, the volcano and the mirror.");
+}
+
+// The six objectives added after the first stages: the Zork I mirrors, the
+// Zork II dragon, ruby, Tiny Room door and sphere stands, and the Dungeon
+// Master's things in Zork III.
+void check_objective_gaps(void) {
+    // Zork I mirrors: found at the mirror, done once rubbing it moves you.
+    const char *mirrors = "Find what the mirrors do";
+    bool done = true;
+    replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "north", 5);
+    fixture = "Objective gaps";
+    require(objective_listed(mirrors, &done) && !done, "the mirrors were not an open objective at the mirror");
+    award_command("rub mirror");
+    require(objective_listed(mirrors, &done) && done, "riding the mirror did not check off the mirrors");
+    replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "north", 5);
+    fixture = "Objective gaps";
+    award_command("break mirror with sword");
+    require(objective_listed(mirrors, &done) && done, "breaking the mirror did not close the mirrors");
+
+    // Zork II Tiny Room door: each step stays hidden until it is done.
+    const char *door = "Get through the Tiny Room's door";
+    replay_route_commands(1, "tests/fixtures/zork2-button-route.tsv", 4372, "put place mat under door", 1);
+    fixture = "Objective gaps";
+    require(part_state(door, "Slide the place mat under the door") == -1 &&
+                part_state(door, "Push the key out of the lock") == -1,
+            "a Tiny Room step showed before it was done");
+    award_command("put place mat under door");
+    require(part_state(door, "Slide the place mat under the door") == 1 &&
+                part_state(door, "Push the key out of the lock") == -1,
+            "sliding the mat under the door was not crossed out alone");
+    award_command("open metal lid");
+    award_command("put letter opener in keyhole");
+    require(part_state(door, "Push the key out of the lock") == 1 &&
+                part_state(door, "Pull the mat back with the key") == -1,
+            "pushing the key out was not crossed out");
+    award_command("take place mat");
+    require(part_state(door, "Pull the mat back with the key") == 1, "pulling the mat back was not crossed out");
+
+    // Zork II dragon: following, then led into the Ice Room; the ruby after.
+    const char *dragon = "Get past the dragon", *ruby = "Explore past the melted glacier";
+    replay_route_commands(1, "tests/fixtures/zork2-button-route.tsv", 4372, "attack dragon with elvish sword", 1);
+    fixture = "Objective gaps";
+    require(part_state(dragon, "Get the dragon to follow you") == -1, "the dragon's first step showed too soon");
+    require(!objective_listed(ruby, NULL), "the ruby objective showed before the glacier melted");
+    award_command("attack dragon with elvish sword");
+    award_command("south");
+    require(part_state(dragon, "Get the dragon to follow you") == 1 &&
+                part_state(dragon, "Lead it into the Ice Room") == -1,
+            "the dragon following was not crossed out alone");
+    replay_route_commands(1, "tests/fixtures/zork2-button-route.tsv", 4372, "take ruby", 1);
+    fixture = "Objective gaps";
+    require(part_state(dragon, "Lead it into the Ice Room") == 1, "leading the dragon to the ice was not crossed out");
+    require(objective_listed(ruby, &done) && !done, "the ruby was not an open objective once the glacier melted");
+    award_command("take ruby");
+    require(objective_listed(ruby, &done) && done, "taking the ruby did not check it off");
+
+    // Zork II stands: counts the spheres set on their stands.
+    const char *stands = "Use the Workroom's stands";
+    replay_route_commands(1, "tests/fixtures/zork2-button-route.tsv", 4372, "put clear sphere on diamond stand", 1);
+    fixture = "Objective gaps";
+    require(detail_of(stands).counted == 0 && detail_of(stands).total == 3, "the stands did not start at 0 of 3");
+    award_command("put clear sphere on diamond stand");
+    require(detail_of(stands).counted == 1, "the first sphere did not count");
+    award_command("put red sphere on ruby stand");
+    require(detail_of(stands).counted == 2, "the second sphere did not count");
+    require(objective_panel_shows(stands, "2/3"), "the panel did not show 2/3 beside the hint count");
+    award_command("put blue sphere on sapphire stand");
+    require(detail_of(stands).counted == 3, "the third sphere did not count after the stands vanished");
+
+    // Zork III gear: counts what the player carries of the old man's things.
+    const char *gear = "Gather the Dungeon Master's things";
+    replay_route_commands(2, "tests/fixtures/zork3-button-route.tsv", 15, "take cloak", 1);
+    fixture = "Objective gaps";
+    ObjectiveDetail things = detail_of(gear);
+    require(things.total == 7 && things.counted == 6, "the old man's things did not count 6 of 7 before the cloak");
+    award_command("take cloak");
+    require(detail_of(gear).counted == 7, "the cloak did not bring the count to 7 of 7");
+    replay_route_commands(2, "tests/fixtures/zork3-button-route.tsv", 15, "push pine panel", 1);
+    fixture = "Objective gaps";
+    award_command("push pine panel");
+    award_command("drop cloak");
+    award_command("out");
+    require(objective_listed(gear, &done) && !done && detail_of(gear).counted == 6,
+            "arriving without the cloak did not leave the old man's things open at 6 of 7");
+    require(objective_panel_shows(gear, "6/7"), "the panel did not show 6/7 beside the hint count");
+    replay_route_commands(2, "tests/fixtures/zork3-button-route.tsv", 15, "push pine panel", 1);
+    fixture = "Objective gaps";
+    award_command("push pine panel");
+    award_command("out");
+    require(objective_listed(gear, &done) && done,
+            "reaching the Dungeon Entrance with all seven did not check off the old man's things");
+    puts("Objective gaps passed the mirrors, the Tiny Room door, the dragon, the ruby, the stands and the old man's things.");
 }

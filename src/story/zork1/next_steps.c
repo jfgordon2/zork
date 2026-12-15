@@ -124,7 +124,7 @@ static bool zork1_carrying_flame(unsigned player) {
 // the treasures in it instead.
 enum {
     Z1_GHOST, Z1_HOUSE, Z1_WAY_DOWN, Z1_TREASURE_HOME, Z1_TROLL, Z1_WAY_UP, Z1_EGG, Z1_CANARY, Z1_DOME,
-    Z1_BOOK, Z1_MAZE, Z1_CYCLOPS, Z1_THIEF, Z1_GRATING, Z1_COFFIN, Z1_HADES, Z1_DAM, Z1_RESERVOIR, Z1_LOUD_ROOM,
+    Z1_BOOK, Z1_MIRRORS, Z1_MAZE, Z1_CYCLOPS, Z1_THIEF, Z1_GRATING, Z1_COFFIN, Z1_HADES, Z1_DAM, Z1_RESERVOIR, Z1_LOUD_ROOM,
     Z1_PLASTIC, Z1_RIVER, Z1_BUOY, Z1_SANDY_CAVE, Z1_RAINBOW, Z1_BAT, Z1_FLAME, Z1_COAL_MINE, Z1_TIMBER,
     Z1_MACHINE, Z1_DIAMOND_UP, Z1_MAP, Z1_OBJECTIVES
 };
@@ -161,6 +161,9 @@ static const Objective zork1_objective_list[Z1_OBJECTIVES] = {
                  "Can I get anywhere from the Dome Room?"},
     [Z1_BOOK] = {ZORK1_ALTAR, false, "Read the black book", "Find the black book again and read it.",
                  "How do I get past the Cyclops?"},
+    [Z1_MIRRORS] = {ZORK1_MIRROR_NORTH, false, "Find what the mirrors do",
+                    "Find out what is special about the mirror in the Mirror Room.",
+                    "Is there anything special about the mirror?"},
     [Z1_MAZE] = {ZORK1_MAZE_ENTRANCE, false, "Find your way through the maze", "Find the exit on the far side of the maze.",
                  "How do I get through the Maze?"},
     [Z1_CYCLOPS] = {ZORK1_CYCLOPS_ROOM, false, "Get past the cyclops", "Get past the cyclops in the Cyclops Room.",
@@ -274,6 +277,17 @@ void zork1_next_steps(NextStepList *list, unsigned player) {
     suggest(list, seen(list, ZORK1_DOME_ROOM) && !z_global(ZORK1_DOME_ROPE_TIED) &&
         !seen(list, ZORK1_TORCH_ROOM), ZORK1_DOME_ROOM,
             "Find a way down from the Dome Room.", "Can I get anywhere from the Dome Room?");
+    // The two Mirror Rooms are far apart on foot, so arriving in one straight
+    // from the other means the mirror carried you. A smashed mirror ends it.
+    bool mirror_north = seen(list, ZORK1_MIRROR_NORTH), mirror_south = seen(list, ZORK1_MIRROR_SOUTH);
+    bool mirror_ride = (list->room == ZORK1_MIRROR_NORTH && list->came_from == ZORK1_MIRROR_SOUTH) ||
+                       (list->room == ZORK1_MIRROR_SOUTH && list->came_from == ZORK1_MIRROR_NORTH);
+    bool mirror_over = mirror_ride || z_global(ZORK1_MIRROR_BROKEN);
+    track(list, Z1_MIRRORS, mirror_north || mirror_south, mirror_over);
+    // Once both rooms are known the step has done its job; the row keeps it.
+    suggest(list, (list->room == ZORK1_MIRROR_NORTH || list->room == ZORK1_MIRROR_SOUTH) &&
+                      !(mirror_north && mirror_south) && !z_global(ZORK1_MIRROR_BROKEN), list->room,
+            "Find out what is special about the mirror in the Mirror Room.", "Is there anything special about the mirror?");
     track(list, Z1_BOOK, seen(list, ZORK1_ALTAR), zork1_cyclops_clue_read());
     suggest(list, book_unread && book == player, 0,
             "Read the black book in your bag.", "How do I get past the Cyclops?");
@@ -381,7 +395,6 @@ static void zork1_objective_detail(unsigned objective, const uint8_t visited[VIS
             detail->counted += holder == ZORK1_TROPHY_CASE;
         }
         detail->total = ZORK1_TREASURE_COUNT;
-        detail->count_label = "treasures in the case";
     } else if (objective == Z1_DAM) {
         objective_part(detail, "Light the green bubble", true, z_global(ZORK1_DAM_BUTTON_ON));
         objective_part(detail, "Turn the bolt", true, z_global(ZORK1_SLUICES_OPEN));
