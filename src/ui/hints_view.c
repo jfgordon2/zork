@@ -419,7 +419,7 @@ void draw_objectives(void) {
 // The Notes page, laid out as lines: where each note was read, then its words
 // wrapped to the page, keeping the story's own line breaks and indents.
 enum { NOTE_WHERE, NOTE_TEXT, NOTE_BLANK, NOTE_GAP };
-enum { NOTE_LINE_MAX = 64, NOTES_TOP = 19, NOTES_BOTTOM = FOOT_Y - 2, NOTE_TEXT_X = 16, NOTE_TEXT_W = 200 };
+enum { NOTE_LINE_MAX = 64, NOTES_TOP = 19, NOTES_BOTTOM = FOOT_Y - 2, NOTE_TEXT_X = 16, NOTE_TEXT_W = 200, NOTE_HANG = 12 };
 typedef struct {
     uint8_t kind;
     uint8_t indent;
@@ -438,6 +438,11 @@ static unsigned note_lines(const ObjectiveNote *const *notes, unsigned count, No
         if (n) lines[total++] = (NoteLine){NOTE_GAP, 0, NULL, NULL};
         if (total < NOTE_LINE_MAX) lines[total++] = (NoteLine){NOTE_WHERE, 0, notes[n]->where, NULL};
         const char *text = notes[n]->text;
+        // In a note set out in lines, a line that wraps hangs its rest inward,
+        // so each line's first letter stays in one column (the black book's
+        // lines spell a name down the left edge).
+        bool set_in_lines = false;
+        for (const char *c = text; *c && !set_in_lines; c++) set_in_lines = *c == '\n';
         while (*text && total < NOTE_LINE_MAX) {
             unsigned spaces = 0;
             while (text[spaces] == ' ') spaces++;
@@ -449,10 +454,13 @@ static unsigned note_lines(const ObjectiveNote *const *notes, unsigned count, No
             // Each line the story starts keeps its indent while it wraps.
             int indent = (int)spaces * space;
             text += spaces;
+            bool first = true;
             while (*text && *text != '\n' && total < NOTE_LINE_MAX) {
                 const char *end;
-                const char *next = wrap_line(text, NOTE_TEXT_W - indent, &end);
-                lines[total++] = (NoteLine){NOTE_TEXT, (uint8_t)indent, text, end};
+                int line_indent = indent + (!first && set_in_lines && !spaces ? NOTE_HANG : 0);
+                const char *next = wrap_line(text, NOTE_TEXT_W - line_indent, &end);
+                lines[total++] = (NoteLine){NOTE_TEXT, (uint8_t)line_indent, text, end};
+                first = false;
                 // wrap_line skips the next line's indent, which this page keeps.
                 if (*end == '\n') {
                     text = end + 1;
