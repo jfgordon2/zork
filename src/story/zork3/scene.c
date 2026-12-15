@@ -33,7 +33,9 @@ const Color *zork3_scene(const char *room) {
     if (here == ZORK3_LAND_OF_SHADOW_30) return art_z3_land_of_shadow_30;
     if (here == ZORK3_LAND_OF_SHADOW_63) return art_z3_land_of_shadow_63;
     if (here == ZORK3_LAND_OF_SHADOW_123) return art_z3_land_of_shadow_123;
-    // The museum's other present-day room (173) still has an intact wall.
+    if (here == ZORK3_MUSEUM_ENTRANCE) return art_z3_museum_entrance_unfinished;
+    // Room 173 precedes the earthquake cleft.
+    if (here == ZORK3_MUSEUM_ENTRANCE_ALT) return art_museum_entrance;
     if (here == ZORK3_MUSEUM_ENTRANCE_PRESENT) return art_z3_museum_cleft;
     if (here == ZORK3_CREEPY_CRAWL) return art_z3_creepy_crawl;
     if (here == ZORK3_LAND_OF_SHADOW_69) return art_z3_land_of_shadow_69;
@@ -68,11 +70,15 @@ const Color *zork3_scene(const char *room) {
     if (here == ZORK3_SCENIC_VISTA) return art_z3_scenic_vista;
     if (here == ZORK3_ROOM_8) return art_z2_room8;
     if (here == ZORK3_TECHNOLOGY_PAST) return art_z3_technology_unfinished;
+    if (here == ZORK3_TECHNOLOGY_947) return art_z3_technology_open;
+    if (here == ZORK3_TECHNOLOGY_PRESENT) return art_z3_technology_later;
     if (here == ZORK3_JEWEL_PAST) return art_z3_jewel_unfinished;
+    if (here == ZORK3_JEWEL_947 || here == ZORK3_JEWEL_PRESENT) return art_z3_jewel_museum;
     if (here == ZORK3_TREASURY) return art_z3_treasury;
     if (here == ZORK3_CRYSTAL_GROTTO) return art_z3_crystal_grotto;
     if (here == ZORK3_FOGGY_ROOM) return art_z3_foggy_room;
-    if (here == ZORK3_GREAT_DOOR) return art_z3_great_door;
+    if (here == ZORK3_GREAT_DOOR)
+        return zork3_great_door_cleft_open() ? art_z3_great_door_cleft : art_z3_great_door;
     if (here == ZORK3_ENDLESS_STAIR) return art_z3_endless_stair;
     if (here == ZORK3_NORTH_CORRIDOR)
         return z_attr(ZORK3_CELL_DOOR, ATTR_OPEN) ? art_z3_marble_hall_prison_open : art_z3_marble_hall;
@@ -109,8 +115,7 @@ const Color *zork3_scene(const char *room) {
     if (text_equal(room, "Endless Stair")) return art_stairway;
     if (text_equal(room, "Junction")) return art_junction;
     if (text_equal(room, "Technology Museum")) return art_technology_museum;
-    if (text_equal(room, "Museum Entrance"))
-        return z_attr(ZORK3_STONE_DOOR, ATTR_OPEN) ? art_museum_entrance_open : art_museum_entrance;
+    if (text_equal(room, "Museum Entrance")) return art_museum_entrance;
     if (text_equal(room, "Inside Mirror")) return art_mirror_room_v2;
     if (text_equal(room, "Parapet")) return art_z3_parapet;
     if (text_equal(room, "Lake Shore")) return art_lake_shore;

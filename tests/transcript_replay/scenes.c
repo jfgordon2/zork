@@ -1,6 +1,8 @@
 #include "transcript_replay.h"
 #include "story/zork1/ids.h"
 #include "story/zork3/ids.h"
+#include "story/zork2/ids.h"
+#include "scenes.h"
 
 static unsigned qa_marker_count, qa_bad_marker_bounds;
 static unsigned qa_scene_checks, qa_target_checks;
@@ -52,6 +54,19 @@ static QAFocusFrameKey qa_focus_frame_keys[8192];
 static unsigned qa_focus_frame_key_count, qa_focus_frame_count;
 static FILE *qa_focus_frame_manifest;
 
+static void qa_write_focus_pixels(FILE *image) {
+    fprintf(image, "P6\n%u 76\n255\n", SCREEN_W);
+    for (int y = 15; y < 91; y++) {
+        for (int x = 0; x < SCREEN_W; x++) {
+            uint16_t pixel = visual_qa_pixel(x, y);
+            unsigned red = pixel & 31u, green = (pixel >> 5) & 31u, blue = (pixel >> 10) & 31u;
+            uint8_t rgb[3] = {(uint8_t)(red * 255u / 31u), (uint8_t)(green * 255u / 31u),
+                              (uint8_t)(blue * 255u / 31u)};
+            fwrite(rgb, sizeof(rgb), 1, image);
+        }
+    }
+}
+
 // Optional evidence export for reviewing hotspots on art baked into a room
 // background. The capture contains the actual rendered art band, including the
 // current focus box. Set ZORK_FOCUS_REVIEW_DIR to an existing output directory.
@@ -102,16 +117,7 @@ static void qa_capture_focus_frame(unsigned chapter_id, unsigned room, unsigned 
         perror(image_path);
         abort();
     }
-    fprintf(image, "P6\n%u 76\n255\n", SCREEN_W);
-    for (int y = 15; y < 91; y++) {
-        for (int x = 0; x < SCREEN_W; x++) {
-            uint16_t pixel = visual_qa_pixel(x, y);
-            unsigned red = pixel & 31u, green = (pixel >> 5) & 31u, blue = (pixel >> 10) & 31u;
-            uint8_t rgb[3] = {(uint8_t)(red * 255u / 31u), (uint8_t)(green * 255u / 31u),
-                              (uint8_t)(blue * 255u / 31u)};
-            fwrite(rgb, sizeof(rgb), 1, image);
-        }
-    }
+    qa_write_focus_pixels(image);
     fclose(image);
     char room_name[Z_NAME_MAX], target_name[Z_NAME_MAX];
     z_name(room, room_name, sizeof(room_name));
@@ -238,6 +244,14 @@ static bool focus_allowlisted(unsigned chapter_id, unsigned room, unsigned objec
 
 static unsigned qa_box_mismatch;
 
+static void qa_check_jewel_cage_anchor(unsigned room, unsigned object) {
+    if (chapter != 2 || (room != ZORK3_JEWEL_PRESENT && room != ZORK3_JEWEL_947) ||
+        object != ZORK3_STEEL_CAGE) return;
+    // The finished cage extends from the left bars through the right base.
+    assert(qa_box_seen && qa_box_rect[0] <= 75 && qa_box_rect[0] + qa_box_rect[2] >= 188);
+    assert(qa_box_rect[1] <= 17 && qa_box_rect[1] + qa_box_rect[3] >= 89);
+}
+
 void audit_scene_target_boxes(void) {
     unsigned room_id = z_global(0);
     if (zork1_barrow_finished()) return;
@@ -272,6 +286,20 @@ void audit_scene_target_boxes(void) {
         qa_box_seen = qa_visual_seen = false;
         qa_box_object = qa_visual_object = 0;
         assert(visual_qa_render_focus_frame(chapter, room_id, object));
+        qa_check_jewel_cage_anchor(room_id, object);
+        if (chapter == 0 && room_id == ZORK1_EAST_WEST_PASSAGE && object == ZORK1_STAIRS) {
+            assert(qa_box_rect[0] >= 60 && qa_box_rect[0] <= 63);
+            assert(qa_box_rect[1] >= 28 && qa_box_rect[1] <= 32);
+            assert(qa_box_rect[0] + qa_box_rect[2] <= 86);
+        }
+        if (chapter == 0 && room_id == ZORK1_LOUD_ROOM && object == ZORK1_STAIRS) {
+            assert(qa_box_rect[0] >= 165 && qa_box_rect[0] + qa_box_rect[2] <= 237);
+            assert(qa_box_rect[1] >= 36 && qa_box_rect[1] + qa_box_rect[3] <= 84);
+        }
+        if (chapter == 0 && room_id == ZORK1_ENGRAVINGS_CAVE && object == ZORK1_WALL_WITH_ENGRAVINGS) {
+            assert(qa_box_rect[0] >= 49 && qa_box_rect[0] + qa_box_rect[2] <= 196);
+            assert(qa_box_rect[1] >= 33 && qa_box_rect[1] + qa_box_rect[3] <= 72);
+        }
         if (chapter == 0 && room_id == 2 && object == ZORK1_STAIRS) {
             assert(qa_box_rect[0] >= 180); // Temple stairs are on the right, beyond the entrance.
             assert(qa_box_rect[1] >= 50);  // They descend from the right-hand floor opening.
@@ -426,7 +454,209 @@ void report_scene_audits(void) {
     assert(outside == 0);
 }
 
+static void audit_lantern_room_floor_focus(void) {
+    // Place one portable item in each room to check its rendered focus and floor contact.
+    static const struct { unsigned room; int x, y; } rooms[] = {
+        {ZORK1_ROUND_ROOM, 168, 85}, {ZORK1_EAST_WEST_PASSAGE, 161, 86},
+        {ZORK1_NORTH_SOUTH_PASSAGE, 152, 87}, {ZORK1_NARROW_PASSAGE, 153, 87},
+        {ZORK1_LOUD_ROOM, 149, 85}, {ZORK1_ENGRAVINGS_CAVE, 174, 87},
+    };
+    unsigned address = (((unsigned)story[0x0A] << 8) | story[0x0B]) + 62u +
+                       9u * (ZORK1_SWORD - 1u) + 4u;
+    assert(address < z_dynamic_size());
+    uint8_t *parent = (uint8_t *)z_dynamic() + address, saved_parent = *parent;
+    uint16_t saved_here = z_global(0);
+    Targets targets = {.id = {ZORK1_SWORD}, .count = 1};
+    for (unsigned i = 0; i < sizeof(rooms) / sizeof(rooms[0]); i++) {
+        char name[Z_NAME_MAX];
+        *parent = rooms[i].room;
+        poke_global(0, rooms[i].room);
+        z_name(rooms[i].room, name, sizeof(name));
+        const Color *background = story_scene(0, name);
+        assert(background);
+        qa_box_seen = qa_visual_seen = false;
+        scene_rows(15, background + 10 * SCREEN_W, 76);
+        draw_room_details(0, rooms[i].room, background, &targets, ZORK1_SWORD);
+        assert(qa_box_seen && qa_box_object == ZORK1_SWORD);
+        assert(qa_visual_seen && qa_visual_object == ZORK1_SWORD && qa_visual_kind == 0);
+        if (qa_visual_rect[0] + qa_visual_rect[2] / 2 != rooms[i].x ||
+            qa_visual_rect[1] + qa_visual_rect[3] != rooms[i].y)
+            fprintf(stderr, "Lantern floor room %u: item %d,%d %dx%d, expected contact %d,%d\n",
+                    rooms[i].room, qa_visual_rect[0], qa_visual_rect[1], qa_visual_rect[2],
+                    qa_visual_rect[3], rooms[i].x, rooms[i].y);
+        assert(qa_visual_rect[0] + qa_visual_rect[2] / 2 == rooms[i].x);
+        assert(qa_visual_rect[1] + qa_visual_rect[3] == rooms[i].y);
+        assert(qa_box_rect[0] <= qa_visual_rect[0] && qa_box_rect[1] <= qa_visual_rect[1]);
+        assert(qa_box_rect[0] + qa_box_rect[2] >= qa_visual_rect[0] + qa_visual_rect[2]);
+        assert(qa_box_rect[1] + qa_box_rect[3] >= qa_visual_rect[1] + qa_visual_rect[3]);
+        Color gold = RGB(249, 192, 93);
+        assert(visual_qa_pixel(qa_box_rect[0], qa_box_rect[1]) == gold);
+        assert(visual_qa_pixel(qa_box_rect[0] + qa_box_rect[2] - 1,
+                               qa_box_rect[1] + qa_box_rect[3] - 1) == gold);
+        const char *directory = getenv("ZORK_LANTERN_FOCUS_DIR");
+        if (directory && *directory) {
+            char path[1024];
+            int length = snprintf(path, sizeof(path), "%s/room-%u.ppm", directory, rooms[i].room);
+            assert(length > 0 && (size_t)length < sizeof(path));
+            FILE *image = fopen(path, "wb");
+            assert(image);
+            qa_write_focus_pixels(image);
+            assert(!fclose(image));
+        }
+    }
+    *parent = saved_parent;
+    poke_global(0, saved_here);
+    printf("Lantern room focus audit: all six backgrounds checked with a floor item.\n");
+}
+
+// Optional visual review export. The asset list contains one scene symbol per line.
+// Story memory is restored after each synthetic state and before returning to replay.
+static void export_recent_focus_frames(void) {
+    const char *list_path = getenv("ZORK_RECENT_FOCUS_ASSETS");
+    const char *directory = getenv("ZORK_RECENT_FOCUS_DIR");
+    if (!list_path || !directory) return;
+    static const struct { const char *name; const Color *art; } scenes[] = {
+#define SCENE_ART(name) {#name, art_##name},
+#include "scenes.def"
+#undef SCENE_ART
+    };
+    char names[128][96];
+    unsigned name_count = 0;
+    FILE *list = fopen(list_path, "r");
+    assert(list);
+    while (name_count < 128 && fgets(names[name_count], sizeof(names[0]), list)) {
+        names[name_count][strcspn(names[name_count], "\r\n")] = 0;
+        if (*names[name_count]) name_count++;
+    }
+    assert(!fclose(list));
+    char path[1024];
+    int length = snprintf(path, sizeof(path), "%s/z%u.tsv", directory, chapter + 1);
+    assert(length > 0 && (size_t)length < sizeof(path));
+    FILE *manifest = fopen(path, "w");
+    assert(manifest);
+    fputs("chapter\troom\troom_name\tstate\tscene\tobject\ttarget\tbox_x\tbox_y\tbox_w\tbox_h\tvisual_x\tvisual_y\tvisual_w\tvisual_h\tkind\tstatus\tfile\n", manifest);
+    length = snprintf(path, sizeof(path), "%s/z%u-scenes.tsv", directory, chapter + 1);
+    assert(length > 0 && (size_t)length < sizeof(path));
+    FILE *scene_manifest = fopen(path, "w");
+    assert(scene_manifest);
+    fputs("chapter\troom\troom_name\tstate\tscene\ttargets\n", scene_manifest);
+    unsigned memory_size = z_dynamic_size();
+    uint8_t *memory = (uint8_t *)z_dynamic(), *saved = malloc(memory_size);
+    assert(saved);
+    memcpy(saved, memory, memory_size);
+    for (unsigned room = 1; room <= z_object_count(); room++) {
+        if (!object_is_room(room)) continue;
+        unsigned states = 1;
+        if (chapter == 0 && room == ZORK1_LIVING_ROOM) states = 6;
+        if (chapter == 0 && room == ZORK1_CYCLOPS_ROOM) states = 3;
+        if (chapter == 1 && room == ZORK2_CRYPT_ANTEROOM) states = 2;
+        if (chapter == 2 && (room == ZORK3_MUSEUM_ENTRANCE || room == ZORK3_MUSEUM_ENTRANCE_ALT ||
+            room == ZORK3_MUSEUM_ENTRANCE_PRESENT || room == ZORK3_TECHNOLOGY_PAST ||
+            room == ZORK3_TECHNOLOGY_947 || room == ZORK3_TECHNOLOGY_PRESENT ||
+            room == ZORK3_JEWEL_PAST || room == ZORK3_JEWEL_947 || room == ZORK3_JEWEL_PRESENT)) states = 4;
+        if (chapter == 2 && room == ZORK3_GREAT_DOOR) states = 2;
+        for (unsigned state = 0; state < states; state++) {
+            memcpy(memory, saved, memory_size);
+            poke_global(chapters[chapter].lit_global, 1);
+            poke_global(0, room);
+            qa_place_player_in_room(room);
+            unsigned attrs[2] = {0, 0}, objects[2] = {0, 0}, count = 0;
+            if (chapter == 0 && room == ZORK1_LIVING_ROOM) {
+                poke_global(ZORK1_CYCLOPS_FLED, state / 3);
+                objects[0] = objects[1] = ZORK1_TRAP_DOOR;
+                attrs[0] = ZORK1_ATTR_INVISIBLE; attrs[1] = ATTR_OPEN; count = 2;
+            } else if (chapter == 0 && room == ZORK1_CYCLOPS_ROOM) {
+                poke_global(ZORK1_CYCLOPS_FLED, state == 2);
+                poke_global(ZORK1_CYCLOPS_PASSABLE, state != 0);
+            } else if (chapter == 1 && room == ZORK2_CRYPT_ANTEROOM) {
+                objects[0] = ZORK2_CRYPT_DOOR; attrs[0] = ATTR_OPEN; count = 1;
+            } else if (chapter == 2 && states == 4) {
+                objects[0] = ZORK3_STONE_DOOR; attrs[0] = ATTR_OPEN;
+                objects[1] = ZORK3_WOODEN_DOOR_82; attrs[1] = ATTR_OPEN; count = 2;
+            } else if (chapter == 2 && room == ZORK3_GREAT_DOOR) {
+                poke_global(ZORK3_EARTHQUAKE_DONE, state);
+            }
+            for (unsigned i = 0; i < count; i++) {
+                unsigned address = (((unsigned)story[0x0A] << 8) | story[0x0B]) + 62u + 9u * (objects[i] - 1u);
+                assert(address + 4 <= memory_size);
+                uint8_t mask = (uint8_t)(0x80u >> (attrs[i] & 7u));
+                uint8_t *byte = memory + address + (attrs[i] >> 3);
+                bool set = chapter == 0 ? (state % 3 == (i == 0 ? 0u : 2u)) : ((state >> i) & 1u);
+                if (set) *byte |= mask; else *byte &= (uint8_t)~mask;
+            }
+            // Story routines reveal the cleft after the earthquake and remove
+            // the fleeing Cyclops from the set of visible targets.
+            if ((chapter == 2 && (room == ZORK3_GREAT_DOOR || room == ZORK3_MUSEUM_ENTRANCE_PRESENT)) ||
+                (chapter == 0 && room == ZORK1_CYCLOPS_ROOM)) {
+                unsigned object = chapter == 2 ? ZORK3_CLEFT : ZORK1_CYCLOPS;
+                unsigned invisible = chapter == 2 ? ZORK3_ATTR_INVISIBLE : ZORK1_ATTR_INVISIBLE;
+                unsigned address = (((unsigned)story[0x0A] << 8) | story[0x0B]) + 62u + 9u * (object - 1u);
+                uint8_t *byte = memory + address + (invisible >> 3);
+                uint8_t mask = (uint8_t)(0x80u >> (invisible & 7u));
+                bool hidden = chapter == 0 ? state == 2 : room == ZORK3_GREAT_DOOR && state == 0;
+                if (hidden) *byte |= mask; else *byte &= (uint8_t)~mask;
+                if (chapter == 2 && room == ZORK3_MUSEUM_ENTRANCE_PRESENT)
+                    poke_global(ZORK3_EARTHQUAKE_DONE, 1);
+            }
+            char room_name[Z_NAME_MAX];
+            z_name(room, room_name, sizeof(room_name));
+            const Color *art = story_scene(chapter, room_name);
+            const char *scene = NULL;
+            for (unsigned i = 0; i < sizeof(scenes) / sizeof(*scenes) && !scene; i++) {
+                if (scenes[i].art != art) continue;
+                for (unsigned j = 0; j < name_count; j++)
+                    if (!strcmp(scenes[i].name, names[j])) { scene = scenes[i].name; break; }
+            }
+            if (!scene) continue;
+            Targets targets, bag;
+            story_targets(chapter, &targets, &bag);
+            fprintf(scene_manifest, "%u\t%u\t%s\t%u\t%s\t%u\n", chapter + 1, room, room_name,
+                    state, scene, targets.count);
+            for (unsigned i = 0; i < targets.count; i++) {
+                unsigned object = targets.id[i];
+                qa_box_seen = qa_visual_seen = false;
+                memset(qa_box_rect, 0, sizeof(qa_box_rect));
+                memset(qa_visual_rect, 0, sizeof(qa_visual_rect));
+                assert(visual_qa_render_focus_frame(chapter, room, object));
+                qa_check_jewel_cage_anchor(room, object);
+                int x = qa_box_rect[0], y = qa_box_rect[1], w = qa_box_rect[2], h = qa_box_rect[3];
+                bool reported = qa_box_seen && qa_visual_seen && qa_box_object == object && qa_visual_object == object;
+                bool bounds = reported && x >= 0 && y >= 15 && w > 0 && h > 0 && x + w <= SCREEN_W && y + h <= 91;
+                bool matches = bounds && x <= qa_visual_rect[0] + 3 && y <= qa_visual_rect[1] + 3 &&
+                    x + w >= qa_visual_rect[0] + qa_visual_rect[2] - 3 &&
+                    y + h >= qa_visual_rect[1] + qa_visual_rect[3] - 3 &&
+                    w <= qa_visual_rect[2] + 6 && h <= qa_visual_rect[3] + 6;
+                Color gold = RGB(249, 192, 93);
+                bool gold_corners = bounds && visual_qa_pixel(x, y) == gold &&
+                    visual_qa_pixel(x + w - 1, y) == gold && visual_qa_pixel(x, y + h - 1) == gold &&
+                    visual_qa_pixel(x + w - 1, y + h - 1) == gold;
+                const char *status = !reported ? "missing" : !matches || !gold_corners ? "mismatch" : "pass";
+                char target[Z_NAME_MAX], file[96];
+                story_name(chapter, object, target);
+                snprintf(file, sizeof(file), "z%u-r%03u-s%u-o%03u.ppm", chapter + 1, room, state, object);
+                length = snprintf(path, sizeof(path), "%s/%s", directory, file);
+                assert(length > 0 && (size_t)length < sizeof(path));
+                FILE *image = fopen(path, "wb");
+                assert(image);
+                qa_write_focus_pixels(image);
+                assert(!fclose(image));
+                fprintf(manifest, "%u\t%u\t%s\t%u\t%s\t%u\t%s\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%u\t%s\t%s\n",
+                        chapter + 1, room, room_name, state, scene, object, target,
+                        qa_box_rect[0], qa_box_rect[1], qa_box_rect[2], qa_box_rect[3],
+                        qa_visual_rect[0], qa_visual_rect[1], qa_visual_rect[2], qa_visual_rect[3],
+                        qa_visual_kind, status, file);
+            }
+        }
+    }
+    memcpy(memory, saved, memory_size);
+    free(saved);
+    assert(!fclose(manifest));
+    assert(!fclose(scene_manifest));
+}
+
 void audit_all_room_parser_targets(void) {
+    export_recent_focus_frames();
+    if (chapter == 0) audit_lantern_room_floor_focus();
     enum { HERE = 0 };
     uint16_t saved_here = z_global(HERE);
     bool saved_vertical_routes = qa_profile_vertical_routes;

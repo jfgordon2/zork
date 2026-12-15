@@ -38,7 +38,7 @@ static void draw_z3_jewel_display(unsigned room, const Color *background,
 
     static const unsigned jewels[] = {ZORK3_GOLDEN_RING, ZORK3_KNIFE, ZORK3_SCEPTRE};
     static const int8_t shifts[] = {-10, 0, 10};
-    bool behind_cage = background == art_jewel_room;
+    bool behind_cage = background == art_z3_jewel_museum;
     int center = behind_cage ? 133 : 119;
     int baseline = behind_cage ? 71 : 66;
     bool focused_drawn = false;
@@ -257,8 +257,9 @@ static void draw_z3_guardians(unsigned room, unsigned focused) {
     }
 }
 
-static void draw_z3_unfinished_museum(unsigned room, const Targets *targets, unsigned focused) {
-    if (room != ZORK3_TECHNOLOGY_PAST) return;
+static void draw_z3_museum_exhibits(unsigned room, const Targets *targets, unsigned focused) {
+    if (room != ZORK3_TECHNOLOGY_PAST && room != ZORK3_TECHNOLOGY_947 &&
+        room != ZORK3_TECHNOLOGY_PRESENT) return;
     static const struct {
         unsigned object;
         const SceneSprite *art;
@@ -303,46 +304,69 @@ static void draw_z3_manhole(unsigned focused) {
     draw_room_item(ZORK3_MANHOLE_COVER, cover, item_bounds(cover, at), false, focused == ZORK3_MANHOLE_COVER);
 }
 
-static void draw_jewel_room_door(unsigned room, unsigned focused) {
-    if (room != ZORK3_JEWEL_947 && room != ZORK3_JEWEL_PRESENT && room != ZORK3_JEWEL_PAST)
-        return;
-    bool unfinished = room == ZORK3_JEWEL_PAST;
-    bool open = z_attr(ZORK3_STONE_DOOR, ATTR_OPEN);
-    // Facing the cage, the west exit is on the left wall in both eras.
-    int x = 13, y = 31;
-    int width = unfinished ? 25 : 26, height = unfinished ? 49 : 48;
-    if (open) {
-        Color edge = unfinished ? RGB(132, 87, 59) : RGB(79, 106, 92);
-        if (unfinished)
-            fill(x + 1, y + 1, width - 2, height - 2, RGB(47, 31, 34));
-        // Preserve the arch in the finished Jewel Room. The slab is seen
-        // edge-on against the left jamb, with the threshold below it.
-        fill(x + 2, y + 3, 4, height - 4, edge);
-        fill(x + 4, y + 3, 1, height - 4,
-             unfinished ? RGB(158, 105, 66) : RGB(100, 122, 103));
-        fill(x + 4, y + height - 2, width - 6, 1, edge);
-    } else if (!unfinished) {
-        box(x, y, width, height, RGB(53, 72, 67), RGB(100, 113, 96));
-        fill(x + 2, y + 2, width - 4, 1, RGB(127, 135, 112));
-        fill(x + width - 4, y + 4, 1, height - 8, RGB(72, 91, 80));
-        fill(x + 2, y + 3, 2, height - 6, RGB(36, 55, 53));
-        for (int row = 5; row < height - 3; row++) {
-            int grain = (row * 7) % 9;
-            fill(x + width - 9 - grain, y + row, 4, 1, RGB(57 + grain, 75 + grain, 69 + grain));
-        }
+// Door spans are in background coordinates. The last span continues to the sill.
+// Copy only the aperture so the surrounding masonry remains fixed across states.
+static void copy_museum_door(const Color *source, int top, int bottom,
+                             const uint8_t (*spans)[2], unsigned count) {
+    for (int y = top; y <= bottom; y++) {
+        unsigned row = (unsigned)(y - top);
+        if (row >= count) row = count - 1;
+        for (int x = spans[row][0]; x <= spans[row][1]; x++)
+            pixel(x, y + 5, source[y * SCREEN_W + x]);
     }
-    if (focused == ZORK3_STONE_DOOR) focus_feature_box(ZORK3_STONE_DOOR, x - 1, y - 1, width + 2, height + 2, 3);
 }
 
-static void draw_museum_entrance_stone_door(void) {
-    if (!z_attr(ZORK3_STONE_DOOR, ATTR_OPEN)) return;
+static const uint8_t museum_entrance_spans[][2] = {
+    {120, 120}, {115, 125}, {112, 128}, {109, 131}, {107, 133}, {105, 135},
+    {103, 137}, {102, 138}, {101, 140}, {99, 141}, {98, 143}, {97, 144},
+    {96, 145}, {95, 146}, {94, 147}, {94, 147}, {93, 148}, {93, 148},
+    {92, 149},
+};
+#define MUSEUM_ENTRANCE_SPANS (sizeof(museum_entrance_spans) / sizeof(*museum_entrance_spans))
 
-    // Reuse the open doorway pixels while keeping the established room around them.
-    for (int y = 23; y < 65; y++) {
-        for (int x = 195; x < 222; x++) {
-            pixel(x, y, art_z3_museum_cleft_open[(y - 5) * SCREEN_W + x]);
+static const uint8_t museum_technology_spans[][2] = {
+    {116, 125}, {113, 129}, {109, 133}, {106, 135}, {104, 138}, {101, 140},
+    {99, 141}, {98, 143}, {96, 144}, {94, 146}, {93, 147}, {92, 149},
+    {90, 150}, {89, 152}, {89, 152}, {88, 153}, {88, 153}, {87, 154},
+};
+#define MUSEUM_TECHNOLOGY_SPANS (sizeof(museum_technology_spans) / sizeof(*museum_technology_spans))
+
+static const uint8_t museum_east_spans[][2] = {
+    {211, 211}, {206, 215}, {204, 216}, {202, 217}, {201, 218}, {201, 218},
+    {200, 219}, {199, 219}, {199, 220}, {199, 220}, {198, 220},
+};
+#define MUSEUM_EAST_SPANS (sizeof(museum_east_spans) / sizeof(*museum_east_spans))
+
+static const uint8_t museum_west_spans[][2] = {
+    {20, 24}, {19, 26}, {17, 28}, {16, 29}, {16, 29}, {15, 30},
+    {14, 31}, {14, 31}, {14, 31}, {13, 32},
+};
+#define MUSEUM_WEST_SPANS (sizeof(museum_west_spans) / sizeof(*museum_west_spans))
+
+static void draw_z3_museum_doors(unsigned room, unsigned focused) {
+    bool entrance = room == ZORK3_MUSEUM_ENTRANCE || room == ZORK3_MUSEUM_ENTRANCE_ALT ||
+                    room == ZORK3_MUSEUM_ENTRANCE_PRESENT;
+    bool technology = room == ZORK3_TECHNOLOGY_PAST || room == ZORK3_TECHNOLOGY_947 ||
+                      room == ZORK3_TECHNOLOGY_PRESENT;
+    bool jewel = room == ZORK3_JEWEL_PAST || room == ZORK3_JEWEL_947 || room == ZORK3_JEWEL_PRESENT;
+    if (!room_art_measuring()) {
+        if (entrance && !z_attr(ZORK3_WOODEN_DOOR_82, ATTR_OPEN))
+            copy_museum_door(art_z3_museum_wood_closed, 16, 59, museum_entrance_spans, MUSEUM_ENTRANCE_SPANS);
+        if (entrance && z_attr(ZORK3_STONE_DOOR, ATTR_OPEN)) {
+            const Color *open = room == ZORK3_MUSEUM_ENTRANCE_PRESENT ?
+                                art_z3_museum_cleft_open : art_museum_entrance_open;
+            copy_museum_door(open, 23, 60, museum_east_spans, MUSEUM_EAST_SPANS);
+        }
+        if (technology && !z_attr(ZORK3_WOODEN_DOOR_82, ATTR_OPEN))
+            copy_museum_door(art_technology_museum, 8, 58, museum_technology_spans, MUSEUM_TECHNOLOGY_SPANS);
+        if (jewel && z_attr(ZORK3_STONE_DOOR, ATTR_OPEN)) {
+            const Color *open = room == ZORK3_JEWEL_PAST ?
+                                art_z3_jewel_unfinished_door_open : art_z3_jewel_door_open;
+            copy_museum_door(open, 24, 65, museum_west_spans, MUSEUM_WEST_SPANS);
         }
     }
+    if (jewel && focused == ZORK3_STONE_DOOR)
+        focus_feature_box(ZORK3_STONE_DOOR, 12, 28, 28, 52, 3);
 }
 
 static void draw_puzzle_entrance_sandstone(void) {
@@ -363,7 +387,6 @@ static void draw_puzzle_entrance_sandstone(void) {
 }
 
 static bool zork3_scenery(unsigned room, const Color *background, const Targets *targets, unsigned focused) {
-    if (room == ZORK3_MUSEUM_ENTRANCE_PRESENT && !room_art_measuring()) draw_museum_entrance_stone_door();
     if (room == ZORK3_PRISON_CELL && !room_art_measuring()) {
         // Use the same bronze panel as the other cell, with either wooden door state.
         for (int y = 15; y < 53; y++)
@@ -379,22 +402,13 @@ static bool zork3_scenery(unsigned room, const Color *background, const Targets 
             }
         }
     }
-    if (room == ZORK3_GREAT_DOOR && !room_art_measuring() && zork3_great_door_cleft_open()) {
-        // Fit the cleft artwork into the masonry beside the iron door.
-        for (int y = 15; y < 89; y++) {
-            for (int x = 225; x < SCREEN_W; x++) {
-                int source_x = 203 + (x - 225) * 2;
-                pixel(x, y, art_z3_great_door_cleft[(y - 5) * SCREEN_W + source_x]);
-            }
-        }
-    }
     if (room == ZORK3_HIGH_ARCH) {
         const SceneSprite *moss = &ArtHighArchMossPatch;
         draw_room_item(ZORK3_MOSS_AND_LICHEN, moss, item_bounds(moss, (ScenePoint){89, 73}),
                        false, focused == ZORK3_MOSS_AND_LICHEN);
     }
     draw_z3_beam(room, targets);
-    draw_jewel_room_door(room, focused);
+    draw_z3_museum_doors(room, focused);
     if (room == ZORK3_PUZZLE_ENTRANCE && !room_art_measuring()) draw_puzzle_entrance_sandstone();
     // Only Zork III has the blurred east exit in this shared cave.
     if (room == ZORK3_ROOM_8)
@@ -436,7 +450,7 @@ static FigureView zork3_figure_view(unsigned object, unsigned room, unsigned par
 }
 
 static void zork3_figures(unsigned room, const Targets *targets, unsigned focused) {
-    draw_z3_unfinished_museum(room, targets, focused);
+    draw_z3_museum_exhibits(room, targets, focused);
     draw_z3_prison_master(room, targets, focused);
     draw_z3_guardians(room, focused);
     draw_z3_cliff_rope(room, targets);
@@ -492,10 +506,10 @@ static bool zork3_target_anchor(unsigned room, const Targets *targets, unsigned 
     if (room == ZORK3_GREAT_DOOR && in_scene(targets, focused)) {
         bool cleft_open = zork3_great_door_cleft_open();
         if (focused == ZORK3_CLEFT) {
-            if (cleft_open) focus_feature_box(focused, 224, 15, 16, 74, 4);
-            else focus_feature_box(focused, 226, 23, 12, 57, 3);
+            if (cleft_open) focus_feature_box(focused, 204, 18, 32, 68, 4);
+            else focus_feature_box(focused, 205, 23, 31, 57, 3);
         } else if (focused == ZORK3_IRON_DOOR) {
-            focus_feature_box(focused, 154, 15, 72, 68, 4);
+            focus_feature_box(focused, 148, 15, 57, 66, 4);
         }
         return true;
     }
@@ -643,7 +657,7 @@ static const Encounter zork3_encounters[] = {
 
 static const RoomAnchor zork3_anchors[] = {
     {ZORK3_PARAPET, ZORK3_LARGE_BUTTON, 110, 65, 24, 10},
-    {ZORK3_JEWEL_PRESENT, ZORK3_STEEL_CAGE, 70, 24, 100, 46},
+    {ZORK3_JEWEL_PRESENT, ZORK3_STEEL_CAGE, 74, 15, 114, 75},
     {ZORK3_FLATHEAD_OCEAN_181, ZORK3_VIKING_SHIP, 26, 32, 45, 31},
     {ZORK3_GUARDIANS_HALL, ZORK3_GUARDIANS, 25, 23, 190, 59},
     {ZORK3_GUARDIANS_SOUTH, ZORK3_GUARDIANS, 50, 27, 141, 39},
@@ -711,7 +725,7 @@ static const RoomAnchor zork3_anchors[] = {
     {ZORK3_UNDERWATER, ZORK3_PLANTS_AND_ALGAE, 5, 48, 230, 35},
     {ZORK3_UNDERWATER, ZORK3_LAKE_223, 10, 35, 220, 38},
     {ZORK3_MUSEUM_ENTRANCE, ZORK3_ROBOT, 183, 47, 27, 30},
-    {ZORK3_MUSEUM_ENTRANCE, ZORK3_WOODEN_DOOR_82, 88, 22, 62, 43},
+    {ZORK3_MUSEUM_ENTRANCE, ZORK3_WOODEN_DOOR_82, 92, 21, 58, 44},
     {ZORK3_MUSEUM_ENTRANCE, ZORK3_IRON_DOOR, 28, 23, 29, 42},
     {ZORK3_MUSEUM_ENTRANCE, ZORK3_STONE_DOOR, 195, 23, 27, 41},
     {ZORK3_PARAPET, ZORK3_FLAMING_PIT, 8, 27, 224, 29},
@@ -737,8 +751,6 @@ static const RoomAnchor zork3_anchors[] = {
     {ZORK3_LAKE, ZORK3_LAKE_223, 9, 45, 206, 35},
     // Mark the projecting shelf edge above the path instead of a patch of wall.
     {ZORK3_CLIFF_BASE, ZORK3_LEDGE, 11, 17, 171, 27},
-    {ZORK3_TECHNOLOGY_947, ZORK3_PLAQUE, 5, 37, 15, 15},
-    {ZORK3_TECHNOLOGY_PRESENT, ZORK3_PLAQUE, 2, 36, 17, 17},
     {ZORK3_HAIRPIN_LOOP, ZORK3_RUBBLE, 8, 25, 49, 33},
     {ZORK3_ROYAL_HALL, ZORK3_ROYAL_SEAL, 175, 20, 42, 36},
     {ZORK3_LAND_OF_SHADOW_69, ZORK3_RUBBLE, 94, 46, 62, 31},
@@ -781,12 +793,10 @@ static const RoomAnchor zork3_anchors[] = {
     {ZORK3_LAND_OF_SHADOW_170, ZORK3_RUBBLE, 182, 36, 45, 18}, // rubble at the inland end of the wall
     // Museum Entrance: west iron door, open north wooden door, east stone door.
     {ZORK3_MUSEUM_ENTRANCE_ALT, ZORK3_IRON_DOOR, 28, 23, 29, 42},
-    {ZORK3_MUSEUM_ENTRANCE_ALT, ZORK3_WOODEN_DOOR_82, 85, 15, 65, 50},
+    {ZORK3_MUSEUM_ENTRANCE_ALT, ZORK3_WOODEN_DOOR_82, 92, 21, 58, 44},
     {ZORK3_MUSEUM_ENTRANCE_ALT, ZORK3_STONE_DOOR, 195, 23, 27, 41},
     // Technology Museum: grey machine, black machine, open wooden door.
-    {ZORK3_TECHNOLOGY_947, ZORK3_GREY_MACHINE, 28, 34, 37, 32},
-    {ZORK3_TECHNOLOGY_947, ZORK3_BLACK_MACHINE, 174, 37, 47, 30},
-    {ZORK3_TECHNOLOGY_947, ZORK3_WOODEN_DOOR_82, 85, 26, 69, 37},
+    {ZORK3_TECHNOLOGY_947, ZORK3_WOODEN_DOOR_82, 87, 13, 68, 51},
     // Aqueduct View: the aqueduct arches across the east side.
     {ZORK3_AQUEDUCT_VIEW, ZORK3_AQUEDUCT_156, 115, 15, 125, 70},
     {ZORK3_JEWEL_PAST, ZORK3_PEDESTAL, 105, 60, 31, 13},
@@ -815,18 +825,16 @@ static const RoomAnchor zork3_anchors[] = {
     {ZORK3_MIRROR_INTERIOR, ZORK3_RED_PANEL, 58, 27, 61, 42},
     {ZORK3_MIRROR_INTERIOR, ZORK3_YELLOW_PANEL, 228, 17, 10, 68},
     {ZORK3_TECHNOLOGY_PAST, ZORK3_ROBOT, 175, 44, 39, 31},
-    {ZORK3_TECHNOLOGY_PAST, ZORK3_WOODEN_DOOR_82, 216, 36, 22, 36},
+    {ZORK3_TECHNOLOGY_PAST, ZORK3_WOODEN_DOOR_82, 87, 13, 68, 51},
     {ZORK3_TECHNOLOGY_PRESENT, ZORK3_ROBOT, 175, 44, 39, 31},
-    {ZORK3_TECHNOLOGY_PRESENT, ZORK3_WOODEN_DOOR_82, 100, 26, 41, 34},
-    {ZORK3_TECHNOLOGY_PRESENT, ZORK3_GREY_MACHINE, 30, 39, 39, 29},
-    {ZORK3_TECHNOLOGY_PRESENT, ZORK3_BLACK_MACHINE, 175, 44, 39, 31},
+    {ZORK3_TECHNOLOGY_PRESENT, ZORK3_WOODEN_DOOR_82, 87, 13, 68, 51},
     {ZORK3_MUSEUM_ENTRANCE_PRESENT, ZORK3_ROBOT, 175, 44, 39, 31},
-    {ZORK3_MUSEUM_ENTRANCE_PRESENT, ZORK3_WOODEN_DOOR_82, 100, 26, 41, 34},
-    {ZORK3_MUSEUM_ENTRANCE_PRESENT, ZORK3_CLEFT, 5, 25, 24, 41},
+    {ZORK3_MUSEUM_ENTRANCE_PRESENT, ZORK3_WOODEN_DOOR_82, 92, 21, 58, 44},
+    {ZORK3_MUSEUM_ENTRANCE_PRESENT, ZORK3_CLEFT, 0, 23, 24, 41},
     {ZORK3_MUSEUM_ENTRANCE, ZORK3_STAIRS, 20, 83, 205, 8},
     {ZORK3_MUSEUM_ENTRANCE_ALT, ZORK3_STAIRS, 20, 83, 205, 8},
     {ZORK3_MUSEUM_ENTRANCE_PRESENT, ZORK3_STAIRS, 20, 84, 205, 7},
-    {ZORK3_MUSEUM_ENTRANCE_PRESENT, ZORK3_IRON_DOOR, 39, 22, 28, 43},
+    {ZORK3_MUSEUM_ENTRANCE_PRESENT, ZORK3_IRON_DOOR, 28, 23, 29, 42},
     {ZORK3_MUSEUM_ENTRANCE_PRESENT, ZORK3_STONE_DOOR, 195, 23, 27, 41},
 
     // Zork III floor items and prison landmarks.

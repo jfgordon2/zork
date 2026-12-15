@@ -969,3 +969,60 @@ These separate transparent assets are layered over Zork III scene backgrounds. T
 > **Reconstructed ImageGen prompt:** Recreate the tiny Zork III wall-mounted torch sprite from the production reference as one isolated transparent 7×19 pixel cutout. Show a narrow dark bronze wall bracket holding a short upright wooden torch with a small golden-orange flame at the top. Use a few bright amber pixels and deep brown-red shadow clusters, with a clear vertical silhouette at native size. No wall, room, floor, cast shadow, extra flame effects, text, UI or border; genuine transparent alpha.
 
 The grouped item-sheet prompts for objects reused across games are copied into shared.md.
+
+## Museum architecture revision
+
+The connected museum views share door apertures and materials. The game draws the
+exhibits and collectible jewels separately. The following mapping supersedes the
+older reconstructed prompts for these backgrounds.
+
+| Rooms | Backgrounds and state |
+| --- | --- |
+| 28 | `z3_museum_entrance_unfinished` has unfinished paving and masonry. |
+| 173 | `museum_entrance` has an intact west wall. |
+| 227 | `z3_museum_cleft` shows the earthquake cleft beside the iron door. |
+| 28, 173, 227 | The closed north door is sampled from `z3_museum_wood_closed`. The open east stone doorway is sampled from `museum_entrance_open` or `z3_museum_cleft_open`. |
+| 66, 5, 176 | `z3_technology_unfinished`, `z3_technology_open`, and `z3_technology_later` show the open south doorway. `technology_museum` supplies the closed door. |
+| 179, 16, 103 | `z3_jewel_unfinished` and `z3_jewel_museum` show the closed west stone door. `z3_jewel_unfinished_door_open` and `z3_jewel_door_open` supply the retracted-door views. |
+
+### Generation directions
+
+- Entrance, rooms 28/173/227. Preserve the camera, arch positions, thresholds and south steps. Use rough chisel marks and partly dressed paving for the unfinished entrance. Keep the west wall intact until the earthquake cleft appears.
+- North wooden door. Edit the entrance view to close the central doorway with two warm oak plank leaves, a center seam and two iron straps. Fill the entire aperture to the apex and curved corners of the existing inner stone arch. Leave only a thin contact shadow, with no distant lights or room visible above the door. Use the technology-side door as the material reference. Fit the generated door to the existing frame.
+- Technology, rooms 66/5/176. Preserve the hall and the south doorway in both eras. Show rough stone before completion. Leave the center floor clear for the separately rendered time machine, with the grey exhibit on the left, black exhibit on the right and plaque beside the doorway. Close the south doorway with the same rounded oak leaves.
+- Stone door, entrance and jewel sides. Retract the stone slab sideways into the wall. Leave a clear arched gap and continuous threshold with a view into the adjoining room. Remove projecting slabs, hinges and wedges. Preserve the arch, floor and other exits. The unfinished jewel view shows rough stone beyond the opening.
+
+All edits use the existing 240 × 102 backgrounds and their 240 × 76 visible crop.
+
+### Great Door cleft continuity
+
+Zork III room 227 connects west to room 136 after the earthquake. The
+Museum Entrance shows the cleft left of the iron door, and the Great Door
+shows the reverse approach to its right. The closed and open Great Door
+backgrounds share the same iron door and surrounding hall. The museum cleft
+also remains identical with the eastern stone door open or closed.
+
+The ImageGen edits used the existing `z3_great_door_cleft` and
+`z3_museum_cleft` backgrounds as opposing references. The Great Door prompt
+requested a walkable irregular rock opening beside the closed iron door,
+matching the museum cleft's height, jagged silhouette and continuous floor.
+The museum edit requested the reverse shape with green-gray masonry and warm
+light. Both edits preserved the rooms' camera and surrounding architecture.
+Selected areas were reduced to native size and blended into the original
+backgrounds. The Great Door's closed wall uses the same revised door placement.
+For the closed Great Door state, ImageGen filled the cleft on the revised open
+view with fitted ochre blocks and aligned mortar courses. That wall section
+replaces only the blank right edge; the door and the rest of the hall remain
+fixed. See `qa/museum-cleft-review.png` for the mGBA views.
+
+The central arch in both Great Door states leads north to Royal Hall (116).
+An ImageGen edit used `z3_royal_hall.png` as the reference for the view through
+the arch. It requested warm white veined marble, a continuous tiled floor,
+the long gallery, a distant north arch, and the carved seal on the right wall.
+Only the arch opening was blended into the two Great Door backgrounds.
+Door interiors are composited into fixed frames. The gallery captures for this
+revision are checked separately from the source images.
+
+The [mGBA review sheet](../../qa/museum-architecture-review.png) shows the nine
+museum rooms from restored checkpoints at the full 240 × 160 screen size.
+The controller-route tests and golden trace cover the revised focus order.
