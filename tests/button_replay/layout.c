@@ -632,3 +632,42 @@ void check_dpad_repeat_across_screen(void) {
     require(repeats > 0, "held D-pad stopped repeating after a screen change");
     repeat_dpad(0);
 }
+
+// Text set out in lines, like the black book's commandment, hangs a line's wrapped
+// rest so each line's first letter stays in one column; prose and a long room
+// description never hang.
+static bool any_row_hangs(const char *text, unsigned *rows) {
+    bool hung = false;
+    *rows = 0;
+    for (const char *line = text; *line;) {
+        const char *end;
+        int indent;
+        line = story_wrap_line(text, line, 224, &end, &indent);
+        if (indent) hung = true;
+        ++*rows;
+    }
+    return hung;
+}
+
+void check_story_text_hangs_verse(void) {
+    fixture = "story text hangs verse";
+    unsigned rows;
+    const char *kitchen =
+        "Kitchen\nYou are in the kitchen of the white house. A table seems to have been used recently for the "
+        "preparation of food. A passage leads to the west and a dark staircase can be seen leading upward. A dark "
+        "chimney leads down and to the east is a small window which is open.\n";
+    require(!any_row_hangs(kitchen, &rows) && rows > 4, "the Kitchen's description hung its wrapped rows");
+    replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "read black book", 1);
+    fixture = "story text hangs verse";
+    award_command("read black book");
+    require(strstr(response, "Oh ye who go about saying unto each:") != NULL, "the black book was not read");
+    require(any_row_hangs(response, &rows), "the black book's commandment did not hang its wrapped lines");
+    const char *line = response;
+    for (const char *end; *line;) {
+        int indent;
+        const char *next = story_wrap_line(response, line, 224, &end, &indent);
+        if (!strncmp(line, "Commandment", 11)) require(!indent, "the commandment's title hung");
+        if (!strncmp(line, "the gods?", 9)) require(indent, "a commandment line's wrapped rest did not hang");
+        line = next;
+    }
+}

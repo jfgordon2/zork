@@ -190,10 +190,10 @@ void open_room_entry_text(void) {
     focus = here.nearby.count;
     show_room_text = true;
     room_text_page = room_text_pages = 0;
-    const char *line = room_entry_text();
+    const char *base = room_entry_text(), *line = base;
     do {
         room_text_pages++;
-        line = next_story_page(line);
+        line = next_story_page(base, line);
     } while (*line);
 }
 
@@ -320,12 +320,12 @@ void draw_explore(bool reviewing) {
     int story_y = TEXT_Y + (response_strip ? 15 : 5);
     if (status.busy) label(8, story_y, "One moment...", UI_DIM);
     else {
-        const char *line = response + page_offsets[page];
+        const char *base = response, *line = response + page_offsets[page];
         if (room_text) {
-            line = room_entry_text();
-            for (unsigned i = 0; i < shown_page; i++) line = next_story_page(line);
+            base = line = room_entry_text();
+            for (unsigned i = 0; i < shown_page; i++) line = next_story_page(base, line);
         }
-        paragraph(8, story_y, 224, STORY_LINES, line, UI_PAPER);
+        story_paragraph(8, story_y, 224, STORY_LINES, base, line, UI_PAPER);
     }
     if (reviewing) {
         FOOTER({KEY_B, "Back", 0});

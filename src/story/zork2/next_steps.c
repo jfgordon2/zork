@@ -91,6 +91,13 @@ static const ObjectiveNote zork2_notes[] = {
      "The icing spells out \"Eat Me.\""},
     {Z2_CAKES, true, "Tea Room, the other cakes", "The first letter is a capital E. The rest is too small to read.",
      "The first letter is a capital E. The rest is too small to read."},
+    // Seen through the poison flask from the Pool Room, each cake's word says what it does.
+    {Z2_CAKES, true, "The orange cake, through the flask", "say \"Explode\"",
+     "The letters, now visible, say \"Explode\"."},
+    {Z2_CAKES, true, "The red cake, through the flask", "say \"Evaporate\"",
+     "The letters, now visible, say \"Evaporate\"."},
+    {Z2_CAKES, true, "The blue cake, through the flask", "say \"Enlarge\"",
+     "The letters, now visible, say \"Enlarge\"."},
     // The robot fetches the red sphere from its cage; reading this in the Low Room
     // waits until the cage has been seen.
     {Z2_RED_SPHERE, false, "The green piece of paper", "FROBOZZ MAGIC ROBOT COMPANY",

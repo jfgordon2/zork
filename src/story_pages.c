@@ -32,10 +32,11 @@ void story_pages_append(const char *s, size_t size) {
     response[response_size] = 0;
 }
 
-const char *next_story_page(const char *line) {
+const char *next_story_page(const char *base, const char *line) {
     for (unsigned row = 0; row < STORY_LINES && *line; row++) {
         const char *end;
-        line = wrap_line(line, 224, &end);
+        int indent;
+        line = story_wrap_line(base, line, 224, &end, &indent);
     }
     while (*line == '\n') line++;
     return line;
@@ -54,7 +55,7 @@ void text_pages(void) {
         page_count = page = 0;
         do {
             page_offsets[page_count++] = (uint16_t)(line - response);
-            line = next_story_page(line);
+            line = next_story_page(response, line);
         } while (*line && page_count < sizeof(page_offsets) / sizeof(page_offsets[0]));
         if (!*line) return;
         response_size = page_offsets[page_count - 1];

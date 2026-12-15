@@ -127,6 +127,7 @@ int main(int argc, char **argv) {
     check_story_log_pagination();
     check_long_story_log_entry();
     check_last_response_paging();
+    check_story_text_hangs_verse();
     check_content_clipping();
     check_last_seen_map_items();
     check_crowded_contents();
