@@ -24,8 +24,8 @@ dam				56	87	180	87
 egyptian				60	87	185	88
 carousel				67	83	174	84
 tea				49	85	194	85
-lake_shore				144	87	191	84
-jewel_room				55	85	176	85
+lake_shore				48	84	95	87
+jewel_room				63	85	184	85
 treasure_room				98	87	157	87
 atlantis				52	87	182	89
 great_cavern				83	86	171	81
@@ -49,8 +49,8 @@ bank_vault				89	83	157	85
 bank_small_room				89	83	158	84
 bank_depository				65	84	176	85
 cerberus_room				98	86	158	86
-crypt_anteroom				81	83	165	84
-crypt_anteroom_open				81	83	165	84
+crypt_anteroom				74	84	158	83
+crypt_anteroom_open				74	84	158	83
 hades				87	83	167	84
 hades_inside				85	85	159	83
 engravings				68	81	161	83
@@ -62,7 +62,7 @@ museum_entrance				84	85	155	86
 museum_entrance_open				84	85	155	86
 z3_underwater				53	85	185	85
 z3_lake_surface				70	85	181	85
-z3_west_shore				66	85	190	84
+z3_west_shore				49	84	173	85
 z3_south_shore				78	86	119	86
 z3_aqueduct				62	84	180	84
 z3_high_arch				73	82	169	81
@@ -71,7 +71,7 @@ z3_damp_passage				71	84	166	84
 z3_aqueduct_view				78	83	168	82
 z3_scenic_vista				83	84	172	84
 z3_technology_unfinished				72	84	170	84
-z3_jewel_unfinished				66	85	177	85
+z3_jewel_unfinished				62	85	173	85
 z3_treasury				66	85	178	84
 z3_crystal_grotto				70	85	177	84
 z3_foggy_room				70	84	178	84
@@ -174,7 +174,7 @@ z1_river_beach
 z1_river_bend							
 z1_river_rapids							
 z1_river_valley							
-z1_shore				153	85	207	85
+z1_shore				32	85	86	85
 z1_stream_view				157	85	207	85
 z1_stream				183	85	214	85
 z1_sandy_beach				111	85	179	86

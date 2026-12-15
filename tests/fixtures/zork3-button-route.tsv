@@ -7,7 +7,7 @@
 64	0	adda>>>>>>>>>>>>>>>>>>addddddddddddddddddddddddddddddddddddddddddddddddat	south
 102	0	adda>>>>>>>>>>>>>>>>>>addddddddddddddddddddddddddddddddddddddddddddddddat	south
 102	0	rsadda	drop lamp
-184	1	rradda	enter lake
+184	1	radda	enter lake
 12	1	ruddda	down
 12	1	adddaadddadaddddddddddddddddda	get object
 184	1	ua	up
@@ -103,7 +103,7 @@
 227	3	adddaddddddada	open stone door
 103	3	llladdada	push gold machine East
 103	3	adddaada	enter gold machine
-103	3	ladauuuuuuu>uuuuuuu>uuuuuua	set dial to 776
+103	3	lladauuuuuuu>uuuuuuu>uuuuuua	set dial to 776
 179	4	lada	push button
 179	4	adddadada	take golden ring
 179	4	baddddda	wait

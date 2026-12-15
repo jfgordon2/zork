@@ -431,10 +431,10 @@ void check_jewel_cage_pixels(void) {
     draw_room_details(2, here.room_object, art, &jewels, 0);
     bool visible_jewel = false;
     for (int y = 61; y <= 71; y++)
-        for (int x = 91; x <= 124; x++) {
+        for (int x = 115; x <= 148; x++) {
             Color original = art[(y - 5) * SCREEN_W + x];
             Color actual = visual_qa_pixel(x, y);
-            if ((x >= 98 && x <= 100) || (x >= 111 && x <= 113) || x >= 122)
+            if (x <= 117 || (x >= 126 && x <= 128) || (x >= 139 && x <= 141))
                 require(actual == original, "jewel painted over a foreground cage bar");
             else if (actual != original) visible_jewel = true;
         }
