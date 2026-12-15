@@ -43,8 +43,8 @@ static void check_route_objectives(unsigned game) {
             missed++;
             continue;
         }
-        if ((world.objectives_done & bit) || !strcmp(goal->title, "Get the sailor's attention") ||
-            !strcmp(goal->title, "Find what the mirrors do")) continue;
+        if ((world.objectives_done & bit) || !strcmp(goal->title, "Ahoy there!") ||
+            !strcmp(goal->title, "Mirror, mirror")) continue;
         fprintf(stderr, "Zork %u route ended with the objective \"%s\" still open\n", game + 1, goal->title);
         exit(EXIT_FAILURE);
     }

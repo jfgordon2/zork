@@ -91,7 +91,7 @@ static const RouteStep zork1_route_steps[] = {
     {"Find a way to open the gates of the dam.", "Push the yellow button"},
     {"See what draining the reservoir uncovers.", NULL},
     {"Find a way past the spirits at the Entrance to Hades.", "Bring the bell, candles"},
-    {"Find a way to make the rainbow solid.", "Bring the sceptre to the End of Rainbow"},
+    {"Find a way to cross Aragain Falls.", "Bring the sceptre to the End of Rainbow"},
     {"Find a way back up with your treasure.", "Climb the chimney in the Studio"},
     {"Find a way out of the Temple area with the coffin.", "Pray at the Altar"},
     {"Think about your flame before you go any lower.", NULL},
