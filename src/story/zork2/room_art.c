@@ -294,11 +294,44 @@ static void draw_zork2_cage(void) {
     fill(0, 87, SCREEN_W, 3, RGB(73, 91, 95));
 }
 
-static void focus_z2_oak_door(unsigned room, unsigned focused) {
+// Each side of the oak door has its own keyhole and thin metal lid. A closed
+// lid covers the keyhole; an open one hangs aside from its pivot above it.
+static void draw_z2_keyhole_lid(int x, int y, bool lid_open) {
+    Color edge = RGB(40, 30, 25), iron = RGB(96, 77, 63), light = RGB(132, 108, 88);
+    if (lid_open) {
+        fill(x, y - 1, 1, 3, RGB(18, 12, 10));
+        pixel(x, y + 2, edge);
+        pixel(x, y - 3, light);
+        scene_segment((ScenePoint){x - 1, y - 3}, (ScenePoint){x - 3, y - 1}, iron);
+        scene_segment((ScenePoint){x - 1, y - 2}, (ScenePoint){x - 3, y}, edge);
+        pixel(x - 2, y - 3, light);
+        return;
+    }
+    fill(x - 1, y - 2, 3, 5, iron);
+    fill(x - 2, y - 1, 1, 3, iron);
+    fill(x + 2, y - 1, 1, 3, edge);
+    fill(x - 1, y + 3, 3, 1, edge);
+    pixel(x + 2, y + 2, edge);
+    fill(x - 1, y - 2, 2, 1, light);
+    fill(x - 2, y - 1, 1, 2, light);
+    pixel(x, y - 3, light);
+}
+
+static void draw_z2_oak_door_hardware(unsigned room, unsigned focused) {
     bool tiny = room == ZORK2_TINY_ROOM;
     bool open = z_attr(ZORK2_OAK_DOOR, ATTR_OPEN);
-    // The hardware is painted into the shared door views. Follow the leaf as
-    // it swings into the Dreary Room without drawing a second lock or grille.
+    unsigned lid = tiny ? ZORK2_METAL_LID_112 : ZORK2_METAL_LID_109;
+    unsigned keyhole = tiny ? ZORK2_KEYHOLE_130 : ZORK2_KEYHOLE_108;
+    // The door and grille are painted into the shared door views. The Tiny Room
+    // lock sits in the frame. The Dreary Room lock rides the leaf near its latch
+    // edge; the open view paints it, the closed view gets this plate.
+    if (!tiny && !open) {
+        fill(62, 54, 7, 10, RGB(44, 33, 28));
+        fill(63, 55, 5, 8, RGB(78, 62, 52));
+        fill(63, 55, 5, 1, RGB(108, 88, 72));
+    }
+    int x = tiny ? 133 : open ? 16 : 65, y = tiny ? 62 : 59;
+    draw_z2_keyhole_lid(x, y, z_attr(lid, ATTR_OPEN));
     if (focused == ZORK2_OAK_DOOR) {
         if (tiny) focus_feature_box(focused, open ? 170 : 136, 19, open ? 17 : 50, 69, 3);
         else focus_feature_box(focused, open ? 8 : 30, 19, open ? 25 : 50, 69, 3);
@@ -307,10 +340,10 @@ static void focus_z2_oak_door(unsigned room, unsigned focused) {
         if (tiny) focus_feature_box(focused, open ? 173 : 148, 32, open ? 9 : 25, 15, 2);
         else focus_feature_box(focused, open ? 15 : 43, 32, open ? 10 : 23, 15, 2);
     }
-    if (focused == (tiny ? ZORK2_KEYHOLE_130 : ZORK2_KEYHOLE_108) ||
-        focused == (tiny ? ZORK2_METAL_LID_112 : ZORK2_METAL_LID_109)) {
+    if (focused == keyhole || focused == lid) {
         if (tiny) focus_feature_box(focused, 128, 55, 12, 15, 2);
-        else focus_feature_box(focused, open ? 14 : 48, 48, open ? 9 : 9, 12, 2);
+        else if (open) focus_feature_box(focused, 11, 53, 9, 12, 2);
+        else focus_feature_box(focused, 60, 52, 11, 14, 2);
     }
 }
 
@@ -393,7 +426,7 @@ static void draw_zork2_cues(unsigned room, const Targets *targets, unsigned focu
                            collar->pixels + front * width, false);
         if (focused == ZORK2_DOG_COLLAR) focus_feature_box(ZORK2_DOG_COLLAR, x, y, width, height, 3);
     }
-    if (room == ZORK2_TINY_ROOM || room == ZORK2_DREARY_ROOM) focus_z2_oak_door(room, focused);
+    if (room == ZORK2_TINY_ROOM || room == ZORK2_DREARY_ROOM) draw_z2_oak_door_hardware(room, focused);
     if (room == ZORK2_ODDLY_ANGLED_ROOM_202 || room == ZORK2_ODDLY_ANGLED_ROOM_121 ||
         room == ZORK2_ODDLY_ANGLED_ROOM_242 || room == ZORK2_ODDLY_ANGLED_ROOM_75 ||
         room == ZORK2_ODDLY_ANGLED_ROOM_95 || room == ZORK2_ODDLY_ANGLED_ROOM_142 ||

@@ -540,21 +540,21 @@ zork2-button-route.tsv	86	north	30	85	2	7	3510de99	57d175b4	ce350387	e95662d6	41
 zork2-button-route.tsv	87	take brick	30	85	2	7	e9574112	69e3d976	70c77646	4a4cca39	99a2459d
 zork2-button-route.tsv	88	north	231	85	2	7	a14f25b9	8d6904e6	f32ebf0b	6fc25e61	8735d08a
 zork2-button-route.tsv	89	north	124	85	2	27	d1b275dd	bd6ff8e4	1804944f	a84ec449	a53ec63f
-zork2-button-route.tsv	90	up	46	85	2	4	f1a6f1c1	bf78684c	8de1d93c	2dd45d29	75d1b452
-zork2-button-route.tsv	91	put place mat under door	46	85	2	4	78aef1f3	9a6358d0	116d9e23	c978ee6c	7647ff43
-zork2-button-route.tsv	92	open metal lid	46	85	2	4	77e7fec9	128abeb6	40f3f33c	63d488b2	218cab6b
-zork2-button-route.tsv	93	put letter opener in keyhole	46	85	2	4	21efd8fe	1de9f3b2	8103b07e	c38f269c	4f92e2f8
-zork2-button-route.tsv	94	take letter opener	46	85	2	4	e9574112	a3f90538	52472f60	4b1dc6d7	8c5f6a06
-zork2-button-route.tsv	95	drop letter opener	46	85	2	4	d78885f1	28f73e28	121af532	5ba8753c	0b887216
-zork2-button-route.tsv	96	take place mat	46	85	2	4	b8222b8e	b7d563ce	b4590bc8	7c80d48f	6967c929
-zork2-button-route.tsv	97	take rusty iron key	46	85	2	4	e9574112	8eefe28e	8c8227f2	0e059dcd	449f6276
-zork2-button-route.tsv	98	unlock door with rusty iron key	46	85	2	4	b7c8399d	836ec39f	13ba4b13	902844ca	8b06dd84
-zork2-button-route.tsv	99	open door	46	85	2	4	d27612fe	6b55bdb0	60ae8b47	42cd254a	527ecc77
-zork2-button-route.tsv	100	north	59	85	2	4	1ad4cfc1	8eebb2a8	ecb7ac6c	c94ce0a5	b8d40aa1
-zork2-button-route.tsv	101	take blue sphere	59	105	2	4	e9574112	b44a7c6c	ac48c6a5	1b216c84	0bda2021
-zork2-button-route.tsv	102	look in blue sphere	59	105	2	4	de066b74	8fb48c13	54c4fc95	f903ecbc	83338224
-zork2-button-route.tsv	103	south	46	105	2	4	1f634040	e38a8f60	4266ff23	14a81eab	6e230cbb
-zork2-button-route.tsv	104	down	124	105	2	27	8d6dc7ba	05782a01	eac72368	b32bd0ca	40608241
+zork2-button-route.tsv	90	up	46	85	2	4	f1a6f1c1	bf78684c	8de1d93c	1c7a4263	75d1b452
+zork2-button-route.tsv	91	put place mat under door	46	85	2	4	78aef1f3	9a6358d0	cdf15266	79906ce2	7647ff43
+zork2-button-route.tsv	92	open metal lid	46	85	2	4	77e7fec9	128abeb6	026184fa	ddcc8501	218cab6b
+zork2-button-route.tsv	93	put letter opener in keyhole	46	85	2	4	21efd8fe	1de9f3b2	9f226a02	62dbb313	4f92e2f8
+zork2-button-route.tsv	94	take letter opener	46	85	2	4	e9574112	a3f90538	be6d17ef	4aba593c	8c5f6a06
+zork2-button-route.tsv	95	drop letter opener	46	85	2	4	d78885f1	28f73e28	b6c8702f	b72e29b3	0b887216
+zork2-button-route.tsv	96	take place mat	46	85	2	4	b8222b8e	b7d563ce	3f0507a2	9c6951f0	6967c929
+zork2-button-route.tsv	97	take rusty iron key	46	85	2	4	e9574112	8eefe28e	ed35c38c	bf8ba7ea	449f6276
+zork2-button-route.tsv	98	unlock door with rusty iron key	46	85	2	4	b7c8399d	836ec39f	e4c4b41f	907eb125	8b06dd84
+zork2-button-route.tsv	99	open door	46	85	2	4	d27612fe	6b55bdb0	db0ba781	fd9d1962	527ecc77
+zork2-button-route.tsv	100	north	59	85	2	4	1ad4cfc1	8eebb2a8	b1184e2e	daeb661c	b8d40aa1
+zork2-button-route.tsv	101	take blue sphere	59	105	2	4	e9574112	b44a7c6c	a19aacd5	d3bb29b3	0bda2021
+zork2-button-route.tsv	102	look in blue sphere	59	105	2	4	de066b74	8fb48c13	3ffb6fc6	f3e37b7b	83338224
+zork2-button-route.tsv	103	south	46	105	2	4	1f634040	e38a8f60	15151d57	56e2cbe3	6e230cbb
+zork2-button-route.tsv	104	down	124	105	2	27	8d6dc7ba	05782a01	e9a12c0a	b32bd0ca	40608241
 zork2-button-route.tsv	105	west	171	105	2	23	11f085dd	394a5bbb	463a2573	2c1f9c7f	535a65a2
 zork2-button-route.tsv	106	north	248	105	2	4	2b8d34dc	74c30737	4c8345db	debca122	5278c543
 zork2-button-route.tsv	107	attack dragon with elvish sword	248	105	2	4	e2106acd	979aac14	1befbd8f	5c5d2c12	e7b24ca4
@@ -1644,21 +1644,21 @@ zork2-alternate-button-route.tsv	87	north	30	85	2	7	3510de99	57d175b4	ce350387	e
 zork2-alternate-button-route.tsv	88	take brick	30	85	2	7	e9574112	69e3d976	70c77646	4a4cca39	99a2459d
 zork2-alternate-button-route.tsv	89	north	231	85	2	7	a14f25b9	8d6904e6	f32ebf0b	6fc25e61	8735d08a
 zork2-alternate-button-route.tsv	90	north	124	85	2	27	d1b275dd	bd6ff8e4	1804944f	a84ec449	a53ec63f
-zork2-alternate-button-route.tsv	91	up	46	85	2	4	f1a6f1c1	bf78684c	8de1d93c	2dd45d29	75d1b452
-zork2-alternate-button-route.tsv	92	put place mat under door	46	85	2	4	78aef1f3	9a6358d0	116d9e23	c978ee6c	7647ff43
-zork2-alternate-button-route.tsv	93	open metal lid	46	85	2	4	77e7fec9	128abeb6	40f3f33c	63d488b2	218cab6b
-zork2-alternate-button-route.tsv	94	put letter opener in keyhole	46	85	2	4	21efd8fe	1de9f3b2	8103b07e	c38f269c	4f92e2f8
-zork2-alternate-button-route.tsv	95	take letter opener	46	85	2	4	e9574112	a3f90538	52472f60	4b1dc6d7	8c5f6a06
-zork2-alternate-button-route.tsv	96	drop letter opener	46	85	2	4	d78885f1	28f73e28	121af532	5ba8753c	0b887216
-zork2-alternate-button-route.tsv	97	take place mat	46	85	2	4	b8222b8e	b7d563ce	b4590bc8	7c80d48f	6967c929
-zork2-alternate-button-route.tsv	98	take rusty iron key	46	85	2	4	e9574112	8eefe28e	8c8227f2	0e059dcd	449f6276
-zork2-alternate-button-route.tsv	99	unlock door with rusty iron key	46	85	2	4	b7c8399d	836ec39f	13ba4b13	902844ca	8b06dd84
-zork2-alternate-button-route.tsv	100	open door	46	85	2	4	d27612fe	6b55bdb0	60ae8b47	42cd254a	527ecc77
-zork2-alternate-button-route.tsv	101	north	59	85	2	4	1ad4cfc1	8eebb2a8	ecb7ac6c	c94ce0a5	b8d40aa1
-zork2-alternate-button-route.tsv	102	take blue sphere	59	105	2	4	e9574112	b44a7c6c	ac48c6a5	1b216c84	0bda2021
-zork2-alternate-button-route.tsv	103	look in blue sphere	59	105	2	4	de066b74	8fb48c13	54c4fc95	f903ecbc	83338224
-zork2-alternate-button-route.tsv	104	south	46	105	2	4	1f634040	e38a8f60	4266ff23	14a81eab	6e230cbb
-zork2-alternate-button-route.tsv	105	down	124	105	2	27	8d6dc7ba	05782a01	eac72368	b32bd0ca	40608241
+zork2-alternate-button-route.tsv	91	up	46	85	2	4	f1a6f1c1	bf78684c	8de1d93c	1c7a4263	75d1b452
+zork2-alternate-button-route.tsv	92	put place mat under door	46	85	2	4	78aef1f3	9a6358d0	cdf15266	79906ce2	7647ff43
+zork2-alternate-button-route.tsv	93	open metal lid	46	85	2	4	77e7fec9	128abeb6	026184fa	ddcc8501	218cab6b
+zork2-alternate-button-route.tsv	94	put letter opener in keyhole	46	85	2	4	21efd8fe	1de9f3b2	9f226a02	62dbb313	4f92e2f8
+zork2-alternate-button-route.tsv	95	take letter opener	46	85	2	4	e9574112	a3f90538	be6d17ef	4aba593c	8c5f6a06
+zork2-alternate-button-route.tsv	96	drop letter opener	46	85	2	4	d78885f1	28f73e28	b6c8702f	b72e29b3	0b887216
+zork2-alternate-button-route.tsv	97	take place mat	46	85	2	4	b8222b8e	b7d563ce	3f0507a2	9c6951f0	6967c929
+zork2-alternate-button-route.tsv	98	take rusty iron key	46	85	2	4	e9574112	8eefe28e	ed35c38c	bf8ba7ea	449f6276
+zork2-alternate-button-route.tsv	99	unlock door with rusty iron key	46	85	2	4	b7c8399d	836ec39f	e4c4b41f	907eb125	8b06dd84
+zork2-alternate-button-route.tsv	100	open door	46	85	2	4	d27612fe	6b55bdb0	db0ba781	fd9d1962	527ecc77
+zork2-alternate-button-route.tsv	101	north	59	85	2	4	1ad4cfc1	8eebb2a8	b1184e2e	daeb661c	b8d40aa1
+zork2-alternate-button-route.tsv	102	take blue sphere	59	105	2	4	e9574112	b44a7c6c	a19aacd5	d3bb29b3	0bda2021
+zork2-alternate-button-route.tsv	103	look in blue sphere	59	105	2	4	de066b74	8fb48c13	3ffb6fc6	f3e37b7b	83338224
+zork2-alternate-button-route.tsv	104	south	46	105	2	4	1f634040	e38a8f60	15151d57	56e2cbe3	6e230cbb
+zork2-alternate-button-route.tsv	105	down	124	105	2	27	8d6dc7ba	05782a01	e9a12c0a	b32bd0ca	40608241
 zork2-alternate-button-route.tsv	106	west	171	105	2	23	11f085dd	394a5bbb	463a2573	2c1f9c7f	535a65a2
 zork2-alternate-button-route.tsv	107	north	248	105	2	4	2b8d34dc	74c30737	4c8345db	debca122	5278c543
 zork2-alternate-button-route.tsv	108	kick dragon	248	105	2	4	e2106acd	d6e433aa	f84fe525	5c5d2c12	5dab2f8e

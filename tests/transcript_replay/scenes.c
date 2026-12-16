@@ -550,6 +550,7 @@ static void export_recent_focus_frames(void) {
         if (chapter == 0 && room == ZORK1_LIVING_ROOM) states = 6;
         if (chapter == 0 && room == ZORK1_CYCLOPS_ROOM) states = 3;
         if (chapter == 1 && room == ZORK2_CRYPT_ANTEROOM) states = 2;
+        if (chapter == 1 && (room == ZORK2_TINY_ROOM || room == ZORK2_DREARY_ROOM)) states = 4;
         if (chapter == 2 && (room == ZORK3_MUSEUM_ENTRANCE || room == ZORK3_MUSEUM_ENTRANCE_ALT ||
             room == ZORK3_MUSEUM_ENTRANCE_PRESENT || room == ZORK3_TECHNOLOGY_PAST ||
             room == ZORK3_TECHNOLOGY_947 || room == ZORK3_TECHNOLOGY_PRESENT ||
@@ -570,6 +571,10 @@ static void export_recent_focus_frames(void) {
                 poke_global(ZORK1_CYCLOPS_PASSABLE, state != 0);
             } else if (chapter == 1 && room == ZORK2_CRYPT_ANTEROOM) {
                 objects[0] = ZORK2_CRYPT_DOOR; attrs[0] = ATTR_OPEN; count = 1;
+            } else if (chapter == 1 && states == 4) {
+                objects[0] = ZORK2_OAK_DOOR; attrs[0] = ATTR_OPEN;
+                objects[1] = room == ZORK2_TINY_ROOM ? ZORK2_METAL_LID_112 : ZORK2_METAL_LID_109;
+                attrs[1] = ATTR_OPEN; count = 2;
             } else if (chapter == 2 && states == 4) {
                 objects[0] = ZORK3_STONE_DOOR; attrs[0] = ATTR_OPEN;
                 objects[1] = ZORK3_WOODEN_DOOR_82; attrs[1] = ATTR_OPEN; count = 2;
