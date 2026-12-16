@@ -746,7 +746,7 @@ void draw_room_details(unsigned chapter, unsigned room, const Color *background,
         if (parent == room || view == FIGURE_SHOWN)
             draw_encounter(art, figure, room, background, focused);
         if (art->figure_gear && parent == room)
-            art->figure_gear(figure->object, encounter_position(art, figure, room, background), targets, focused);
+            art->figure_gear(figure->object, room, encounter_position(art, figure, room, background), targets, focused);
     }
     if (art->figures) art->figures(room, targets, focused);
     if (focus_measured()) return;

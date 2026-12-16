@@ -90,13 +90,13 @@
 124	85	adda>>>>>>>>>>>>>addddddddddat	north
 46	85	ruda	up
 46	85	rsddddaddddddadddaddadda	put place mat under door
-46	85	lada	open metal lid
+46	85	llada	open metal lid
 46	85	sddaddada	put letter opener in keyhole
-46	85	lada	take letter opener
+46	85	llada	take letter opener
 46	85	sada	drop letter opener
-46	85	rrrada	take place mat
-46	85	rrrrrrada	take rusty iron key
-46	85	lladddaddddaddaa	unlock door with rusty iron key
+46	85	rrrrada	take place mat
+46	85	rada	take rusty iron key
+46	85	lllladddaddddaddaa	unlock door with rusty iron key
 46	85	ada	open door
 59	85	badda>>>>>>>>>>>>>addddddddddat	north
 59	105	adddaada	take blue sphere

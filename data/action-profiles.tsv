@@ -1413,7 +1413,6 @@
 1	204	199	44	0	00004000	3	Examine	examine	-	0	Smell	smell	-	0	More actions...	-	-	8
 1	206	213	206	0	04020000	5	Examine	examine	-	0	Take	take	-	0	Light	light	-	0	Smell	smell	-	0	More actions...	-	-	8
 1	207	214	207	0	00030000	5	Examine	examine	-	0	Read	read	-	0	Take	take	-	0	Smell	smell	-	0	More actions...	-	-	8
-1	212	74	44	0	00004000	3	Examine	examine	-	0	Smell	smell	-	0	More actions...	-	-	8
 1	212	105	44	0	00004000	4	Examine	examine	-	0	Cross	cross	-	0	Smell	smell	-	0	More actions...	-	-	8
 1	212	104	44	0	00004000	5	Examine	examine	-	0	Enter	enter	-	0	Cross	cross	-	0	Smell	smell	-	0	More actions...	-	-	8
 1	218	120	218	0	00004000	3	Examine	examine	-	0	Smell	smell	-	0	More actions...	-	-	8
@@ -1485,7 +1484,6 @@
 1	53	107	40	1	00060884	9	Examine	examine	-	0	Fill	fill	-	0	Close	close	-	0	Drop	drop	-	0	Put in...	put	in	2	Shake	shake	-	0	Smell	smell	-	0	Look inside	look in	-	0	More actions...	-	-	8
 1	53	186	107	1	00220000	10	Examine	examine	-	0	Drop	drop	-	0	Put in...	put	in	2	Eat	eat	-	0	Drink	drink	-	0	Fill	fill	-	0	Enter	enter	-	0	Shake	shake	-	0	Smell	smell	-	0	More actions...	-	-	8
 1	158	186	107	1	00220000	9	Examine	examine	-	0	Drop	drop	-	0	Put in...	put	in	2	Eat	eat	-	0	Drink	drink	-	0	Enter	enter	-	0	Shake	shake	-	0	Smell	smell	-	0	More actions...	-	-	8
-1	212	74	44	0	00004000	3	Examine	examine	-	0	Smell	smell	-	0	More actions...	-	-	8
 1	212	105	44	0	00004000	4	Examine	examine	-	0	Cross	cross	-	0	Smell	smell	-	0	More actions...	-	-	8
 1	212	104	44	0	00004000	5	Examine	examine	-	0	Enter	enter	-	0	Cross	cross	-	0	Smell	smell	-	0	More actions...	-	-	8
 1	212	107	40	1	00060884	8	Examine	examine	-	0	Close	close	-	0	Drop	drop	-	0	Put in...	put	in	2	Shake	shake	-	0	Smell	smell	-	0	Look inside	look in	-	0	More actions...	-	-	8

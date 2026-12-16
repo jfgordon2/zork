@@ -294,39 +294,23 @@ static void draw_zork2_cage(void) {
     fill(0, 87, SCREEN_W, 3, RGB(73, 91, 95));
 }
 
-static void draw_z2_oak_door_hardware(unsigned room, unsigned focused) {
+static void focus_z2_oak_door(unsigned room, unsigned focused) {
     bool tiny = room == ZORK2_TINY_ROOM;
     bool open = z_attr(ZORK2_OAK_DOOR, ATTR_OPEN);
-    unsigned lid = tiny ? 112 : 109;
-    unsigned keyhole = tiny ? 130 : 108;
-    int x = tiny ? 132 : 80, y = tiny ? 62 : 55;
-    bool lid_open = z_attr(lid, ATTR_OPEN);
-    Color iron = RGB(123, 114, 94);
-    if (lid_open || open) {
-        fill(x - 2, y - 2, 5, 5, iron);
-        pixel(x, y, SCENE_SHADOW);
-        pixel(x, y + 1, SCENE_SHADOW);
-        scene_segment((ScenePoint){x + 3, y - 4}, (ScenePoint){x + 5, y - 2}, SCENE_STEEL);
-    } else {
-        fill(x - 2, y - 2, 5, 5, iron);
-        pixel(x + 1, y + 1, SCENE_SHADOW);
+    // The hardware is painted into the shared door views. Follow the leaf as
+    // it swings into the Dreary Room without drawing a second lock or grille.
+    if (focused == ZORK2_OAK_DOOR) {
+        if (tiny) focus_feature_box(focused, open ? 170 : 136, 19, open ? 17 : 50, 69, 3);
+        else focus_feature_box(focused, open ? 8 : 30, 19, open ? 25 : 50, 69, 3);
     }
-    if (focused == keyhole) focus_feature_box(keyhole, x - 3, y - 3, 7, 7, 2);
-    if (focused == lid) {
-        if (lid_open || open) focus_feature_box(lid, x + 2, y - 5, 5, 5, 2);
-        else focus_feature_box(lid, x - 4, y - 4, 9, 9, 2);
+    if (focused == ZORK2_BARRED_WINDOW) {
+        if (tiny) focus_feature_box(focused, open ? 173 : 148, 32, open ? 9 : 25, 15, 2);
+        else focus_feature_box(focused, open ? 15 : 43, 32, open ? 10 : 23, 15, 2);
     }
-    if (tiny) {
-        if (open) {
-            // The barred inset is foreshortened on the open oak leaf.
-            fill(176, 35, 5, 12, RGB(32, 29, 24));
-            fill(177, 35, 1, 12, iron);
-            fill(179, 35, 1, 12, iron);
-        }
-        if (focused == ZORK2_OAK_DOOR)
-            focus_feature_box(ZORK2_OAK_DOOR, open ? 170 : 135, 21, open ? 20 : 53, 65, 3);
-        if (focused == ZORK2_BARRED_WINDOW)
-            focus_feature_box(ZORK2_BARRED_WINDOW, open ? 174 : 148, open ? 33 : 30, open ? 9 : 29, 17, 2);
+    if (focused == (tiny ? ZORK2_KEYHOLE_130 : ZORK2_KEYHOLE_108) ||
+        focused == (tiny ? ZORK2_METAL_LID_112 : ZORK2_METAL_LID_109)) {
+        if (tiny) focus_feature_box(focused, 128, 55, 12, 15, 2);
+        else focus_feature_box(focused, open ? 14 : 48, 48, open ? 9 : 9, 12, 2);
     }
 }
 
@@ -409,7 +393,7 @@ static void draw_zork2_cues(unsigned room, const Targets *targets, unsigned focu
                            collar->pixels + front * width, false);
         if (focused == ZORK2_DOG_COLLAR) focus_feature_box(ZORK2_DOG_COLLAR, x, y, width, height, 3);
     }
-    if (room == ZORK2_TINY_ROOM || room == ZORK2_DREARY_ROOM) draw_z2_oak_door_hardware(room, focused);
+    if (room == ZORK2_TINY_ROOM || room == ZORK2_DREARY_ROOM) focus_z2_oak_door(room, focused);
     if (room == ZORK2_ODDLY_ANGLED_ROOM_202 || room == ZORK2_ODDLY_ANGLED_ROOM_121 ||
         room == ZORK2_ODDLY_ANGLED_ROOM_242 || room == ZORK2_ODDLY_ANGLED_ROOM_75 ||
         room == ZORK2_ODDLY_ANGLED_ROOM_95 || room == ZORK2_ODDLY_ANGLED_ROOM_142 ||
@@ -475,6 +459,47 @@ static FigureView zork2_figure_view(unsigned object, unsigned room, unsigned par
                                                                                                  : FIGURE_IF_PRESENT;
 }
 
+static void draw_ford_waterline(ScenePoint at) {
+    // The dragon lies in the stream. Restore the actual scene water over the
+    // lower silhouette so the body sits in the water without a ground shadow.
+    const SceneSprite *pose = &ArtDragonFallen;
+    int left = at.x - pose->width / 2, top = at.y - pose->height;
+    for (int y = 19; y < pose->height; y++) {
+        for (int x = 0; x < pose->width; x++) {
+            int waterline = 20 + ((x / 6) % 3) + (x < 12 ? 1 : 0);
+            if (y < waterline || !(pose->pixels[y * pose->width + x] & 0x8000)) continue;
+            int sx = left + x, sy = top + y;
+            if (sx >= 0 && sx < SCREEN_W && sy >= 15 && sy <= 90)
+                pixel(sx, sy, art_z2_deep_ford[(sy - 5) * SCREEN_W + sx]);
+        }
+    }
+    // Broken, quiet ripples at the contact with the current.
+    fill(left - 3, at.y - 5, 8, 1, RGB(55, 91, 104));
+    fill(left + 5, at.y - 2, 12, 1, RGB(65, 100, 111));
+    fill(left + 24, at.y - 1, 14, 1, RGB(55, 91, 104));
+    fill(left + 45, at.y - 4, 16, 1, RGB(65, 100, 111));
+}
+
+static void zork2_figure_gear(unsigned object, unsigned room, ScenePoint at, const Targets *targets, unsigned focused) {
+    if (object == ZORK2_DEAD_DRAGON && room == ZORK2_DEEP_FORD) {
+        draw_ford_waterline(at);
+        return;
+    }
+    if (object != ZORK2_UNICORN_26) return;
+    // The ribbon follows the unicorn's neck, and the key hangs from it until
+    // removed. Both positions follow the smaller gazebo pose as well.
+    bool near = room == ZORK2_GAZEBO_16;
+    ScenePoint neck = near ? (ScenePoint){138, 65} : (ScenePoint){at.x - 11, at.y - 21};
+    if (focused == ZORK2_RIBBON && in_scene(targets, ZORK2_RIBBON) &&
+        z_parent(ZORK2_RIBBON) == ZORK2_UNICORN_26)
+        focus_feature_box(ZORK2_RIBBON, neck.x - 4, neck.y - 3, 9, 6, 2);
+    if (in_scene(targets, ZORK2_GOLD_KEY) && z_parent(ZORK2_GOLD_KEY) == ZORK2_UNICORN_26) {
+        const SceneSprite *key = item_pose(1, ZORK2_GOLD_KEY);
+        if (key) draw_room_item(ZORK2_GOLD_KEY, key, item_bounds(key, (ScenePoint){neck.x, neck.y + 5}),
+                                false, focused == ZORK2_GOLD_KEY);
+    }
+}
+
 static void zork2_props(unsigned room, const Color *background, const Targets *targets, unsigned focused) {
     (void)background;
     if (in_scene(targets, ZORK2_WIZARD) && z_parent(ZORK2_WIZARD) == room &&
@@ -530,9 +555,14 @@ static bool zork2_figure_spot(unsigned object, unsigned room, bool at_home, Scen
         *at = (ScenePoint){180, 85};
         return true;
     }
+    if (object == ZORK2_PRINCESS && room == ZORK2_DRAGONS_LAIR) {
+        // The seated pose rests against the rock at the back of the lair.
+        *at = (ScenePoint){151, 64};
+        return true;
+    }
     if (at_home) return false;
     if (object == ZORK2_UNICORN_26 && room == ZORK2_NORTH_END_OF_GARDEN) {
-        *at = (ScenePoint){161, 55};
+        *at = (ScenePoint){151, 83};
         return true;
     }
     if (object == ZORK2_PRINCESS && room == ZORK2_GAZEBO_16) {
@@ -635,7 +665,6 @@ static const ItemPlacement zork2_placements[] = {
     {ZORK2_INSIDE_THE_BARROW, ZORK2_LAMP, ZORK2_INSIDE_THE_BARROW, {80, 82}, true, NULL},
     {ZORK2_INSIDE_THE_BARROW, ZORK2_SWORD, ZORK2_INSIDE_THE_BARROW, {146, 85}, true, NULL},
     {ZORK2_DREARY_ROOM, ZORK2_RUSTY_IRON_KEY, ZORK2_KEYHOLE_108, {52, 49}, false, NULL},
-    {ZORK2_GAZEBO_16, ZORK2_GOLD_KEY, ZORK2_UNICORN_26, {158, 48}, false, NULL},
     {ZORK2_NARROW_LEDGE, ZORK2_ZORKMID_COIN, ZORK2_NARROW_LEDGE, {53, 66}, true, NULL},
     {ZORK2_BANK_SMALL_ROOM, ZORK2_SAFETY_DEPOSIT_BOX, ZORK2_GNOME_OF_ZURICH, {153, 82}, true, NULL},
     {ZORK2_GAZEBO_16, ZORK2_PLACE_MAT, ZORK2_TABLE_178, {63, 63}, false, &ArtPlaceMatTable},
@@ -676,7 +705,7 @@ static const Encounter zork2_encounters[] = {
     GROUNDED(ZORK2_UNICORN_26, 0, 155, 82, FACE_RIGHT, UNICORN, RGB(166, 182, 184), &ArtUnicornEncounter),
     SWIMMING(ZORK2_SERPENT, ZORK2_AQUARIUM_ROOM, 98, 53, FACE_LEFT, SERPENT, RGB(110, 164, 147),
              &ArtSerpentSwimming), // swims in aquarium
-    GROUNDED(ZORK2_DEAD_DRAGON, ZORK2_DEEP_FORD, 111, 85, FACE_LEFT, DRAGON_DOWN, RGB(146, 103, 80), &ArtDragonFallen),
+    SWIMMING(ZORK2_DEAD_DRAGON, ZORK2_DEEP_FORD, 111, 83, FACE_LEFT, DRAGON_DOWN, RGB(146, 103, 80), &ArtDragonFallen),
     GROUNDED(ZORK2_CERBERUS, ZORK2_CERBERUS_ROOM, 145, 86, FACE_PLAYER, CERBERUS, RGB(138, 107, 94),
              &ArtCerberusEncounter),
     GROUNDED(ZORK2_ROBOT, ZORK2_MACHINE_ROOM, 112, 82, FACE_PLAYER, ROBOT, RGB(129, 148, 160), &ArtRobotEncounter),
@@ -684,7 +713,7 @@ static const Encounter zork2_encounters[] = {
              &ArtBankerEncounter),
     GROUNDED(ZORK2_PRINCESS, ZORK2_DRAGONS_LAIR, 156, 85, FACE_RIGHT, PRINCESS, RGB(173, 113, 147),
              &ArtPrincessEncounter),
-    GROUNDED(ZORK2_DRAGON, ZORK2_DRAGON_ROOM, 184, 73, FACE_LEFT, DRAGON, RGB(185, 77, 60), &ArtDragonStanding),
+    GROUNDED(ZORK2_DRAGON, ZORK2_DRAGON_ROOM, 138, 65, FACE_LEFT, DRAGON, RGB(185, 77, 60), &ArtDragonStanding),
     FLOATING(ZORK2_DEMON, ZORK2_PENTAGRAM_ROOM, 119, 83, FACE_PLAYER, 10, true, DEMON, RGB(149, 83, 123),
              &ArtDemonEncounter), // appears in the air
     GROUNDED(ZORK2_VOLCANO_GNOME, 0, 59, 80, FACE_RIGHT, GNOME, RGB(162, 110, 70), &ArtVolcanoGnomeEncounter),
@@ -722,9 +751,9 @@ static const RoomAnchor zork2_anchors[] = {
     {ZORK2_ROOM_OF_WHITE_MIST, ZORK2_SPHERE, 4, 18, 232, 72},
 
     // Zork II garden scene landmarks, including the unicorn's carried items.
-    {ZORK2_NORTH_END_OF_GARDEN, ZORK2_GAZEBO_235, 170, 27, 49, 54},
+    {ZORK2_NORTH_END_OF_GARDEN, ZORK2_GAZEBO_235, 178, 18, 54, 51},
     {ZORK2_NORTH_END_OF_GARDEN, ZORK2_MOSSES, 13, 15, 212, 18},
-    {ZORK2_NORTH_END_OF_GARDEN, ZORK2_ROSES, 22, 58, 76, 17},
+    {ZORK2_NORTH_END_OF_GARDEN, ZORK2_ROSES, 144, 55, 86, 25},
     {ZORK2_GAZEBO_16, ZORK2_TABLE_178, 24, 55, 54, 31},
     {ZORK2_GAZEBO_16, ZORK2_GAZEBO_235, 5, 15, 230, 69},
     {ZORK2_TOPIARY, ZORK2_HEDGE, 33, 32, 194, 47},
@@ -732,15 +761,13 @@ static const RoomAnchor zork2_anchors[] = {
     {ZORK2_TOPIARY, ZORK2_MOSSES, 43, 15, 179, 15},
     {ZORK2_TOPIARY, ZORK2_ROSES, 12, 60, 79, 17},
     {ZORK2_FORMAL_GARDEN, ZORK2_MOSSES, 13, 15, 208, 17},
-    {ZORK2_FORMAL_GARDEN, ZORK2_ROSES, 23, 56, 72, 16},
-    {ZORK2_FORMAL_GARDEN, ZORK2_UNICORN_154, 34, 40, 32, 29},
-    {ZORK2_NORTH_END_OF_GARDEN, ZORK2_RIBBON, 158, 53, 14, 10},
-    {ZORK2_NORTH_END_OF_GARDEN, ZORK2_GOLD_KEY, 158, 55, 12, 10},
+    {ZORK2_FORMAL_GARDEN, ZORK2_ROSES, 73, 50, 45, 19},
+    {ZORK2_FORMAL_GARDEN, ZORK2_UNICORN_154, 49, 40, 24, 23},
+    {ZORK2_FORMAL_GARDEN, ZORK2_GAZEBO_235, 131, 20, 26, 32},
 
     // Zork II stream, well, pool, and room fixtures.
-    {ZORK2_PATH_NEAR_STREAM, ZORK2_BRIDGE, 16, 60, 207, 28},
-    {ZORK2_PATH_NEAR_STREAM, ZORK2_CHASM, 19, 27, 213, 56},
-    {ZORK2_PATH_NEAR_STREAM, ZORK2_STREAM, 22, 20, 34, 68},
+    {ZORK2_PATH_NEAR_STREAM, ZORK2_CHASM, 1, 18, 78, 71},
+    {ZORK2_PATH_NEAR_STREAM, ZORK2_STREAM, 20, 39, 54, 49},
     {ZORK2_CIRCULAR_ROOM, ZORK2_WALL_WITH_ETCHINGS_9, 174, 37, 43, 22},
     {ZORK2_CIRCULAR_ROOM, ZORK2_WELL, 50, 43, 139, 38},
     {ZORK2_CIRCULAR_ROOM, ZORK2_WATER_186, 128, 50, 20, 8},
@@ -751,18 +778,16 @@ static const RoomAnchor zork2_anchors[] = {
     {ZORK2_POOL_ROOM, ZORK2_POOL_OF_TEARS, 43, 62, 153, 23},
     {ZORK2_POOL_ROOM, ZORK2_LEAK, 113, 17, 20, 34},
     {ZORK2_GAS_CAGE, ZORK2_STEEL_CAGE, 7, 18, 226, 69},
-    {ZORK2_MARBLE_HALL, ZORK2_STREAM, 92, 24, 58, 42},
+    {ZORK2_MARBLE_HALL, ZORK2_STREAM, 98, 49, 47, 15},
     {ZORK2_DEEP_FORD, ZORK2_WATER_5, 9, 67, 222, 17},
     {ZORK2_DEEP_FORD, ZORK2_CHASM, 7, 18, 226, 67},
     {ZORK2_DEEP_FORD, ZORK2_STREAM, 9, 67, 222, 17},
     {ZORK2_LEDGE_IN_RAVINE, ZORK2_CHASM, 2, 20, 50, 68},
     {ZORK2_DREARY_ROOM, ZORK2_NARROW_CRACK, 210, 19, 21, 54},
-    {ZORK2_DREARY_ROOM, ZORK2_TABLE_251, 85, 54, 122, 36},
-    {ZORK2_DREARY_ROOM, ZORK2_OAK_DOOR, 28, 20, 26, 58},
-    {ZORK2_DREARY_ROOM, ZORK2_BARRED_WINDOW, 17, 20, 37, 24},
-    {ZORK2_DRAGON_ROOM, ZORK2_BRIDGE, 43, 37, 94, 42}, // curved span and its stone supports
-    {ZORK2_STONE_BRIDGE, ZORK2_BRIDGE, 60, 46, 130, 25},
-    {ZORK2_STONE_BRIDGE, ZORK2_CHASM, 8, 20, 222, 61},
+    {ZORK2_DREARY_ROOM, ZORK2_TABLE_251, 80, 58, 90, 30},
+    {ZORK2_DRAGON_ROOM, ZORK2_BRIDGE, 1, 43, 88, 46}, // curved span and its stone supports
+    {ZORK2_STONE_BRIDGE, ZORK2_BRIDGE, 60, 40, 130, 49},
+    {ZORK2_STONE_BRIDGE, ZORK2_CHASM, 1, 20, 57, 69},
     {ZORK2_COOL_ROOM, ZORK2_BRIDGE, 45, 54, 145, 22},
     {ZORK2_WORKROOM, ZORK2_WORKBENCH, 16, 50, 208, 33},
     {ZORK2_WORKROOM, ZORK2_ARCANE_ITEM, 177, 34, 48, 35},
@@ -823,6 +848,7 @@ const RoomArt zork2_room_art = {
     .icon_count = sizeof(zork2_icons) / sizeof(zork2_icons[0]),
     .scenery = zork2_scenery,
     .figure_view = zork2_figure_view,
+    .figure_gear = zork2_figure_gear,
     .props = zork2_props,
     .item_contents = draw_zork2_item_contents,
     .focused_contents = draw_zork2_item_contents,

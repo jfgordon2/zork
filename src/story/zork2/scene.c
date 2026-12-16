@@ -58,6 +58,8 @@ static const Color *zork2_location_art(void) {
         case ZORK2_GUARDED_ROOM:
             return z_attr(ZORK2_COBWEB_DOOR, ATTR_OPEN) ? art_z2_guarded_open : art_z2_guarded_room;
         case ZORK2_MARBLE_HALL: return z_global(ZORK2_MARBLE_SHORTCUT_OPEN) ? art_z2_marble_open : art_z2_marble_hall;
+        case ZORK2_PATH_NEAR_STREAM:
+            return z_global(ZORK2_MARBLE_SHORTCUT_OPEN) ? art_z2_stream_path_open : art_z2_stream_path;
         case ZORK2_WORKSHOP: return z_attr(ZORK2_COBWEB_DOOR, ATTR_OPEN) ? art_z2_workshop_open : art_z2_workshop;
         case ZORK2_TINY_ROOM: return z_attr(ZORK2_OAK_DOOR, ATTR_OPEN) ? art_z2_tiny_open : art_z2_tiny_room;
         case ZORK2_DREARY_ROOM: return z_attr(ZORK2_OAK_DOOR, ATTR_OPEN) ? art_z2_dreary_open : art_z2_dreary_room;
@@ -114,6 +116,8 @@ const Color *zork2_scene(const char *room) {
 }
 
 static bool zork2_target_hidden(unsigned id, unsigned here) {
+    // The path follows the ravine edge without a bridge in view.
+    if (id == ZORK2_BRIDGE && here == ZORK2_PATH_NEAR_STREAM) return true;
     // Object 154 is the static, unicorn-shaped hedge. The live unicorn is
     // object 26 and appears in the North End only after leaving the gazebo.
     // Don't offer the hedge proxy in the Gazebo, central garden, or North End
