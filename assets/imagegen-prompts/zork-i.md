@@ -788,9 +788,23 @@ The following full prompts were reconstructed from the production PNGs and the b
 - Room: Zork I room 89, Machine Room.
 - In-game description:
   > This is a large, cold room whose sole exit is to the north. In one corner there is a machine which is reminiscent of a clothes dryer. On its face is a switch which is labelled “START”. The switch does not appear to be manipulable by any human hand (unless the fingers are about 1/16 by 1/4 inch). On the front of the machine is a large lid, which is closed.
-- [Production reference](../z1_machine_room.png) includes the machine and switch as room scenery; the machine and switch are focus targets over that painted form.
+- [Production reference](../z1_machine_room.png) includes the machine and switch as room scenery; the machine and switch are focus targets over that painted form. [Open lid](../z1_machine_room_open.png) uses the same room with the lid region replaced.
 
 > **Reconstructed ImageGen prompt:** Recreate Zork I's Machine Room background from the supplied production reference, a large cold underground stone chamber in first-person 16-bit pixel art. Show one doorway to the north, a broad cracked flagstone floor, and a single compact dryer-like machine in the right corner with a closed circular lid and a small red START switch integrated into its face. Keep the machine's switch legible at 240×102 scale while the rest of the room stays plain and cold. Use cool blue-gray masonry and restrained amber edge light. Do not add any other machine, doorway, loose object, character, readable text beyond START, UI or border.
+
+> **Revision prompt:** Match the Drafty Room's green-gray mine rock and warm lantern bounce. Place the single north passage at left and the compact dryer-like machine at right. Keep its small red switch on the face. Use an irregular natural rock opening with a continuous stone floor. For the open state, open only the front lid to reveal the drum. Preserve the camera and all surrounding architecture. The open production image retains the closed background outside the lid and machine region.
+
+#### z1_shaft_bottom.png and z1_shaft.png
+
+- Zork I rooms 249 (Drafty Room) and 245 (Shaft Room).
+- [Drafty Room](../z1_shaft_bottom.png) is the bottom of the shaft, with a south passage to room 89 and a very narrow east passage to room 8. [Shaft Room](../z1_shaft.png) has north and west exits and a small floor shaft under a metal framework.
+- The chain and wicker basket are separate runtime layers. The basket moves between the two rooms. The shaft is too small for the player.
+
+> **Drafty Room proposal:** Retain the earlier linked proposal's close green-gray rock, overhead shaft lip, narrow timber approach and natural rock passage. Leave the middle floor clear for the lowered basket and chain. Use warm lantern highlights and clustered 16-bit pixels.
+
+> **Passage revision prompt:** Replace the constructed blue-gray brick arch on both sides of the Drafty–Machine route with a simple irregular opening in the surrounding green-gray mine rock. Keep the mouth at the same position and standing height, with the floor continuing into the passage. Preserve all other architecture and lighting.
+
+> **Shaft Room revision prompt:** Show a large underground stone room with a small floor shaft under a metal framework, pulley and winch. Align the pulley above the shaft. Leave the chain and basket for separate game sprites. Match the Drafty Room's green-gray rock and warm lantern lighting. Keep the shaft too small for a person.
 
 #### z1_mine_dead_end.png
 

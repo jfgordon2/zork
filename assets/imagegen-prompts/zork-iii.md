@@ -274,6 +274,9 @@ These prompts were reconstructed from the production PNGs and bundled Zork III s
 
 > **Reconstructed ImageGen prompt:** Create Zork III room 15, Timber Room, matching the production reference's long timber-reinforced mine passage. Repeated heavy wooden posts and beams support the low rock ceiling. A wide east passage reaches the room and turns at the west end into a very narrow opening; suggest a strong draft coming from that west passage with a slight curl of dust, not a visible effect. Broken timber debris is piled along the edges, leaving a readable walkable center; leave one foreground spot clear for the separately rendered broken-timber item. Detailed late-16-bit clustered pixels, native 240×102. No people, tools, additional routes, text, UI or border.
 
+- This background also serves Zork I room 8. Both descriptions specify a long timber passage turning into a very narrow west passage.
+> **Revision prompt:** Preserve the timber framing, stone floor and warm lighting of the connected Drafty Room study. Cut a narrow human-height opening under the left part of the rear beam, with the floor continuing through the threshold and turning left behind the rock. Keep the rest of the rear wall solid. Leave loose broken timber to the game sprite.
+
 #### z3_treasury.png
 
 - Room: Zork III room 46, Treasury of Zork. [Production reference](../z3_treasury.png).

@@ -131,3 +131,14 @@ These findings were checked against the bundled story descriptions and current g
 | --- | --- | --- | --- |
 | Zork I Forest Path and nearby forest rooms; Up a Tree nest | Songbird and White House could be focused where the story refuses to examine them; examining Bird's nest produced “I don't know the word Bird's.” | Forest scenery globals can be listed even when an object is only heard or seen at a distance. The displayed name `Bird's nest` contains a token absent from the story dictionary. | Nearby scenery is filtered by the story's own examine response. Dictionary-backed noun normalization derives `nest` from `Bird's nest` without a special alias. Full route and parser sweeps pass; mGBA confirmation remains open. |
 | Zork II Wizard's Workroom, Arcane Item target | Its displayed name has no story-dictionary words, so any generated examine command gets rejected before the story can respond. | The room description says miscellaneous arcane items are scattered over the workbench; this generic scenery proxy has no usable noun in the bundled story. | Nouns with no dictionary-known token now stay empty, so the proxy is excluded from focus and carried-item lists. The traced-route target audit confirms no unaddressable targets; check the Workroom screen in mGBA. |
+
+## Drafty Room connected art review
+
+| Screen and state | Evidence | Result |
+| --- | --- | --- |
+| Zork I 249 Drafty Room, basket lowered or raised | Story describes the shaft bottom, south passage, narrow east passage, chain and movable basket. The background retains space for the separate chain and basket layers. | Pass for story mapping and route replay. Emulator capture pending. |
+| Zork I 245 Shaft Room, basket at either end | The small floor shaft and painted winch align with the runtime chain. The global basket focus marks the shaft opening when the basket is below. | Pass in host-rendered focus review. Emulator capture pending. |
+| Zork I 89 Machine Room, lid open and closed | The natural north passage remains fixed. The open image replaces the lid region. Machine and switch focus boxes follow the visible machine and red switch. | Pass in host-rendered focus review and route replay. Emulator capture pending. |
+| Zork I 8 and Zork III 15 Timber Room | Shared timber framing and a narrow west passage match both descriptions. Broken timber remains a separate item. | Pass for native crop and route replay. Emulator capture pending. |
+
+The host focus export uses `ZORK_FOCUS_REVIEW_DIR` with `build/transcript-replay-test`. The full test suite and ROM build were run after the revision.

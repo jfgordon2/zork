@@ -86,7 +86,8 @@ static const Color *zork1_location_art(void) {
         case ZORK1_CYCLOPS_ROOM:
             return z_global(ZORK1_CYCLOPS_FLED) ? art_z1_cyclops_fled : art_cyclops_room;
         case ZORK1_BEHIND_HOUSE: return z_attr(ZORK1_KITCHEN_WINDOW, ATTR_OPEN) ? art_z1_rear_open : art_rear;
-        case ZORK1_MACHINE_ROOM: return art_z1_machine_room;
+        case ZORK1_MACHINE_ROOM:
+            return z_attr(ZORK1_MACHINE, ATTR_OPEN) ? art_z1_machine_room_open : art_z1_machine_room;
         case ZORK1_SMELLY_ROOM: return art_z1_smelly_room;
         case ZORK1_RESERVOIR:
         case ZORK1_RESERVOIR_SOUTH:

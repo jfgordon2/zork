@@ -113,21 +113,16 @@ static void draw_grating(unsigned room, const Targets *targets, unsigned focused
 
 static void draw_shaft_chain(unsigned room) {
     bool raised = z_parent(ZORK1_SHAFT_BASKET) == ZORK1_SHAFT_ROOM;
-    int x = room == ZORK1_SHAFT_ROOM ? 80 : 119;
-    int end = room == ZORK1_SHAFT_ROOM ? (raised ? 56 : 81) : (raised ? 28 : 65);
-    for (int y = room == ZORK1_SHAFT_ROOM ? 28 : 15; y < end; y += 4) {
+    // The upper pulley is painted into the winch. The chain drops from its
+    // lower edge into the shaft, or to the basket when raised.
+    int x = room == ZORK1_SHAFT_ROOM ? 76 : 119;
+    int start = room == ZORK1_SHAFT_ROOM ? 63 : 15;
+    int end = room == ZORK1_SHAFT_ROOM ? (raised ? 66 : 86) : (raised ? 28 : 65);
+    for (int y = start; y < end; y += 4) {
         pixel(x - 1, y, SCENE_EDGE);
         pixel(x, y + 1, SCENE_STEEL);
         pixel(x, y + 2, SCENE_STEEL);
         pixel(x - 1, y + 3, SCENE_SHADOW);
-    }
-    if (room == ZORK1_SHAFT_ROOM) {
-        // The winch at the right rim drives a crossarm over the basket.
-        scene_segment((ScenePoint){80, 27}, (ScenePoint){164, 21}, RGB(40, 37, 32));
-        scene_segment((ScenePoint){80, 25}, (ScenePoint){164, 19}, RGB(104, 98, 83));
-        scene_segment((ScenePoint){80, 24}, (ScenePoint){164, 18}, RGB(155, 144, 114));
-        box(76, 23, 9, 8, RGB(88, 82, 69), RGB(47, 43, 36));
-        pixel(80, 26, RGB(174, 159, 125));
     }
 }
 
@@ -243,6 +238,23 @@ static void zork1_props(unsigned room, const Color *background, const Targets *t
 }
 
 static bool zork1_target_anchor(unsigned room, const Targets *targets, unsigned focused) {
+    // The story's global basket names the far end of the shaft when the
+    // movable basket is in the other room. Focus the visible shaft opening.
+    if (focused == ZORK1_BASKET_203 && in_scene(targets, focused)) {
+        if (room == ZORK1_SHAFT_ROOM) {
+            focus_feature_box(focused, 49, 72, 55, 18, 4);
+            return true;
+        }
+        if (room == ZORK1_DRAFTY_ROOM) {
+            focus_feature_box(focused, 98, 15, 42, 22, 4);
+            return true;
+        }
+    }
+    if (room == ZORK1_MACHINE_ROOM && focused == ZORK1_MACHINE && in_scene(targets, focused)) {
+        if (z_attr(ZORK1_MACHINE, ATTR_OPEN)) focus_feature_box(focused, 166, 29, 58, 37, 4);
+        else focus_feature_box(focused, 183, 29, 41, 37, 4);
+        return true;
+    }
     if (room == ZORK1_TROLL_ROOM && focused == ZORK1_BLOODY_AXE && z_parent(ZORK1_BLOODY_AXE) == room)
         return true; // The axe's floor sprite has its own focus box in this state.
     if (room == ZORK1_LIVING_ROOM && in_scene(targets, focused)) {
@@ -495,9 +507,9 @@ static const ItemPlacement zork1_placements[] = {
     {ZORK1_MAINTENANCE_ROOM, ZORK1_TUBE, ZORK1_MAINTENANCE_ROOM, {163, 79}, false, NULL},
     {ZORK1_MAINTENANCE_ROOM, ZORK1_TOOL_CHESTS, ZORK1_MAINTENANCE_ROOM, {35, 75}, true, NULL},
     {ZORK1_EGYPTIAN_ROOM, ZORK1_COFFIN, ZORK1_EGYPTIAN_ROOM, {120, 78}, true, NULL},
-    {ZORK1_SHAFT_ROOM, ZORK1_SHAFT_BASKET, ZORK1_SHAFT_ROOM, {80, 73}, false, NULL},
-    {ZORK1_SHAFT_ROOM, ZORK1_TORCH, ZORK1_SHAFT_BASKET, {84, 66}, false, NULL},
-    {ZORK1_SHAFT_ROOM, ZORK1_SCREWDRIVER, ZORK1_SHAFT_BASKET, {75, 63}, false, NULL},
+    {ZORK1_SHAFT_ROOM, ZORK1_SHAFT_BASKET, ZORK1_SHAFT_ROOM, {76, 81}, false, NULL},
+    {ZORK1_SHAFT_ROOM, ZORK1_TORCH, ZORK1_SHAFT_BASKET, {81, 73}, false, NULL},
+    {ZORK1_SHAFT_ROOM, ZORK1_SCREWDRIVER, ZORK1_SHAFT_BASKET, {70, 71}, false, NULL},
     {ZORK1_DRAFTY_ROOM, ZORK1_SHAFT_BASKET, ZORK1_DRAFTY_ROOM, {119, 82}, true, NULL},
     {ZORK1_DRAFTY_ROOM, ZORK1_TORCH, ZORK1_SHAFT_BASKET, {124, 74}, false, NULL},
     {ZORK1_DRAFTY_ROOM, ZORK1_SCREWDRIVER, ZORK1_SHAFT_BASKET, {113, 71}, false, NULL},
@@ -528,7 +540,7 @@ static const RoomAnchor zork1_anchors[] = {
     {ZORK1_MIRROR_NORTH, ZORK1_MIRROR_183, 39, 22, 159, 40},
     {ZORK1_MIRROR_NORTH, ZORK1_MIRROR_234, 39, 22, 159, 40},
     {ZORK1_LADDER_BOTTOM, ZORK1_MINE_LADDER, 164, 17, 24, 65},
-    {ZORK1_MACHINE_ROOM, ZORK1_SWITCH, 198, 40, 8, 9},
+    {ZORK1_MACHINE_ROOM, ZORK1_SWITCH, 207, 36, 8, 8},
     {ZORK1_LIVING_ROOM, ZORK1_WOODEN_DOOR, 7, 17, 34, 43},
     {ZORK1_BEHIND_HOUSE, ZORK1_KITCHEN_WINDOW, 80, 15, 53, 61}, // Rear kitchen window frame, open or closed.
     {ZORK1_CHASM, ZORK1_CRACK, 207, 35, 25, 23},
@@ -536,8 +548,6 @@ static const RoomAnchor zork1_anchors[] = {
     {ZORK1_MIRROR_SOUTH, ZORK1_MIRROR_183, 39, 22, 159, 40},
     {ZORK1_RESERVOIR_SOUTH, ZORK1_WATER_6, 8, 51, 224, 20},
     {ZORK1_ALTAR, ZORK1_TEMPLE_ALTAR, 74, 64, 91, 17},
-    {ZORK1_SHAFT_ROOM, ZORK1_BASKET_203, 60, 27, 54, 47},
-    {ZORK1_DRAFTY_ROOM, ZORK1_BASKET_203, 94, 48, 49, 31},
 
     // Zork I canyon, waterfall, and rainbow landmarks.
     {ZORK1_CANYON_VIEW, ZORK1_CLIFF, 100, 25, 135, 33},
@@ -644,7 +654,6 @@ static const RoomAnchor zork1_anchors[] = {
     {ZORK1_RESERVOIR_NORTH, ZORK1_WATER_6, 154, 58, 81, 22},
     {ZORK1_STONE_BARROW_244, ZORK1_STONE_BARROW_113, 34, 18, 200, 60},
     {ZORK1_STONE_BARROW_244, ZORK1_STONE_DOOR, 170, 22, 42, 56},
-    {ZORK1_MACHINE_ROOM, ZORK1_MACHINE, 171, 28, 50, 40},
     {ZORK1_SANDY_CAVE, ZORK1_SAND, 44, 66, 53, 15},
 
     // Zork I stairs, engravings, and temple fixtures.
