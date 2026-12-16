@@ -304,8 +304,8 @@ static void draw_z3_manhole(unsigned focused) {
     draw_room_item(ZORK3_MANHOLE_COVER, cover, item_bounds(cover, at), false, focused == ZORK3_MANHOLE_COVER);
 }
 
-// Door spans are in background coordinates. The last span continues to the sill.
-// Copy only the aperture so the surrounding masonry remains fixed across states.
+// Spans use background coordinates. The last span continues to the sill.
+// Museum entrance spans include the fitted arch and closed wooden door.
 static void copy_museum_door(const Color *source, int top, int bottom,
                              const uint8_t (*spans)[2], unsigned count) {
     for (int y = top; y <= bottom; y++) {
@@ -317,10 +317,15 @@ static void copy_museum_door(const Color *source, int top, int bottom,
 }
 
 static const uint8_t museum_entrance_spans[][2] = {
-    {120, 120}, {115, 125}, {112, 128}, {109, 131}, {107, 133}, {105, 135},
-    {103, 137}, {102, 138}, {101, 140}, {99, 141}, {98, 143}, {97, 144},
-    {96, 145}, {95, 146}, {94, 147}, {94, 147}, {93, 148}, {93, 148},
-    {92, 149},
+    {94, 145}, {93, 146}, {92, 147}, {91, 148}, {91, 149}, {90, 150},
+    {89, 151}, {88, 152}, {87, 153}, {87, 154}, {86, 154}, {86, 155},
+    {85, 156}, {85, 156}, {84, 157}, {84, 158}, {83, 159}, {83, 159},
+    {82, 160}, {82, 160}, {81, 160}, {81, 160}, {81, 161}, {80, 161},
+    {80, 161}, {80, 161}, {80, 161}, {80, 161}, {80, 161}, {80, 161},
+    {80, 161}, {80, 161}, {80, 161}, {80, 161}, {80, 161}, {80, 161},
+    {80, 161}, {80, 161}, {80, 161}, {80, 161}, {80, 161}, {80, 161},
+    {80, 161}, {80, 161}, {80, 161}, {80, 161}, {80, 161}, {80, 161},
+    {80, 161}, {80, 161}, {83, 157}, {85, 154},
 };
 #define MUSEUM_ENTRANCE_SPANS (sizeof(museum_entrance_spans) / sizeof(*museum_entrance_spans))
 
@@ -351,7 +356,7 @@ static void draw_z3_museum_doors(unsigned room, unsigned focused) {
     bool jewel = room == ZORK3_JEWEL_PAST || room == ZORK3_JEWEL_947 || room == ZORK3_JEWEL_PRESENT;
     if (!room_art_measuring()) {
         if (entrance && !z_attr(ZORK3_WOODEN_DOOR_82, ATTR_OPEN))
-            copy_museum_door(art_z3_museum_wood_closed, 16, 59, museum_entrance_spans, MUSEUM_ENTRANCE_SPANS);
+            copy_museum_door(art_z3_museum_wood_closed, 10, 61, museum_entrance_spans, MUSEUM_ENTRANCE_SPANS);
         if (entrance && z_attr(ZORK3_STONE_DOOR, ATTR_OPEN)) {
             const Color *open = room == ZORK3_MUSEUM_ENTRANCE_PRESENT ?
                                 art_z3_museum_cleft_open : art_museum_entrance_open;
@@ -725,7 +730,7 @@ static const RoomAnchor zork3_anchors[] = {
     {ZORK3_UNDERWATER, ZORK3_PLANTS_AND_ALGAE, 5, 48, 230, 35},
     {ZORK3_UNDERWATER, ZORK3_LAKE_223, 10, 35, 220, 38},
     {ZORK3_MUSEUM_ENTRANCE, ZORK3_ROBOT, 183, 47, 27, 30},
-    {ZORK3_MUSEUM_ENTRANCE, ZORK3_WOODEN_DOOR_82, 92, 21, 58, 44},
+    {ZORK3_MUSEUM_ENTRANCE, ZORK3_WOODEN_DOOR_82, 90, 20, 62, 45},
     {ZORK3_MUSEUM_ENTRANCE, ZORK3_IRON_DOOR, 28, 23, 29, 42},
     {ZORK3_MUSEUM_ENTRANCE, ZORK3_STONE_DOOR, 195, 23, 27, 41},
     {ZORK3_PARAPET, ZORK3_FLAMING_PIT, 8, 27, 224, 29},
@@ -793,7 +798,7 @@ static const RoomAnchor zork3_anchors[] = {
     {ZORK3_LAND_OF_SHADOW_170, ZORK3_RUBBLE, 182, 36, 45, 18}, // rubble at the inland end of the wall
     // Museum Entrance: west iron door, open north wooden door, east stone door.
     {ZORK3_MUSEUM_ENTRANCE_ALT, ZORK3_IRON_DOOR, 28, 23, 29, 42},
-    {ZORK3_MUSEUM_ENTRANCE_ALT, ZORK3_WOODEN_DOOR_82, 92, 21, 58, 44},
+    {ZORK3_MUSEUM_ENTRANCE_ALT, ZORK3_WOODEN_DOOR_82, 90, 20, 62, 45},
     {ZORK3_MUSEUM_ENTRANCE_ALT, ZORK3_STONE_DOOR, 195, 23, 27, 41},
     // Technology Museum: grey machine, black machine, open wooden door.
     {ZORK3_TECHNOLOGY_947, ZORK3_WOODEN_DOOR_82, 87, 13, 68, 51},
@@ -829,7 +834,7 @@ static const RoomAnchor zork3_anchors[] = {
     {ZORK3_TECHNOLOGY_PRESENT, ZORK3_ROBOT, 175, 44, 39, 31},
     {ZORK3_TECHNOLOGY_PRESENT, ZORK3_WOODEN_DOOR_82, 87, 13, 68, 51},
     {ZORK3_MUSEUM_ENTRANCE_PRESENT, ZORK3_ROBOT, 175, 44, 39, 31},
-    {ZORK3_MUSEUM_ENTRANCE_PRESENT, ZORK3_WOODEN_DOOR_82, 92, 21, 58, 44},
+    {ZORK3_MUSEUM_ENTRANCE_PRESENT, ZORK3_WOODEN_DOOR_82, 90, 20, 62, 45},
     {ZORK3_MUSEUM_ENTRANCE_PRESENT, ZORK3_CLEFT, 0, 23, 24, 41},
     {ZORK3_MUSEUM_ENTRANCE, ZORK3_STAIRS, 20, 83, 205, 8},
     {ZORK3_MUSEUM_ENTRANCE_ALT, ZORK3_STAIRS, 20, 83, 205, 8},

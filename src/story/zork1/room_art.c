@@ -226,7 +226,8 @@ static FigureView zork1_figure_view(unsigned object, unsigned room, unsigned par
     return object == ZORK1_TROLL && zork1_troll_disappeared() ? FIGURE_HIDDEN : FIGURE_IF_PRESENT;
 }
 
-static void zork1_figure_gear(unsigned object, ScenePoint at, const Targets *targets, unsigned focused) {
+static void zork1_figure_gear(unsigned object, unsigned room, ScenePoint at, const Targets *targets, unsigned focused) {
+    (void)room;
     if (object == ZORK1_THIEF) draw_thief_gear(at, targets, focused);
 }
 

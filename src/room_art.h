@@ -140,7 +140,7 @@ typedef struct RoomArt {
     void (*figure_focus)(unsigned object, const SceneSprite *pose, ScenePoint top_left, bool mirrored,
                          unsigned focused);
     // What a figure in the room carries, drawn at its floor point.
-    void (*figure_gear)(unsigned object, ScenePoint at, const Targets *targets, unsigned focused);
+    void (*figure_gear)(unsigned object, unsigned room, ScenePoint at, const Targets *targets, unsigned focused);
     void (*figures)(unsigned room, const Targets *targets, unsigned focused);
     void (*props)(unsigned room, const Color *background, const Targets *targets, unsigned focused);
     // What a drawn item holds, drawn over it; focused_contents redraws that over

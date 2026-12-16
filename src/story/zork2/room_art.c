@@ -459,12 +459,37 @@ static FigureView zork2_figure_view(unsigned object, unsigned room, unsigned par
                                                                                                  : FIGURE_IF_PRESENT;
 }
 
-static void zork2_figure_gear(unsigned object, ScenePoint at, const Targets *targets, unsigned focused) {
+static void draw_ford_waterline(ScenePoint at) {
+    // The dragon lies in the stream. Restore the actual scene water over the
+    // lower silhouette so the body sits in the water without a ground shadow.
+    const SceneSprite *pose = &ArtDragonFallen;
+    int left = at.x - pose->width / 2, top = at.y - pose->height;
+    for (int y = 19; y < pose->height; y++) {
+        for (int x = 0; x < pose->width; x++) {
+            int waterline = 20 + ((x / 6) % 3) + (x < 12 ? 1 : 0);
+            if (y < waterline || !(pose->pixels[y * pose->width + x] & 0x8000)) continue;
+            int sx = left + x, sy = top + y;
+            if (sx >= 0 && sx < SCREEN_W && sy >= 15 && sy <= 90)
+                pixel(sx, sy, art_z2_deep_ford[(sy - 5) * SCREEN_W + sx]);
+        }
+    }
+    // Broken, quiet ripples at the contact with the current.
+    fill(left - 3, at.y - 5, 8, 1, RGB(55, 91, 104));
+    fill(left + 5, at.y - 2, 12, 1, RGB(65, 100, 111));
+    fill(left + 24, at.y - 1, 14, 1, RGB(55, 91, 104));
+    fill(left + 45, at.y - 4, 16, 1, RGB(65, 100, 111));
+}
+
+static void zork2_figure_gear(unsigned object, unsigned room, ScenePoint at, const Targets *targets, unsigned focused) {
+    if (object == ZORK2_DEAD_DRAGON && room == ZORK2_DEEP_FORD) {
+        draw_ford_waterline(at);
+        return;
+    }
     if (object != ZORK2_UNICORN_26) return;
     // The ribbon follows the unicorn's neck, and the key hangs from it until
     // removed. Both positions follow the smaller gazebo pose as well.
-    bool near = at.y >= 80;
-    ScenePoint neck = near ? (ScenePoint){138, 65} : (ScenePoint){150, 34};
+    bool near = room == ZORK2_GAZEBO_16;
+    ScenePoint neck = near ? (ScenePoint){138, 65} : (ScenePoint){at.x - 11, at.y - 21};
     if (focused == ZORK2_RIBBON && in_scene(targets, ZORK2_RIBBON) &&
         z_parent(ZORK2_RIBBON) == ZORK2_UNICORN_26)
         focus_feature_box(ZORK2_RIBBON, neck.x - 4, neck.y - 3, 9, 6, 2);
@@ -537,7 +562,7 @@ static bool zork2_figure_spot(unsigned object, unsigned room, bool at_home, Scen
     }
     if (at_home) return false;
     if (object == ZORK2_UNICORN_26 && room == ZORK2_NORTH_END_OF_GARDEN) {
-        *at = (ScenePoint){161, 55};
+        *at = (ScenePoint){151, 83};
         return true;
     }
     if (object == ZORK2_PRINCESS && room == ZORK2_GAZEBO_16) {
@@ -680,7 +705,7 @@ static const Encounter zork2_encounters[] = {
     GROUNDED(ZORK2_UNICORN_26, 0, 155, 82, FACE_RIGHT, UNICORN, RGB(166, 182, 184), &ArtUnicornEncounter),
     SWIMMING(ZORK2_SERPENT, ZORK2_AQUARIUM_ROOM, 98, 53, FACE_LEFT, SERPENT, RGB(110, 164, 147),
              &ArtSerpentSwimming), // swims in aquarium
-    GROUNDED(ZORK2_DEAD_DRAGON, ZORK2_DEEP_FORD, 111, 85, FACE_LEFT, DRAGON_DOWN, RGB(146, 103, 80), &ArtDragonFallen),
+    SWIMMING(ZORK2_DEAD_DRAGON, ZORK2_DEEP_FORD, 111, 83, FACE_LEFT, DRAGON_DOWN, RGB(146, 103, 80), &ArtDragonFallen),
     GROUNDED(ZORK2_CERBERUS, ZORK2_CERBERUS_ROOM, 145, 86, FACE_PLAYER, CERBERUS, RGB(138, 107, 94),
              &ArtCerberusEncounter),
     GROUNDED(ZORK2_ROBOT, ZORK2_MACHINE_ROOM, 112, 82, FACE_PLAYER, ROBOT, RGB(129, 148, 160), &ArtRobotEncounter),
