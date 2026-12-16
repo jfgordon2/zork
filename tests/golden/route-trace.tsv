@@ -694,8 +694,8 @@ zork2-button-route.tsv	240	open rotten wooden chest	201	250	2	4	579eb329	7d0141c
 zork2-button-route.tsv	241	open rotten wooden chest	201	250	2	4	f443c779	e8a60018	685f0656	614f08cf	6e759ecb
 zork2-button-route.tsv	242	take statuette	201	270	2	4	e9574112	c2d72e11	b821fc85	f309fbc7	93461be2
 zork2-button-route.tsv	243	south	248	270	2	4	53b80239	2b20c0d3	f6cd5441	bfed4f99	acd90cfc
-zork2-button-route.tsv	244	west	141	270	2	5	5f7bb713	7d40ac85	97469290	2792eeff	46e57c02
-zork2-button-route.tsv	245	west	92	270	2	14	60d55fe3	e536e416	bf200cda	047a1ddd	6a9d8328
+zork2-button-route.tsv	244	west	141	270	2	5	5f7bb713	7d40ac85	97469290	4f9185e8	46e57c02
+zork2-button-route.tsv	245	west	92	270	2	14	60d55fe3	e536e416	ec7c6604	047a1ddd	6a9d8328
 zork2-button-route.tsv	246	nw	152	270	2	14	620d2466	0bdb042a	43891664	717a003f	720d22f7
 zork2-button-route.tsv	247	west	200	270	2	14	9a757b99	5a78c45a	8bfd08f1	75e04d83	f3a05a34
 zork2-button-route.tsv	248	south	49	270	2	14	bee0cb7e	c456b592	bc7b310f	93987a3a	fb89ec2e
@@ -714,8 +714,8 @@ zork2-button-route.tsv	260	take stack of zorkmid bills	200	315	2	14	e9574112	97c
 zork2-button-route.tsv	261	take portrait	200	315	2	14	e9574112	62ee0d7b	0fa6b72f	d8ed43a2	5c745c9a
 zork2-button-route.tsv	262	walk through north wall	102	315	2	10	4c09b1fc	7ad85846	76703e95	1d4447b2	f186d4b5
 zork2-button-route.tsv	263	south	92	315	2	14	5e026323	11048a6a	e436e95f	27c8d082	d9f96e83
-zork2-button-route.tsv	264	east	141	315	2	5	a484a962	a356f677	f8f0fa60	dd330c50	bec20aee
-zork2-button-route.tsv	265	east	248	315	2	4	53b80239	8b498611	eabd4779	c0738c05	30718b7d
+zork2-button-route.tsv	264	east	141	315	2	5	a484a962	a356f677	f8f0fa60	6113255f	bec20aee
+zork2-button-route.tsv	265	east	248	315	2	4	53b80239	8b498611	1eec9d40	c0738c05	30718b7d
 zork2-button-route.tsv	266	south	80	315	2	7	af8fbd87	df1555e9	1d4bceb9	b37e0efb	05c71c39
 zork2-button-route.tsv	267	south	172	315	2	23	a440590f	d9da7811	b77d3237	0193b32d	7ad1591a
 zork2-button-route.tsv	268	se	144	315	2	2	fdc29699	bf48c87b	fe7a3ef4	055d2492	4f2692d9
@@ -1798,8 +1798,8 @@ zork2-alternate-button-route.tsv	241	open rotten wooden chest	201	250	2	4	579eb3
 zork2-alternate-button-route.tsv	242	open rotten wooden chest	201	250	2	4	f443c779	1589e652	685f0656	614f08cf	6e759ecb
 zork2-alternate-button-route.tsv	243	take statuette	201	270	2	4	e9574112	3c35fefb	b821fc85	f309fbc7	93461be2
 zork2-alternate-button-route.tsv	244	south	248	270	2	4	53b80239	4f6f74b1	f6cd5441	bfed4f99	acd90cfc
-zork2-alternate-button-route.tsv	245	west	141	270	2	5	5f7bb713	c5e8d917	97469290	2792eeff	46e57c02
-zork2-alternate-button-route.tsv	246	west	92	270	2	14	60d55fe3	dd542434	bf200cda	047a1ddd	6a9d8328
+zork2-alternate-button-route.tsv	245	west	141	270	2	5	5f7bb713	c5e8d917	97469290	4f9185e8	46e57c02
+zork2-alternate-button-route.tsv	246	west	92	270	2	14	60d55fe3	dd542434	ec7c6604	047a1ddd	6a9d8328
 zork2-alternate-button-route.tsv	247	nw	152	270	2	14	620d2466	801bcd74	43891664	717a003f	720d22f7
 zork2-alternate-button-route.tsv	248	west	200	270	2	14	9a757b99	b380c340	8bfd08f1	75e04d83	f3a05a34
 zork2-alternate-button-route.tsv	249	south	49	270	2	14	bee0cb7e	d17f1720	bc7b310f	93987a3a	fb89ec2e
@@ -1818,8 +1818,8 @@ zork2-alternate-button-route.tsv	261	take stack of zorkmid bills	200	315	2	14	e9
 zork2-alternate-button-route.tsv	262	take portrait	200	315	2	14	e9574112	7ae9ee11	0fa6b72f	d8ed43a2	5c745c9a
 zork2-alternate-button-route.tsv	263	walk through north wall	102	315	2	10	4c09b1fc	b2fc64bc	76703e95	1d4447b2	f186d4b5
 zork2-alternate-button-route.tsv	264	south	92	315	2	14	5e026323	2116fb50	e436e95f	27c8d082	d9f96e83
-zork2-alternate-button-route.tsv	265	east	141	315	2	5	a484a962	9372457d	f8f0fa60	dd330c50	bec20aee
-zork2-alternate-button-route.tsv	266	east	248	315	2	4	53b80239	79b1ac43	eabd4779	c0738c05	30718b7d
+zork2-alternate-button-route.tsv	265	east	141	315	2	5	a484a962	9372457d	f8f0fa60	6113255f	bec20aee
+zork2-alternate-button-route.tsv	266	east	248	315	2	4	53b80239	79b1ac43	1eec9d40	c0738c05	30718b7d
 zork2-alternate-button-route.tsv	267	south	80	315	2	7	af8fbd87	1b8c048f	1d4bceb9	b37e0efb	05c71c39
 zork2-alternate-button-route.tsv	268	south	172	315	2	23	a440590f	7b0597cb	b77d3237	0193b32d	7ad1591a
 zork2-alternate-button-route.tsv	269	se	144	315	2	2	fdc29699	435e8b99	fe7a3ef4	055d2492	4f2692d9
