@@ -229,8 +229,8 @@ z2_formal_garden			157	74	85	175	85
 z2_marble_hall			30	74	85	175	85
 z2_deep_ford			231	22	85	218	85
 z2_ravine_ledge			124	104	85	185	85
-z2_tiny_room			46	74	85	175	85
-z2_dreary_room			59	74	85	175	85
+z2_tiny_room			46	45	88	102	88
+z2_dreary_room			59	43	88	190	88
 z2_end_ledge			171	74	85	175	85
 z2_stone_bridge			80	85	85	164	85
 z2_cool_room			172	74	85	175	85
@@ -270,8 +270,8 @@ z2_mist_white			228	0	0	0	0
 z2_pool_dry				74	85	175	85
 z2_ice_melted				74	85	175	85
 z2_marble_open				74	85	175	85
-z2_tiny_open				74	85	175	85
-z2_dreary_open				74	85	175	85
+z2_tiny_open				45	88	102	88
+z2_dreary_open				43	88	190	88
 z2_guarded_open				74	85	175	85
 z2_safe_blast				74	85	175	85
 z2_crypt_dark				74	85	175	85
@@ -292,3 +292,4 @@ z2_quarters_spaceship				65	85	181	85
 z2_quarters_clouds				65	85	181	85
 z2_volcano_view			117	195	85	218	85
 z2_west_viewing			204	65	85	176	85
+z2_stream_path_open				74	85	175	85

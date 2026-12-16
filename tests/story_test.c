@@ -330,6 +330,14 @@ static void qa_set_location(unsigned room) {
     qa_move(chapters[chapter].player, room);
 }
 
+static void qa_set_global(unsigned number, unsigned value) {
+    uint8_t *dynamic = (uint8_t *)z_dynamic();
+    unsigned address = ((unsigned)story[0x0C] << 8 | story[0x0D]) + number * 2;
+    assert(address + 1 < z_dynamic_size());
+    dynamic[address] = (uint8_t)(value >> 8);
+    dynamic[address + 1] = (uint8_t)value;
+}
+
 // Runs a command without adding it to the replay corpus.
 static void quiet_command(const char *line) {
     assert(z_submit(line));
@@ -373,6 +381,21 @@ static void check_story_attributes(void) {
     assert(story_scene(1, "Crypt") == art_z2_crypt);
     qa_set_attr(ZORK2_LAMP, ATTR_LIT, false);
     assert(story_scene(1, "Crypt") == art_z2_crypt_dark);
+
+    // The shortcut and oak door have one story state shared by both views.
+    for (unsigned open = 0; open < 2; open++) {
+        qa_set_location(ZORK2_MARBLE_HALL);
+        qa_set_global(ZORK2_MARBLE_SHORTCUT_OPEN, open);
+        assert(story_scene(1, "Marble Hall") == (open ? art_z2_marble_open : art_z2_marble_hall));
+        qa_set_location(ZORK2_PATH_NEAR_STREAM);
+        assert(story_scene(1, "Path Near Stream") == (open ? art_z2_stream_path_open : art_z2_stream_path));
+        qa_set_location(ZORK2_MARBLE_HALL);
+        qa_set_attr(ZORK2_OAK_DOOR, ATTR_OPEN, open != 0);
+        qa_set_location(ZORK2_TINY_ROOM);
+        assert(story_scene(1, "Tiny Room") == (open ? art_z2_tiny_open : art_z2_tiny_room));
+        qa_set_location(ZORK2_DREARY_ROOM);
+        assert(story_scene(1, "Dreary Room") == (open ? art_z2_dreary_open : art_z2_dreary_room));
+    }
 
     start(2);
     unsigned here = z_global(Z_GLOBAL_LOCATION);
