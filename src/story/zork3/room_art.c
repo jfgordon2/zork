@@ -774,9 +774,9 @@ static const RoomAnchor zork3_anchors[] = {
     {ZORK3_AQUEDUCT, ZORK3_AQUEDUCT_156, 64, 31, 111, 40},
     {ZORK3_AQUEDUCT, ZORK3_MOSS_AND_LICHEN, 8, 32, 224, 30},
     {ZORK3_AQUEDUCT_VIEW, ZORK3_STAIRS, 5, 25, 48, 43},
-    {ZORK3_WATER_SLIDE, ZORK3_CHANNEL, 76, 27, 147, 61}, // descending channel floor
-    {ZORK3_WATER_SLIDE, ZORK3_AQUEDUCT_156, 73, 17, 156, 72}, // channel and masonry walls
-    {ZORK3_WATER_SLIDE, ZORK3_MOSS_AND_LICHEN, 81, 73, 45, 16}, // moss in the lower trough by the rocky hole
+    {ZORK3_WATER_SLIDE, ZORK3_CHANNEL, 59, 32, 172, 58}, // uphill approach and descending channel
+    {ZORK3_WATER_SLIDE, ZORK3_AQUEDUCT_156, 0, 20, 150, 65}, // arches and the short stone curb
+    {ZORK3_WATER_SLIDE, ZORK3_MOSS_AND_LICHEN, 150, 53, 67, 23}, // moss around the rocky throat
     {ZORK3_CLIFF_LEDGE, ZORK3_RUBBLE, 26, 70, 61, 12}, // loose rocks along the back of the ledge
     {ZORK3_CLIFF_LEDGE, ZORK3_LEDGE, 24, 80, 215, 10}, // foreground shelf underfoot
     {ZORK3_CLIFF_LEDGE, ZORK3_CLIFF_220, 28, 34, 211, 46}, // upper rim and exposed cliff face

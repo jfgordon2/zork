@@ -16,8 +16,12 @@ from PIL import Image
 Image.open(source).convert("RGB").resize((240, 76), Image.Resampling.LANCZOS).save(target)
 ```
 
-Room 93 uses the moss and wall alignment proposal. Rooms 163 and 98 use
-the paired entrance proposals. Room 6 uses the version based on the original
+Room 93 uses the moss and wall alignment proposal. Room 98 uses
+the paired entrance proposal. Room 163 keeps the original left aqueduct
+view and uses the supplied reference for the descending slide. The
+`build_water_slide.py` script joins the two sources along the end of the
+original curb. The original sky remains in the left view. Earlier ImageGen
+attempts and prompts are preserved alongside the selected source. Room 6 uses the version based on the original
 corridor framing. The Land of Shadow views use the unified slate palette.
 Rooms 23, 134 and 186 have separate backgrounds and explicit room mappings.
 

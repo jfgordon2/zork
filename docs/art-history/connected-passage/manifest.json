@@ -32,7 +32,13 @@
     "asset": "z3_water_slide",
     "source": "sources/163.png",
     "prompt": "prompts/163.txt",
-    "source_sha256": "2c6d9e3231b8a2f7928e8f056a8ea3053f0448245bdcd74a6e9a3b482b81ec24"
+    "source_sha256": "36f4d8aa9f3c566d9532c7de128cec1cf27407d6aa624c8d0fd7e9437d381674",
+    "reference": "sources/163-slide-reference.png",
+    "previous_source": "sources/163-previous.png",
+    "previous_prompt": "prompts/163-previous.txt",
+    "method": "Original left view and supplied slide joined by build_water_slide.py",
+    "alternate": "sources/163-slide-second-edit.png",
+    "first_edit": "sources/163-slide-first-edit.png"
   },
   {
     "room": 182,
