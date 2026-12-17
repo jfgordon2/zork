@@ -83,6 +83,12 @@ def compile_art(manifest, output):
                     poses.append(make_pose("ArtUnicornGarden", garden))
                 if key in ("banker", "volcano_gnome"):
                     pose = pose.resize((34, 35), Image.Resampling.LANCZOS)
+                if key == "cliff_man" and cell["pose"] == "Encounter":
+                    # The clearing is viewed from farther back than a normal encounter.
+                    poses.append(make_pose("ArtCliffManAtTop", pose.resize((28, 29), Image.Resampling.LANCZOS)))
+                if key == "chest" and cell["pose"] in ("Closed", "Open"):
+                    size = (20, 16) if cell["pose"] == "Closed" else (17, 16)
+                    poses.append(make_pose(name.replace("Chest", "ChestCliff"), pose.resize(size, Image.Resampling.LANCZOS)))
                 if key == "cerberus":
                     pose = pose.resize((91, 56), Image.Resampling.LANCZOS)
                 if key == "sailor":

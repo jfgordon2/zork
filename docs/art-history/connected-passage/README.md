@@ -1,0 +1,36 @@
+# Zork III connected passage artwork
+
+The [manifest](manifest.json) maps each room to its production background,
+full source image and generation prompt. The sources are preserved here so
+the game sized images can be regenerated without another generation.
+The three cliff views and their previous backgrounds are documented in
+[Cliff views](../cliff-views/README.md).
+
+The production images use the complete source frame resized to 240 × 76
+pixels with Pillow's LANCZOS filter. The scene importer puts that image in
+the visible portion of the cartridge background. For each manifest entry,
+the conversion is
+
+```python
+from PIL import Image
+Image.open(source).convert("RGB").resize((240, 76), Image.Resampling.LANCZOS).save(target)
+```
+
+Room 93 uses the moss and wall alignment proposal. Rooms 163 and 98 use
+the paired entrance proposals. Room 6 uses the version based on the original
+corridor framing. The Land of Shadow views use the unified slate palette.
+Rooms 23, 134 and 186 have separate backgrounds and explicit room mappings.
+
+The backgrounds leave changing objects to the game. The Junction rock and
+sword, Key Room cover and key, beam, secret door, old man, hooded figure,
+cloak, cliff rope, chest and cliff man use the existing story state and
+sprite drawing code. The Junction rock and Key Room cover positions follow
+the state mocks. The Button Room focus follows the button on the wall.
+Scene anchors and focus boxes are in `src/story/zork3/room_art.c`.
+
+The [review page](review/index.html) includes the production backgrounds
+and the focus views reached by the host route replay. It covers the
+available replay states. The views are rendered at 240 × 76 pixels.
+To rebuild it, export frames with `ZORK_FOCUS_REVIEW_DIR` as described in
+the [gallery instructions](../../../qa/mgba-room-gallery/README.md), then run
+`python3 docs/art-history/connected-passage/build_review.py /path/to/frames`.

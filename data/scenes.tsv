@@ -30,7 +30,7 @@ treasure_room				98	87	157	87
 atlantis				52	87	182	89
 great_cavern				83	86	171	81
 workroom				61	87	175	87
-cliff_ledge_upper_shelf				78	83	158	79
+cliff_ledge_upper_shelf				85	89	184	88
 flathead_ocean				167	86	185	84
 cyclops_room				91	80	157	85
 z1_cyclops_fled				91	80	157	85
@@ -124,6 +124,9 @@ z3_land_of_shadow_69				68	86	173	86
 z3_land_of_shadow_30				75	84	157	85
 z3_land_of_shadow_63				75	84	157	85
 z3_land_of_shadow_123				113	85	177	85
+z3_land_of_shadow_23				75	84	157	85
+z3_land_of_shadow_134				75	84	157	85
+z3_land_of_shadow_186				75	84	157	85
 z3_museum_cleft				84	85	155	86
 z3_museum_cleft_open				84	85	155	86
 z3_great_door_cleft				70	84	170	84

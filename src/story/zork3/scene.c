@@ -30,6 +30,9 @@ bool zork3_cliff_rope_lowered(void) {
 
 const Color *zork3_scene(const char *room) {
     unsigned here = z_global(Z_GLOBAL_LOCATION);
+    if (here == ZORK3_LAND_OF_SHADOW_23) return art_z3_land_of_shadow_23;
+    if (here == ZORK3_LAND_OF_SHADOW_134) return art_z3_land_of_shadow_134;
+    if (here == ZORK3_LAND_OF_SHADOW_186) return art_z3_land_of_shadow_186;
     if (here == ZORK3_LAND_OF_SHADOW_30) return art_z3_land_of_shadow_30;
     if (here == ZORK3_LAND_OF_SHADOW_63) return art_z3_land_of_shadow_63;
     if (here == ZORK3_LAND_OF_SHADOW_123) return art_z3_land_of_shadow_123;
