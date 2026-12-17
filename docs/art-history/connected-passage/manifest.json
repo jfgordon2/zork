@@ -7,28 +7,32 @@
     "source_sha256": "b0b5f658b12a257ac8c8abf480df797670a3439303194c6535f397a53a43a81a",
     "reference": "proposals/93-damp-floor-reference.png",
     "previous_source": "sources/93-before-damp-floor.png",
-    "previous_prompt": "prompts/93-before-damp-floor.txt"
+    "previous_prompt": "prompts/93-before-damp-floor.txt",
+    "color_grade": "muted-brown"
   },
   {
     "room": 217,
     "asset": "junction",
     "source": "sources/217.png",
     "prompt": "prompts/217.txt",
-    "source_sha256": "e46ac56cc7c0c2be1276a73e3fdb98b08e028dd526ac5ecf3102ceba92c898ee"
+    "source_sha256": "e46ac56cc7c0c2be1276a73e3fdb98b08e028dd526ac5ecf3102ceba92c898ee",
+    "color_grade": "muted-brown"
   },
   {
     "room": 86,
     "asset": "z3_dead_end",
     "source": "sources/86.png",
     "prompt": "prompts/86.txt",
-    "source_sha256": "eb64a94f883a50ded4c4ebc466f78c77742c42ff9102699e03a959ed2e101b9d"
+    "source_sha256": "eb64a94f883a50ded4c4ebc466f78c77742c42ff9102699e03a959ed2e101b9d",
+    "color_grade": "muted-brown"
   },
   {
     "room": 172,
     "asset": "engravings",
     "source": "sources/172.png",
     "prompt": "prompts/172.txt",
-    "source_sha256": "58ee7060956e3d425174254bc4c63eee5adb93277ed30db1cb93fe8e5ae1b930"
+    "source_sha256": "58ee7060956e3d425174254bc4c63eee5adb93277ed30db1cb93fe8e5ae1b930",
+    "color_grade": "muted-brown"
   },
   {
     "room": 163,
@@ -41,14 +45,16 @@
     "previous_prompt": "prompts/163-previous.txt",
     "method": "Original left view and supplied slide joined by build_water_slide.py",
     "alternate": "sources/163-slide-second-edit.png",
-    "first_edit": "sources/163-slide-first-edit.png"
+    "first_edit": "sources/163-slide-first-edit.png",
+    "color_grade": "muted-brown"
   },
   {
     "room": 182,
     "asset": "z3_high_arch",
     "source": "sources/182.png",
     "prompt": "prompts/182.txt",
-    "source_sha256": "68d0af96853da11674dd10564585574eaac26777b17faf530192ca0cc2968438"
+    "source_sha256": "68d0af96853da11674dd10564585574eaac26777b17faf530192ca0cc2968438",
+    "color_grade": "muted-brown"
   },
   {
     "room": 211,
@@ -76,21 +82,24 @@
     "asset": "z3_button_room",
     "source": "sources/98.png",
     "prompt": "prompts/98.txt",
-    "source_sha256": "8471078e3e55ac7be12ab919da07ddd9bc9fb4d1b327106a4e6e4c630167e13c"
+    "source_sha256": "8471078e3e55ac7be12ab919da07ddd9bc9fb4d1b327106a4e6e4c630167e13c",
+    "color_grade": "muted-brown"
   },
   {
     "room": 203,
     "asset": "z3_aqueduct",
     "source": "sources/203.png",
     "prompt": "prompts/203.txt",
-    "source_sha256": "ccf990ae8a217d6f3543f8ea6a1061df7316868006149febee17439865b9bfb0"
+    "source_sha256": "ccf990ae8a217d6f3543f8ea6a1061df7316868006149febee17439865b9bfb0",
+    "color_grade": "muted-brown"
   },
   {
     "room": 75,
     "asset": "z3_aqueduct_view",
     "source": "sources/75.png",
     "prompt": "prompts/75.txt",
-    "source_sha256": "3e6aa5e3a0f186d028046ddbcf819a524186b40b4aea1a6c2ef8a0c8701b4337"
+    "source_sha256": "3e6aa5e3a0f186d028046ddbcf819a524186b40b4aea1a6c2ef8a0c8701b4337",
+    "color_grade": "muted-brown"
   },
   {
     "room": 78,
@@ -104,14 +113,16 @@
     "asset": "z3_tight_squeeze",
     "source": "sources/40.png",
     "prompt": "prompts/40.txt",
-    "source_sha256": "cf3e890ff53c27908e22567e93b2f7940551412c58b4558c1b784add0797fce7"
+    "source_sha256": "cf3e890ff53c27908e22567e93b2f7940551412c58b4558c1b784add0797fce7",
+    "color_grade": "muted-brown"
   },
   {
     "room": 64,
     "asset": "z3_foggy_room",
     "source": "sources/64.png",
     "prompt": "prompts/64.txt",
-    "source_sha256": "d9a72b5d9f108393cffa9b15cd2b1e22d0185fce18213578405d25cc5dc1527b"
+    "source_sha256": "d9a72b5d9f108393cffa9b15cd2b1e22d0185fce18213578405d25cc5dc1527b",
+    "color_grade": "muted-brown"
   },
   {
     "room": 30,
@@ -174,14 +185,16 @@
     "asset": "z3_beam_room",
     "source": "sources/6.png",
     "prompt": "prompts/6.txt",
-    "source_sha256": "7528021d81ab097144806b3bbdc98be6b5de29dc87369d52da4899ae30465b77"
+    "source_sha256": "7528021d81ab097144806b3bbdc98be6b5de29dc87369d52da4899ae30465b77",
+    "color_grade": "muted-brown"
   },
   {
     "room": 39,
     "asset": "z3_key_room",
     "source": "sources/39.png",
     "prompt": "prompts/39.txt",
-    "source_sha256": "22d75b4b134c740397cde8e01f038b25462e54942653b9ebe3ec5bdc8f59632b"
+    "source_sha256": "22d75b4b134c740397cde8e01f038b25462e54942653b9ebe3ec5bdc8f59632b",
+    "color_grade": "muted-brown"
   },
   {
     "room": 102,

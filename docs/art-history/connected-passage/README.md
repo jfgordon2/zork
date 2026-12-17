@@ -16,6 +16,16 @@ from PIL import Image
 Image.open(source).convert("RGB").resize((240, 76), Image.Resampling.LANCZOS).save(target)
 ```
 
+Thirteen warm-stone rooms also use the muted-brown grade. The
+[Endless Stair reference](proposals/brown-palette-reference.png) establishes
+the brown stone and cool-shadow palette. The grade reduces saturated
+orange stone while retaining brightness, cool scenery, moss and red
+indicators. It runs after the resize and leaves the full-size sources intact.
+Rebuild or verify the graded assets with
+`python3 docs/art-history/connected-passage/build_color_grade.py` or add
+`--check` to verify without writing. The manifest identifies the affected
+rooms.
+
 Room 93 uses the wall alignment proposal with shallow floor puddles and moss.
 Its earlier source and prompt are preserved as `93-before-damp-floor`.
 The supplied reference and full prompt are in `proposals/`. Room 98 uses

@@ -83,8 +83,8 @@ static void draw_z3_beam(unsigned room, const Targets *targets) {
     bool present = room == ZORK3_BUTTON_ROOM || in_scene(targets, ZORK3_RED_BEAM_OF_LIGHT);
     if (!present) return;
     bool interrupted = z_parent(ZORK3_SWORD) == ZORK3_BEAM_ROOM;
-    // Both views put the beam just above the floor of the opening.
-    int y = room == ZORK3_BEAM_ROOM ? 72 : 56;
+    // Both views put the beam at the same height above the corridor floor.
+    int y = room == ZORK3_BEAM_ROOM ? 69 : 53;
     int left = room == ZORK3_BEAM_ROOM ? 103 : 132;
     int right = room == ZORK3_BEAM_ROOM ? 137 : 156;
     if (interrupted && room == ZORK3_BEAM_ROOM) {
@@ -643,7 +643,7 @@ static const ItemPlacement zork3_placements[] = {
     {ZORK3_UNDERWATER, ZORK3_SHINY_OBJECT, ZORK3_UNDERWATER, {122, 82}, true, NULL},
     {ZORK3_PUZZLE_ENTRANCE_ALT, ZORK3_WARNING_NOTE, ZORK3_PUZZLE_ENTRANCE_ALT, {214, 59}, false, NULL},
     {ZORK3_SCENIC_VISTA, ZORK3_TORCH, ZORK3_SCENIC_VISTA, {204, 46}, false, &ArtVistaTorchMounted},
-    {ZORK3_BEAM_ROOM, ZORK3_SWORD, ZORK3_BEAM_ROOM, {120, 74}, false, NULL},
+    {ZORK3_BEAM_ROOM, ZORK3_SWORD, ZORK3_BEAM_ROOM, {120, 71}, false, NULL},
 };
 
 static const Encounter zork3_encounters[] = {
@@ -723,7 +723,7 @@ static const RoomAnchor zork3_anchors[] = {
     {ZORK3_SIDE_ROOM_ALT, ZORK3_STAIRS, 49, 35, 65, 52},
 
     // Selectable scenery drawn directly into the Zork III backgrounds.
-    {ZORK3_BEAM_ROOM, ZORK3_RED_BEAM_OF_LIGHT, 101, 70, 38, 3},
+    {ZORK3_BEAM_ROOM, ZORK3_RED_BEAM_OF_LIGHT, 101, 67, 38, 3},
     {ZORK3_UNDERWATER, ZORK3_FISH, 126, 75, 12, 8},
     {ZORK3_UNDERWATER, ZORK3_SAND, 9, 62, 222, 27},
     {ZORK3_UNDERWATER, ZORK3_PLANTS_AND_ALGAE, 5, 48, 230, 35},
