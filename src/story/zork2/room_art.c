@@ -322,15 +322,24 @@ static void draw_z2_oak_door_hardware(unsigned room, unsigned focused) {
     bool open = z_attr(ZORK2_OAK_DOOR, ATTR_OPEN);
     unsigned lid = tiny ? ZORK2_METAL_LID_112 : ZORK2_METAL_LID_109;
     unsigned keyhole = tiny ? ZORK2_KEYHOLE_130 : ZORK2_KEYHOLE_108;
-    // The door and grille are painted into the shared door views. The Tiny Room
-    // lock sits in the frame. The Dreary Room lock rides the leaf near its latch
-    // edge; the open view paints it, the closed view gets this plate.
-    if (!tiny && !open) {
-        fill(62, 54, 7, 10, RGB(44, 33, 28));
-        fill(63, 55, 5, 8, RGB(78, 62, 52));
-        fill(63, 55, 5, 1, RGB(108, 88, 72));
+    // The door, grille and Tiny Room lock are painted into the shared door
+    // views. The story sets the bolt lock within the door frame on both sides,
+    // so the Dreary Room gets the same lock on the wall beside the latch edge:
+    // a bolt across onto the shut door, retracted to a stub when it is open.
+    if (!tiny) {
+        Color edge = RGB(44, 33, 28), iron = RGB(88, 69, 57), light = RGB(116, 92, 75);
+        Color shade = RGB(66, 51, 43);
+        fill(open ? 80 : 70, 40, open ? 8 : 18, 4, edge);
+        fill(open ? 80 : 71, 41, open ? 7 : 16, 2, iron);
+        fill(open ? 80 : 71, 41, open ? 7 : 16, 1, light);
+        fill(80, 44, 11, 12, edge);
+        fill(81, 45, 9, 10, iron);
+        fill(81, 45, 9, 1, light);
+        fill(81, 46, 1, 8, light);
+        fill(82, 54, 8, 1, shade);
+        fill(89, 46, 1, 8, shade);
     }
-    int x = tiny ? 133 : open ? 16 : 65, y = tiny ? 62 : 59;
+    int x = tiny ? 133 : 85, y = tiny ? 62 : 50;
     draw_z2_keyhole_lid(x, y, z_attr(lid, ATTR_OPEN));
     if (focused == ZORK2_OAK_DOOR) {
         if (tiny) focus_feature_box(focused, open ? 170 : 136, 19, open ? 17 : 50, 69, 3);
@@ -342,8 +351,7 @@ static void draw_z2_oak_door_hardware(unsigned room, unsigned focused) {
     }
     if (focused == keyhole || focused == lid) {
         if (tiny) focus_feature_box(focused, 128, 55, 12, 15, 2);
-        else if (open) focus_feature_box(focused, 11, 53, 9, 12, 2);
-        else focus_feature_box(focused, 60, 52, 11, 14, 2);
+        else focus_feature_box(focused, 79, 43, 13, 14, 2);
     }
 }
 
