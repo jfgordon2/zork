@@ -394,7 +394,7 @@ static void draw_z3_aqueduct_growth(const Color *background, int x, int y, int w
         for (int col = 0; col < width; col++) {
             Color growth = art->pixels[source_y * art->width + source_x];
             if (growth & 0x8000) {
-                Color stone = background[(y + row - 15) * SCREEN_W + x + col];
+                Color stone = background[(y + row - 5) * SCREEN_W + x + col];
                 // Let the underlying paving show through the damp growth.
                 Color mixed = ((growth & 31) + (stone & 31)) / 2 |
                     ((((growth >> 5) & 31) + ((stone >> 5) & 31)) / 2 << 5) |

@@ -878,8 +878,8 @@ zork3-button-route.tsv	38	south	155	2	2	4	0e9c53eb	7f5956e8	7e2806d4	006b3941	53
 zork3-button-route.tsv	39	east	39	2	2	2	6289e117	6ba178a9	9a562042	77ee270c	39d72d17
 zork3-button-route.tsv	40	take strange key	39	2	2	2	e9574112	a074ec2f	3684f6c2	27d4ee51	ede76850
 zork3-button-route.tsv	41	open manhole cover	39	2	2	2	623f8500	2a322a7f	a39c3b31	09a6008e	2e1bc1dd
-zork3-button-route.tsv	42	down	203	2	2	7	f29c47ce	a431172c	487261a1	c6948d6d	86331109
-zork3-button-route.tsv	43	north	182	2	2	7	f138d4ff	795994bb	e228df48	a7fa2717	df0855f9
+zork3-button-route.tsv	42	down	203	2	2	7	f29c47ce	a431172c	487261a1	4b0f1666	86331109
+zork3-button-route.tsv	43	north	182	2	2	7	f138d4ff	795994bb	a52de80a	a7fa2717	df0855f9
 zork3-button-route.tsv	44	north	163	2	2	7	cd425e67	7e2d15c5	b124feee	f3f64e61	c2262f96
 zork3-button-route.tsv	45	down	93	2	2	7	391dd427	b0c8f908	7543247e	65cc7ece	7b378cd7
 zork3-button-route.tsv	46	take torch	93	2	2	7	e9574112	0a98dd86	5780fc11	cb321485	da9ca0c8
@@ -1982,8 +1982,8 @@ zork3-alternate-button-route.tsv	39	south	155	2	2	4	0e9c53eb	7f5956e8	7e2806d4	0
 zork3-alternate-button-route.tsv	40	east	39	2	2	2	6289e117	6ba178a9	9a562042	77ee270c	39d72d17
 zork3-alternate-button-route.tsv	41	take strange key	39	2	2	2	e9574112	a074ec2f	3684f6c2	27d4ee51	ede76850
 zork3-alternate-button-route.tsv	42	open manhole cover	39	2	2	2	623f8500	2a322a7f	a39c3b31	09a6008e	2e1bc1dd
-zork3-alternate-button-route.tsv	43	down	203	2	2	7	f29c47ce	a431172c	487261a1	c6948d6d	86331109
-zork3-alternate-button-route.tsv	44	north	182	2	2	7	f138d4ff	795994bb	e228df48	a7fa2717	df0855f9
+zork3-alternate-button-route.tsv	43	down	203	2	2	7	f29c47ce	a431172c	487261a1	4b0f1666	86331109
+zork3-alternate-button-route.tsv	44	north	182	2	2	7	f138d4ff	795994bb	a52de80a	a7fa2717	df0855f9
 zork3-alternate-button-route.tsv	45	north	163	2	2	7	cd425e67	7e2d15c5	b124feee	f3f64e61	c2262f96
 zork3-alternate-button-route.tsv	46	down	93	2	2	7	391dd427	b0c8f908	7543247e	65cc7ece	7b378cd7
 zork3-alternate-button-route.tsv	47	take torch	93	2	2	7	e9574112	0a98dd86	5780fc11	cb321485	da9ca0c8
