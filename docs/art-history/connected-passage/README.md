@@ -16,7 +16,9 @@ from PIL import Image
 Image.open(source).convert("RGB").resize((240, 76), Image.Resampling.LANCZOS).save(target)
 ```
 
-Room 93 uses the moss and wall alignment proposal. Room 98 uses
+Room 93 uses the wall alignment proposal with shallow floor puddles and moss.
+Its earlier source and prompt are preserved as `93-before-damp-floor`.
+The supplied reference and full prompt are in `proposals/`. Room 98 uses
 the paired entrance proposal. Room 163 keeps the original left aqueduct
 view and uses the supplied reference for the descending slide. The
 `build_water_slide.py` script joins the two sources along the end of the

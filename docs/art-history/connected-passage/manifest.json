@@ -4,7 +4,10 @@
     "asset": "z3_damp_passage",
     "source": "sources/93.png",
     "prompt": "prompts/93.txt",
-    "source_sha256": "e7b9950b89411d24246d322cadcd303f29c4051caa8e5f0119d51ac12cdf05e7"
+    "source_sha256": "b0b5f658b12a257ac8c8abf480df797670a3439303194c6535f397a53a43a81a",
+    "reference": "proposals/93-damp-floor-reference.png",
+    "previous_source": "sources/93-before-damp-floor.png",
+    "previous_prompt": "prompts/93-before-damp-floor.txt"
   },
   {
     "room": 217,
