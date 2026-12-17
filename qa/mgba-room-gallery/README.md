@@ -7,6 +7,7 @@ ROM SHA-256: `b97409344890ce6e53d20fc87fbe4b092b9ffa89dc6631bef8521ac0afac493d`
 ## Browse
 
 - [Interactive room and state gallery](index.html)
+- [Connected passage review](connected-passage-review/index.html) contains 31 rooms, 56 states and 134 L/R focus views captured from the updated local build in mGBA. Expand each state to see its focus views.
 - [Complete CSV manifest](manifest.csv)
 - [Last full mGBA checkpoint verification results](capture-results.csv)
 - [Zork III route coverage notes](../../docs/audits/zork-iii-route-coverage.md)

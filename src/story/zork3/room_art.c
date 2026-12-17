@@ -198,16 +198,6 @@ static void draw_z3_mirror_cues(void) {
     }
 }
 
-static void draw_z3_secret_door(void) {
-    if (!z_attr(ZORK3_ENGRAVINGS_SECRET_DOOR, ATTR_OPEN)) return;
-    fill(103, 36, 34, 44, RGB(17, 23, 24));
-    box(103, 36, 34, 44, RGB(17, 23, 24), RGB(119, 104, 83));
-    for (int step = 0; step < 6; step++) {
-        int y = 72 - step * 5, inset = step * 2;
-        fill(106 + inset, y, 28 - inset * 2, 1, RGB(125 + step * 8, 110 + step * 7, 87 + step * 5));
-    }
-}
-
 static void draw_z3_cliff_rope(unsigned room, const Targets *targets) {
     if (room == ZORK3_CLIFF_TOP && in_scene(targets, ZORK3_ROPE_47) && z_parent(ZORK3_ROPE_47) == room) {
         // Wrap the tree and lead the rope over the lip on the west side.
@@ -395,6 +385,30 @@ static void draw_puzzle_entrance_sandstone(void) {
     }
 }
 
+static void draw_z3_aqueduct_growth(const Color *background, int x, int y, int width, int height) {
+    if (room_art_measuring()) return;
+    const SceneSprite *art = &ArtHighArchMossPatch;
+    int source_y = 0, y_error = 0;
+    for (int row = 0; row < height; row++) {
+        int source_x = 0, x_error = 0;
+        for (int col = 0; col < width; col++) {
+            Color growth = art->pixels[source_y * art->width + source_x];
+            if (growth & 0x8000) {
+                Color stone = background[(y + row - 15) * SCREEN_W + x + col];
+                // Let the underlying paving show through the damp growth.
+                Color mixed = ((growth & 31) + (stone & 31)) / 2 |
+                    ((((growth >> 5) & 31) + ((stone >> 5) & 31)) / 2 << 5) |
+                    ((((growth >> 10) & 31) + ((stone >> 10) & 31)) / 2 << 10);
+                pixel(x + col, y + row, mixed);
+            }
+            x_error += art->width;
+            while (x_error >= width) { source_x++; x_error -= width; }
+        }
+        y_error += art->height;
+        while (y_error >= height) { source_y++; y_error -= height; }
+    }
+}
+
 static bool zork3_scenery(unsigned room, const Color *background, const Targets *targets, unsigned focused) {
     (void)background;
     if (room == ZORK3_PRISON_CELL && !room_art_measuring()) {
@@ -410,9 +424,36 @@ static bool zork3_scenery(unsigned room, const Color *background, const Targets 
     if (room == ZORK3_ROOM_8)
         draw_scaled_scene_sprite(&ArtRoom8ExitBlurred, 188, 26, 49, 52);
     if (room == ZORK3_KEY_ROOM) draw_z3_manhole(focused);
+    if (room == ZORK3_DAMP_PASSAGE) {
+        // Flatten the moss patches along the channel curbs and the foot of the wall.
+        draw_scaled_scene_sprite(&ArtHighArchMossPatch, 33, 73, 18, 8);
+        draw_scaled_scene_sprite(&ArtHighArchMossPatch, 184, 76, 20, 7);
+        draw_scaled_scene_sprite(&ArtHighArchMossPatch, 105, 54, 16, 7);
+    }
+    if (room == ZORK3_WATER_SLIDE) {
+        // Moss clings to the right curb and lies flat on the worn channel floor.
+        draw_scaled_scene_sprite(&ArtHighArchMossPatch, 221, 71, 15, 17);
+        draw_scaled_scene_sprite(&ArtHighArchMossPatch, 177, 79, 20, 7);
+        draw_scaled_scene_sprite(&ArtHighArchMossPatch, 130, 72, 16, 6);
+    }
+    if (room == ZORK3_HIGH_ARCH) {
+        // Place visible growth on the cliff face beside the channel.
+        draw_scaled_scene_sprite(&ArtHighArchMossPatch, 211, 25, 21, 10);
+        draw_scaled_scene_sprite(&ArtHighArchMossPatch, 223, 32, 8, 6);
+    }
+    if (room == ZORK3_AQUEDUCT) {
+        // The story describes the channel as covered with slippery moss and lichen.
+        // Flatten the growth along the paving and the feet of both channel walls.
+        draw_z3_aqueduct_growth(background, 112, 59, 13, 3);
+        draw_z3_aqueduct_growth(background, 91, 66, 17, 4);
+        draw_z3_aqueduct_growth(background, 137, 68, 19, 4);
+        draw_z3_aqueduct_growth(background, 72, 75, 19, 5);
+        draw_z3_aqueduct_growth(background, 113, 80, 24, 7);
+        draw_z3_aqueduct_growth(background, 159, 77, 22, 6);
+        draw_z3_aqueduct_growth(background, 51, 84, 21, 6);
+    }
     if (room == ZORK3_PARAPET && !room_art_measuring()) draw_z3_parapet();
     if (room == ZORK3_MIRROR_INTERIOR) draw_z3_mirror_cues();
-    if (room == ZORK3_ENGRAVINGS_ROOM) draw_z3_secret_door();
     if (room == ZORK3_SCENIC_VISTA) {
         static const SceneSprite *const indicators[] = {
             [VISTA_UNKNOWN] = &ArtVistaIndicatorUnknown,
@@ -457,6 +498,12 @@ static void zork3_props(unsigned room, const Color *background, const Targets *t
 }
 
 static bool zork3_target_anchor(unsigned room, const Targets *targets, unsigned focused) {
+    if (room == ZORK3_ENGRAVINGS_ROOM && z_attr(ZORK3_ENGRAVINGS_SECRET_DOOR, ATTR_OPEN) &&
+        (focused == ZORK3_ENGRAVINGS_SECRET_DOOR || focused == ZORK3_STAIRS) && in_scene(targets, focused)) {
+        if (focused == ZORK3_STAIRS) focus_feature_box(focused, 112, 40, 28, 30, 3);
+        else focus_feature_box(focused, 111, 30, 30, 40, 3);
+        return true;
+    }
     if (focused == ZORK3_DUNGEON_MASTER_11 && in_scene(targets, ZORK3_DUNGEON_MASTER_11) &&
         (room == ZORK3_PRISON_CELL || room == ZORK3_PRISON_CELL_ALT || room == ZORK3_PRISON_CELL_ISOLATED)) {
         unsigned door = room == ZORK3_PRISON_CELL       ? ZORK3_CELL_DOOR
@@ -744,39 +791,39 @@ static const RoomAnchor zork3_anchors[] = {
     {ZORK3_CRYSTAL_GROTTO, ZORK3_MOSS_AND_LICHEN, 140, 51, 34, 19},
     {ZORK3_DAMP_PASSAGE, ZORK3_RUBBLE, 68, 26, 43, 34},
     {ZORK3_DAMP_PASSAGE, ZORK3_CHANNEL, 40, 60, 158, 30},
-    {ZORK3_DAMP_PASSAGE, ZORK3_MOSS_AND_LICHEN, 176, 72, 41, 17},
-    {ZORK3_CLIFF_TOP, ZORK3_RUBBLE, 100, 49, 38, 13}, // broken masonry around the misty opening
+    {ZORK3_DAMP_PASSAGE, ZORK3_MOSS_AND_LICHEN, 33, 73, 18, 8}, // moss beside the left channel curb
+    {ZORK3_CLIFF_TOP, ZORK3_RUBBLE, 120, 49, 19, 13}, // fallen stones at the foot of the wall
     {ZORK3_CLIFF_TOP, ZORK3_TREE, 43, 15, 53, 46}, // rope-bearing tree and roots
     {ZORK3_CLIFF_TOP, ZORK3_STONE_WALL, 115, 35, 124, 28}, // wall across the back of the clearing
     {ZORK3_CLIFF_TOP, ZORK3_CLIFF_220, 26, 59, 48, 31}, // precipice and exposed rock face on the left
-    {ZORK3_BARREN_AREA, ZORK3_RUBBLE, 51, 41, 50, 20}, // broken masonry at the foot of the wall
-    {ZORK3_BARREN_AREA, ZORK3_STONE_WALL, 82, 15, 156, 49},
+    {ZORK3_BARREN_AREA, ZORK3_RUBBLE, 77, 50, 27, 11}, // fallen blocks at the foot of the wall
+    {ZORK3_BARREN_AREA, ZORK3_STONE_WALL, 29, 27, 149, 27}, // standing masonry on both sides of the breach
     {ZORK3_LAKE, ZORK3_STAIRS, 183, 57, 43, 31},
     {ZORK3_LAKE, ZORK3_LAKE_223, 9, 45, 206, 35},
     // Mark the projecting shelf edge above the path instead of a patch of wall.
     {ZORK3_CLIFF_BASE, ZORK3_LEDGE, 25, 32, 165, 27}, // projecting shelf above the base
-    {ZORK3_HAIRPIN_LOOP, ZORK3_RUBBLE, 8, 25, 49, 33},
+    {ZORK3_HAIRPIN_LOOP, ZORK3_RUBBLE, 116, 61, 35, 18}, // loose boulders beside the bend
     {ZORK3_ROYAL_HALL, ZORK3_ROYAL_SEAL, 175, 20, 42, 36},
-    {ZORK3_LAND_OF_SHADOW_69, ZORK3_RUBBLE, 94, 46, 62, 31},
-    {ZORK3_LAND_OF_SHADOW_69, ZORK3_STONE_WALL, 5, 20, 230, 54},
+    {ZORK3_LAND_OF_SHADOW_69, ZORK3_RUBBLE, 143, 42, 23, 15}, // fallen blocks at the foot of the left wall
+    {ZORK3_LAND_OF_SHADOW_69, ZORK3_STONE_WALL, 74, 18, 164, 34}, // both standing sections of the wall
     {ZORK3_WEST_SHORE, ZORK3_REEDS, 60, 66, 34, 21},
     {ZORK3_WEST_SHORE, ZORK3_LAKE_223, 8, 45, 126, 32},
     {ZORK3_NARROW_GUARDIANS_EAST, ZORK3_PANEL_147, 13, 30, 55, 38},
     {ZORK3_NARROW_GUARDIANS_WEST, ZORK3_DUNGEON_DOOR, 13, 30, 55, 38},
     {ZORK3_ENGRAVINGS_ROOM, ZORK3_RUNES, 41, 23, 62, 32},
-    {ZORK3_ENGRAVINGS_ROOM, ZORK3_STAIRS, 103, 36, 34, 44},
-    {ZORK3_ENGRAVINGS_ROOM, ZORK3_ENGRAVINGS_SECRET_DOOR, 103, 31, 34, 49},
+    {ZORK3_ENGRAVINGS_ROOM, ZORK3_STAIRS, 112, 40, 28, 30},
+    {ZORK3_ENGRAVINGS_ROOM, ZORK3_ENGRAVINGS_SECRET_DOOR, 111, 30, 30, 40},
     {ZORK3_NARROW_CORRIDOR, ZORK3_DUNGEON_DOOR, 102, 16, 36, 52},
-    {ZORK3_HIGH_ARCH, ZORK3_CHANNEL, 151, 23, 89, 67}, // channel curving along the right
+    {ZORK3_HIGH_ARCH, ZORK3_CHANNEL, 135, 54, 69, 34}, // channel floor between the curbs
     {ZORK3_HIGH_ARCH, ZORK3_AQUEDUCT_156, 24, 15, 124, 75}, // arcades and piers
-    {ZORK3_HIGH_ARCH, ZORK3_MOSS_AND_LICHEN, 64, 64, 36, 15}, // growth in the stone joints
+    {ZORK3_HIGH_ARCH, ZORK3_MOSS_AND_LICHEN, 211, 25, 21, 13}, // moss patches on the right cliff face
     {ZORK3_AQUEDUCT, ZORK3_CHANNEL, 17, 61, 206, 27},
     {ZORK3_AQUEDUCT, ZORK3_AQUEDUCT_156, 64, 31, 111, 40},
-    {ZORK3_AQUEDUCT, ZORK3_MOSS_AND_LICHEN, 8, 32, 224, 30},
+    {ZORK3_AQUEDUCT, ZORK3_MOSS_AND_LICHEN, 113, 80, 24, 7}, // moss on the channel paving
     {ZORK3_AQUEDUCT_VIEW, ZORK3_STAIRS, 5, 25, 48, 43},
     {ZORK3_WATER_SLIDE, ZORK3_CHANNEL, 59, 32, 172, 58}, // uphill approach and descending channel
     {ZORK3_WATER_SLIDE, ZORK3_AQUEDUCT_156, 0, 20, 150, 65}, // arches and the short stone curb
-    {ZORK3_WATER_SLIDE, ZORK3_MOSS_AND_LICHEN, 150, 53, 67, 23}, // moss around the rocky throat
+    {ZORK3_WATER_SLIDE, ZORK3_MOSS_AND_LICHEN, 221, 71, 15, 17}, // moss sprite on the right curb
     {ZORK3_CLIFF_LEDGE, ZORK3_RUBBLE, 26, 70, 61, 12}, // loose rocks along the back of the ledge
     {ZORK3_CLIFF_LEDGE, ZORK3_LEDGE, 24, 80, 215, 10}, // foreground shelf underfoot
     {ZORK3_CLIFF_LEDGE, ZORK3_CLIFF_220, 28, 34, 211, 46}, // upper rim and exposed cliff face
@@ -794,8 +841,8 @@ static const RoomAnchor zork3_anchors[] = {
     {ZORK3_JEWEL_947, ZORK3_PEDESTAL, 115, 69, 36, 21},
     {ZORK3_JEWEL_PRESENT, ZORK3_PEDESTAL, 115, 69, 36, 21},
     // Land of Shadow clifftop: the ruined north wall and the rubble crossing.
-    {ZORK3_LAND_OF_SHADOW_170, ZORK3_STONE_WALL, 119, 29, 65, 16},
-    {ZORK3_LAND_OF_SHADOW_170, ZORK3_RUBBLE, 182, 36, 45, 18}, // rubble at the inland end of the wall
+    {ZORK3_LAND_OF_SHADOW_170, ZORK3_STONE_WALL, 2, 18, 32, 17}, // standing masonry at the left edge
+    {ZORK3_LAND_OF_SHADOW_170, ZORK3_RUBBLE, 10, 37, 19, 12}, // fallen blocks below the wall
     // Museum Entrance: west iron door, open north wooden door, east stone door.
     {ZORK3_MUSEUM_ENTRANCE_ALT, ZORK3_IRON_DOOR, 28, 23, 29, 42},
     {ZORK3_MUSEUM_ENTRANCE_ALT, ZORK3_WOODEN_DOOR_82, 90, 20, 62, 45},
@@ -821,7 +868,7 @@ static const RoomAnchor zork3_anchors[] = {
     {ZORK3_MIRROR_INTERIOR, ZORK3_WHITE_PANEL, 3, 17, 10, 68},
     {ZORK3_MIRROR_INTERIOR, ZORK3_PINE_PANEL, 184, 22, 52, 58},
     {ZORK3_MIRROR_INTERIOR, ZORK3_BLACK_PANEL, 121, 27, 58, 42},
-    {ZORK3_MIRROR_INTERIOR, ZORK3_COMPASS_ROSE, 70, 74, 94, 17},
+    {ZORK3_MIRROR_INTERIOR, ZORK3_COMPASS_ROSE, 93, 75, 54, 15},
     {ZORK3_MIRROR_INTERIOR, ZORK3_STONE_CHANNEL, 113, 78, 14, 12}, // floor channel below the compass depression
     {ZORK3_MIRROR_INTERIOR, ZORK3_COMPASS_ARROW, 113, 70, 14, 14},
     {ZORK3_MIRROR_INTERIOR, ZORK3_WOODEN_BAR, 20, 50, 200, 9},

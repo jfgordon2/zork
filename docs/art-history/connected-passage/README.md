@@ -37,6 +37,17 @@ attempts and prompts are preserved alongside the selected source. Room 6 uses th
 corridor framing. The Land of Shadow views use the unified slate palette.
 Rooms 23, 134 and 186 have separate backgrounds and explicit room mappings.
 
+Room 112 uses the [rubble revision](sources/112-rubble.png), with the
+[original reference](sources/112.png) and [prompt](prompts/112-rubble.txt)
+preserved. Rubble and Stone Wall focus boxes frame the fallen blocks and
+standing masonry separately.
+
+Room 172 uses the preserved [open doorway proposal](sources/172-open.png)
+when the secret door is open. `build_engraving_open.py` places its doorway
+in the fixed closed-room frame and applies the same muted-brown grade.
+Run `python3 docs/art-history/connected-passage/build_engraving_open.py`
+to rebuild `assets/engravings_open.png`, or add `--check` to verify it.
+
 The backgrounds leave changing objects to the game. The Junction rock and
 sword, Key Room cover and key, beam, secret door, old man, hooded figure,
 cloak, cliff rope, chest and cliff man use the existing story state and
