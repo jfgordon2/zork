@@ -23,7 +23,7 @@ static bool strange_key_stranded(void);
 // at the cliff with the sword breaks the staff. seen holds a bit for each piece
 // found in play since the game started or was restored.
 // Bits: 1 stranded key, 2 broken staff, 4 << i costume piece i, 1 << 12 and
-// 1 << 13 the light.
+// 1 << 13 the light, 1 << 14 the waybread, 1 << 15 the cell.
 const char *zork3_dead_end(uint64_t *seen, uint64_t alerted, uint64_t *kind) {
     static const uint8_t costume[] = {ZORK3_HOOD, ZORK3_CLOAK, ZORK3_GOLDEN_AMULET, ZORK3_GOLDEN_RING,
                                       ZORK3_STRANGE_KEY, ZORK3_WOODEN_STAFF, ZORK3_ANCIENT_BOOK};
@@ -41,13 +41,7 @@ const char *zork3_dead_end(uint64_t *seen, uint64_t alerted, uint64_t *kind) {
         if (object_in_play(costume[i])) *seen |= bit;
         else if ((*seen & bit) && !(alerted & bit) && !hidden) {
             *kind = bit;
-            static char reason[48];
-            char name[Z_NAME_MAX];
-            story_name(2, costume[i], name);
-            reason[0] = 0;
-            append_text(reason, sizeof reason, "Lost for good: ");
-            append_text(reason, sizeof reason, name);
-            return reason;
+            return lost_for_good(2, costume[i]);
         }
     }
     // The lake puts out the lamp and the torch for good, swapping each for a
@@ -58,6 +52,19 @@ const char *zork3_dead_end(uint64_t *seen, uint64_t alerted, uint64_t *kind) {
     else if ((*seen & LIGHT_SEEN) && !(alerted & NO_LIGHT)) {
         *kind = NO_LIGHT;
         return "No light source left";
+    }
+    // The old man opens the secret door only for the waybread, and leaves
+    // once he has it.
+    enum { WAYBREAD = 1u << 14, SEALED_CELL = 1u << 15 };
+    if (!(alerted & WAYBREAD) && lost_since_seen(ZORK3_WAYBREAD, seen, WAYBREAD) && object_in_play(ZORK3_OLD_MAN)) {
+        *kind = WAYBREAD;
+        return lost_for_good(2, ZORK3_WAYBREAD);
+    }
+    // Any cell but the fourth, moved by the button with the player inside,
+    // has no way out, and the Dungeon Master can't hear from it.
+    if (!(alerted & SEALED_CELL) && z_global(Z_GLOBAL_LOCATION) == ZORK3_PRISON_CELL_ISOLATED) {
+        *kind = SEALED_CELL;
+        return "Sealed in the wrong cell";
     }
     if (!(alerted & STRANDED_KEY) && strange_key_stranded()) {
         *kind = STRANDED_KEY;

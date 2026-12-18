@@ -246,6 +246,13 @@ void stage_object(unsigned object, unsigned destination) {
 #undef OBJECT
 }
 
+void stage_attribute(unsigned object, unsigned attribute, bool set) {
+    uint8_t *memory = (uint8_t *)z_dynamic();
+    uint8_t *flags = memory + (memory[10] << 8 | memory[11]) + 62 + (object - 1) * 9 + attribute / 8;
+    uint8_t bit = (uint8_t)(0x80 >> (attribute % 8));
+    *flags = set ? (uint8_t)(*flags | bit) : (uint8_t)(*flags & ~bit);
+}
+
 void stage_global(unsigned number, uint16_t value) {
     uint8_t *memory = (uint8_t *)z_dynamic();
     unsigned globals = (unsigned)(memory[12] << 8 | memory[13]) + 2 * number;

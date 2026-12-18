@@ -79,6 +79,7 @@ void expect_screen(Screen expected);
 void continue_past_dead_end(void);
 void stage_object(unsigned object, unsigned destination);
 void stage_global(unsigned number, uint16_t value);
+void stage_attribute(unsigned object, unsigned attribute, bool set);
 void require_row_skipped(unsigned row, unsigned count);
 void select_row(unsigned row);
 void browse_rows(void);

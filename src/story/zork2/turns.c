@@ -80,11 +80,40 @@ const char *zork2_dead_end(uint64_t *seen, uint64_t alerted, uint64_t *kind) {
     if (object_in_play(ZORK2_DEMON)) *seen |= DEMON_SEEN;
     if (!(alerted & 4) && (*seen & CANDY_SEEN) && !object_in_play(ZORK2_CANDY) && !z_global(ZORK2_LIZARD_ASLEEP)) {
         *kind = 4;
-        return "Lost for good: Package of candy";
+        return lost_for_good(1, ZORK2_CANDY);
     }
     if (!(alerted & 8) && (*seen & SPHERE_SEEN) && !(*seen & DEMON_SEEN) && !object_in_play(ZORK2_OBSIDIAN_SPHERE)) {
         *kind = 8;
-        return "Lost for good: Black crystal sphere";
+        return lost_for_good(1, ZORK2_OBSIDIAN_SPHERE);
+    }
+    // The red cake is the only thing that dries the pool over the candy. The
+    // Tiny Room's key falls out of reach unless the place mat is under the
+    // door, and behind that door is the blue sphere. The brick is the only
+    // way into the safe that holds the crown. Cerberus takes only his collar,
+    // and the way out at the end takes the wand.
+    enum { RED_CAKE = 1u << 16, IRON_KEY = 1u << 17, BRICK = 1u << 18, COLLAR = 1u << 19, WAND = 1u << 20 };
+    if (!(alerted & RED_CAKE) && lost_since_seen(ZORK2_RED_CAKE, seen, RED_CAKE) &&
+        !z_attr(ZORK2_CANDY, ZORK2_ATTR_TOUCHED) && !z_global(ZORK2_LIZARD_ASLEEP)) {
+        *kind = RED_CAKE;
+        return lost_for_good(1, ZORK2_RED_CAKE);
+    }
+    if (!(alerted & IRON_KEY) && lost_since_seen(ZORK2_RUSTY_IRON_KEY, seen, IRON_KEY) &&
+        !z_global(ZORK2_OAK_DOOR_UNLOCKED) && z_global(ZORK2_ON_PLACE_MAT) != ZORK2_RUSTY_IRON_KEY) {
+        *kind = IRON_KEY;
+        return lost_for_good(1, ZORK2_RUSTY_IRON_KEY);
+    }
+    if (!(alerted & BRICK) && lost_since_seen(ZORK2_BRICK, seen, BRICK) && !z_attr(ZORK2_BOX, ATTR_OPEN)) {
+        *kind = BRICK;
+        return "The brick blew up away from the safe";
+    }
+    if (!(alerted & COLLAR) && lost_since_seen(ZORK2_DOG_COLLAR, seen, COLLAR)) {
+        *kind = COLLAR;
+        return lost_for_good(1, ZORK2_DOG_COLLAR);
+    }
+    // The Wizard carries the wand in and out of play until the player has it.
+    if (!(alerted & WAND) && z_attr(ZORK2_WAND, ZORK2_ATTR_TOUCHED) && lost_since_seen(ZORK2_WAND, seen, WAND)) {
+        *kind = WAND;
+        return lost_for_good(1, ZORK2_WAND);
     }
     if (!(alerted & 1) && z_global(Z_GLOBAL_LOCATION) == ZORK2_BANK_SMALL_ROOM &&
         z_parent(ZORK2_GNOME_OF_ZURICH) != ZORK2_BANK_SMALL_ROOM && !zork2_curtain_turns_remaining() &&

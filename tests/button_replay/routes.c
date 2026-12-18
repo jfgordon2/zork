@@ -688,6 +688,9 @@ void check_safe_blast(void) {
     require(here.room_object == 224 && text_has(response, "You have died"),
             "waiting by the fuse did not cause the expected death");
     require(audio_take_story_cue() == AUDIO_CUE_DEATH, "the fatal blast did not play the death cue");
+    // Blown up beside it, the brick leaves the safe shut on the crown.
+    require(nav.screen == DEAD_END && !z_attr(ZORK2_BOX, ATTR_OPEN), "the blast that left the safe shut showed no alert");
+    continue_past_dead_end();
 
     tap_button('t');
     expect_screen(PAUSE);
