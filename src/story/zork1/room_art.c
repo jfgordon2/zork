@@ -5,6 +5,7 @@
 #include "../../scene_art.h"
 #include "../../scenes.h"
 #include "../../ui/theme.h"
+#include "../../ui/widgets.h"
 
 // Zork I's additions to a room scene: the trophy case, the grating, the dam
 // controls, the boat seen from inside, and what containers hold.
@@ -521,8 +522,8 @@ static const ItemPlacement zork1_placements[] = {
     {ZORK1_WHITE_CLIFFS_BEACH, ZORK1_MAGIC_BOAT, ZORK1_WHITE_CLIFFS_BEACH, {168, 85}, true, NULL},
     {ZORK1_ATTIC, ZORK1_ROPE, ZORK1_ATTIC, {67, 85}, true, NULL}, // rope lies in the floor corner beside the stairs
     {ZORK1_ATTIC, ZORK1_NASTY_KNIFE, ZORK1_TABLE, {171, 72}, true, NULL}, // knife lies on the attic table
-    // The stairs are global scenery.
-    {ZORK1_ATTIC, ZORK1_STAIRS, ZORK1_LOCAL_GLOBALS, {21, 86}, false, &ArtAtticRailingRail},
+    // The foreground railing continues to the bottom of the room view.
+    {ZORK1_ATTIC, ZORK1_STAIRS, ZORK1_LOCAL_GLOBALS, {21, ART_Y + ART_HEIGHT}, false, &ArtAtticRailingRail},
     {ZORK1_RESERVOIR_NORTH, ZORK1_AIR_PUMP, ZORK1_RESERVOIR_NORTH, {176, 84}, true, NULL},
     {ZORK1_MAZE_218, ZORK1_SKELETON, ZORK1_MAZE_218, {96, 77}, true, NULL},
     {ZORK1_MAZE_218, ZORK1_SKELETON_KEY, ZORK1_MAZE_218, {130, 77}, false, NULL},
