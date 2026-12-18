@@ -58,7 +58,7 @@ TRILOGY_INTERNAL bool has_progress;
 static bool restored_snapshot;
 // Dead ends: the story's record of the run, the ones already shown, the one
 // showing, and the move count when the chapter was last saved or restored.
-static uint32_t dead_end_seen, dead_end_alerted;
+static uint64_t dead_end_seen, dead_end_alerted;
 static const char *dead_end_save_detail(void);
 static const char *dead_end_reason;
 static unsigned saved_moves;
@@ -253,15 +253,15 @@ TRILOGY_INTERNAL void reset_run_state(bool clear_text) {
 static void accept_dead_ends(void) {
     const ChapterRules *rules = &chapter_rules[here.chapter];
     if (!rules->dead_end) return;
-    uint32_t kind = 0;
-    for (unsigned i = 0; i < 32 && rules->dead_end(&dead_end_seen, dead_end_alerted, &kind); i++)
+    uint64_t kind = 0;
+    for (unsigned i = 0; i < 64 && rules->dead_end(&dead_end_seen, dead_end_alerted, &kind); i++)
         dead_end_alerted |= kind;
 }
 
 // Shows a dead end the last command made, if there is one.
 static bool show_dead_end(void) {
     const ChapterRules *rules = &chapter_rules[here.chapter];
-    uint32_t kind = 0;
+    uint64_t kind = 0;
     const char *reason = rules->dead_end ? rules->dead_end(&dead_end_seen, dead_end_alerted, &kind) : NULL;
     if (!reason) return false;
     dead_end_reason = reason;

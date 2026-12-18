@@ -4,7 +4,7 @@
 #include "../chapter_rules.h"
 
 unsigned zork3_turn_events(unsigned before, unsigned after, const char *response);
-const char *zork3_dead_end(uint32_t *seen, uint32_t alerted, uint32_t *kind);
+const char *zork3_dead_end(uint64_t *seen, uint64_t alerted, uint64_t *kind);
 // The grue repellent's spray still keeps grues away.
 bool zork3_repellent_working(void);
 

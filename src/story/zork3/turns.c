@@ -24,7 +24,7 @@ static bool strange_key_stranded(void);
 // found in play since the game started or was restored.
 // Bits: 1 stranded key, 2 broken staff, 4 << i costume piece i, 1 << 12 and
 // 1 << 13 the light.
-const char *zork3_dead_end(uint32_t *seen, uint32_t alerted, uint32_t *kind) {
+const char *zork3_dead_end(uint64_t *seen, uint64_t alerted, uint64_t *kind) {
     static const uint8_t costume[] = {ZORK3_HOOD, ZORK3_CLOAK, ZORK3_GOLDEN_AMULET, ZORK3_GOLDEN_RING,
                                       ZORK3_STRANGE_KEY, ZORK3_WOODEN_STAFF, ZORK3_ANCIENT_BOOK};
     enum { STRANDED_KEY = 1, BROKEN_STAFF = 2, COSTUME_LOST = 4 };

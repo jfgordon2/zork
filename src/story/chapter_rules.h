@@ -148,7 +148,7 @@ typedef struct {
     // Why the chapter can no longer be won, for the first dead end not in
     // alerted, or NULL. kind is its bit. seen is the story's own record of
     // the run so far, cleared when a game starts or is restored. May be NULL.
-    const char *(*dead_end)(uint32_t *seen, uint32_t alerted, uint32_t *kind);
+    const char *(*dead_end)(uint64_t *seen, uint64_t alerted, uint64_t *kind);
 } ChapterRules;
 
 extern const ChapterRules chapter_rules[CHAPTERS];

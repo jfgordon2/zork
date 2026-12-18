@@ -82,7 +82,7 @@ static bool tool_needed(unsigned tool) {
     }
 }
 
-const char *zork1_dead_end(uint32_t *seen, uint32_t alerted, uint32_t *kind) {
+const char *zork1_dead_end(uint64_t *seen, uint64_t alerted, uint64_t *kind) {
     static uint8_t treasures[ZORK1_TREASURE_COUNT];
     static unsigned treasure_count;
     if (!treasure_count)
@@ -96,7 +96,7 @@ const char *zork1_dead_end(uint32_t *seen, uint32_t alerted, uint32_t *kind) {
     // ringing the bell drops the candles and puts them out, so they are lit
     // again from a match during the ceremony. A count of 1 is already empty.
     // Bits: 1 the death penalty, 2 << i treasure i, 1 << 20 to 1 << 25 the
-    // exorcism, 1 << 26 to 1 << 31 the tools.
+    // exorcism, 1 << 26 to 1 << 31 the tools, 1 << 32 the troll.
     enum { EXORCISM_LOST = 1u << 20, CANDLES_BURNED = 1u << 24, MATCHES_GONE = 1u << 25 };
     static const uint8_t supplies[] = {ZORK1_BRASS_BELL, ZORK1_BLACK_BOOK, ZORK1_CANDLES, ZORK1_MATCHBOOK};
     bool exorcism_due = !z_global(ZORK1_HADES_CLEARED);
@@ -117,6 +117,16 @@ const char *zork1_dead_end(uint32_t *seen, uint32_t alerted, uint32_t *kind) {
         !(alerted & MATCHES_GONE)) {
         *kind = MATCHES_GONE;
         return "No match left for the candles";
+    }
+    // Nothing but a blade gets past the troll: bare hands and the rest are
+    // suicidal, and he eats what he's given. The sword and the nasty knife
+    // are the only blades on his near side.
+    enum { TROLL_UNARMED = 1ull << 32 };
+    if (!(alerted & TROLL_UNARMED) && object_in_play(ZORK1_TROLL) && !object_in_play(ZORK1_SWORD) &&
+        !object_in_play(ZORK1_NASTY_KNIFE) && z_parent(ZORK1_RUSTY_KNIFE) != ZORK1_PLAYER &&
+        z_parent(ZORK1_STILETTO) != ZORK1_PLAYER && z_parent(ZORK1_BLOODY_AXE) != ZORK1_PLAYER) {
+        *kind = TROLL_UNARMED;
+        return "No blade left for the troll";
     }
     static const uint8_t tools[] = {ZORK1_SCREWDRIVER, ZORK1_COAL, ZORK1_SHOVEL, ZORK1_AIR_PUMP, ZORK1_WRENCH, ZORK1_ROPE};
     for (unsigned i = 0; i < sizeof tools; i++) {

@@ -5,7 +5,7 @@
 #include "ids.h"
 
 unsigned zork1_turn_events(unsigned before, unsigned after, const char *response);
-const char *zork1_dead_end(uint32_t *seen, uint32_t alerted, uint32_t *kind);
+const char *zork1_dead_end(uint64_t *seen, uint64_t alerted, uint64_t *kind);
 
 // Zork I's entries in chapter_rules.
 void zork1_next_steps(NextStepList *list, unsigned player);

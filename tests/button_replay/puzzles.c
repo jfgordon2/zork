@@ -1301,6 +1301,15 @@ void check_dead_ends(void) {
         award_command("wait");
         require(nav.screen == DEAD_END, "losing a tool before its job showed no alert");
     }
+    // The troll: the nasty knife does instead of the sword, but not nothing.
+    replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "north", 3);
+    require(here.room_object == ZORK1_CELLAR && object_in_play(ZORK1_TROLL), "the troll checkpoint moved");
+    stage_object(ZORK1_SWORD, 0);
+    award_command("wait");
+    require(nav.screen != DEAD_END, "losing the sword alerted while the nasty knife was left");
+    stage_object(ZORK1_NASTY_KNIFE, 0);
+    award_command("wait");
+    require(nav.screen == DEAD_END, "losing every blade before the troll showed no alert");
     replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "put huge diamond in basket", 1);
     stage_object(ZORK1_SCREWDRIVER, 0);
     award_command("wait");
@@ -1320,5 +1329,5 @@ void check_dead_ends(void) {
     require(z_parent(ZORK3_TORCH) == chapters[2].player, "the torch was not taken");
     award_command("enter lake");
     require(nav.screen == DEAD_END && !object_in_play(ZORK3_TORCH), "losing the last light showed no alert");
-    printf("Dead ends: the bank walls in Paths, the lamp handed back, and eighteen alerts.\n");
+    printf("Dead ends: the bank walls in Paths, the lamp handed back, and nineteen alerts.\n");
 }
