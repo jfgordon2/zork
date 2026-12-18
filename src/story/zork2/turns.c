@@ -1,5 +1,6 @@
 #include "rules.h"
 #include "ids.h"
+#include "../../zmachine.h"
 #include "../turn_events.h"
 #include "../../chapter.h"
 
@@ -56,4 +57,30 @@ unsigned zork2_turn_events(unsigned before, unsigned after, const char *response
         text_has(response, "crash into the jagged cliffs of the Flathead Mountains") ||
         text_has(response, "Sadly, you were still attached to the ledge")) events |= TURN_WRECK;
     return events;
+}
+
+// The demon grants the wish only for all ten of his treasures. Each starts
+// in play, and leaves it when he takes one; a treasure that leaves any other
+// way (the gnome of Zurich's fee) can't be replaced. A death sends carried
+// treasures home, and the Filch spell keeps the one it takes.
+static const uint8_t demon_treasures[] = {
+    ZORK2_DRAGON_STATUETTE, ZORK2_BANK_PORTRAIT, ZORK2_FLATHEAD_STAMP, ZORK2_RUBY, ZORK2_GOLD_KEY,
+    ZORK2_PEARL_NECKLACE, ZORK2_VIOLIN, ZORK2_GAUDY_CROWN, ZORK2_BANK_BILLS, ZORK2_ZORKMID_COIN,
+};
+
+const char *zork2_dead_end(uint32_t *seen, uint32_t alerted, uint32_t *kind) {
+    (void)seen;
+    if (!(alerted & 1) && z_global(Z_GLOBAL_LOCATION) == ZORK2_BANK_SMALL_ROOM &&
+        z_parent(ZORK2_GNOME_OF_ZURICH) != ZORK2_BANK_SMALL_ROOM && !zork2_curtain_turns_remaining() &&
+        !zork2_gnome_coming() && !zork2_gnome_turns_remaining()) {
+        *kind = 1;
+        return "Trapped in the Small Room";
+    }
+    unsigned gone = 0;
+    for (unsigned i = 0; i < sizeof demon_treasures; i++) gone += !z_parent(demon_treasures[i]);
+    if (!(alerted & 2) && gone > z_global(ZORK2_DEMON_GIFTS)) {
+        *kind = 2;
+        return "The demon's fee can't be paid";
+    }
+    return NULL;
 }

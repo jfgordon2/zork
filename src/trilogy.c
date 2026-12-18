@@ -56,6 +56,13 @@ static MenuCursor object_origin, room_menu_origin, category_origin, argument_ori
 static bool verb_is_bag;
 TRILOGY_INTERNAL bool has_progress;
 static bool restored_snapshot;
+// Dead ends: the story's record of the run, the ones already shown, the one
+// showing, and the move count when the chapter was last saved or restored.
+static uint32_t dead_end_seen, dead_end_alerted;
+static const char *dead_end_save_detail(void);
+static const char *dead_end_reason;
+static unsigned saved_moves;
+static bool saved_moves_known;
 // Which chapter's achievement list is open, and whether the launcher opened it.
 static unsigned entropy_state;
 // Hint nudges: two bits per room count the attention it has had (see
@@ -237,7 +244,33 @@ TRILOGY_INTERNAL void reset_run_state(bool clear_text) {
     for (unsigned i = 0; i < ROOM_ATTENTION_BYTES; i++) room_attention[i] = 0;
     room_attention_turns = 0;
     status.hint_nudge = false;
+    dead_end_seen = dead_end_alerted = 0;
+    saved_moves_known = false;
     visual_state_reset();
+}
+
+// Notes every dead end the run is in now, so only new ones are shown.
+static void accept_dead_ends(void) {
+    const ChapterRules *rules = &chapter_rules[here.chapter];
+    if (!rules->dead_end) return;
+    uint32_t kind = 0;
+    for (unsigned i = 0; i < 32 && rules->dead_end(&dead_end_seen, dead_end_alerted, &kind); i++)
+        dead_end_alerted |= kind;
+}
+
+// Shows a dead end the last command made, if there is one.
+static bool show_dead_end(void) {
+    const ChapterRules *rules = &chapter_rules[here.chapter];
+    uint32_t kind = 0;
+    const char *reason = rules->dead_end ? rules->dead_end(&dead_end_seen, dead_end_alerted, &kind) : NULL;
+    if (!reason) return false;
+    dead_end_reason = reason;
+    // One command can make several; the first one shown covers them all.
+    dead_end_alerted |= kind;
+    accept_dead_ends();
+    nav.screen = DEAD_END;
+    nav.selected = save_exists(SRAM, here.chapter) ? DEAD_END_RESTORE : DEAD_END_RESTART;
+    return true;
 }
 
 // The story's own restart opcode has already reset the VM; clear the port's
@@ -315,7 +348,11 @@ TRILOGY_INTERNAL RunState current_run(void) {
 TRILOGY_INTERNAL bool write_progress(void) {
     RunState run = current_run();
     bool ok = save_write(SRAM, here.chapter, &run);
-    if (ok) has_progress = true;
+    if (ok) {
+        has_progress = true;
+        saved_moves = z_global(Z_GLOBAL_MOVES);
+        saved_moves_known = true;
+    }
     return ok;
 }
 TRILOGY_INTERNAL bool restore_progress(void) {
@@ -338,6 +375,9 @@ TRILOGY_INTERNAL bool restore_progress(void) {
         award_notice_frames = 0;
         route_destination = run.route_destination;
         world_route_len = 0;
+        saved_moves = z_global(Z_GLOBAL_MOVES);
+        saved_moves_known = true;
+        dead_end_seen = dead_end_alerted = 0;
     }
     restored_snapshot = ok;
     return ok;
@@ -441,6 +481,8 @@ TRILOGY_INTERNAL void start_chapter_story(const uint8_t *story, size_t size, con
     z_start(story, size, platform);
     z_set_difficulty(save_read_difficulty(SRAM));
     drop_opening_banner = true;
+    dead_end_seen = dead_end_alerted = 0;
+    saved_moves_known = false;
 }
 
 static void begin_story(bool restore) {
@@ -718,6 +760,9 @@ TRILOGY_INTERNAL void complete_turn(void) {
         remove_finished_parser_prompt();
         nav.screen = FINISHED;
     }
+    bool dead_end = false;
+    if (restore_completed || !came_from) accept_dead_ends();
+    else if (result == Z_PROMPT && nav.screen != FINISHED) dead_end = show_dead_end();
     uint8_t room_marker = 0;
     if (arrived || (looked && response_size && nav.screen != FINISHED))
         room_marker = TRANSCRIPT_ROOM_ENTRY;
@@ -729,6 +774,9 @@ TRILOGY_INTERNAL void complete_turn(void) {
     if (cue != AUDIO_CUE_NONE) {
         audio_set_track(current_audio_track());
         audio_play_story_cue(cue);
+    } else if (dead_end) {
+        audio_set_track(current_audio_track());
+        audio_play_ui_cue(AUDIO_CUE_ERROR);
     } else if (restore_completed || restore_failed) {
         audio_set_track(current_audio_track());
         audio_play_ui_cue(restore_completed ? AUDIO_CUE_SAVED : AUDIO_CUE_ERROR);
@@ -1098,6 +1146,7 @@ TRILOGY_INTERNAL void render(void) {
     else if (nav.screen == LETTERS || nav.screen == WORDS) speech_draw(&speech, nav.screen == WORDS);
     else if (nav.screen == DIAL) dial_draw(&dial, pending_action.name);
     else if (nav.screen == FINISHED_MENU) draw_finished_menu();
+    else if (nav.screen == DEAD_END) draw_dead_end(dead_end_reason, dead_end_save_detail(), nav.selected);
     else {
         draw_explore(nav.screen == TEXT_REVIEW);
         if (nav.screen != EXPLORE && nav.screen != TEXT_REVIEW && nav.screen != FINISHED) draw_drawer();
@@ -1508,6 +1557,38 @@ static void story_log_press(uint16_t pressed) {
     else if ((pressed & (KEY_L | KEY_LEFT)) && transcript_page) transcript_page--;
 }
 
+// How long ago the save Restore last save would load was made, or NULL.
+static const char *dead_end_save_detail(void) {
+    if (!save_exists(SRAM, here.chapter)) return NULL;
+    unsigned moves = z_global(Z_GLOBAL_MOVES);
+    if (!saved_moves_known || moves < saved_moves) return "Saved game";
+    static char detail[28];
+    char digits[8];
+    number(digits, (int)(moves - saved_moves));
+    detail[0] = 0;
+    append_text(detail, sizeof detail, "Saved ");
+    append_text(detail, sizeof detail, digits);
+    append_text(detail, sizeof detail, moves - saved_moves == 1 ? " turn ago" : " turns ago");
+    return detail;
+}
+
+static InputFeedback dead_end_press(uint16_t pressed) {
+    bool can_restore = save_exists(SRAM, here.chapter);
+    if (pressed & (KEY_UP | KEY_DOWN)) {
+        do rotate(&nav.selected, DEAD_END_OPTION_COUNT, (pressed & KEY_DOWN) != 0);
+        while (nav.selected == DEAD_END_RESTORE && !can_restore);
+        return INPUT_MOVE;
+    }
+    if (!(pressed & KEY_A)) return INPUT_DEFAULT;
+    if (nav.selected == DEAD_END_RESTORE) {
+        restore_saved_game();
+        return INPUT_ACTION_CUE;
+    }
+    if (nav.selected == DEAD_END_RESTART) begin_story(false);
+    else nav.screen = EXPLORE;
+    return INPUT_HANDLED;
+}
+
 static InputFeedback finished_menu_press(uint16_t pressed) {
     if (pressed & KEY_UP) rotate(&nav.selected, FINISHED_OPTION_COUNT, false);
     else if (pressed & KEY_DOWN) rotate(&nav.selected, FINISHED_OPTION_COUNT, true);
@@ -1746,6 +1827,7 @@ static InputFeedback handle_input(uint16_t pressed) {
                 ? INPUT_MOVE : INPUT_DEFAULT;
         }
         case FINISHED_MENU: return finished_menu_press(pressed);
+        case DEAD_END: return dead_end_press(pressed);
         case FINISHED: {
             unsigned previous = page;
             finished_press(pressed);

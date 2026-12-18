@@ -25,3 +25,20 @@ bool zork2_wide_ledge_collapse_pending(void) {
            (zork2_dusty_room_collapse_turns_remaining() ||
             z_clock_turns_remaining(LEDGE_CLOCK, LEDGE_TIMER, true));
 }
+
+// The Small Room's clocks: the curtain door closing behind the player, the gnome
+// of Zurich arriving, and his leaving. Each entry moves as the story adds clocks,
+// so they are found by routine.
+enum { CURTAIN_CLOSES = 0x641a, GNOME_ARRIVES = 0x6445, GNOME_LEAVES = 0x65ee };
+
+unsigned zork2_curtain_turns_remaining(void) {
+    return zork2_loaded() ? z_clock_turns_for(CURTAIN_CLOSES) : 0;
+}
+
+bool zork2_gnome_coming(void) {
+    return zork2_loaded() && z_clock_turns_for(GNOME_ARRIVES);
+}
+
+unsigned zork2_gnome_turns_remaining(void) {
+    return zork2_loaded() ? z_clock_turns_for(GNOME_LEAVES) : 0;
+}

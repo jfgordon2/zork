@@ -307,28 +307,30 @@ static bool port_restore(void) { return platform->restore && platform->restore()
 typedef struct {
     uint16_t release, checksum;
     uint16_t take_limit, take_fumble, clock_tick;
-    uint16_t lantern_timer, hazard_timer[2];
+    uint16_t lantern_timer, hazard_timer[3];
     uint16_t lantern_clock_entry;
     uint32_t combat;
     uint8_t winner_global, player, lamp_table_global;
     uint16_t candle_timer, match_timer;
     uint32_t death_scatter, death_lamp_return;
+    uint32_t death_score;
 } StoryDifficulty;
 
 // Addresses in the three bundled story images. The take checks are in ITAKE;
 // the tick lookup is in CLOCKER. Timer values are packed routine addresses.
 // death_scatter is JIGS-UP's call to the routine that strews your belongings;
 // Zork III's JIGS-UP also sends the lamp back to the Endless Stair first.
+// death_score is JIGS-UP's call that takes 10 points; Zork III takes none.
 static const StoryDifficulty story_difficulty[] = {
     // I: lantern, maintenance flood, river current, VILLAIN-BLOW result; I-CANDLES, I-MATCH.
-    {119, 0xbf44, 0x9955, 0x9999, 0x567f, 0x7316, {0x6386, 0x789b}, 0x2448, 0x10316, 130, 44, 58,
-     0x732b, 0x7307, 0x10fe2, 0},
+    {119, 0xbf44, 0x9955, 0x9999, 0x567f, 0x7316, {0x6386, 0x789b, 0}, 0x2448, 0x10316, 130, 44, 58,
+     0x732b, 0x7307, 0x10fe2, 0, 0x10df7},
     // II: lantern, gas cage, ledge collapse, Wizard spell chance; match.
-    {63, 0x4492, 0x9b65, 0x9ba7, 0x562b, 0x6d26, {0x6152, 0x5608}, 0x250f, 0x1191f, 134, 40, 60,
-     0, 0x6cb4, 0x12433, 0},
-    // III: lantern, lake dive, pine wall, shadow's heavy wound chance.
-    {25, 0xf645, 0x989a, 0x98de, 0x4ef7, 0x4f77, {0x8a11, 0x5f3d}, 0x221a, 0xfc3f, 167, 35, 72,
-     0, 0, 0x0dcc1, 0x0dca0},
+    {63, 0x4492, 0x9b65, 0x9ba7, 0x562b, 0x6d26, {0x6152, 0x5608, 0}, 0x250f, 0x1191f, 134, 40, 60,
+     0, 0x6cb4, 0x12433, 0, 0x12399},
+    // III: lantern, lake dive, pine wall, earthquake; shadow's heavy wound chance.
+    {25, 0xf645, 0x989a, 0x98de, 0x4ef7, 0x4f77, {0x8a11, 0x5f3d, 0x6eec}, 0x221a, 0xfc3f, 167, 35, 72,
+     0, 0, 0x0dcc1, 0x0dca0, 0},
 };
 static const StoryDifficulty *difficulty_story;
 static unsigned difficulty_options;
@@ -371,6 +373,24 @@ unsigned z_staged_light_turns(unsigned clock_entry, unsigned timer, unsigned tab
          entry += 4)
         turns += read_word(story_read_ptr(entry));
     return turns;
+}
+
+// The story adds a clock entry the first time it schedules a routine, so an
+// entry's address depends on the order events first happened. Find the
+// routine's entry near the lantern's instead.
+unsigned z_clock_turns_for(unsigned routine) {
+    if (!difficulty_story || !routine) return 0;
+    unsigned anchor = difficulty_story->lantern_clock_entry;
+    unsigned low = anchor > 0x200 ? anchor - 0x200 : 4, high = anchor + 0x80;
+    if (high + 2 > vm.header.staticmem_addr) high = vm.header.staticmem_addr - 2;
+    for (unsigned entry = low; entry < high; entry++) {
+        if (read_word(memory + entry) != routine) continue;
+        unsigned enabled = read_word(memory + entry - 4);
+        if (enabled > 1) continue;
+        unsigned ticks = read_word(memory + entry - 2);
+        return enabled && ticks <= INT16_MAX ? ticks : 0;
+    }
+    return 0;
 }
 
 unsigned z_lantern_turns_remaining(void) {
@@ -425,8 +445,9 @@ static void difficulty_clock_loadw(void) {
     bool lantern = (difficulty_options & DIFFICULTY_LIGHT) && timer &&
                    (timer == difficulty_story->lantern_timer || timer == difficulty_story->candle_timer ||
                     timer == difficulty_story->match_timer);
-    bool hazard = (difficulty_options & DIFFICULTY_HAZARDS) &&
-                  (timer == difficulty_story->hazard_timer[0] || timer == difficulty_story->hazard_timer[1]);
+    bool hazard = (difficulty_options & DIFFICULTY_HAZARDS) && timer &&
+                  (timer == difficulty_story->hazard_timer[0] || timer == difficulty_story->hazard_timer[1] ||
+                   timer == difficulty_story->hazard_timer[2]);
     if (lantern || hazard) write_word(varAddress(vm.pc[-1], 0, 1), 0);
 }
 
@@ -449,16 +470,35 @@ static void difficulty_thief_test_attr(void) {
     opcode_test_attr();
 }
 
-// Calling routine 0 is a legal no-op that returns false. Zork I calls its
-// score adjustment at 0x10df7 in JIGS-UP. Remember penalties across saves
+// Calling routine 0 is a legal no-op that returns false. Zork I and Zork II
+// call their score adjustment in JIGS-UP. Remember penalties across saves
 // even if the player later changes the difficulty options.
+// Zork II's bank gnome throws away anything that isn't a treasure, which can
+// cost the player the lamp. He hands it back instead: replace his refusal and
+// skip the call that removes the item.
+enum { ZORK2_GNOME_REFUSAL = 0xcb0c, ZORK2_GNOME_DISCARD = 0xcb6e, PRINT_INLINE = 0xb2 };
+
+static void zork2_gnome_print(void) {
+    if (vm.logical_pc != ZORK2_GNOME_REFUSAL) {
+        opcode_print();
+        return;
+    }
+    unsigned consumed = 0;
+    do consumed += 2; while (!(vm.pc[consumed - 2] & 0x80));
+    vm.pc += consumed;
+    static const char refusal[] = "\"I wouldn't put THAT in a safety deposit box,\" remarks the gnome "
+                                  "with disdain, handing it back to you.";
+    if (!port_probe_discards_screen_text()) output(refusal, sizeof refusal - 1);
+}
+
 static void difficulty_death_call(void) {
-    if (difficulty_story->release == 119 && vm.logical_pc == 0x10df7) {
+    if (difficulty_story->death_score && vm.logical_pc == difficulty_story->death_score) {
         if (difficulty_options & DIFFICULTY_FORGIVING_DEATHS) vm.operands[0] = 0;
         else death_penalty = true;
     }
     if ((difficulty_options & DIFFICULTY_BELONGINGS) && vm.logical_pc == difficulty_story->death_scatter)
         vm.operands[0] = 0;
+    if (difficulty_story->release == 63 && vm.logical_pc == ZORK2_GNOME_DISCARD) vm.operands[0] = 0;
     opcode_call();
 }
 
@@ -479,7 +519,9 @@ static void install_difficulty_hooks(void) {
     vm.opcodes[TEST_ATTR_VARIABLE_SMALL].fn = (options & DIFFICULTY_THIEF) && release == 119 ?
                                              difficulty_thief_test_attr : opcode_test_attr;
     bool belongings = (options & DIFFICULTY_BELONGINGS) != 0;
-    vm.opcodes[CALL_VARIABLE].fn = belongings || release == 119 ? difficulty_death_call : opcode_call;
+    bool death_score = difficulty_story && difficulty_story->death_score;
+    vm.opcodes[CALL_VARIABLE].fn = belongings || death_score || release == 63 ? difficulty_death_call : opcode_call;
+    vm.opcodes[PRINT_INLINE].fn = release == 63 ? zork2_gnome_print : opcode_print;
     vm.opcodes[INSERT_OBJ_VARIABLE_SMALL].fn = belongings && difficulty_story->death_lamp_return ?
                                                difficulty_death_insert_obj : opcode_insert_obj;
 }

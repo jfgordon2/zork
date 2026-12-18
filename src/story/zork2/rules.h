@@ -5,6 +5,12 @@
 #include "ids.h"
 
 unsigned zork2_turn_events(unsigned before, unsigned after, const char *response);
+const char *zork2_dead_end(uint32_t *seen, uint32_t alerted, uint32_t *kind);
+// Turns until the bank's curtain door closes on the Small Room, until the gnome
+// of Zurich arrives once it has, and until he leaves; 0 for each not pending.
+unsigned zork2_curtain_turns_remaining(void);
+bool zork2_gnome_coming(void);
+unsigned zork2_gnome_turns_remaining(void);
 
 // Zork II's entries in chapter_rules.
 void zork2_next_steps(NextStepList *list, unsigned player);

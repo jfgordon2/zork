@@ -3,6 +3,7 @@
 #include "button_replay.h"
 #include "story/zork1/ids.h"
 #include "story/zork2/ids.h"
+#include "story/screens.h"
 #include "story/zork3/ids.h"
 
 static void submit_spoken_word(unsigned speech_row, const char *word, const char *expected) {
@@ -1087,15 +1088,42 @@ static bool carried_after_death(unsigned game, unsigned options) {
         award_command("take lamp");
         static const char *const walk[] = {"north", "south", "east", "west", "up", "down"};
         bool died = false;
+        int16_t score = 0;
         for (unsigned i = 0; i < 400 && !died; i++) {
             if (i == 2) award_command("turn off lamp");
+            score = (int16_t)z_global(Z_GLOBAL_SCORE);
             send_command(walk[i % 6]);
             finish_turn();
             died = text_has(response, "You have died");
         }
         require(died, "wandering in the dark never ended in death");
+        // Zork II takes 10 points for a death; Zork III takes none.
+        bool penalized = game == 1 && !(options & DIFFICULTY_FORGIVING_DEATHS);
+        require((int16_t)z_global(Z_GLOBAL_SCORE) == score - (penalized ? 10 : 0), "death scored incorrectly");
+        require(z_death_penalty() == penalized, "death penalty warning state was incorrect");
     }
     return z_parent(chapter_rules[game].lantern) == players[game];
+}
+
+// Moves from the Key Room until Zork III's earthquake breaks the aqueduct.
+static unsigned moves_until_earthquake(unsigned options) {
+    restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/route-39-lit.sav");
+    z_set_difficulty(options);
+    require(here.room_object == ZORK3_KEY_ROOM && !z_global(ZORK3_EARTHQUAKE_DONE), "wrong earthquake checkpoint");
+    unsigned start = z_global(Z_GLOBAL_MOVES);
+    for (unsigned i = 0; i < 200 && !z_global(ZORK3_EARTHQUAKE_DONE); i++) award_command("wait");
+    require(z_global(ZORK3_EARTHQUAKE_DONE), "the earthquake never came");
+    unsigned moves = z_global(Z_GLOBAL_MOVES) - start;
+    z_set_difficulty(0);
+    return moves;
+}
+
+void check_earthquake_hazard(void) {
+    fixture = "earthquake hazard";
+    fixture_line = 0;
+    unsigned normal = moves_until_earthquake(0), slower = moves_until_earthquake(DIFFICULTY_HAZARDS);
+    require(slower >= normal * 2 - 6, "More time in hazards did not slow the earthquake");
+    printf("More time in hazards slowed Zork III's earthquake from %u to %u moves.\n", normal, slower);
 }
 
 void check_keep_belongings(void) {
@@ -1113,6 +1141,92 @@ void check_keep_belongings(void) {
     require(!carried_after_death(0, DIFFICULTY_FORGIVING_DEATHS), "forgiving deaths changed belongings");
     require(carried_after_death(0, DIFFICULTY_FORGIVING_DEATHS | DIFFICULTY_BELONGINGS),
             "forgiving deaths prevented keeping belongings");
+    require(!carried_after_death(1, DIFFICULTY_FORGIVING_DEATHS), "forgiving deaths changed Zork II belongings");
+    require(!carried_after_death(2, DIFFICULTY_FORGIVING_DEATHS), "forgiving deaths changed Zork III belongings");
     save_write_difficulty(SRAM, 0);
     puts("Keep belongings on death passed for all three chapters and a Zork I resurrection.");
+}
+
+// Zork II's Small Room offers its south wall in Paths until the curtain door
+// closes, then says to pay the gnome. He hands back what isn't a treasure, and
+// either strands the player or takes a treasure the demon needs; each of
+// those, and Zork I's broken egg and death penalty, shows the dead-end alert
+// once.
+static void enter_small_room(void) {
+    save_write_difficulty(SRAM, 0);
+    replay_route_commands(1, "tests/fixtures/zork2-button-route.tsv", 4372, "walk through north wall", 1);
+    award_command("walk through north wall");
+    require(here.room_object == ZORK2_BANK_SMALL_ROOM, "the curtain did not lead to the Small Room");
+    // The way in is the way back: Paths offers the south wall while the door is open.
+    require(!room_warning(), "the open curtain door gave a warning");
+    collect_paths();
+    require(path_count == 1 && path_options[0] == PATH_COMMAND && !strcmp(path_name(PATH_COMMAND), "South wall") &&
+            !strcmp(path_command(PATH_COMMAND), "walk through south wall"),
+            "Paths did not offer the Small Room's south wall");
+    require(direction_to_previous_room() == PATH_COMMAND, "the south wall was not marked Way back");
+    require(!path_restriction(1, here.room_object, PATH_COMMAND, ZORK2_DEPOSITORY), "the open door was blocked");
+    for (unsigned i = 0; i < 8 && z_parent(ZORK2_GNOME_OF_ZURICH) != ZORK2_BANK_SMALL_ROOM; i++) {
+        award_command("wait");
+        require(nav.screen != DEAD_END, "the Small Room was a dead end before the gnome came");
+    }
+    require(z_parent(ZORK2_GNOME_OF_ZURICH) == ZORK2_BANK_SMALL_ROOM, "the gnome never came");
+    require(!room_warning(), "the gnome's visit showed a countdown");
+    const char *blocked = path_restriction(1, here.room_object, PATH_COMMAND, ZORK2_DEPOSITORY);
+    require(blocked && !strcmp(blocked, "Pay gnome"), "the closed door's path did not say to pay the gnome");
+}
+
+void check_dead_ends(void) {
+    fixture = "dead ends";
+    fixture_line = 0;
+    replay_route_commands(1, "tests/fixtures/zork2-button-route.tsv", 4372, "walk through north wall", 2);
+    award_command("walk through north wall");
+    require(here.room_object == ZORK2_VAULT, "the curtain did not lead to the Vault");
+    collect_paths();
+    require(path_count == 1 && !strcmp(path_name(PATH_COMMAND), "North wall") &&
+            direction_to_previous_room() == PATH_COMMAND, "Paths did not offer the Vault's north wall back");
+    walk_to(PATH_COMMAND, ZORK2_DEPOSITORY);
+    require(here.room_object == ZORK2_DEPOSITORY, "the Vault's north wall did not lead to the Depository");
+    enter_small_room();
+    award_command("give lamp to gnome");
+    require(z_parent(ZORK2_LAMP) == chapters[1].player, "the gnome kept the lamp");
+    require(text_has(response, "handing it back to you"), "the gnome's refusal was not rewritten");
+    for (unsigned i = 0; i < 8 && nav.screen != DEAD_END; i++) award_command("wait");
+    require(nav.screen == DEAD_END, "being stranded in the Small Room showed no alert");
+    require(nav.selected == DEAD_END_RESTART, "the alert offered a save that does not exist");
+    tap_button('d');
+    tap_button('d');
+    require(nav.selected == DEAD_END_RESTART, "the cursor stopped on Restore last save without a save");
+    tap_button('d');
+    tap_button('a');
+    expect_screen(EXPLORE);
+    award_command("wait");
+    require(nav.screen != DEAD_END, "the same dead end alerted twice");
+
+    enter_small_room();
+    require(write_progress(), "could not save in the Small Room");
+    award_command("give portrait to gnome");
+    require(nav.screen == DEAD_END, "paying the gnome the demon's portrait showed no alert");
+    require(nav.selected == DEAD_END_RESTORE, "the alert did not offer the save");
+    tap_button('a');
+    finish_turn();
+    require(here.room_object == ZORK2_BANK_SMALL_ROOM && z_parent(ZORK2_BANK_PORTRAIT) == chapters[1].player,
+            "Restore last save did not bring the portrait back");
+    require(nav.screen != DEAD_END, "restoring showed the alert again");
+
+    replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "down", 1);
+    award_command("throw egg");
+    require(nav.screen == DEAD_END, "breaking the egg showed no alert");
+    // The host build has no cartridge story for Restart chapter to load.
+    tap_button('d');
+    require(nav.selected == DEAD_END_CONTINUE, "Continue anyway did not follow Restart chapter");
+    tap_button('a');
+    expect_screen(EXPLORE);
+    award_command("take egg");
+    require(nav.screen != DEAD_END, "the broken egg alerted twice");
+
+    replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "read black book", 1);
+    static const char *const die[] = {"down", "turn off brass lantern", "north", "north", "north"};
+    for (unsigned i = 0; i < sizeof die / sizeof *die; i++) award_command(die[i]);
+    require(nav.screen == DEAD_END, "the death penalty showed no alert");
+    printf("Dead ends: the bank walls in Paths, the lamp handed back, and four alerts.\n");
 }

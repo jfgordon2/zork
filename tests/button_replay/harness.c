@@ -225,6 +225,14 @@ bool has_recorded_transfer(unsigned from, unsigned to) {
     return false;
 }
 
+// Chooses Continue anyway on the dead-end alert a command just showed.
+void continue_past_dead_end(void) {
+    expect_screen(DEAD_END);
+    for (unsigned i = 0; nav.selected != DEAD_END_CONTINUE && i < DEAD_END_OPTION_COUNT; i++) tap_button('d');
+    tap_button('a');
+    expect_screen(EXPLORE);
+}
+
 void expect_screen(Screen expected) {
     require(nav.screen == expected, "unexpected screen after button press");
 }
@@ -320,7 +328,7 @@ void walk_to(unsigned direction, unsigned destination) {
     }
     select_row(row);
     tap_button('a');
-    require(status.busy && !strcmp(pending_command, path_commands[direction]), "Paths sent the wrong direction");
+    require(status.busy && !strcmp(pending_command, path_command(direction)), "Paths sent the wrong direction");
     finish_turn();
     require(here.room_object == destination, "Paths reached the wrong destination");
 }

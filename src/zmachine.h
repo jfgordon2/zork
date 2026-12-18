@@ -70,6 +70,8 @@ unsigned z_lantern_turns_remaining(void);
 // is scheduled there (and, where asked, enabled).
 bool z_clock_enabled(unsigned entry, unsigned routine);
 unsigned z_clock_turns_remaining(unsigned entry, unsigned routine, bool require_enabled);
+// Turns until an enabled clock runs routine, wherever its entry is; 0 if none.
+unsigned z_clock_turns_for(unsigned routine);
 // A light that burns down in stages: its clock's ticks plus the stages left in
 // the table the global points at.
 unsigned z_staged_light_turns(unsigned clock_entry, unsigned timer, unsigned table_global);

@@ -1205,6 +1205,8 @@ void check_ghost_altar_guidance(void) {
     require(here.room_object == ZORK1_HADES_GATE && zork1_player_is_ghost() &&
             !here.dark && !z_child(chapters[0].player) && !z_global(ZORK1_DOME_ROPE_TIED),
             "jumping from the Dome Room did not make the player a ghost");
+    // Without Forgiving deaths, the death's 10 points leave 350 out of reach.
+    continue_past_dead_end();
     for (unsigned i = 0; i < before_death.count; i++) {
         unsigned item = before_death.id[i];
         require(!world.last_seen_item_room[item] || world.last_seen_item_room[item] == here.room_object,
@@ -1482,6 +1484,8 @@ void check_mirror_volcano_and_cage_routes(void) {
             "Paths offered the unpaid volcano escape");
     send_command("take zorkmid"); finish_turn();
     send_command("give zorkmid to gnome"); finish_turn();
+    // The demon needs the zorkmid, so paying with it is a dead end.
+    continue_past_dead_end();
     require(room_seen(ZORK2_VOLCANO_BOTTOM) && zork2_volcano_escape_open(),
             "paying did not open a route to the known Volcano Bottom");
     route_destination = ZORK2_VOLCANO_BOTTOM;

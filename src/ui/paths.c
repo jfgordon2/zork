@@ -27,14 +27,17 @@ uint8_t path_options[PATH_ROWS];
 unsigned path_count;
 uint8_t path_alias[12] IWRAM_DATA;
 
+static unsigned command_path_destination(void);
+
 unsigned direction_to_previous_room(void) {
     if (!graph.last_to || graph.last_to != here.room_object) return GRAPH_DIR_OTHER;
     if (here.dark && !z_attr(graph.last_from, ATTR_LIT)) return GRAPH_DIR_OTHER;
 
     for (unsigned i = 0; i < path_count; i++) {
         unsigned direction = path_options[i];
-        if (available_travel_destination(here.room_object, direction) == graph.last_from)
-            return direction;
+        unsigned destination = direction == PATH_COMMAND ? command_path_destination()
+                                                         : available_travel_destination(here.room_object, direction);
+        if (destination == graph.last_from) return direction;
     }
     return GRAPH_DIR_OTHER;
 }

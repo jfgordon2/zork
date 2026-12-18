@@ -343,6 +343,31 @@ void draw_explore(bool reviewing) {
     }
 }
 
+void draw_dead_end(const char *reason, const char *save, unsigned selected) {
+    draw_explore(false);
+    // The same box an achievement notice uses.
+    box(8, 51, 224, 31, UI_INK, UI_WARNING);
+    label(16, 55, "This run can't be won", UI_WARNING);
+    paragraph(16, 68, 208, 1, reason, UI_FOCUS_TEXT);
+
+    static const char *const options[DEAD_END_OPTION_COUNT][2] = {
+        {"Restore last save", NULL}, {"Restart chapter", "From the start"}, {"Continue anyway", "Can't be won"},
+    };
+    fill(0, TEXT_Y, SCREEN_W, FOOT_Y - TEXT_Y, UI_INK);
+    fill(0, TEXT_Y, SCREEN_W, 1, UI_LINE);
+    label(8, TEXT_Y + 3, "Choose what to do next", UI_GOLD);
+    fill(8, TEXT_Y + 12, SCREEN_W - 16, 1, UI_LINE);
+    for (unsigned i = 0; i < DEAD_END_OPTION_COUNT; i++) {
+        int y = TEXT_Y + 14 + (int)i * DRAWER_ROW_HEIGHT;
+        bool unavailable = i == DEAD_END_RESTORE && !save;
+        const char *detail = i == DEAD_END_RESTORE ? (save ? save : "No save") : options[i][1];
+        if (i == selected) draw_selected_row(7, y, 226, DRAWER_ROW_HEIGHT);
+        label(14, y + 1, options[i][0], unavailable ? UI_DIM : i == selected ? UI_FOCUS_TEXT : UI_PAPER);
+        label(226 - label_width(detail), y + 1, detail, i == DEAD_END_CONTINUE ? UI_WARNING : UI_DIM);
+    }
+    FOOTER({KEY_UP | KEY_DOWN, "Choose", 0}, {KEY_A, "Select", 0});
+}
+
 void draw_finished_menu(void) {
     draw_header(finished_title(), NULL, false, true);
 
