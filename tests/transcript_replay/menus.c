@@ -462,7 +462,8 @@ static bool action_reply_rejects(Action action, unsigned object) {
         append_text(cannot, COMMAND_SIZE, action.verb) &&
         append_text(cant, COMMAND_SIZE, action.verb) &&
         (text_has(reply, cannot) || text_has(reply, cant));
-    return parser_rejected || explicitly_impossible || action_reply_is_no_effect(reply);
+    return parser_rejected || explicitly_impossible ||
+           story_action_reply_is_no_effect(chapter, object, action.verb, reply);
 }
 
 static uint32_t qa_object_attribute_mask(unsigned object) {

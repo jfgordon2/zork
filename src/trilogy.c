@@ -126,6 +126,46 @@ TRILOGY_INTERNAL const RoomOption room_options[] = {
     {"Listen", EXPLORE, "listen"}
 };
 _Static_assert(sizeof room_options / sizeof room_options[0] == ROOM_OPTION_COUNT, "room_options count");
+
+// Room actions lists an option only where it can do something. Take all needs
+// something in view to take and Drop all something carried. Pray, Launch and Dive
+// otherwise only give the story's stock reply, so they appear only where the
+// story moves the player: the altar, the river bank in the boat, and Zork III's
+// lake. Command words still offer all of them anywhere.
+static bool room_option_offered(unsigned option) {
+    const char *command = room_options[option].command;
+    if (!command) return true;
+    if (text_equal(command, "drop all")) return carried.count != 0;
+    if (text_equal(command, "take all")) {
+        for (unsigned i = 0; i < here.nearby.count; i++) {
+            unsigned id = here.nearby.id[i];
+            if (z_attr(id, ATTR_PORTABLE) && !object_is_carried(id)) return true;
+        }
+        return false;
+    }
+    if (text_equal(command, "dive")) return here.room_object && here.room_object == dive_room(here.chapter);
+    if (text_equal(command, "pray") || text_equal(command, "launch")) {
+        const char *exit_command = NULL;
+        if (!command_exit(here.chapter, here.room_object, NULL, &exit_command) ||
+            !text_equal(exit_command, command)) return false;
+        // The boat launches only with the player aboard.
+        return text_equal(command, "pray") || z_parent(chapters[here.chapter].player) != here.room_object;
+    }
+    return true;
+}
+
+// The room_options index shown on a Room actions row, or ROOM_OPTION_COUNT.
+TRILOGY_INTERNAL unsigned room_option_at(unsigned row) {
+    for (unsigned option = 0; option < ROOM_OPTION_COUNT; option++)
+        if (room_option_offered(option) && !row--) return option;
+    return ROOM_OPTION_COUNT;
+}
+
+static unsigned room_option_count(void) {
+    unsigned count = 0;
+    for (unsigned option = 0; option < ROOM_OPTION_COUNT; option++) count += room_option_offered(option);
+    return count;
+}
 TRILOGY_INTERNAL const SpeechOption speech_options[] = {
     {"Say...", WORDS_SAY, NULL}, {"Answer...", WORDS_ANSWER, NULL}, {"Greet...", WORDS_GREET, NULL},
     {"Yes", WORDS_SAY, "yes"}, {"No", WORDS_SAY, "no"}
@@ -138,6 +178,11 @@ static const char *const slot_options[] = {"Continue saved game", "New game", "H
 enum { SLOT_CONTINUE, SLOT_NEW_GAME, SLOT_HOW_TO_PLAY, SLOT_ROWS = sizeof slot_options / sizeof *slot_options };
 // The How to play screen opened from New game, where A starts the story.
 static bool how_to_play_begins;
+static unsigned how_to_play_page;
+enum { HOW_TO_PLAY_PAGES = 3 };
+// Set when the story is about to print its opening credits, which How to play
+// shows instead: a story starting a new game, or its own restart.
+static bool drop_opening_banner;
 static const char *const return_options[] = {"Keep playing", "Return to trilogy"};
 static const char *const restore_options[] = {"Keep playing", "Restore saved game"};
 
@@ -200,6 +245,7 @@ TRILOGY_INTERNAL void reset_run_state(bool clear_text) {
 TRILOGY_INTERNAL void story_restarted(void) {
     audio_clear_effects();
     reset_run_state(false);
+    drop_opening_banner = true;
 }
 
 static void transcript_load_saved(unsigned size, bool trimmed) {
@@ -394,6 +440,7 @@ static void refresh_scope(void) {
 TRILOGY_INTERNAL void start_chapter_story(const uint8_t *story, size_t size, const ZPlatform *platform) {
     z_start(story, size, platform);
     z_set_difficulty(save_read_difficulty(SRAM));
+    drop_opening_banner = true;
 }
 
 static void begin_story(bool restore) {
@@ -404,6 +451,8 @@ static void begin_story(bool restore) {
     has_progress = restore && restore_progress();
     if (has_progress) set_response("Saved game restored.");
     else if (restore) set_response("Save could not be read. A new game is starting.\n\n");
+    // A restored game replaces the opening reply, credits and all.
+    drop_opening_banner = !has_progress;
     status.busy = true;
 }
 
@@ -659,6 +708,8 @@ TRILOGY_INTERNAL void complete_turn(void) {
     objectives_update(NULL, here.chapter, here.room_object, came_from, world.visited, &world.objectives_found,
                       &world.objectives_done);
     if (route_destination) refresh_route_guidance();
+    if (drop_opening_banner) story_pages_drop_banner();
+    drop_opening_banner = false;
     text_pages();
     if (result == Z_ENDED) nav.screen = FINISHED;
     status.finished_prompt = text_has(response, "Would you like to restart the game from the beginning");
@@ -784,7 +835,7 @@ TRILOGY_INTERNAL unsigned list_count(void) {
             while (learned_spell_at(count)) count++;
             return count;
         }
-        case ROOM_ACTIONS: return sizeof(room_options) / sizeof(room_options[0]);
+        case ROOM_ACTIONS: return room_option_count();
         case PATHS: return path_count;
         case PAUSE: return PAUSE_OPTION_COUNT;
         case AUDIO_SETTINGS: return 2;
@@ -894,7 +945,7 @@ static void draw_drawer(void) {
             case SPEAK: name = i < sizeof(speech_options) / sizeof(speech_options[0])
                                ? speech_options[i].name : "Learned spells..."; break;
             case LEARNED_SPELLS: name = learned_spell_at(i); break;
-            case ROOM_ACTIONS: name = room_options[i].name; break;
+            case ROOM_ACTIONS: name = room_options[room_option_at(i)].name; break;
             case PATHS: name = path_name(path_options[i]); break;
             case RETURN_CONFIRM: name = return_options[i]; break;
             case RESTORE_CONFIRM: name = restore_options[i]; break;
@@ -952,29 +1003,70 @@ static void draw_launcher(void) {
            {KEY_SELECT, "Achievements", 0});
 }
 
-// The chapter's goal for a new player, under a strip of its opening art.
+// How to play: the chapter's goal, the controls, and the story's own credits,
+// under a strip of its opening art. Left and Right turn the pages.
 static void draw_how_to_play(void) {
     const Chapter *chapter = &chapters[here.chapter];
     menu_banner("How to play", chapter->title, 45, chapter->opening + 30 * SCREEN_W);
-    label(8, 50, chapter->subtitle, UI_GOLD);
-    paragraph(8, 63, 224, 6, chapter->objective, UI_PAPER);
-    fill(8, 125, 224, 1, UI_LINE);
-    label(8, 131, "Stuck? Start > Story > Hints", UI_DIM);
-    if (how_to_play_begins) FOOTER({KEY_A, "Begin", 0}, {KEY_B, "Back", 0});
-    else FOOTER({KEY_B, "Back", 0});
+    if (how_to_play_page == 0) {
+        label(8, 50, chapter->subtitle, UI_GOLD);
+        paragraph(8, 63, 224, 6, chapter->objective, UI_PAPER);
+        fill(8, 125, 224, 1, UI_LINE);
+        label(8, 131, "Stuck? Start > Story > Hints", UI_DIM);
+    } else if (how_to_play_page == 1) {
+        static const struct { uint16_t keys; const char *text; } controls[] = {
+            {KEY_UP, "Paths: choose where to go"},
+            {KEY_L | KEY_R, "Focus on something nearby"},
+            {KEY_A, "Act on what's in focus"},
+            {KEY_LEFT | KEY_RIGHT, "Turn the story page"},
+            {KEY_B, "Reread the room"},
+            {KEY_SELECT, "Open your bag"},
+            {KEY_START, "Pause: save, map and hints"},
+        };
+        label(8, 50, "Controls", UI_GOLD);
+        for (unsigned i = 0; i < sizeof controls / sizeof *controls; i++) {
+            int y = 61 + (int)i * 12;
+            // Badges end at a shared right edge so the descriptions line up.
+            int width = key_badges(0, y, controls[i].keys, 0, false);
+            key_badges(52 - width, y, controls[i].keys, 0, true);
+            label(60, y + 2, controls[i].text, UI_PAPER);
+        }
+    } else {
+        label(8, 50, "About this story", UI_GOLD);
+        story_paragraph(8, 63, 224, 2, chapter->credits, chapter->credits, UI_PAPER);
+        story_paragraph(8, 87, 224, 5, chapter->legal, chapter->legal, UI_DIM);
+    }
+    char counter[16];
+    counter_text(counter, how_to_play_page + 1, HOW_TO_PLAY_PAGES);
+    int next_x = 223, counter_x = next_x - 4 - label_width(counter), previous_x = counter_x - 13;
+    bool last = how_to_play_page + 1 == HOW_TO_PLAY_PAGES;
+    dpad_badge(previous_x, 49, 9, KEY_LEFT, UI_PANEL, UI_LINE, how_to_play_page ? UI_GOLD : UI_DIM);
+    label(counter_x, 50, counter, UI_PAPER);
+    dpad_badge(next_x, 49, 9, KEY_RIGHT, UI_PANEL, UI_LINE, last ? UI_DIM : UI_GOLD);
+    if (how_to_play_begins)
+        FOOTER({KEY_LEFT | KEY_RIGHT, "Page", 0}, {KEY_A, last ? "Begin" : "Next", 0}, {KEY_B, "Back", 0});
+    else
+        FOOTER({KEY_LEFT | KEY_RIGHT, "Page", 0}, {KEY_A, "Next", DIM_IF(last, KEY_A)}, {KEY_B, "Back", 0});
 }
 
 static void open_how_to_play(bool begins) {
     how_to_play_begins = begins;
+    how_to_play_page = 0;
     nav.screen = HOW_TO_PLAY;
     nav.selected = 0;
 }
 
 static void how_to_play_press(uint16_t pressed) {
+    bool last = how_to_play_page + 1 == HOW_TO_PLAY_PAGES;
     if (pressed & KEY_B) {
         nav.screen = SLOT;
         nav.selected = how_to_play_begins ? SLOT_NEW_GAME : SLOT_HOW_TO_PLAY;
-    } else if ((pressed & KEY_A) && how_to_play_begins) begin_story(false);
+    } else if ((pressed & (KEY_LEFT | KEY_L)) && how_to_play_page) how_to_play_page--;
+    else if ((pressed & (KEY_RIGHT | KEY_R)) && !last) how_to_play_page++;
+    else if (pressed & KEY_A) {
+        if (!last) how_to_play_page++;
+        else if (how_to_play_begins) begin_story(false);
+    }
 }
 
 static void update_hint_nudge(void) {
@@ -1513,9 +1605,12 @@ static InputFeedback list_choose(void) {
         }
         case HEADING: run_action(pending_action, path_names[nav.selected]); break;
         case ROOM_ACTIONS:
-            if (room_options[nav.selected].command) send_command(room_options[nav.selected].command);
-            else if (room_options[nav.selected].destination == LETTERS) open_word_picker(WORDS_COMMAND);
-            else open_room_menu(room_options[nav.selected].destination);
+        {
+            const RoomOption *option = &room_options[room_option_at(nav.selected)];
+            if (option->command) send_command(option->command);
+            else if (option->destination == LETTERS) open_word_picker(WORDS_COMMAND);
+            else open_room_menu(option->destination);
+        }
             break;
         case SPEAK:
             if (nav.selected == sizeof(speech_options) / sizeof(speech_options[0])) open_menu(LEARNED_SPELLS);

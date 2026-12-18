@@ -162,7 +162,7 @@ static void browse_room(unsigned *paths, unsigned *targets) {
     require(speech.mode == WORDS_COMMAND && !speech.spoken_count, "command word picker did not start empty");
     tap_button('b');
     expect_screen(ROOM_ACTIONS);
-    require(room_options[nav.selected].destination == LETTERS, "Back did not restore the command words row");
+    require(room_options[room_option_at(nav.selected)].destination == LETTERS, "Back did not restore the command words row");
     room_option("Nearby objects");
     *targets = browse_targets(NEARBY);
     expect_screen(ROOM_ACTIONS);

@@ -20,6 +20,9 @@ extern unsigned page_count, page;
 void story_pages_clear(void);
 // Adds story output, folding control characters and runs of blank lines.
 void story_pages_append(const char *s, size_t size);
+// Removes the story's opening credits, from its title line through its
+// release and serial number, which How to play shows instead.
+void story_pages_drop_banner(void);
 // The start of the page after the one that begins at line.
 const char *next_story_page(const char *base, const char *line);
 // Trims the reply and works out its pages, starting again at page 0.

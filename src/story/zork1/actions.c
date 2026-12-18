@@ -60,7 +60,10 @@ static const NounAlias zork1_nouns[] = {
 };
 
 static const char *const zork1_no_effect[] = {
-    "can't see how to get in from here", "doesn't look like he'll let you past", "securely anchored", NULL
+    "can't see how to get in from here", "doesn't look like he'll let you past", "securely anchored",
+    // The shaft basket and the barred trap door refuse a move they cannot make
+    // now, and the lowered basket's chain end can only be raised.
+    "too late for that", "is at the other end of the chain", NULL
 };
 static const char *const zork1_blocks_climb[] = {
     "only santa claus climbs down chimneys", "doesn't look like he'll let you past", NULL

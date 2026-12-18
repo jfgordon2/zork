@@ -138,6 +138,7 @@ void handle_verb(void);
 void open_command(Screen back);
 
 // Lists and the drawer.
+unsigned room_option_at(unsigned row);
 unsigned view_start(unsigned total);
 unsigned list_count(void);
 const char *learned_spell_at(unsigned row);
