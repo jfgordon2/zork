@@ -286,6 +286,27 @@ void check_command_keyboard(void) {
     require(!strcmp(keyboard.text, "ab"), "cursor movement typed the wrong key");
     update(KEY_R);
     require(!strcmp(keyboard.text, "ab "), "R did not insert a space");
+    // The wide Space key sits under columns 4-7 of the bottom row, Delete
+    // under columns 8-9; a wide key goes up to its first column.
+    for (unsigned i = 0; i < 4; i++) update(KEY_DOWN);
+    require(keyboard.cursor == 41, "Down did not reach the bottom row's punctuation");
+    for (unsigned i = 0; i < 3; i++) update(KEY_RIGHT);
+    require(keyboard.cursor == KEYBOARD_SPACE, "Right did not reach the Space key");
+    update(KEY_A);
+    require(!strcmp(keyboard.text, "ab  "), "the Space key did not type a space");
+    update(KEY_RIGHT);
+    require(keyboard.cursor == KEYBOARD_DELETE, "Right from Space did not reach Delete");
+    update(KEY_UP);
+    require(keyboard.cursor == 38, "Up from Delete did not reach its first column");
+    update(KEY_DOWN);
+    require(keyboard.cursor == KEYBOARD_DELETE, "Down from column 8 did not reach Delete");
+    update(KEY_LEFT);
+    update(KEY_UP);
+    require(keyboard.cursor == 34, "Up from Space did not reach its first column");
+    update(KEY_DOWN);
+    require(keyboard.cursor == KEYBOARD_SPACE, "Down from column 4 did not reach Space");
+    update(KEY_SELECT);
+    require(!strcmp(keyboard.text, "ab "), "Select did not erase the typed space");
     update(KEY_START);
     require(status.busy && nav.screen == EXPLORE, "Start did not send the typed command");
     require(audio_take_ui_cue() == AUDIO_CUE_SEND, "keyboard submission did not cue Send");
@@ -447,7 +468,7 @@ void check_verified_primary_menu(void) {
     pick_object(100);
     require(nav.screen == VERBS && !menu_filter_running && !story_menu_filter_active(),
             "verified wooden door menu started a probe");
-    require(action_count == 6 && action_list[5].kind == SHOW_CATEGORIES,
+    require(action_count == 4 && action_list[3].kind == SHOW_CATEGORIES,
             "verified wooden door menu did not include all rows");
 
     restore_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-finish/re-audit/route-16-lit.sav");
@@ -458,8 +479,8 @@ void check_verified_primary_menu(void) {
     pick_object(178);
     require(nav.screen == VERBS && !menu_filter_running && !story_menu_filter_active(),
             "fixed Gazebo table started an unnecessary probe");
-    require(action_count == 4 && action_list[3].kind == SHOW_CATEGORIES,
-            "Gazebo table did not keep its four verified rows");
+    require(action_count == 3 && action_list[2].kind == SHOW_CATEGORIES,
+            "Gazebo table did not keep its three verified rows");
     back_out();
 }
 
@@ -607,7 +628,7 @@ void check_filter_finishes_while_picker_open(void) {
     back_out();
     require(nav.screen == VERBS, "picker did not return to the action menu");
     require(action_count > early_count, "returned menu kept the early progressive list");
-    require(action_count == 8, "returned menu is not the full filtered list");
+    require(action_count == 6, "returned menu is not the full filtered list");
     bool light = false;
     unsigned put_in_final = action_count;
     for (unsigned i = 0; i < action_count; i++) {

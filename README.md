@@ -8,7 +8,7 @@ Play Infocom’s complete Zork I, II, and III on one GBA cartridge. The original
 
 [See the chapter selection, Game tab, and Adjust difficulty menu in mGBA.](docs/images/menu-preview.png)
 
-Open the ROM in mGBA or load it on a GBA flash cartridge. Choose a chapter, then select **New game** or **Continue saved game**. **New game** first shows the chapter's goal, as the boxed game's manual described it; press **A** to begin. **How to play** shows the same screen any time. Use **Start → Game → Save game** before quitting or switching chapters. Each chapter has its own save slot.
+Open the ROM in mGBA or load it on a GBA flash cartridge. Choose a chapter, then select **New game** or **Continue saved game**. **New game** first shows **How to play**: the chapter's goal, as the boxed game's manual described it, the controls, and the story's credits. Use **Left / Right** or **A** to turn its pages, and press **A** on the last page to begin. Choose **How to play** to read it any time. Use **Start → Game → Save game** before quitting or switching chapters. Each chapter has its own save slot.
 
 ## Controls
 

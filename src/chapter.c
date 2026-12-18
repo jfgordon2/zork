@@ -14,6 +14,9 @@ const Chapter chapters[CHAPTERS] = {
                      "trophy case in the living room of the white house. Treasures earn points "
                      "when you find them and more once they are in the case. "
                      "A perfect score is 350.",
+        .credits = "ZORK I: The Great Underground Empire\nInfocom interactive fiction - a fantasy story",
+        .legal = "Copyright (c) 1981, 1982, 1983, 1984, 1985, 1986 Infocom, Inc. All rights reserved.\n"
+                 "ZORK is a registered trademark of Infocom, Inc.\nRelease 119 / Serial number 880429",
         .story = story_zork1, .end = story_zork1_end, .opening = art_west,
         .player = ZORK1_PLAYER, .local_prop = ZORK1_GLOBAL,
         .lit_global = ZORK1_LIT, .load_allowed_global = ZORK1_LOAD_ALLOWED, .item_size_property = ZORK1_SIZE,
@@ -25,6 +28,9 @@ const Chapter chapters[CHAPTERS] = {
         .objective = "Explore the hidden realm of the Wizard of Frobozz. Avoid his tricks, learn "
                      "to master his magic, and gather the treasures you find. Points come from "
                      "treasures, puzzles and new places. A perfect score is 400.",
+        .credits = "ZORK II: The Wizard of Frobozz\nInfocom interactive fiction - a fantasy story",
+        .legal = "Copyright (c) 1981, 1982, 1983, 1986 Infocom, Inc. All rights reserved.\n"
+                 "ZORK is a registered trademark of Infocom, Inc.\nRelease 63 / Serial number 860811",
         .story = story_zork2, .end = story_zork2_end, .opening = art_barrow,
         .player = ZORK2_PLAYER, .local_prop = ZORK2_GLOBAL,
         .lit_global = ZORK2_LIT, .load_allowed_global = ZORK2_LOAD_ALLOWED, .item_size_property = ZORK2_SIZE,
@@ -37,6 +43,9 @@ const Chapter chapters[CHAPTERS] = {
                      "Master awaits. Your quest is to discover his secret purpose. Points "
                      "measure your potential, not your progress, so you can hold all 7 long "
                      "before the end.",
+        .credits = "ZORK III: The Dungeon Master\nInfocom interactive fiction - a fantasy story",
+        .legal = "Copyright 1982, 1983, 1984, 1986 Infocom, Inc. All rights reserved.\n"
+                 "ZORK is a registered trademark of Infocom, Inc.\nRelease 25 / Serial number 860811",
         .story = story_zork3, .end = story_zork3_end, .opening = art_stairway,
         .player = ZORK3_PLAYER, .local_prop = ZORK3_GLOBAL,
         .lit_global = ZORK3_LIT, .load_allowed_global = ZORK3_LOAD_ALLOWED, .item_size_property = ZORK3_SIZE,

@@ -36,6 +36,9 @@ int main(int argc, char **argv) {
               "kick dragon", stdout);
     run_route(2, "tests/fixtures/zork3-alternate-button-route.tsv", 15, ZORK3_TREASURY, 7,
               "drink from vial", stdout);
+    check_opening_credits();
+    check_room_action_filter();
+    check_state_refusals_hidden();
     check_grating_route();
     check_light_aware_guidance();
     check_fluoresce_route_guidance();

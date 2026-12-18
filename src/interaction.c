@@ -141,12 +141,20 @@ static const char *const no_effect_patterns[] = {
     "does not lead upward", "doesn't lead downward", "don't lead downward",
     "does not lead downward", "you can't go that way", "you cannot go that way",
     "what a concept", "you can't be serious", "you can't even do that",
-    "such an action is beyond your capabilities", "it is impossible to read in the dark"
+    "such an action is beyond your capabilities", "it is impossible to read in the dark",
+    "how can you drink that", "you're not holding that", "and can't be opened",
+    "you can't fit through", "you can't swim", "swimming isn't usually allowed",
+    "you can't force it open", "you can't reach it through", "you can't reach him",
+    "sounds reasonable, but this isn't how", "greek to you", "doesn't take kindly to being grabbed",
+    // The stock replies to smelling and knocking on anything.
+    "it smells like a", "nobody's home"
 };
 
 bool action_reply_is_no_effect(const char *reply) {
     char normalized[ACTION_REPLY_SIZE];
     action_reply_normalized(reply, normalized, sizeof(normalized));
+    // The stock reply to shaking anything; a longer reply says what was inside.
+    if (text_equal(normalized, "shaken")) return true;
     for (unsigned i = 0; i < sizeof(no_effect_patterns) / sizeof(no_effect_patterns[0]); i++)
         if (text_has(normalized, no_effect_patterns[i])) return true;
     return false;

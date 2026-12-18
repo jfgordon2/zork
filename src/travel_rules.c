@@ -61,6 +61,8 @@ unsigned command_exit(unsigned chapter, unsigned room, const char **name, const 
                                : 0;
 }
 
+unsigned dive_room(unsigned chapter) { return travel(chapter)->dive_room; }
+
 bool instruction_exit(unsigned chapter, unsigned room, unsigned direction) {
     const TravelRules *rules = travel(chapter);
     return rules->instruction_exit && rules->instruction_exit(room, direction);

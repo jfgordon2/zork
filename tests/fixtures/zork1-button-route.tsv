@@ -27,7 +27,7 @@
 187	15	ada	take rope
 27	15	ua	down
 75	15	adda>>>>>>>>>>>>>>>>>>>>>>addddddddddat	west
-75	15	adddadaddddddddadaddddddddddddddda	open trap door
+75	15	adddadadddddadaddddddddddddddda	open trap door
 33	40	udda	down
 127	40	adda>>>>>>>>>>>>>addddddddat	north
 127	40	adddaadddaddda	attack troll with sword
@@ -39,7 +39,7 @@
 15	45	adda>>>>adat	east
 69	45	udda	se
 11	45	adda>>>>adat	east
-11	45	rsadddddadddaddddddaa	tie rope to wooden railing
+11	45	rsadddadddaddddddaa	tie rope to wooden railing
 18	45	uda	down
 2	45	adda>>>>>>>>>>>>>>>>>>adddddddddddddddddddddddddddddddddddddddddddddddddddddddat	south
 129	45	adda>>>>>>>>>>>>>>>>>>adddddddddddddddddddddddddddddddddddddddddddddddddddddddat	south
@@ -112,10 +112,10 @@
 120	85	adddadaddda	take match
 224	85	badda>>>>>>>>>>>>>addddddddat	north
 224	85	adddaada	take wrench
-224	85	rrrrraddda	press yellow button
+224	85	rrrrradda	press yellow button
 120	85	badda>>>>>>>>>>>>>>>>>>adddddddddddddddddddddddddddddddddddddddddddddddddddddddat	south
 178	85	adda>>>>>>>>>>>>>>>>>>adddddddddddddddddddddddddddddddddddddddddddddddddddddddat	south
-178	85	adddadddaddddaddddadddddddaa	turn bolt with wrench
+178	85	adddadddadddaddddadddddddaa	turn bolt with wrench
 178	85	sada	drop wrench
 123	85	badda>>>>>>>>>>>>>>>>>>>>>>addddddddddat	west
 123	85	baddddda	wait
@@ -167,7 +167,7 @@
 82	120	badddddda	look
 82	130	adddadddada	take chalice
 82	130	rrrradda	take egg
-82	136	sdaddddaddadddddddddda	take golden clockwork canary
+82	136	sdadddaddadddddddddda	take golden clockwork canary
 78	136	ua	down
 117	136	adda>>>>adat	east
 75	136	adda>>>>adat	east
@@ -202,7 +202,7 @@
 241	170	rrradda	take sceptre
 2	170	badda>>>>>>>>>>>>>>>>>>>>>>addddddddddat	west
 129	170	adda>>>>>>>>>>>>>>>>>>adddddddddddddddddddddddddddddddddddddddddddddddddddddddat	south
-129	170	rsdddddaddddddddaddadddddddddda	take black book
+129	170	rsdddddadddddddaddadddddddddda	take black book
 129	170	adda	take candles
 176	170	uda	down
 38	170	rudda	down
@@ -253,7 +253,7 @@
 21	215	rrudda	down
 74	215	ruda	down
 125	215	adda>>>>>>>>>>>>>addddddddat	north
-125	215	rrsaddddddddaddadda	wave sceptre
+125	215	rrsaddddddaddadda	wave sceptre
 125	225	rrrada	take pot of gold
 74	225	ua	sw
 21	225	ruda	up
@@ -277,7 +277,7 @@
 241	251	adddaadda	take gold coffin
 2	251	badda>>>>>>>>>>>>>>>>>>>>>>addddddddddat	west
 129	251	adda>>>>>>>>>>>>>>>>>>adddddddddddddddddddddddddddddddddddddddddddddddddddddddat	south
-87	251	adddddddddda	pray
+87	251	addddddddda	pray
 238	251	adda>>>>adat	east
 137	251	adda>>>>>>>>>>>>>>>>>>adddddddddddddddddddddddddddddddddddddddddddddddddddddddat	south
 85	251	adda>>>>adat	east
@@ -289,10 +289,10 @@
 27	266	badda>>>>adat	east
 27	266	adddadddadda	take brown sack
 27	266	sada	open brown sack
-27	266	sdaddddddaddadddddddddda	take clove of garlic
+27	266	sdadddaddadddddddddda	take clove of garlic
 27	266	sdadda	drop brown sack
 75	266	badda>>>>>>>>>>>>>>>>>>>>>>addddddddddat	west
-75	266	adddadddddaddddddddadaddddddddddddddda	open trap door
+75	266	adddadddddadddddadaddddddddddddddda	open trap door
 33	266	udda	down
 127	266	adda>>>>>>>>>>>>>addddddddat	north
 130	266	adda>>>>adat	east
@@ -343,7 +343,7 @@
 93	276	ruda	up
 245	276	adda>>>>>>>>>>>>>>>>>>adddddddddddddddddddddddddddddddddddddddddddddddddddddddat	south
 245	276	rrsaddaa	put small pile of coal in basket
-245	276	lladdda	lower basket
+245	276	lladda	lower basket
 93	276	badda>>>>>>>>>>>>>addddddddat	north
 46	276	ruda	down
 173	276	adda>>>>adat	east
@@ -362,7 +362,7 @@
 89	289	adddadada	open machine
 89	289	sdaddada	put small pile of coal in machine
 89	289	ada	close machine
-89	289	raddaddddadddddddaa	turn switch with screwdriver
+89	289	radaddddadddddddaa	turn switch with screwdriver
 89	289	lada	open machine
 89	299	rrrada	take huge diamond
 249	299	badda>>>>>>>>>>>>>addddddddat	north
@@ -383,7 +383,7 @@
 46	299	adda>>>>>>>>>>>>>addddddddat	north
 93	299	ruda	up
 245	299	adda>>>>>>>>>>>>>>>>>>adddddddddddddddddddddddddddddddddddddddddddddddddddddddat	south
-245	299	adddaadda	lift basket
+245	299	adddaada	lift basket
 245	299	rada	take huge diamond
 245	299	radda	take torch
 235	299	badda>>>>>>>>>>>>>>>>>>>>>>addddddddddat	west
@@ -405,10 +405,10 @@
 123	319	rua	ne
 178	319	adda>>>>adat	east
 111	319	rrrrrruddda	down
-111	319	adddaadddddaddddadddaa	inflate plastic with pump
+111	319	adddaaddddaddddadddaa	inflate plastic with pump
 111	319	sada	drop pump
 111	319	rrada	enter magic boat
-37	319	baddddddddddda	launch
+37	319	badddddddddda	launch
 174	319	baddddda	wait
 174	319	baddddda	wait
 45	319	badddddda	look
@@ -417,14 +417,14 @@
 30	319	badda>>>>adat	east
 30	319	adddaada	get out of magic boat
 30	324	sada	open red buoy
-30	324	sdadddddaddadddddddddda	take large emerald
+30	324	sdadddaddadddddddddda	take large emerald
 30	324	sdadda	drop red buoy
 30	324	rrrada	take shovel
 155	324	ua	ne
-155	324	adddaaddaddddaddddddaa	dig sand with shovel
-155	324	addaddddaddddddaa	dig sand with shovel
-155	324	addaddddaddddddaa	dig sand with shovel
-155	324	addaddddaddddddaa	dig sand with shovel
+155	324	adddaadaddddaddddddaa	dig sand with shovel
+155	324	adaddddaddddddaa	dig sand with shovel
+155	324	adaddddaddddddaa	dig sand with shovel
+155	324	adaddddaddddddaa	dig sand with shovel
 155	329	rada	take beautiful jeweled scarab
 155	329	sdada	drop shovel
 30	329	ua	sw

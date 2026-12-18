@@ -48,6 +48,8 @@ const char *swim_command(unsigned chapter);
 // Where the room's command exit leads (0 where it has none), with its Paths
 // name and command when name and command are not NULL.
 unsigned command_exit(unsigned chapter, unsigned room, const char **name, const char **command);
+// The room where Dive does more than the stock reply to jumping, or 0.
+unsigned dive_room(unsigned chapter);
 bool instruction_exit(unsigned chapter, unsigned room, unsigned direction);
 bool spinning_room(unsigned chapter, unsigned room);
 bool spin_stopped(unsigned chapter);

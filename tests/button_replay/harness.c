@@ -300,7 +300,8 @@ void open_room_actions(void) {
 void room_option(const char *name) {
     expect_screen(ROOM_ACTIONS);
     unsigned row = 0;
-    while (row < list_count() && strcmp(room_options[row].name, name)) row++;
+    while (row < list_count() && strcmp(room_options[room_option_at(row)].name, name)) row++;
+    require(row < list_count(), "a Room actions option was not offered here");
     select_row(row);
     tap_button('a');
 }

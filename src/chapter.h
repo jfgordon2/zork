@@ -13,6 +13,9 @@ typedef struct {
     const char *title, *subtitle;
     // The goal the boxed game's manual gave, shown on the How to play screen.
     const char *objective;
+    // The story's opening credits, which How to play shows in place of the
+    // first reply: its title and genre, then the copyright and release.
+    const char *credits, *legal;
     const uint8_t *story, *end;
     uint8_t player, local_prop;
     uint8_t lit_global, load_allowed_global, item_size_property;

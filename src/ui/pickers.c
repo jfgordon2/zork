@@ -5,8 +5,8 @@
 #include "theme.h"
 #include "widgets.h"
 
-static const char keys[] = "abcdefghijklmnopqrstuvwxyz0123456789.,'\"-!?:/()&";
-_Static_assert(sizeof keys == KEYBOARD_KEY_COUNT, "the Delete key follows the last character key");
+static const char keys[] = "abcdefghijklmnopqrstuvwxyz0123456789.,'\"-!?:";
+_Static_assert(sizeof keys - 1 == KEYBOARD_SPACE, "the Space key follows the last character key");
 
 static const char *const word_titles[] = {
     [WORDS_SAY] = "Say", [WORDS_ANSWER] = "Answer",
@@ -25,18 +25,21 @@ KeyboardResult keyboard_press(Keyboard *keyboard, uint16_t pressed) {
     if (pressed & KEY_START) return KEYBOARD_SEND;
     if (pressed & KEY_LEFT) rotate(cursor, KEYBOARD_KEY_COUNT, false);
     else if (pressed & KEY_RIGHT) rotate(cursor, KEYBOARD_KEY_COUNT, true);
-    else if (pressed & KEY_UP) *cursor = *cursor >= 10 ? *cursor - 10 : *cursor;
-    else if (pressed & KEY_DOWN) {
+    else if (pressed & KEY_UP) {
+        // A wide key goes up to its first column.
+        if (*cursor == KEYBOARD_DELETE) *cursor = 38;
+        else if (*cursor >= 10) *cursor -= 10;
+    } else if (pressed & KEY_DOWN) {
         unsigned below = *cursor + 10;
-        if (below < KEYBOARD_KEY_COUNT) *cursor = below;
-        else if (below == KEYBOARD_KEY_COUNT) *cursor = KEYBOARD_DELETE;
+        if (below < KEYBOARD_SPACE) *cursor = below;
+        else if (*cursor < 40) *cursor = *cursor % 10 < 8 ? KEYBOARD_SPACE : KEYBOARD_DELETE;
     } else if ((pressed & KEY_SELECT) ||
                ((pressed & (KEY_A | KEY_R)) == KEY_A && *cursor == KEYBOARD_DELETE)) {
         unsigned p = 0;
         while (keyboard->text[p]) p++;
         if (p) keyboard->text[p - 1] = 0;
     } else if (pressed & (KEY_A | KEY_R)) {
-        char key[2] = {pressed & KEY_R ? ' ' : keys[*cursor], 0};
+        char key[2] = {(pressed & KEY_R) || *cursor == KEYBOARD_SPACE ? ' ' : keys[*cursor], 0};
         unsigned capacity = z_input_limit() + 1;
         if (capacity > sizeof(keyboard->text)) capacity = sizeof(keyboard->text);
         append_text(keyboard->text, capacity, key);
@@ -51,13 +54,14 @@ void keyboard_draw(const Keyboard *keyboard) {
     box(5, 22, 230, 32, UI_INK, UI_LINE);
     paragraph(10, 27, 218, 2, *command ? command : "Choose letters. Press Start to send.", *command ? UI_PAPER : UI_DIM);
     for (unsigned i = 0; i < KEYBOARD_KEY_COUNT; i++) {
-        int x = 7 + (i % 10) * 23, y = 60 + (i / 10) * 16;
+        unsigned column = i == KEYBOARD_DELETE ? 8 : i % 10;
+        int x = 7 + (int)column * 23, y = 60 + (int)(i / 10) * 16;
         bool active = i == keyboard->cursor;
-        bool erase = i == KEYBOARD_DELETE;
-        int width = erase ? 41 : 18;
+        bool erase = i == KEYBOARD_DELETE, space = i == KEYBOARD_SPACE;
+        int width = erase ? 41 : space ? 87 : 18;
         box(x, y, width, 13, active ? UI_CURSOR_FILL : UI_INK, active ? UI_GOLD : UI_LINE);
-        char key[2] = {keys[i], 0};
-        const char *caption = erase ? "Delete" : key;
+        char key[2] = {i < KEYBOARD_SPACE ? keys[i] : 0, 0};
+        const char *caption = erase ? "Delete" : space ? "Space" : key;
         label(x + (width - label_width(caption)) / 2, y + 3, caption,
               erase && !*command ? UI_DIM : active ? UI_FOCUS_TEXT : UI_PAPER);
     }

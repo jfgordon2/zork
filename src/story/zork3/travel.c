@@ -264,6 +264,7 @@ const TravelRules zork3_travel = {
     .swim_direction = zork3_swim_direction,
     .swim_destination = ZORK3_LAKE,
     .swim_command = "enter lake",
+    .dive_room = ZORK3_LAKE,
     .arrival = zork3_arrival,
     .moving_room = zork3_moving_room,
     .turns_until_return = zork3_turns_until_return,

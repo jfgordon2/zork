@@ -52,6 +52,9 @@ typedef struct {
     unsigned (*swim_direction)(unsigned room);
     uint8_t swim_destination;
     const char *swim_command;
+    // The room where Dive does something other than the story's stock
+    // reply to jumping (Zork III's lake), or 0. Room actions offers Dive there.
+    uint8_t dive_room;
     // A way out of a room taken with a command rather than a direction, such
     // as launching a boat from a shore or praying at an altar: where it leads
     // from room (0 where there is none), with the name Paths lists after the

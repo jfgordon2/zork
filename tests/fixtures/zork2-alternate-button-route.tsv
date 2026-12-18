@@ -27,14 +27,14 @@
 38	20	adddaada	take pearl necklace
 119	20	adda>>>>adat	east
 119	20	adddaada	enter bucket
-8	30	sddaddddddadddaddddddddaa	pour water in bucket
+8	30	sddadddddadddaddddddddaa	pour water in bucket
 8	30	adddaada	stand
 190	30	badda>>>>adat	east
 190	30	adddddddda	take all
 122	30	sadda	eat green cake
 82	30	adda>>>>adat	east
 82	30	rsdaddda	drop orange cake
-82	30	sdaddddddddadddadddddada	throw red cake in pool
+82	30	sdadddddadddadddddada	throw red cake in pool
 82	45	rrrraddda	take package of candy
 122	45	badda>>>>>>>>>>>>>>>>>>>>>>addddddddddddddat	west
 190	45	rrsdadda	eat blue cake
@@ -48,7 +48,7 @@
 106	45	adddadada	take red sphere
 54	45	adddadadaa	robot, lift cage
 54	65	adddaddada	take red sphere
-54	65	saddddda	look in red sphere
+54	65	saddda	look in red sphere
 54	65	adaaa	robot, go North
 87	65	badda>>>>>>>>>>>>>addddddddddat	north
 87	65	adddaadaddda	robot, push triangular button
@@ -69,7 +69,7 @@
 206	85	uddddda	sw
 206	85	adddaada	take black string
 28	85	udda	sw
-28	85	rrsdddaddddddadddadddaa	give package of candy to lizard
+28	85	rrsdddaddddadddadddaa	give package of candy to lizard
 28	85	sdddada	drop pearl necklace
 28	85	sdada	drop fancy violin
 28	85	sdada	drop red sphere
@@ -89,18 +89,18 @@
 231	85	badda>>>>>>>>>>>>>addddddddddat	north
 124	85	adda>>>>>>>>>>>>>addddddddddat	north
 46	85	ruda	up
-46	85	rsddddaddddddadddaddadda	put place mat under door
+46	85	rsddddaddddadddaddadda	put place mat under door
 46	85	lllada	open metal lid
 46	85	sddaddada	put letter opener in keyhole
 46	85	lada	take letter opener
 46	85	sada	drop letter opener
 46	85	rrrrrada	take place mat
 46	85	rada	take rusty iron key
-46	85	lllladddaddddaddaa	unlock door with rusty iron key
+46	85	lllladaddddaddaa	unlock door with rusty iron key
 46	85	ada	open door
 59	85	badda>>>>>>>>>>>>>addddddddddat	north
 59	105	adddaada	take blue sphere
-59	105	saddddda	look in blue sphere
+59	105	saddda	look in blue sphere
 46	105	badda>>>>>>>>>>>>>>>>>>adddddddddddddddddddddddddddddddddddddddddddddddat	south
 124	105	rrrrua	down
 171	105	adda>>>>>>>>>>>>>>>>>>>>>>addddddddddddddat	west
@@ -153,20 +153,20 @@
 206	125	ruddddda	sw
 28	125	udda	sw
 28	125	adddaada	take red sphere
-28	125	rrradddaddddaddada	unlock door with delicate gold key
+28	125	rrradaddddaddada	unlock door with delicate gold key
 28	125	ada	open door
 45	135	badda>>>>>>>>>>>>>>>>>>adddddddddddddddddddddddddddddddddddddddddddddddat	south
 94	135	adda>>>>>>>>>>>>>>>>>>>>>>addddddddddddddat	west
 233	135	adda>>>>>>>>>>>>>>>>>>>>>>addddddddddddddat	west
-233	135	rrsdddddddaddddddadddaddddaa	throw elvish sword at aquarium
+233	135	rrsdddddddaddddadddaddddaa	throw elvish sword at aquarium
 233	155	rrada	take clear sphere
 233	155	radda	take elvish sword
 94	155	badda>>>>adat	east
-94	155	rrrsaddddddadddadada	put clear sphere on diamond stand
-94	155	saddddddadddadadddda	put red sphere on ruby stand
-94	155	sdaddddddadddadaddda	put blue sphere on sapphire stand
+94	155	rrrsaddddadddadada	put clear sphere on diamond stand
+94	155	saddddadddadadddda	put red sphere on ruby stand
+94	155	sdaddddadddadaddda	put blue sphere on sapphire stand
 94	185	llada	take black sphere
-94	185	saddddda	look in black sphere
+94	185	saddda	look in black sphere
 45	185	badda>>>>adat	east
 28	185	adda>>>>>>>>>>>>>addddddddddat	north
 206	185	adda>>>>>>>>>>>>>addddddddddat	north
@@ -179,12 +179,12 @@
 176	200	rrrada	open receptacle
 176	200	sdddddadddada	put newspaper in receptacle
 176	200	sddddada	light match
-176	200	ladddddaddddadddddadddda	burn newspaper with match
+176	200	laddddaddddadddddadddda	burn newspaper with match
 176	200	llada	read blue label
 34	200	sadda	drop blue label
 113	200	baddddda	wait
-13	200	adddaadddadddddadddddda	land
-13	200	adddadddddadddadddaddddddadddddda	tie braided wire to hook
+13	200	adddaaddadddddadddddda	land
+13	200	adddadddddaddadddaddddddadddddda	tie braided wire to hook
 13	200	lada	stand
 13	220	rrradda	take coin
 136	220	badda>>>>>>>>>>>>>>>>>>adddddddddddddddddddddddddddddddddddddddddddddddat	south
@@ -192,25 +192,25 @@
 136	230	radda	take Flathead stamp
 13	230	badda>>>>>>>>>>>>>addddddddddat	north
 13	230	adddaada	enter basket
-13	230	radddadadddddddddddddda	untie braided wire
+13	230	raddadadddddddddddddda	untie braided wire
 113	230	baddddda	wait
 86	230	baddddda	wait
 177	230	baddddda	wait
-143	230	adddaadddadddddadddddda	land
-143	230	adddadddddadddadddaddddddaddddda	tie braided wire to hook
+143	230	adddaaddadddddadddddda	land
+143	230	adddadddddaddadddaddddddaddddda	tie braided wire to hook
 143	230	rrada	stand
 182	230	badda>>>>>>>>>>>>>>>>>>adddddddddddddddddddddddddddddddddddddddddddddddat	south
 182	230	rrsdddddaddaa	put brick in hole
 182	230	sddddddaddada	put black string in brick
 182	230	sdddddada	light match
-182	230	rrrraddddaddddadddddaddddda	burn black string with match
+182	230	rrrradddaddddadddddaddddda	burn black string with match
 143	230	badda>>>>>>>>>>>>>addddddddddat	north
 182	230	adda>>>>>>>>>>>>>>>>>>adddddddddddddddddddddddddddddddddddddddddddddddat	south
 182	250	adddaddada	take gaudy crown
 182	250	rada	read card
 143	250	badda>>>>>>>>>>>>>addddddddddat	north
 143	250	adddaada	enter basket
-143	250	rrrrrradddadadddddddddddddda	untie braided wire
+143	250	rrrrrraddadadddddddddddddda	untie braided wire
 143	250	lada	close receptacle
 177	250	baddddda	wait
 86	250	baddddda	wait
@@ -249,18 +249,18 @@
 49	270	adda>>>>>>>>>>>>>>>>>>adddddddddddddddddddddddddddddddddddddddddddddddat	south
 49	290	adddaada	take portrait
 200	290	adda>>>>>>>>>>>>>addddddddddat	north
-64	290	adddadddadddadddddadda	walk through north wall
-200	290	adddadddadddadddddadda	walk through south wall
-2	290	adddadddadddadddddadda	walk through north wall
+64	290	adddadddaddadddddadda	walk through north wall
+200	290	adddadddaddadddddadda	walk through south wall
+2	290	adddadddaddadddddadda	walk through north wall
 2	315	adddaadda	take stack of zorkmid bills
-200	315	rrradddadddddadda	walk through north wall
+200	315	rrraddadddddadda	walk through north wall
 200	315	rrsadda	drop stack of zorkmid bills
 200	315	sada	drop portrait
 243	315	badda>>>>adat	east
 200	315	adda>>>>adat	east
 200	315	adddadadda	take stack of zorkmid bills
 200	315	ada	take portrait
-102	315	rrrradddadddddadda	walk through north wall
+102	315	rrrraddadddddadda	walk through north wall
 92	315	adda>>>>>>>>>>>>>>>>>>adddddddddddddddddddddddddddddddddddddddddddddddat	south
 141	315	adda>>>>adat	east
 248	315	adda>>>>adat	east
@@ -364,7 +364,7 @@
 206	365	adda>>>>>>>>>>>>>addddddddddat	north
 144	365	uda	ne
 159	365	adda>>>>>>>>>>>>>>>>>>adddddddddddddddddddddddddddddddddddddddddddddddat	south
-159	365	rsaddddddadddadddddddddddaa	wave wand at menhir
+159	365	rsaddddadddadddddddddddaa	wave wand at menhir
 159	365	badaa>>>>>ardddddddddat	say "float"
 128	365	udda	sw
 128	380	adddaada	take collar
@@ -378,11 +378,11 @@
 75	385	ruddddda	sw
 19	385	rrua	n
 162	395	ruddddddddda	down
-162	395	rrsadddddadddadaa	put collar on cerberus
+162	395	rrsadddadddadaa	put collar on cerberus
 194	398	badda>>>>adat	east
 194	398	adddaada	open crypt door
 125	400	badda>>>>>>>>>>>>>>>>>>adddddddddddddddddddddddddddddddddddddddddddddddat	south
-125	400	rrrsdaddddddadddaddddddddddaa	apply repellent to me
+125	400	rrrsdadddddadddaddddddddddaa	apply repellent to me
 125	400	sdddada	turn off lamp
 125	400	rrada	open secret door
 230	400	badda>>>>>>>>>>>>>>>>>>adddddddddddddddddddddddddddddddddddddddddddddddat	south

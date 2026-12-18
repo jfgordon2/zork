@@ -10,8 +10,10 @@
 // for speech, and the number dial. Each keeps its own state and reports what
 // a button press means; the app decides where that leads.
 
-// Keyboard: letters, digits and punctuation in rows of ten, then Delete.
-enum { KEYBOARD_KEY_COUNT = 49, KEYBOARD_DELETE = KEYBOARD_KEY_COUNT - 1 };
+// Keyboard: letters, digits and punctuation in rows of ten, then Space and Delete.
+// 44 character keys in rows of ten, then a wide Space key under columns 4-7
+// and Delete under columns 8-9 on the bottom row.
+enum { KEYBOARD_KEY_COUNT = 46, KEYBOARD_SPACE = 44, KEYBOARD_DELETE = 45 };
 typedef struct {
     char text[COMMAND_SIZE];
     unsigned cursor;

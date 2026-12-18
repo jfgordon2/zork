@@ -167,7 +167,7 @@ void check_place_mat_actions(void) {
     fixture_line = 0;
     restore_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-art/re-audit/keyhole-knocked.sav");
     open_target(100);
-    require(action_count == 7 && text_equal(action_list[2].name, "Pull") &&
+    require(action_count == 6 && text_equal(action_list[2].name, "Pull") &&
             text_equal(action_list[3].name, "Move"),
             "the hidden key did not enable both actions that move the mat");
     choose_verb("pull");
@@ -176,8 +176,7 @@ void check_place_mat_actions(void) {
     require(text_has(response, "rusty iron key falls from it"), "pulling the mat failed to reveal the key");
     require(audio_take_story_cue() == AUDIO_CUE_MAT, "revealing the key did not cue the mat sound");
     open_target(100);
-    require(action_count == 5 && text_equal(action_list[2].name, "Smell") &&
-            text_equal(action_list[3].name, "Look inside"),
+    require(action_count == 4 && text_equal(action_list[2].name, "Look inside"),
             "the menu kept the key-discovery actions after revealing the key");
 }
 
@@ -686,8 +685,9 @@ void check_longer_lantern_life(void) {
     z_set_difficulty(0);
 }
 
-// How to play shows the chapter's goal. After New game it offers Begin; from
-// its own row it only goes back, and Back returns to the row that opened it.
+// How to play pages through the chapter's goal, the controls and the story's
+// credits. After New game, A on the last page begins; from its own row it only
+// pages, and Back returns to the row that opened it.
 static void check_how_to_play(void) {
     update(KEY_A);
     expect_screen(HOW_TO_PLAY);
@@ -695,8 +695,21 @@ static void check_how_to_play(void) {
     require(frame_has_label(12, 4, "How to play", UI_PAPER) &&
             frame_has_label(8, 50, chapters[here.chapter].subtitle, UI_GOLD),
             "How to play did not show its header and the chapter subtitle");
-    require(footer_has("Begin", UI_PAPER) && footer_has("Back", UI_PAPER),
-            "How to play after New game did not offer Begin and Back");
+    require(footer_has("Next", UI_PAPER) && !footer_has("Begin", UI_PAPER) && footer_has("Back", UI_PAPER),
+            "How to play's first page did not offer Next and Back");
+    update(KEY_A);
+    render();
+    require(frame_has_label(8, 50, "Controls", UI_GOLD) &&
+            frame_has_label(60, 63, "Paths: choose where to go", UI_PAPER),
+            "A did not turn How to play to the controls");
+    update(KEY_RIGHT);
+    render();
+    require(frame_has_label(8, 50, "About this story", UI_GOLD) && footer_has("Begin", UI_PAPER),
+            "Right did not reach the credits page with Begin");
+    update(KEY_RIGHT);
+    update(KEY_LEFT);
+    render();
+    require(frame_has_label(8, 50, "Controls", UI_GOLD), "Left did not turn back from the credits");
     update(KEY_B);
     expect_screen(SLOT);
     require(nav.selected == 1, "Back from How to play did not return to New game");
@@ -705,14 +718,131 @@ static void check_how_to_play(void) {
     update(KEY_A);
     expect_screen(HOW_TO_PLAY);
     render();
-    require(!footer_has("Begin", UI_PAPER) && footer_has("Back", UI_PAPER),
-            "How to play from its own row offered Begin");
+    require(frame_has_label(8, 50, chapters[here.chapter].subtitle, UI_GOLD),
+            "How to play did not open on its first page again");
+    update(KEY_A);
+    update(KEY_A);
     update(KEY_A);
     expect_screen(HOW_TO_PLAY);
+    render();
+    require(frame_has_label(8, 50, "About this story", UI_GOLD) && !footer_has("Begin", UI_PAPER) &&
+            footer_has("Back", UI_PAPER), "How to play from its own row offered Begin");
     update(KEY_B);
     expect_screen(SLOT);
     require(nav.selected == 2, "Back from How to play did not return to its row");
     update(KEY_UP);
+}
+
+static bool action_offered(const char *verb) {
+    for (unsigned i = 0; i < action_count; i++)
+        if (action_list[i].verb && !strcmp(action_list[i].verb, verb)) return true;
+    return false;
+}
+
+// An object's menu leaves out a move it cannot make now: the shaft basket
+// offers Lower only while it is up, and its chain's end offers only Lift while
+// it is down.
+void check_state_refusals_hidden(void) {
+    fixture = "basket menu";
+    fixture_line = 0;
+    restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/shaft-up.sav");
+    open_target(108);
+    require(action_offered("lower") && !action_offered("lift"), "the raised basket offered Lift");
+    choose_verb("lower");
+    finish_turn();
+    require(text_has(response, "lowered to the bottom"), "Lower did not lower the basket");
+    // At the top of the shaft the lowered basket is its chain's end.
+    open_target(203);
+    require(action_offered("lift") && !action_offered("lower") && !action_offered("take") &&
+            !action_offered("enter"), "the lowered basket offered more than Lift");
+    choose_verb("lift");
+    finish_turn();
+    require(text_has(response, "raised to the top"), "Lift did not raise the basket");
+    open_target(108);
+    require(action_offered("lower") && !action_offered("lift"), "the raised basket offered Lift again");
+    update(KEY_B);
+    puts("The shaft basket offered only the move it can make.");
+}
+
+// The story's opening credits move to How to play, so a new game opens on the
+// first room. Zork III's opening dream comes before its credits and stays.
+void check_opening_credits(void) {
+    fixture = "opening credits";
+    fixture_line = 0;
+    static const char *const first[] = {"West of House", "Inside the Barrow", "As in a dream"};
+    static const char *const room[] = {"West of House", "Inside the Barrow", "Endless Stair"};
+    for (unsigned game = 0; game < CHAPTERS; game++) {
+        start_story(game, 7);
+        require(!text_has(response, "Serial number") && !text_has(response, "Infocom interactive fiction") &&
+                !text_has(response, "All rights reserved"), "the opening reply kept the story's credits");
+        require(!strncmp(response, first[game], strlen(first[game])) && text_has(response, room[game]),
+                "the opening reply lost its first room");
+        require(text_has(chapters[game].legal, "Serial number"), "How to play has no credits for this chapter");
+    }
+    puts("Opening credits moved to How to play for all three chapters.");
+}
+
+static bool room_action_offered(const char *name) {
+    for (unsigned row = 0; row < list_count(); row++)
+        if (!strcmp(room_options[room_option_at(row)].name, name)) return true;
+    return false;
+}
+
+static bool command_word_offered(unsigned letter, const char *expected) {
+    speech.letter = letter;
+    update(KEY_A);
+    expect_screen(WORDS);
+    bool found = false;
+    for (unsigned i = 0; i < speech.word_count && !found; i++) {
+        char word[Z_WORD_MAX];
+        speech_word(speech.words[i], word);
+        found = !strcmp(word, expected);
+    }
+    update(KEY_B);
+    expect_screen(LETTERS);
+    return found;
+}
+
+// Room actions lists Take all, Drop all, Pray, Launch and Dive only where they
+// can do something, and Command words still offers each verb anywhere.
+void check_room_action_filter(void) {
+    fixture = "Room actions filter";
+    fixture_line = 0;
+    start_story(0, 7);
+    open_room_actions();
+    require(list_count() == 9 && room_action_offered("Listen") && room_action_offered("Look") &&
+            !room_action_offered("Take all") && !room_action_offered("Drop all") &&
+            !room_action_offered("Pray") && !room_action_offered("Launch") && !room_action_offered("Dive"),
+            "West of House offered room actions that do nothing there");
+    room_option("Choose command words...");
+    expect_screen(LETTERS);
+    require(command_word_offered('p' - 'a', "pray") && command_word_offered('l' - 'a', "launch") &&
+            command_word_offered('d' - 'a', "dive") && command_word_offered('t' - 'a', "take"),
+            "Command words no longer offered a hidden room action's verb");
+    update(KEY_B);
+    expect_screen(ROOM_ACTIONS);
+    update(KEY_B);
+    send_command("open mailbox"); finish_turn();
+    open_room_actions();
+    require(room_action_offered("Take all") && !room_action_offered("Drop all"),
+            "the leaflet in the open mailbox did not offer Take all alone");
+    update(KEY_B);
+    send_command("take leaflet"); finish_turn();
+    open_room_actions();
+    require(room_action_offered("Drop all") && !room_action_offered("Take all"),
+            "carrying the leaflet did not offer Drop all alone");
+    update(KEY_B);
+
+    restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/route-129-lit.sav");
+    open_room_actions();
+    require(room_action_offered("Pray") && !room_action_offered("Dive"), "the Altar did not offer Pray");
+    update(KEY_B);
+    restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/route-184-lit.sav");
+    open_room_actions();
+    require(room_action_offered("Dive") && !room_action_offered("Pray") && !room_action_offered("Launch"),
+            "Zork III's lake did not offer Dive");
+    update(KEY_B);
+    puts("Room actions offered only useful options, and Command words kept every verb.");
 }
 
 void check_interaction_consistency(void) {

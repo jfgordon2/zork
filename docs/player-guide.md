@@ -14,7 +14,7 @@ You can also open Paths through **Room actions**. Choose **Room actions → Near
 
 In **Paths**, look for **Way back** beside the known return route and **Conditional** beside exits that aren't open yet or depend on the story. The label goes away once the exit is known to be open. **No way** marks a few exits that never open but have a message worth reading. **Random** means the exit could lead to any of several rooms. Hold a D-pad direction to scroll through lists, move through pickers, or page through story text. Backing out of a menu returns you to your current story page.
 
-The divider in **Room actions** separates free options, including **Score**, from actions that can spend a turn. **Check health** runs the story's original Diagnose command and spends one turn.
+The divider in **Room actions** separates free options, including **Score**, from actions that can spend a turn. Room actions lists an option only where it can do something: **Take all** when something takeable is in view, **Drop all** when you carry something, and **Pray**, **Launch** and **Dive** where the story moves you. **Choose command words** still offers every verb anywhere. **Check health** runs the story's original Diagnose command and spends one turn.
 
 Entering a room puts focus on **Room actions**. Press **B** in the room to return to that focus and reread the original entry text without spending a turn. Use **Left / Right** to page through it.
 
@@ -71,7 +71,7 @@ In Zork II, **Speak → Learned spells** appears after you hear the Wizard speak
 
 Use **Give item** from a character's menu to choose an offering from your bag. Some characters also have a **Give orders** menu. Look for specific actions on objects such as **Cross** on the rainbow and **Hail sailor** on the Viking ship. Dials open a number picker. Use up or down to change a number and left or right to move between digits.
 
-**Start → Tools → Enter command** opens the original parser for commands outside the menus. Use the D-pad and A to enter characters, R for space, and Start to send. Choose **Delete** or press **Select** to erase the last character. B goes back, as in the word pickers.
+**Start → Tools → Enter command** opens the original parser for commands outside the menus. Use the D-pad and A to enter characters, the **Space** key or R for a space, and Start to send. Choose **Delete** or press **Select** to erase the last character. B goes back, as in the word pickers.
 
 ## Achievements
 

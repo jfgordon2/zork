@@ -32,6 +32,32 @@ void story_pages_append(const char *s, size_t size) {
     response[response_size] = 0;
 }
 
+static const char *find_text(const char *text, const char *word) {
+    for (; *text; text++) {
+        unsigned i = 0;
+        while (word[i] && text[i] == word[i]) i++;
+        if (!word[i]) return text;
+    }
+    return NULL;
+}
+
+void story_pages_drop_banner(void) {
+    // The banner is the title line, "Infocom interactive fiction...", the
+    // copyright and trademark, and "Release N / Serial number N". Zork III
+    // prints its opening dream first, so the banner is not always at the top.
+    const char *fiction = find_text(response, "\nInfocom interactive fiction");
+    const char *serial = fiction ? find_text(fiction, "Serial number ") : NULL;
+    if (!serial) return;
+    const char *start = fiction;
+    while (start > response && start[-1] != '\n') start--;
+    const char *end = serial;
+    while (*end && *end != '\n') end++;
+    while (*end == '\n') end++;
+    unsigned from = (unsigned)(start - response), to = (unsigned)(end - response);
+    for (unsigned i = to; i <= response_size; i++) response[from + i - to] = response[i];
+    response_size -= to - from;
+}
+
 const char *next_story_page(const char *base, const char *line) {
     for (unsigned row = 0; row < STORY_LINES && *line; row++) {
         const char *end;

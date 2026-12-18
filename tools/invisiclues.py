@@ -96,6 +96,8 @@ def emit_guide(path, prefix, output, extra=None, notes=()):
     root = json.loads(path.read_text(encoding="utf-8"))
     # The website presents the two shared About and Credits pages separately.
     root["children"] = root["children"][2:]
+    # The booklets' joke Sample Question only showed how InvisiClues worked.
+    root["children"] = [child for child in root["children"] if child["title"].strip() != "Sample Question"]
     apply_notes(root, notes, path)
     if extra:
         root["children"].insert(0, extra)
