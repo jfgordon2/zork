@@ -62,6 +62,7 @@ const ChapterRules chapter_rules[CHAPTERS] = {
     [CHAPTER_ZORK3] = {
         .next_steps = zork3_next_steps,
         .turn_events = zork3_turn_events,
+        .dead_end = zork3_dead_end,
         .award_before_turn = zork3_award_before_turn,
         .award_turn = zork3_award_turn,
         .award_hinted = zork3_award_hinted,

@@ -31,3 +31,8 @@ unsigned zork3_vista_return_turns_remaining(void) {
     enum { VISTA_RETURN_CLOCK = 0x21f6, VISTA_RETURN_TIMER = 0x8bbe };
     return zork3_clock(VISTA_RETURN_CLOCK, VISTA_RETURN_TIMER);
 }
+
+bool zork3_repellent_working(void) {
+    enum { REPELLENT_WEARS_OFF = 0x8e36 };
+    return zork3_loaded() && z_clock_turns_for(REPELLENT_WEARS_OFF);
+}

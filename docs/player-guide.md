@@ -98,5 +98,6 @@ The alert covers these cases:
 
 - Zork I: a death costs 10 points while **Forgiving deaths** is off, or a treasure leaves play for good, such as breaking the egg and its canary.
 - Zork II: you're stranded in the bank's Small Room, or a treasure the demon needs leaves play. That includes paying the gnome of Zurich or the volcano gnome with one of the demon's treasures.
+- Zork III: the earthquake breaks the aqueduct before the strange key is carried across it, once the grue repellent is used up.
 
 In the bank, Paths lists the wall you came through as **Way back**: **South wall** in the Small Room and **North wall** in the Vault. Once the Small Room's curtain door closes, its row is marked **Pay gnome**. If you offer the gnome something that isn't a treasure, he hands it back instead of throwing it away.

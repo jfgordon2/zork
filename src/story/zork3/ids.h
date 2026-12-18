@@ -227,6 +227,7 @@ enum {
     ZORK3_MIRROR_PANEL_OPEN = 107,     // the Hallway 169 panel
     ZORK3_MIRROR_HALLWAY = 139,        // the Hallway the mirror stands in
     ZORK3_OLD_MAN_AWAKE = 116,
+    ZORK3_REPELLENT_USED = 134,        // the grue repellent's one spray is gone
     ZORK3_HOOD_BLOCKED_PROPERTY = 128,
     ZORK3_SAILOR_DONE = 164,           // set once the sailor is hailed or his ship sails away
 };

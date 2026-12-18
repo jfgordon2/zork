@@ -1228,5 +1228,22 @@ void check_dead_ends(void) {
     static const char *const die[] = {"down", "turn off brass lantern", "north", "north", "north"};
     for (unsigned i = 0; i < sizeof die / sizeof *die; i++) award_command(die[i]);
     require(nav.screen == DEAD_END, "the death penalty showed no alert");
-    printf("Dead ends: the bank walls in Paths, the lamp handed back, and four alerts.\n");
+
+    // Zork III: the earthquake strands a strange key left short of the break,
+    // and not one carried across the aqueduct first.
+    static const char *const crossings[][5] = {{NULL}, {"open manhole cover", "down", "north", "north", "north"}};
+    for (unsigned crossed = 0; crossed < 2; crossed++) {
+        restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/route-39-lit.sav");
+        award_command("take strange key");
+        for (unsigned i = 0; crossed && i < 5; i++) award_command(crossings[1][i]);
+        bool alerted = false;
+        for (unsigned i = 0; i < 80 && !z_global(ZORK3_EARTHQUAKE_DONE); i++) {
+            award_command("wait");
+            alerted |= nav.screen == DEAD_END;
+        }
+        require(z_global(ZORK3_EARTHQUAKE_DONE), "the earthquake never came");
+        require(alerted == !crossed, crossed ? "a key carried across the aqueduct alerted"
+                                             : "the earthquake stranding the key showed no alert");
+    }
+    printf("Dead ends: the bank walls in Paths, the lamp handed back, and five alerts.\n");
 }

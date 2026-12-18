@@ -4,6 +4,9 @@
 #include "../chapter_rules.h"
 
 unsigned zork3_turn_events(unsigned before, unsigned after, const char *response);
+const char *zork3_dead_end(uint32_t *seen, uint32_t alerted, uint32_t *kind);
+// The grue repellent's spray still keeps grues away.
+bool zork3_repellent_working(void);
 
 // Zork III's entries in chapter_rules.
 void zork3_next_steps(NextStepList *list, unsigned player);
