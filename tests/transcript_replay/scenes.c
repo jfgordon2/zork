@@ -3,6 +3,11 @@
 #include "story/zork3/ids.h"
 #include "story/zork2/ids.h"
 #include "scenes.h"
+#include "room_art.h"
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wunused-const-variable"
+#include "story/zork2/oak_lock_art.h"
+#pragma GCC diagnostic pop
 
 static unsigned qa_marker_count, qa_bad_marker_bounds;
 static unsigned qa_scene_checks, qa_target_checks;
@@ -249,8 +254,8 @@ static void qa_check_oak_key_anchor(unsigned room, unsigned object) {
     if (chapter != 1 || room != ZORK2_DREARY_ROOM || object != ZORK2_RUSTY_IRON_KEY ||
         z_parent(object) != ZORK2_KEYHOLE_108) return;
     assert(qa_visual_seen && qa_visual_kind == 0);
-    assert(qa_visual_rect[0] < 80 && qa_visual_rect[0] + qa_visual_rect[2] >= 85);
-    assert(qa_visual_rect[1] <= 50 && qa_visual_rect[1] + qa_visual_rect[3] >= 50);
+    assert(qa_visual_rect[0] < 102 && qa_visual_rect[0] + qa_visual_rect[2] >= 102);
+    assert(qa_visual_rect[1] <= 55 && qa_visual_rect[1] + qa_visual_rect[3] >= 55);
 }
 
 static void qa_check_jewel_cage_anchor(unsigned room, unsigned object) {
@@ -637,11 +642,11 @@ static void export_recent_focus_frames(void) {
                 qa_check_oak_key_anchor(room, object);
                 if (chapter == 1 && ((room == ZORK2_TINY_ROOM && object == ZORK2_KEYHOLE_130) ||
                     (room == ZORK2_DREARY_ROOM && object == ZORK2_KEYHOLE_108))) {
-                    int x = room == ZORK2_TINY_ROOM ? 133 : 85;
-                    int y = room == ZORK2_TINY_ROOM ? 62 : 50;
-                    // State bit 1 opens the lid. The keyhole must be exposed.
-                    Color expected = (state & 2) ? RGB(18, 12, 10) : RGB(96, 77, 63);
-                    assert(visual_qa_pixel(x, y) == expected);
+                    int x = room == ZORK2_TINY_ROOM ? 137 : 102;
+                    int y = 55;
+                    // Opening the cover exposes the same fixed backplate.
+                    Color expected = (state & 2) ? oak_plate_pixels[22] : oak_lid_pixels[22];
+                    assert(visual_qa_pixel(x, y) == (expected & 0x7fff));
                 }
                 int x = qa_box_rect[0], y = qa_box_rect[1], w = qa_box_rect[2], h = qa_box_rect[3];
                 bool reported = qa_box_seen && qa_visual_seen && qa_box_object == object && qa_visual_object == object;
