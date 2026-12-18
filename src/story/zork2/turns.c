@@ -68,8 +68,24 @@ static const uint8_t demon_treasures[] = {
     ZORK2_PEARL_NECKLACE, ZORK2_VIOLIN, ZORK2_GAUDY_CROWN, ZORK2_BANK_BILLS, ZORK2_ZORKMID_COIN,
 };
 
+// The candy is the only thing that puts the lizard on the Guarded Room's door
+// to sleep, and behind that door is the black sphere that summons the demon.
+// Both are treasures, so either gnome takes them for good. seen holds a bit
+// for each found in play since the game started or was restored, and one for
+// the demon having appeared, after which the sphere is no longer needed.
 const char *zork2_dead_end(uint32_t *seen, uint32_t alerted, uint32_t *kind) {
-    (void)seen;
+    enum { CANDY_SEEN = 1u << 8, SPHERE_SEEN = 1u << 9, DEMON_SEEN = 1u << 10 };
+    if (object_in_play(ZORK2_CANDY)) *seen |= CANDY_SEEN;
+    if (object_in_play(ZORK2_OBSIDIAN_SPHERE)) *seen |= SPHERE_SEEN;
+    if (object_in_play(ZORK2_DEMON)) *seen |= DEMON_SEEN;
+    if (!(alerted & 4) && (*seen & CANDY_SEEN) && !object_in_play(ZORK2_CANDY) && !z_global(ZORK2_LIZARD_ASLEEP)) {
+        *kind = 4;
+        return "Lost for good: Package of candy";
+    }
+    if (!(alerted & 8) && (*seen & SPHERE_SEEN) && !(*seen & DEMON_SEEN) && !object_in_play(ZORK2_OBSIDIAN_SPHERE)) {
+        *kind = 8;
+        return "Lost for good: Black crystal sphere";
+    }
     if (!(alerted & 1) && z_global(Z_GLOBAL_LOCATION) == ZORK2_BANK_SMALL_ROOM &&
         z_parent(ZORK2_GNOME_OF_ZURICH) != ZORK2_BANK_SMALL_ROOM && !zork2_curtain_turns_remaining() &&
         !zork2_gnome_coming() && !zork2_gnome_turns_remaining()) {

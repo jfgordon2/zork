@@ -22,6 +22,8 @@ static bool strange_key_stranded(void);
 // The flaming pit takes whatever is thrown in for good, and attacking the man
 // at the cliff with the sword breaks the staff. seen holds a bit for each piece
 // found in play since the game started or was restored.
+// Bits: 1 stranded key, 2 broken staff, 4 << i costume piece i, 1 << 12 and
+// 1 << 13 the light.
 const char *zork3_dead_end(uint32_t *seen, uint32_t alerted, uint32_t *kind) {
     static const uint8_t costume[] = {ZORK3_HOOD, ZORK3_CLOAK, ZORK3_GOLDEN_AMULET, ZORK3_GOLDEN_RING,
                                       ZORK3_STRANGE_KEY, ZORK3_WOODEN_STAFF, ZORK3_ANCIENT_BOOK};
@@ -36,7 +38,7 @@ const char *zork3_dead_end(uint32_t *seen, uint32_t alerted, uint32_t *kind) {
         // the player finds it there in another era.
         bool hidden = (costume[i] == ZORK3_GOLDEN_RING && z_global(ZORK3_RING_HIDDEN)) ||
                       (costume[i] == ZORK3_WOODEN_STAFF && z_parent(ZORK3_BROKEN_STAFF));
-        if (z_parent(costume[i])) *seen |= bit;
+        if (object_in_play(costume[i])) *seen |= bit;
         else if ((*seen & bit) && !(alerted & bit) && !hidden) {
             *kind = bit;
             static char reason[48];
@@ -47,6 +49,15 @@ const char *zork3_dead_end(uint32_t *seen, uint32_t alerted, uint32_t *kind) {
             append_text(reason, sizeof reason, name);
             return reason;
         }
+    }
+    // The lake puts out the lamp and the torch for good, swapping each for a
+    // dead one on the bottom, and the hints say a light is needed later on.
+    enum { LIGHT_SEEN = 1u << 12, NO_LIGHT = 1u << 13 };
+    bool light = object_in_play(ZORK3_LAMP_126) || object_in_play(ZORK3_TORCH);
+    if (light) *seen |= LIGHT_SEEN;
+    else if ((*seen & LIGHT_SEEN) && !(alerted & NO_LIGHT)) {
+        *kind = NO_LIGHT;
+        return "No light source left";
     }
     if (!(alerted & STRANDED_KEY) && strange_key_stranded()) {
         *kind = STRANDED_KEY;

@@ -48,7 +48,7 @@ const char *zork1_dead_end(uint32_t *seen, uint32_t alerted, uint32_t *kind) {
     for (unsigned i = 0; i < sizeof supplies; i++) {
         uint32_t bit = EXORCISM_LOST << i;
         // The bell turns red hot for a while during the ceremony.
-        if (z_parent(supplies[i]) || (supplies[i] == ZORK1_BRASS_BELL && z_parent(ZORK1_HOT_BELL))) *seen |= bit;
+        if (object_in_play(supplies[i]) || (supplies[i] == ZORK1_BRASS_BELL && object_in_play(ZORK1_HOT_BELL))) *seen |= bit;
         else if (exorcism_due && (*seen & bit) && !(alerted & bit)) {
             *kind = bit;
             static char reason[48];
@@ -71,7 +71,7 @@ const char *zork1_dead_end(uint32_t *seen, uint32_t alerted, uint32_t *kind) {
     }
     for (unsigned i = 0; i < treasure_count; i++) {
         uint32_t bit = 2u << i;
-        if (z_parent(treasures[i])) *seen |= bit;
+        if (object_in_play(treasures[i])) *seen |= bit;
         else if ((*seen & bit) && !(alerted & bit)) {
             *kind = bit;
             if (treasures[i] == ZORK1_EGG || treasures[i] == ZORK1_CANARY) return "The egg and canary are broken";

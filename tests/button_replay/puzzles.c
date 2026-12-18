@@ -1246,6 +1246,15 @@ void check_dead_ends(void) {
                                              : "the earthquake stranding the key showed no alert");
     }
 
+    // Zork II: the bank gnome boxes up the candy before the lizard has it.
+    enter_small_room();
+    for (unsigned i = 0; i < 8 && z_parent(ZORK2_GNOME_OF_ZURICH) != ZORK2_BANK_SMALL_ROOM; i++) award_command("wait");
+    stage_object(ZORK2_CANDY, chapters[1].player);
+    stage_global(ZORK2_LIZARD_ASLEEP, 0);
+    award_command("give candy to gnome");
+    require(nav.screen == DEAD_END && !object_in_play(ZORK2_CANDY),
+            "the candy paid to the gnome showed no alert");
+
     // Zork I's exorcism: candles vaporized by the torch, burned down, or no
     // match left to relight them once the bell drops them.
     static const char *const ruin[][2] = {{"blow out candles", "light candles with torch"}};
@@ -1269,9 +1278,25 @@ void check_dead_ends(void) {
     }
     require(alerted && !zork1_candle_turns_remaining(), "the candles burning down showed no alert");
 
+    // A treasure inside something the river takes goes with it.
+    replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "get out of magic boat", 1);
+    award_command("throw red buoy in river");
+    require(nav.screen == DEAD_END && !object_in_play(ZORK1_LARGE_EMERALD),
+            "the emerald lost inside the buoy showed no alert");
+
     // Zork III: the Dungeon Master's amulet thrown into the flaming pit.
     replay_route_commands(2, "tests/fixtures/zork3-button-route.tsv", 15, "turn dial to 4", 1);
     award_command("throw amulet into pit");
     require(nav.screen == DEAD_END && !z_parent(ZORK3_GOLDEN_AMULET), "losing the amulet in the pit showed no alert");
-    printf("Dead ends: the bank walls in Paths, the lamp handed back, and nine alerts.\n");
+
+    // Zork III: the lake puts out the lamp, which leaves the torch; then the torch.
+    replay_route_commands(2, "tests/fixtures/zork3-button-route.tsv", 15, "drop lamp", 1);
+    award_command("enter lake");
+    require(nav.screen != DEAD_END && !object_in_play(ZORK3_LAMP_126), "the wet lamp alerted while the torch was left");
+    static const char *const to_torch[] = {"down", "get object", "up", "west", "south", "take torch", "north"};
+    for (unsigned i = 0; i < sizeof to_torch / sizeof *to_torch; i++) award_command(to_torch[i]);
+    require(z_parent(ZORK3_TORCH) == chapters[2].player, "the torch was not taken");
+    award_command("enter lake");
+    require(nav.screen == DEAD_END && !object_in_play(ZORK3_TORCH), "losing the last light showed no alert");
+    printf("Dead ends: the bank walls in Paths, the lamp handed back, and twelve alerts.\n");
 }
