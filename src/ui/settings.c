@@ -24,6 +24,7 @@ const DifficultyChoice difficulty_choices[DIFFICULTY_COUNT] = {
     {"Gentler thief", "The thief leaves your light sources alone.", DIFFICULTY_THIEF},
     {"More time in hazards", "Selected hazards advance more slowly.", DIFFICULTY_HAZARDS},
     {"Keep belongings on death", "Your things stay with you when you die.", DIFFICULTY_BELONGINGS},
+    {"Forgiving deaths", "Keep your points when you die.", DIFFICULTY_FORGIVING_DEATHS},
     {"Hint nudges", "Flags a room where a hint could help.", DIFFICULTY_HINTS},
 };
 unsigned controls_tab;

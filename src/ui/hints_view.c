@@ -289,7 +289,9 @@ static void objectives_goal(const StoryObjectives *goals) {
     number(part, (int)goals->best_score);
     append_text(text, sizeof text, part);
     label(232 - label_width(text), 19, text, UI_PAPER);
-    if (goals->best_score <= 10) {
+    if (here.chapter == 0 && z_death_penalty()) {
+        label(8, 29, "Death penalty: 350 is out of reach.", UI_GOLD);
+    } else if (goals->best_score <= 10) {
         for (unsigned i = 0; i < goals->best_score; i++)
             box(8 + (int)i * 9, 29, 6, 6, i < score ? UI_GOLD : UI_PANEL, UI_LINE);
     } else {

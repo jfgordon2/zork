@@ -820,6 +820,12 @@ void check_objective_stages(void) {
     award_command("put torch in trophy case");
     chest = detail_of(NULL);
     require(chest.counted == 19, "the trophy case did not reach 19 of 19");
+    unsigned chest_id = objective_titled("Trophy case (350 to finish)");
+    const ObjectiveList *completed = story_objectives_list();
+    bool checked = false;
+    for (unsigned i = 0; i < completed->count; i++)
+        if (completed->items[i].id == chest_id) checked = completed->items[i].done;
+    require(checked, "the full trophy case was not retained as a checked objective");
 
     // Zork II demon: counts the gifts up to the 10 it asks for.
     replay_route_commands(1, "tests/fixtures/zork2-button-route.tsv", 4372, "give portrait to demon", 1);

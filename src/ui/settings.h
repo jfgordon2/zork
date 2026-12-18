@@ -16,7 +16,7 @@ void draw_description_settings(void);
 
 // Difficulty: each row toggles one of the difficulty options.
 typedef struct { const char *name, *summary; unsigned option; } DifficultyChoice;
-enum { DIFFICULTY_COUNT = 8 };
+enum { DIFFICULTY_COUNT = 9 };
 extern const DifficultyChoice difficulty_choices[DIFFICULTY_COUNT];
 void draw_difficulty_settings(void);
 
