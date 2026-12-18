@@ -1,7 +1,0 @@
-Create a wide panoramic first-person pixel-art background for Zork III room 172, Engravings Room. Use the supplied artwork as the sole visual starting point for stone color, lighting, masonry scale and restrained 16-bit pixel clusters. Translate its warm brown block masonry into an enclosed carved chamber. Match the broad, readable stone forms and subdued shadows.
-
-The story says, “You are in a room with passages heading southwest and southeast. The north wall is ornately carved, filled with strange runes and writing in an unfamiliar language.”
-
-Face the solid north wall. Its broad stone face is covered with weathered incised geometric runes and unfamiliar marks cut into the blocks, with warm light grazing their edges. Keep the carvings legible as carvings without modern readable letters. The southwest passage appears at the extreme left, the southeast passage at the extreme right, both turning out of view toward the viewer. The southwest route leads to Damp Passage and the southeast route to Dead End. Their thresholds meet the chamber floor flush. Keep the carved north wall continuous and the closed secret-door area integrated into its stonework.
-
-Leave a quiet patch of ground against the left wall for the separate old-man sprite. Open paved foreground, restrained warm lantern light on the near floor, cooler shadows at the edges. No visible people, furniture, exposed stairs, labels, UI, border or extra exits.
