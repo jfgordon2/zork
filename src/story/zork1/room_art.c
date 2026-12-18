@@ -9,6 +9,38 @@
 // Zork I's additions to a room scene: the trophy case, the grating, the dam
 // controls, the boat seen from inside, and what containers hold.
 
+// The torch and screwdriver lie across the basket's mouth at fixed spots.
+// Anything else sits in the mouth, behind the front rim 10 rows above the
+// base: the coal going down, the diamond coming up, or whatever else is
+// loaded. These are drawn after the tools so a treasure stays in view, and a
+// fifth item and later stack a little higher.
+static void draw_shaft_basket_contents(int center, int baseline, const Targets *targets, unsigned focused) {
+    if (z_parent(ZORK1_TORCH) == ZORK1_SHAFT_BASKET && in_scene(targets, ZORK1_TORCH)) {
+        const SceneSprite *art = item_pose(0, ZORK1_TORCH);
+        draw_room_item(ZORK1_TORCH, art, item_bounds(art, (ScenePoint){center + 5, baseline - 8}), false,
+                       focused == ZORK1_TORCH);
+    }
+    if (z_parent(ZORK1_SCREWDRIVER) == ZORK1_SHAFT_BASKET && in_scene(targets, ZORK1_SCREWDRIVER)) {
+        const SceneSprite *art = item_pose(0, ZORK1_SCREWDRIVER);
+        int lift = z_parent(ZORK1_SHAFT_BASKET) == ZORK1_DRAFTY_ROOM ? 11 : 10;
+        draw_room_item(ZORK1_SCREWDRIVER, art, item_bounds(art, (ScenePoint){center - 6, baseline - lift}), false,
+                       focused == ZORK1_SCREWDRIVER);
+    }
+    // The middle slots sit one pixel right of the basket's centre so L/R
+    // focus reaches the basket before what it holds.
+    static const int8_t slot_x[] = {1, -6, 6, 1};
+    unsigned slot = 0;
+    for (unsigned i = 0; i < targets->count; i++) {
+        unsigned child = targets->id[i];
+        if (z_parent(child) != ZORK1_SHAFT_BASKET || child == ZORK1_TORCH || child == ZORK1_SCREWDRIVER) continue;
+        const SceneSprite *art = item_pose(0, child);
+        if (!art) continue;
+        ScenePoint at = {center + slot_x[slot & 3], baseline - 10 - (int)(slot >> 2) * 2};
+        draw_contents_sprite(child, art, at, 11, 11, child == focused);
+        slot++;
+    }
+}
+
 static void draw_zork1_item_contents(unsigned object, ItemBounds bounds,
                                      const Targets *targets, unsigned focused) {
     int center = bounds.x + bounds.width / 2, baseline = bounds.y + bounds.height;
@@ -19,9 +51,7 @@ static void draw_zork1_item_contents(unsigned object, ItemBounds bounds,
     }
     if (object == ZORK1_BOTTLE && z_parent(ZORK1_BOTTLE_WATER) == object && focused == ZORK1_BOTTLE_WATER)
         focus_feature_box(focused, bounds.x - 1, bounds.y - 1, bounds.width + 2, bounds.height + 2, 2);
-    if (object == ZORK1_SHAFT_BASKET && z_parent(ZORK1_COAL) == object && in_scene(targets, ZORK1_COAL))
-        draw_contents_sprite(ZORK1_COAL, item_pose(0, ZORK1_COAL), (ScenePoint){center, baseline - 4}, 11, 6,
-            focused == ZORK1_COAL);
+    if (object == ZORK1_SHAFT_BASKET) draw_shaft_basket_contents(center, baseline, targets, focused);
 
     if (object == ZORK1_BROWN_SACK || object == ZORK1_EGG || object == ZORK1_BROKEN_EGG || object == ZORK1_RED_BUOY ||
         object == ZORK1_TUBE) {
@@ -359,12 +389,10 @@ static bool zork1_draw_placed(unsigned room, unsigned object, const SceneSprite 
     return false;
 }
 
-// The diamond is drawn where the machine, the shaft and the drafty room show
-// it, though the story keeps it elsewhere.
+// The machine has no drawn contents, so the diamond it makes is shown on the
+// Machine Room floor. In the shaft basket it is drawn with the basket.
 static unsigned zork1_loose_item(unsigned room, unsigned object) {
-    if (object == ZORK1_DIAMOND &&
-        (room == ZORK1_MACHINE_ROOM || room == ZORK1_SHAFT_ROOM || room == ZORK1_DRAFTY_ROOM))
-        return LOOSE_EXTRA;
+    if (object == ZORK1_DIAMOND && room == ZORK1_MACHINE_ROOM) return LOOSE_EXTRA;
     // The boat has no shore-side placement in several river rooms, so it
     // reaches the dropped-item pass while the player is aboard. The interior
     // view already shows the boat around the player.
@@ -509,11 +537,7 @@ static const ItemPlacement zork1_placements[] = {
     {ZORK1_MAINTENANCE_ROOM, ZORK1_TOOL_CHESTS, ZORK1_MAINTENANCE_ROOM, {35, 75}, true, NULL},
     {ZORK1_EGYPTIAN_ROOM, ZORK1_COFFIN, ZORK1_EGYPTIAN_ROOM, {120, 78}, true, NULL},
     {ZORK1_SHAFT_ROOM, ZORK1_SHAFT_BASKET, ZORK1_SHAFT_ROOM, {76, 81}, false, NULL},
-    {ZORK1_SHAFT_ROOM, ZORK1_TORCH, ZORK1_SHAFT_BASKET, {81, 73}, false, NULL},
-    {ZORK1_SHAFT_ROOM, ZORK1_SCREWDRIVER, ZORK1_SHAFT_BASKET, {70, 71}, false, NULL},
     {ZORK1_DRAFTY_ROOM, ZORK1_SHAFT_BASKET, ZORK1_DRAFTY_ROOM, {119, 82}, true, NULL},
-    {ZORK1_DRAFTY_ROOM, ZORK1_TORCH, ZORK1_SHAFT_BASKET, {124, 74}, false, NULL},
-    {ZORK1_DRAFTY_ROOM, ZORK1_SCREWDRIVER, ZORK1_SHAFT_BASKET, {113, 71}, false, NULL},
     {ZORK1_DAM, ZORK1_BOLT, ZORK1_DAM, {120, 70}, false, NULL},
     {ZORK1_ATLANTIS_ROOM, ZORK1_CRYSTAL_TRIDENT, ZORK1_ATLANTIS_ROOM, {57, 88}, true, NULL},
     {ZORK1_RAINBOW_END, ZORK1_POT_OF_GOLD, ZORK1_RAINBOW_END, {95, 82}, true, NULL},

@@ -344,8 +344,8 @@ zork1-button-route.tsv	341	south	173	276	2	13	37241f2d	0711bce9	34cc324e	a81d9eb
 zork1-button-route.tsv	342	north	46	276	2	13	85c3708d	a24d4d1f	abc800ce	0c8f3cba	89ef358b
 zork1-button-route.tsv	343	up	93	276	2	2	b3f4e5de	de82ffdc	83a426b8	32d9c351	1f1152f1
 zork1-button-route.tsv	344	south	245	276	2	13	7ccbebf6	dc320e42	8e5f06f9	1035e237	bda10878
-zork1-button-route.tsv	345	put small pile of coal in basket	245	276	2	13	024e61ad	861e7c9a	e14ec54b	4ec97b2c	4fb4135b
-zork1-button-route.tsv	346	lower basket	245	276	2	13	22201797	59c6bbec	1d87b653	9daf57bc	ca42a9b6
+zork1-button-route.tsv	345	put small pile of coal in basket	245	276	2	13	024e61ad	861e7c9a	e14ec54b	feb863c8	4fb4135b
+zork1-button-route.tsv	346	lower basket	245	276	2	13	22201797	59c6bbec	1db8c1da	9daf57bc	ca42a9b6
 zork1-button-route.tsv	347	north	93	276	2	2	b3f4e5de	866fd85e	46e1a1b1	0acb1058	cf2d4939
 zork1-button-route.tsv	348	down	46	276	2	13	85c3708d	42274a39	50b157e3	c732abca	13098792
 zork1-button-route.tsv	349	east	173	276	2	13	37241f2d	44cea7a6	b72a6d21	552bd93e	ea9d2d98
@@ -356,9 +356,9 @@ zork1-button-route.tsv	353	down	16	276	2	13	98f73b42	e881f974	3f0442a5	68f79d70	
 zork1-button-route.tsv	354	down	72	276	2	13	86069024	e210d083	3440c869	59d6ccba	111baf3f
 zork1-button-route.tsv	355	west	8	276	2	13	203b24cb	f2c00d53	f0857ee4	1bf28b78	f03074ef
 zork1-button-route.tsv	356	drop all	8	276	2	13	3da1211f	f3416008	6b2ed9de	9e3da7f8	26f83a03
-zork1-button-route.tsv	357	west	249	276	2	13	bb71badf	e925eccd	8bbaa969	c3a41c88	3230ee95
-zork1-button-route.tsv	358	take torch	249	289	2	13	e9574112	92328709	65ee42b9	a9dc2b93	25543684
-zork1-button-route.tsv	359	take small pile of coal	249	289	2	13	e9574112	6ed62b9f	a3fa8811	904370a6	1719260e
+zork1-button-route.tsv	357	west	249	276	2	13	bb71badf	e925eccd	8bbaa969	cd1c05ba	3230ee95
+zork1-button-route.tsv	358	take torch	249	289	2	13	e9574112	92328709	6caba23e	2cc0e1ce	25543684
+zork1-button-route.tsv	359	take small pile of coal	249	289	2	13	e9574112	6ed62b9f	1a8bd8d1	904370a6	1719260e
 zork1-button-route.tsv	360	take screwdriver	249	289	2	13	e9574112	62d94e7e	3f9a1a32	cf32ba48	1dd0c72c
 zork1-button-route.tsv	361	south	89	289	2	2	60f2eb31	d7983ffd	32de535e	017b091b	70ea527f
 zork1-button-route.tsv	362	open machine	89	289	2	2	1fd5944a	c398ea5d	4a4d4744	a922153e	98a48594
@@ -368,10 +368,10 @@ zork1-button-route.tsv	365	turn switch with screwdriver	89	289	2	2	b2869a4b	e093
 zork1-button-route.tsv	366	open machine	89	289	2	2	058b9eaf	c30e1b10	3303774a	9d70ee95	8a804c61
 zork1-button-route.tsv	367	take huge diamond	89	299	2	2	e9574112	315e1336	f7cdcf23	ca05b6a4	9d93c81e
 zork1-button-route.tsv	368	north	249	299	2	13	886bbf31	2e324d55	f220ced9	4b265629	8794642b
-zork1-button-route.tsv	369	put huge diamond in basket	249	299	2	13	024e61ad	fb6aa3a8	8878a0b0	496c4590	3bbb6a7a
-zork1-button-route.tsv	370	put torch in basket	249	299	2	13	024e61ad	739b1a5a	72e4c116	5fdf114d	55c17672
-zork1-button-route.tsv	371	put screwdriver in basket	249	299	2	13	024e61ad	26f337f5	c74970f3	5b914be3	dd70d43a
-zork1-button-route.tsv	372	east	8	299	2	13	8fa5ebc9	ac4dcf2a	d8a0118e	777d13bd	aa5a2e00
+zork1-button-route.tsv	369	put huge diamond in basket	249	299	2	13	024e61ad	fb6aa3a8	8878a0b0	779ac1c1	3bbb6a7a
+zork1-button-route.tsv	370	put torch in basket	249	299	2	13	024e61ad	739b1a5a	e92422f1	84d98621	55c17672
+zork1-button-route.tsv	371	put screwdriver in basket	249	299	2	13	024e61ad	26f337f5	9002bc25	e94e519c	dd70d43a
+zork1-button-route.tsv	372	east	8	299	2	13	8fa5ebc9	ac4dcf2a	d9d14f7d	777d13bd	aa5a2e00
 zork1-button-route.tsv	373	take brass lantern	8	299	2	13	e9574112	1b5243ca	63f7306f	9fd0da6e	428670db
 zork1-button-route.tsv	374	take clove of garlic	8	299	2	13	e9574112	323bdaf7	7bfa6d1e	894e9be2	38b640cf
 zork1-button-route.tsv	375	take jade figurine	8	299	2	13	e9574112	b1e24c2d	be7276a3	af9c6de7	09648a3e
@@ -385,8 +385,8 @@ zork1-button-route.tsv	382	south	173	299	2	13	37241f2d	5b6ec8f4	8f05d945	39d0034
 zork1-button-route.tsv	383	north	46	299	2	13	85c3708d	eb9b39b0	63d316d2	00734993	bf180043
 zork1-button-route.tsv	384	up	93	299	2	2	b3f4e5de	be74064b	8fd75f5f	eefc11ac	dea36c70
 zork1-button-route.tsv	385	south	245	299	2	13	f9bf8dfc	e699e79f	d4958784	5ac9d04c	53ec56a4
-zork1-button-route.tsv	386	lift basket	245	299	2	13	fd80f1f7	20afb525	12f3da58	24cbae9c	bc9c83fd
-zork1-button-route.tsv	387	take huge diamond	245	299	2	13	e9574112	068c3551	a58cde36	20ab184d	a673847d
+zork1-button-route.tsv	386	lift basket	245	299	2	13	fd80f1f7	20afb525	12f3da58	2430302d	bc9c83fd
+zork1-button-route.tsv	387	take huge diamond	245	299	2	13	e9574112	068c3551	070156c7	20ab184d	a673847d
 zork1-button-route.tsv	388	take torch	245	299	2	13	e9574112	7f6ff0b5	f06581b5	9e5568c7	892c3b4f
 zork1-button-route.tsv	389	west	235	299	2	13	6d8dcde4	83c45446	6a93f3b0	5b2bd724	38e00ac9
 zork1-button-route.tsv	390	south	171	299	2	13	c554a195	3591a21d	8a276ad4	34b3c48a	e6779a3e
@@ -1448,8 +1448,8 @@ zork1-alternate-button-route.tsv	356	south	173	276	2	13	37241f2d	7ee09856	29630a
 zork1-alternate-button-route.tsv	357	north	46	276	2	13	85c3708d	324152fe	7e0866ab	d27c001f	ac942bda
 zork1-alternate-button-route.tsv	358	up	93	276	2	2	b3f4e5de	7132b075	7650a6d2	ef8c3c8c	91641cb8
 zork1-alternate-button-route.tsv	359	south	245	276	2	13	7ccbebf6	65652b17	f5ea5c8f	cc9c6f5b	25ffc502
-zork1-alternate-button-route.tsv	360	put small pile of coal in basket	245	276	2	13	024e61ad	be5f12e5	9740e773	eee1cee4	f014883d
-zork1-alternate-button-route.tsv	361	lower basket	245	276	2	13	22201797	13c5eeaf	3b31ecb4	fc031b50	d64726b0
+zork1-alternate-button-route.tsv	360	put small pile of coal in basket	245	276	2	13	024e61ad	be5f12e5	9740e773	6ecd60b0	f014883d
+zork1-alternate-button-route.tsv	361	lower basket	245	276	2	13	22201797	13c5eeaf	f4e4d1b4	fc031b50	d64726b0
 zork1-alternate-button-route.tsv	362	north	93	276	2	2	b3f4e5de	eacaa433	367553a8	66b637d4	272698b0
 zork1-alternate-button-route.tsv	363	down	46	276	2	13	85c3708d	a708d842	7873ee45	dbb51202	9f9b431d
 zork1-alternate-button-route.tsv	364	east	173	276	2	13	37241f2d	01c62c85	d68a8662	3f9841f2	6138418f
@@ -1460,9 +1460,9 @@ zork1-alternate-button-route.tsv	368	down	16	276	2	13	98f73b42	bac7a685	4c8ab018
 zork1-alternate-button-route.tsv	369	down	72	276	2	13	86069024	b82c3336	96e350b1	332321ff	7802c99b
 zork1-alternate-button-route.tsv	370	west	8	276	2	13	203b24cb	9b405ec4	b5e63fad	af5712a1	c7fd6b3b
 zork1-alternate-button-route.tsv	371	drop all	8	276	2	13	3da1211f	9566adb9	959a74a6	0e5c3b00	f97f5556
-zork1-alternate-button-route.tsv	372	west	249	276	2	13	bb71badf	96d6351a	8ed6f174	a06fc4fc	e060bcb0
-zork1-alternate-button-route.tsv	373	take torch	249	289	2	13	e9574112	baeb21cc	df7894d8	82bd52e7	2871ddc4
-zork1-alternate-button-route.tsv	374	take small pile of coal	249	289	2	13	e9574112	a82690d4	b67b32d1	2ecd1406	c9305634
+zork1-alternate-button-route.tsv	372	west	249	276	2	13	bb71badf	96d6351a	8ed6f174	6011fbf6	e060bcb0
+zork1-alternate-button-route.tsv	373	take torch	249	289	2	13	e9574112	baeb21cc	7df6c5b3	e4da9de2	2871ddc4
+zork1-alternate-button-route.tsv	374	take small pile of coal	249	289	2	13	e9574112	a82690d4	0e79134f	2ecd1406	c9305634
 zork1-alternate-button-route.tsv	375	take screwdriver	249	289	2	13	e9574112	0fe2f063	9fc4e478	cb607778	12f48229
 zork1-alternate-button-route.tsv	376	south	89	289	2	2	60f2eb31	2cccc772	b5081d31	e1ff4337	50f69c48
 zork1-alternate-button-route.tsv	377	open machine	89	289	2	2	1fd5944a	84007bd6	fdca3e6b	60dc4eab	7e28771f
@@ -1472,10 +1472,10 @@ zork1-alternate-button-route.tsv	380	turn switch with screwdriver	89	289	2	2	b28
 zork1-alternate-button-route.tsv	381	open machine	89	289	2	2	058b9eaf	488e0b7d	40b1fccb	96016194	34baa9f6
 zork1-alternate-button-route.tsv	382	take huge diamond	89	299	2	2	e9574112	13acde29	87150421	746ffc59	5b38652b
 zork1-alternate-button-route.tsv	383	north	249	299	2	13	886bbf31	bc970f3e	2a04a035	c7f3d3cc	50997df1
-zork1-alternate-button-route.tsv	384	put huge diamond in basket	249	299	2	13	024e61ad	9b1f6185	29fa2a0c	33d63681	390c8127
-zork1-alternate-button-route.tsv	385	put torch in basket	249	299	2	13	024e61ad	4327d345	8b3c410a	7d03d44d	d94521f2
-zork1-alternate-button-route.tsv	386	put screwdriver in basket	249	299	2	13	024e61ad	13968a0c	45d23fab	5f70884f	1047becb
-zork1-alternate-button-route.tsv	387	east	8	299	2	13	8fa5ebc9	10795759	44577934	7791ce20	b024526a
+zork1-alternate-button-route.tsv	384	put huge diamond in basket	249	299	2	13	024e61ad	9b1f6185	29fa2a0c	86f320f8	390c8127
+zork1-alternate-button-route.tsv	385	put torch in basket	249	299	2	13	024e61ad	4327d345	b3acab04	a1fe4921	d94521f2
+zork1-alternate-button-route.tsv	386	put screwdriver in basket	249	299	2	13	024e61ad	13968a0c	c532fe43	f83e2f28	1047becb
+zork1-alternate-button-route.tsv	387	east	8	299	2	13	8fa5ebc9	10795759	e6701563	7791ce20	b024526a
 zork1-alternate-button-route.tsv	388	take brass lantern	8	299	2	13	e9574112	8574fe23	65513284	f39e73af	6f296c5b
 zork1-alternate-button-route.tsv	389	take clove of garlic	8	299	2	13	e9574112	8dd72156	0ea0aeae	0c1a2226	d1bb0427
 zork1-alternate-button-route.tsv	390	take jade figurine	8	299	2	13	e9574112	fade6a94	a3e5c02a	a547c4bb	f7a09d52
@@ -1489,8 +1489,8 @@ zork1-alternate-button-route.tsv	397	south	173	299	2	13	37241f2d	f6e49875	737fe9
 zork1-alternate-button-route.tsv	398	north	46	299	2	13	85c3708d	2bd825fb	08d0af64	c0a5e912	514facb5
 zork1-alternate-button-route.tsv	399	up	93	299	2	2	b3f4e5de	880128a8	2c4e847e	205b7620	8dbec49f
 zork1-alternate-button-route.tsv	400	south	245	299	2	13	f9bf8dfc	f9e35e88	ff8a8040	7e271730	8a3ead0a
-zork1-alternate-button-route.tsv	401	lift basket	245	299	2	13	fd80f1f7	ff1cf526	1f2d2fc0	9a023421	3d3f3863
-zork1-alternate-button-route.tsv	402	take huge diamond	245	299	2	13	e9574112	e28b85a4	28021685	acb54540	486599f5
+zork1-alternate-button-route.tsv	401	lift basket	245	299	2	13	fd80f1f7	ff1cf526	1f2d2fc0	a828fda4	3d3f3863
+zork1-alternate-button-route.tsv	402	take huge diamond	245	299	2	13	e9574112	e28b85a4	48924075	acb54540	486599f5
 zork1-alternate-button-route.tsv	403	take torch	245	299	2	13	e9574112	f0f0483a	ca42afff	07cc473a	37b3aad9
 zork1-alternate-button-route.tsv	404	west	235	299	2	13	6d8dcde4	3fd5d619	04ec6fe6	4c36286d	222d4e9d
 zork1-alternate-button-route.tsv	405	south	171	299	2	13	c554a195	31437c86	c29bff21	fbf0bf5a	98e32748
