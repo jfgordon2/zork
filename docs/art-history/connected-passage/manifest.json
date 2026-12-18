@@ -66,12 +66,9 @@
   {
     "room": 112,
     "asset": "z3_barren_area",
-    "source": "sources/112-rubble.png",
-    "prompt": "prompts/112-rubble.txt",
-    "source_sha256": "3da39c33101a9835f226b8fb3d31a5bddbc18f934c8c2621d37e49730d144769",
-    "reference": "sources/112.png",
-    "previous_source": "sources/112.png",
-    "previous_prompt": "prompts/112.txt"
+    "source": "sources/112.png",
+    "prompt": "prompts/112.txt",
+    "source_sha256": "b89a8a8ddba00899285893cd6598971dc59555b330758f29a406b344b279b3cf"
   },
   {
     "room": 55,
