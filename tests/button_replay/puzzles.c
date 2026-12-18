@@ -1245,5 +1245,33 @@ void check_dead_ends(void) {
         require(alerted == !crossed, crossed ? "a key carried across the aqueduct alerted"
                                              : "the earthquake stranding the key showed no alert");
     }
-    printf("Dead ends: the bank walls in Paths, the lamp handed back, and five alerts.\n");
+
+    // Zork I's exorcism: candles vaporized by the torch, burned down, or no
+    // match left to relight them once the bell drops them.
+    static const char *const ruin[][2] = {{"blow out candles", "light candles with torch"}};
+    replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "ring brass bell", 1);
+    for (unsigned i = 0; i < 2; i++) award_command(ruin[0][i]);
+    require(nav.screen == DEAD_END && !z_parent(ZORK1_CANDLES), "vaporizing the candles showed no alert");
+    replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "ring brass bell", 1);
+    bool alerted = false;
+    for (unsigned i = 0; i < 8 && !alerted; i++) {
+        award_command("light match");
+        alerted = nav.screen == DEAD_END;
+        if (!alerted) award_command("drop match");
+        alerted |= nav.screen == DEAD_END;
+    }
+    require(alerted && z_global(ZORK1_MATCH_COUNT) <= 1, "using up the matches showed no alert");
+    replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "ring brass bell", 1);
+    alerted = false;
+    for (unsigned i = 0; i < 120 && !alerted; i++) {
+        award_command("wait");
+        alerted = nav.screen == DEAD_END;
+    }
+    require(alerted && !zork1_candle_turns_remaining(), "the candles burning down showed no alert");
+
+    // Zork III: the Dungeon Master's amulet thrown into the flaming pit.
+    replay_route_commands(2, "tests/fixtures/zork3-button-route.tsv", 15, "turn dial to 4", 1);
+    award_command("throw amulet into pit");
+    require(nav.screen == DEAD_END && !z_parent(ZORK3_GOLDEN_AMULET), "losing the amulet in the pit showed no alert");
+    printf("Dead ends: the bank walls in Paths, the lamp handed back, and nine alerts.\n");
 }

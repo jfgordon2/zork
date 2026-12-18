@@ -15,17 +15,55 @@ unsigned zork3_turn_events(unsigned before, unsigned after, const char *response
     return events;
 }
 
+static bool strange_key_stranded(void);
+
+// To become the Dungeon Master the player needs his costume: the hood and
+// cloak, the amulet and ring, the key, the wooden staff and the lore book.
+// The flaming pit takes whatever is thrown in for good, and attacking the man
+// at the cliff with the sword breaks the staff. seen holds a bit for each piece
+// found in play since the game started or was restored.
+const char *zork3_dead_end(uint32_t *seen, uint32_t alerted, uint32_t *kind) {
+    static const uint8_t costume[] = {ZORK3_HOOD, ZORK3_CLOAK, ZORK3_GOLDEN_AMULET, ZORK3_GOLDEN_RING,
+                                      ZORK3_STRANGE_KEY, ZORK3_WOODEN_STAFF, ZORK3_ANCIENT_BOOK};
+    enum { STRANDED_KEY = 1, BROKEN_STAFF = 2, COSTUME_LOST = 4 };
+    if (z_parent(ZORK3_BROKEN_STAFF) && !(alerted & BROKEN_STAFF)) {
+        *kind = BROKEN_STAFF;
+        return "The wooden staff is broken";
+    }
+    for (unsigned i = 0; i < sizeof costume; i++) {
+        uint32_t bit = (uint32_t)COSTUME_LOST << i;
+        // The ring hidden under the gold machine's seat is out of play until
+        // the player finds it there in another era.
+        bool hidden = (costume[i] == ZORK3_GOLDEN_RING && z_global(ZORK3_RING_HIDDEN)) ||
+                      (costume[i] == ZORK3_WOODEN_STAFF && z_parent(ZORK3_BROKEN_STAFF));
+        if (z_parent(costume[i])) *seen |= bit;
+        else if ((*seen & bit) && !(alerted & bit) && !hidden) {
+            *kind = bit;
+            static char reason[48];
+            char name[Z_NAME_MAX];
+            story_name(2, costume[i], name);
+            reason[0] = 0;
+            append_text(reason, sizeof reason, "Lost for good: ");
+            append_text(reason, sizeof reason, name);
+            return reason;
+        }
+    }
+    if (!(alerted & STRANDED_KEY) && strange_key_stranded()) {
+        *kind = STRANDED_KEY;
+        return "The strange key is out of reach";
+    }
+    return NULL;
+}
+
 // The bronze door needs the strange key from the Key Room, south of the lake.
 // Lights can't cross the lake, so the dark beyond it needs the grue repellent,
 // whose one spray lasts only a few turns; the way on is the aqueduct below the
 // Key Room's manhole. Once the earthquake breaks the aqueduct, a key still in
 // the Key Room, the dark between it and the lake, or the aqueduct short of the
 // break can't be brought out.
-const char *zork3_dead_end(uint32_t *seen, uint32_t alerted, uint32_t *kind) {
-    (void)seen;
-    if ((alerted & 1) || !z_global(ZORK3_EARTHQUAKE_DONE) || !z_global(ZORK3_REPELLENT_USED) ||
-        zork3_repellent_working())
-        return NULL;
+static bool strange_key_stranded(void) {
+    if (!z_global(ZORK3_EARTHQUAKE_DONE) || !z_global(ZORK3_REPELLENT_USED) || zork3_repellent_working())
+        return false;
     // Rooms hang from one object at the top of the tree; climb to the room.
     unsigned place = z_parent(ZORK3_STRANGE_KEY);
     for (unsigned depth = 0; place && z_parent(z_parent(place)) && depth < 8; depth++) {
@@ -37,7 +75,6 @@ const char *zork3_dead_end(uint32_t *seen, uint32_t alerted, uint32_t *kind) {
     }
     if (place != ZORK3_KEY_ROOM && place != ZORK3_DARK_PLACE_155 && place != ZORK3_DARK_PLACE_177 &&
         place != ZORK3_AQUEDUCT && place != ZORK3_HIGH_ARCH)
-        return NULL;
-    *kind = 1;
-    return "The strange key is out of reach";
+        return false;
+    return true;
 }
