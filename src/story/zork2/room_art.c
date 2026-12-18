@@ -328,18 +328,21 @@ static void draw_z2_oak_door_hardware(unsigned room, unsigned focused) {
     // a bolt across onto the shut door, retracted to a stub when it is open.
     if (!tiny) {
         Color edge = RGB(44, 33, 28), iron = RGB(88, 69, 57), light = RGB(116, 92, 75);
-        Color shade = RGB(66, 51, 43);
         fill(open ? 80 : 70, 40, open ? 8 : 18, 4, edge);
         fill(open ? 80 : 71, 41, open ? 7 : 16, 2, iron);
         fill(open ? 80 : 71, 41, open ? 7 : 16, 1, light);
-        fill(80, 44, 11, 12, edge);
-        fill(81, 45, 9, 10, iron);
-        fill(81, 45, 9, 1, light);
-        fill(81, 46, 1, 8, light);
-        fill(82, 54, 8, 1, shade);
-        fill(89, 46, 1, 8, shade);
     }
     int x = tiny ? 133 : 85, y = tiny ? 62 : 50;
+    // Cover the original painted lid on the Tiny Room plate as well. Both
+    // sides use the same iron and the keyhole is visible only with the lid open.
+    Color edge = RGB(44, 33, 28), iron = RGB(88, 69, 57), light = RGB(116, 92, 75);
+    Color shade = RGB(66, 51, 43);
+    fill(x - 5, y - 6, 11, 12, edge);
+    fill(x - 4, y - 5, 9, 10, iron);
+    fill(x - 4, y - 5, 9, 1, light);
+    fill(x - 4, y - 4, 1, 8, light);
+    fill(x - 3, y + 4, 8, 1, shade);
+    fill(x + 4, y - 4, 1, 8, shade);
     draw_z2_keyhole_lid(x, y, z_attr(lid, ATTR_OPEN));
     if (focused == ZORK2_OAK_DOOR) {
         if (tiny) focus_feature_box(focused, open ? 170 : 136, 19, open ? 17 : 50, 69, 3);
@@ -705,7 +708,7 @@ static const RoomItem zork2_items[] = {
 static const ItemPlacement zork2_placements[] = {
     {ZORK2_INSIDE_THE_BARROW, ZORK2_LAMP, ZORK2_INSIDE_THE_BARROW, {80, 82}, true, NULL},
     {ZORK2_INSIDE_THE_BARROW, ZORK2_SWORD, ZORK2_INSIDE_THE_BARROW, {146, 85}, true, NULL},
-    {ZORK2_DREARY_ROOM, ZORK2_RUSTY_IRON_KEY, ZORK2_KEYHOLE_108, {52, 49}, false, NULL},
+    {ZORK2_DREARY_ROOM, ZORK2_RUSTY_IRON_KEY, ZORK2_KEYHOLE_108, {75, 55}, false, NULL},
     {ZORK2_NARROW_LEDGE, ZORK2_ZORKMID_COIN, ZORK2_NARROW_LEDGE, {53, 66}, true, NULL},
     {ZORK2_BANK_SMALL_ROOM, ZORK2_SAFETY_DEPOSIT_BOX, ZORK2_GNOME_OF_ZURICH, {153, 82}, true, NULL},
     {ZORK2_GAZEBO_16, ZORK2_PLACE_MAT, ZORK2_TABLE_178, {63, 63}, false, &ArtPlaceMatTable},
@@ -715,7 +718,7 @@ static const ItemPlacement zork2_placements[] = {
     {ZORK2_GAZEBO_16, ZORK2_TEAPOT, ZORK2_TABLE_178, {48, 61}, true, &ArtTeapotTable},
     {ZORK2_GUARDED_ROOM, ZORK2_LIZARD, ZORK2_GUARDED_ROOM, {175, 59}, false, NULL},
     {ZORK2_TINY_ROOM, ZORK2_PLACE_MAT, ZORK2_TINY_ROOM, {160, 84}, false, NULL},
-    {ZORK2_TINY_ROOM, ZORK2_LETTER_OPENER, ZORK2_KEYHOLE_130, {133, 55}, false, &ArtLetterOpenerInserted},
+    {ZORK2_TINY_ROOM, ZORK2_LETTER_OPENER, ZORK2_KEYHOLE_130, {124, 65}, false, &ArtLetterOpenerInserted},
     {ZORK2_CHAIRMANS_OFFICE, ZORK2_BANK_PORTRAIT, ZORK2_CHAIRMANS_OFFICE, {125, 59}, false, &ArtPortraitBanker},
     {ZORK2_DREARY_ROOM, ZORK2_SAPPHIRE_SPHERE, ZORK2_DREARY_ROOM, {143, 66}, false, NULL},
     {ZORK2_LIBRARY, ZORK2_PURPLE_BOOK, ZORK2_LIBRARY, {67, 82}, true, NULL},
