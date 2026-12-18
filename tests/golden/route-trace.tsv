@@ -24,10 +24,10 @@ zork1-button-route.tsv	21	down	238	15	2	3	4f9bc9e7	5785e87a	6b00b71e	f2efc750	ab
 zork1-button-route.tsv	22	south	137	15	2	3	64893d91	6cc4bc5c	31db1bae	2e72156c	3b72be9b
 zork1-button-route.tsv	23	east	85	15	2	3	1356a795	7d388172	2e87cdf6	f836a988	a9b3cd71
 zork1-button-route.tsv	24	west	27	15	2	8	5499cffa	19387ebc	da776197	6d6e2f2a	3fbe6a08
-zork1-button-route.tsv	25	up	187	15	2	8	11270a13	fd0e19e2	bd8d71ce	e1f4562d	a9538003
-zork1-button-route.tsv	26	take nasty knife	187	15	2	8	e9574112	ed19f8de	ee60d4e6	adaab7a9	d3be35f4
-zork1-button-route.tsv	27	take rope	187	15	2	8	e9574112	8062cb0f	0e828f28	557a7cdb	1b98d705
-zork1-button-route.tsv	28	down	27	15	2	8	5499cffa	a2c5f183	abdf0001	b1077272	24abf97f
+zork1-button-route.tsv	25	up	187	15	2	8	11270a13	fd0e19e2	bd8d71ce	7e32e8dd	a9538003
+zork1-button-route.tsv	26	take nasty knife	187	15	2	8	e9574112	ed19f8de	580f8038	5a936c01	d3be35f4
+zork1-button-route.tsv	27	take rope	187	15	2	8	e9574112	8062cb0f	6aa56665	9533d1ab	1b98d705
+zork1-button-route.tsv	28	down	27	15	2	8	5499cffa	a2c5f183	5fc91eca	b1077272	24abf97f
 zork1-button-route.tsv	29	west	75	15	2	8	2fedc87b	0cccdf9d	45cb408c	8d28cee9	dcfd72d3
 zork1-button-route.tsv	30	open trap door	75	15	2	8	3521ec35	739edd0e	c5286d64	d55570b4	f39139e1
 zork1-button-route.tsv	31	down	33	40	2	2	a22d1ec8	591752cc	da934659	0c5cb29b	7918cecb
@@ -1114,10 +1114,10 @@ zork1-alternate-button-route.tsv	22	down	238	15	2	3	4f9bc9e7	5785e87a	6b00b71e	f
 zork1-alternate-button-route.tsv	23	south	137	15	2	3	64893d91	6cc4bc5c	31db1bae	2e72156c	3b72be9b
 zork1-alternate-button-route.tsv	24	east	85	15	2	3	1356a795	7d388172	2e87cdf6	f836a988	a9b3cd71
 zork1-alternate-button-route.tsv	25	west	27	15	2	8	5499cffa	19387ebc	da776197	6d6e2f2a	3fbe6a08
-zork1-alternate-button-route.tsv	26	up	187	15	2	8	11270a13	fd0e19e2	bd8d71ce	e1f4562d	a9538003
-zork1-alternate-button-route.tsv	27	take nasty knife	187	15	2	8	e9574112	ed19f8de	ee60d4e6	adaab7a9	d3be35f4
-zork1-alternate-button-route.tsv	28	take rope	187	15	2	8	e9574112	8062cb0f	0e828f28	557a7cdb	1b98d705
-zork1-alternate-button-route.tsv	29	down	27	15	2	8	5499cffa	a2c5f183	abdf0001	b1077272	24abf97f
+zork1-alternate-button-route.tsv	26	up	187	15	2	8	11270a13	fd0e19e2	bd8d71ce	7e32e8dd	a9538003
+zork1-alternate-button-route.tsv	27	take nasty knife	187	15	2	8	e9574112	ed19f8de	580f8038	5a936c01	d3be35f4
+zork1-alternate-button-route.tsv	28	take rope	187	15	2	8	e9574112	8062cb0f	6aa56665	9533d1ab	1b98d705
+zork1-alternate-button-route.tsv	29	down	27	15	2	8	5499cffa	a2c5f183	5fc91eca	b1077272	24abf97f
 zork1-alternate-button-route.tsv	30	west	75	15	2	8	2fedc87b	0cccdf9d	45cb408c	8d28cee9	dcfd72d3
 zork1-alternate-button-route.tsv	31	open trap door	75	15	2	8	3521ec35	739edd0e	c5286d64	d55570b4	f39139e1
 zork1-alternate-button-route.tsv	32	down	33	40	2	2	a22d1ec8	591752cc	da934659	0c5cb29b	7918cecb
