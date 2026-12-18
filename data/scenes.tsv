@@ -30,7 +30,7 @@ treasure_room				98	87	157	87
 atlantis				52	87	182	89
 great_cavern				83	86	171	81
 workroom				61	87	175	87
-cliff_ledge_upper_shelf				78	83	158	79
+cliff_ledge_upper_shelf				85	89	184	88
 flathead_ocean				167	86	185	84
 cyclops_room				91	80	157	85
 z1_cyclops_fled				91	80	157	85
@@ -54,6 +54,7 @@ crypt_anteroom_open				74	84	158	83
 hades				87	83	167	84
 hades_inside				85	85	159	83
 engravings				68	81	161	83
+engravings_open				68	81	161	83
 cliff_top				108	84	153	85
 cliff_base				79	85	154	84
 junction				77	85	166	86
@@ -66,7 +67,7 @@ z3_west_shore				49	84	173	85
 z3_south_shore				78	86	119	86
 z3_aqueduct				62	84	180	84
 z3_high_arch				73	82	169	81
-z3_water_slide				24	86	63	87
+z3_water_slide				100	88	165	88
 z3_damp_passage				71	84	166	84
 z3_aqueduct_view				78	83	168	82
 z3_scenic_vista				83	84	172	84
@@ -119,11 +120,14 @@ z3_tight_squeeze				72	85	168	85
 z3_west_corridor	z3_east_corridor	horizontal		72	84	168	84
 z3_creepy_crawl				72	86	165	86
 z3_prison_cell_bronze				72	84	172	84
-z3_shadow_cliff				120	85	200	85
+z3_shadow_cliff				30	85	76	86
 z3_land_of_shadow_69				68	86	173	86
 z3_land_of_shadow_30				75	84	157	85
 z3_land_of_shadow_63				75	84	157	85
 z3_land_of_shadow_123				113	85	177	85
+z3_land_of_shadow_23				75	84	157	85
+z3_land_of_shadow_134				75	84	157	85
+z3_land_of_shadow_186				75	84	157	85
 z3_museum_cleft				84	85	155	86
 z3_museum_cleft_open				84	85	155	86
 z3_great_door_cleft				70	84	170	84

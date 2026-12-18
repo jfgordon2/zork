@@ -1,0 +1,209 @@
+[
+  {
+    "room": 93,
+    "asset": "z3_damp_passage",
+    "source": "sources/93.png",
+    "prompt": "prompts/93.txt",
+    "source_sha256": "b0b5f658b12a257ac8c8abf480df797670a3439303194c6535f397a53a43a81a",
+    "reference": "proposals/93-damp-floor-reference.png",
+    "previous_source": "sources/93-before-damp-floor.png",
+    "previous_prompt": "prompts/93-before-damp-floor.txt",
+    "color_grade": "muted-brown"
+  },
+  {
+    "room": 217,
+    "asset": "junction",
+    "source": "sources/217.png",
+    "prompt": "prompts/217.txt",
+    "source_sha256": "e46ac56cc7c0c2be1276a73e3fdb98b08e028dd526ac5ecf3102ceba92c898ee",
+    "color_grade": "muted-brown"
+  },
+  {
+    "room": 86,
+    "asset": "z3_dead_end",
+    "source": "sources/86.png",
+    "prompt": "prompts/86.txt",
+    "source_sha256": "eb64a94f883a50ded4c4ebc466f78c77742c42ff9102699e03a959ed2e101b9d",
+    "color_grade": "muted-brown"
+  },
+  {
+    "room": 172,
+    "asset": "engravings",
+    "source": "sources/172.png",
+    "prompt": "prompts/172.txt",
+    "source_sha256": "58ee7060956e3d425174254bc4c63eee5adb93277ed30db1cb93fe8e5ae1b930",
+    "color_grade": "muted-brown"
+  },
+  {
+    "room": 163,
+    "asset": "z3_water_slide",
+    "source": "sources/163.png",
+    "prompt": "prompts/163.txt",
+    "source_sha256": "36f4d8aa9f3c566d9532c7de128cec1cf27407d6aa624c8d0fd7e9437d381674",
+    "reference": "sources/163-slide-reference.png",
+    "previous_source": "sources/163-previous.png",
+    "previous_prompt": "prompts/163-previous.txt",
+    "method": "Original left view and supplied slide joined by build_water_slide.py",
+    "alternate": "sources/163-slide-second-edit.png",
+    "first_edit": "sources/163-slide-first-edit.png",
+    "color_grade": "muted-brown"
+  },
+  {
+    "room": 182,
+    "asset": "z3_high_arch",
+    "source": "sources/182.png",
+    "prompt": "prompts/182.txt",
+    "source_sha256": "68d0af96853da11674dd10564585574eaac26777b17faf530192ca0cc2968438",
+    "color_grade": "muted-brown"
+  },
+  {
+    "room": 211,
+    "asset": "z3_endless_stair",
+    "source": "sources/211.png",
+    "prompt": "prompts/211.txt",
+    "source_sha256": "3c605c408371c2f181cb77954e6e21f898b09304044e05b1fdf3eb4481cd4a66"
+  },
+  {
+    "room": 112,
+    "asset": "z3_barren_area",
+    "source": "sources/112-rubble.png",
+    "prompt": "prompts/112-rubble.txt",
+    "source_sha256": "3da39c33101a9835f226b8fb3d31a5bddbc18f934c8c2621d37e49730d144769",
+    "reference": "sources/112.png",
+    "previous_source": "sources/112.png",
+    "previous_prompt": "prompts/112.txt"
+  },
+  {
+    "room": 55,
+    "asset": "z3_creepy_crawl",
+    "source": "sources/55.png",
+    "prompt": "prompts/55.txt",
+    "source_sha256": "d113441138d93b1a709e7293bdb593e1474e7426a8d5a5d0d59dde20f36f7e6c"
+  },
+  {
+    "room": 98,
+    "asset": "z3_button_room",
+    "source": "sources/98.png",
+    "prompt": "prompts/98.txt",
+    "source_sha256": "8471078e3e55ac7be12ab919da07ddd9bc9fb4d1b327106a4e6e4c630167e13c",
+    "color_grade": "muted-brown"
+  },
+  {
+    "room": 203,
+    "asset": "z3_aqueduct",
+    "source": "sources/203.png",
+    "prompt": "prompts/203.txt",
+    "source_sha256": "ccf990ae8a217d6f3543f8ea6a1061df7316868006149febee17439865b9bfb0",
+    "color_grade": "muted-brown"
+  },
+  {
+    "room": 75,
+    "asset": "z3_aqueduct_view",
+    "source": "sources/75.png",
+    "prompt": "prompts/75.txt",
+    "source_sha256": "3e6aa5e3a0f186d028046ddbcf819a524186b40b4aea1a6c2ef8a0c8701b4337",
+    "color_grade": "muted-brown"
+  },
+  {
+    "room": 78,
+    "asset": "z3_hairpin_loop",
+    "source": "sources/78.png",
+    "prompt": "prompts/78.txt",
+    "source_sha256": "1bbff455712960116feeb1a791a4b57e613ce8e17f5417f3cb78d4a248f3dd57"
+  },
+  {
+    "room": 40,
+    "asset": "z3_tight_squeeze",
+    "source": "sources/40.png",
+    "prompt": "prompts/40.txt",
+    "source_sha256": "cf3e890ff53c27908e22567e93b2f7940551412c58b4558c1b784add0797fce7",
+    "color_grade": "muted-brown"
+  },
+  {
+    "room": 64,
+    "asset": "z3_foggy_room",
+    "source": "sources/64.png",
+    "prompt": "prompts/64.txt",
+    "source_sha256": "d9a72b5d9f108393cffa9b15cd2b1e22d0185fce18213578405d25cc5dc1527b",
+    "color_grade": "muted-brown"
+  },
+  {
+    "room": 30,
+    "asset": "z3_land_of_shadow_30",
+    "source": "sources/30.png",
+    "prompt": "prompts/30.txt",
+    "source_sha256": "55f3465b7ab4273aad42be952a0fc75e9048ad0c5001e6192c3a4bf19a542e0f"
+  },
+  {
+    "room": 69,
+    "asset": "z3_land_of_shadow_69",
+    "source": "sources/69.png",
+    "prompt": "prompts/69.txt",
+    "source_sha256": "84ecad4092520be42ca66642e5312a9d7e6ec2f8f32d19180feaeeffc052713e"
+  },
+  {
+    "room": 63,
+    "asset": "z3_land_of_shadow_63",
+    "source": "sources/63.png",
+    "prompt": "prompts/63.txt",
+    "source_sha256": "cdbc05a5fb1d7b35004a8708c1f234e41362b098fce0f95cf53fac41dd022645"
+  },
+  {
+    "room": 123,
+    "asset": "z3_land_of_shadow_123",
+    "source": "sources/123.png",
+    "prompt": "prompts/123.txt",
+    "source_sha256": "bd13a03ff48ead9ec94d50b2c72cafbc026aa7b090f494da50dba5ca9255f448"
+  },
+  {
+    "room": 134,
+    "asset": "z3_land_of_shadow_134",
+    "source": "sources/134.png",
+    "prompt": "prompts/134.txt",
+    "source_sha256": "9273cc24fac27195f814fbe53e5453e992f747807224ff8962fd8adb41235bc6"
+  },
+  {
+    "room": 186,
+    "asset": "z3_land_of_shadow_186",
+    "source": "sources/186.png",
+    "prompt": "prompts/186.txt",
+    "source_sha256": "d9763985d108b6962d600d8ded6681b50b98d7755d20a666130cf899ccec0a16"
+  },
+  {
+    "room": 23,
+    "asset": "z3_land_of_shadow_23",
+    "source": "sources/23.png",
+    "prompt": "prompts/23.txt",
+    "source_sha256": "4f71e26126076b9a421bda9638c06115adfd66edeb348e8745585b31c189fbe0"
+  },
+  {
+    "room": 170,
+    "asset": "z3_shadow_cliff",
+    "source": "sources/170.png",
+    "prompt": "prompts/170.txt",
+    "source_sha256": "dce1d2d6fd597372d49919bc5b1b7127b9348316db9da85f4433afb58954e541"
+  },
+  {
+    "room": 6,
+    "asset": "z3_beam_room",
+    "source": "sources/6.png",
+    "prompt": "prompts/6.txt",
+    "source_sha256": "7528021d81ab097144806b3bbdc98be6b5de29dc87369d52da4899ae30465b77",
+    "color_grade": "muted-brown"
+  },
+  {
+    "room": 39,
+    "asset": "z3_key_room",
+    "source": "sources/39.png",
+    "prompt": "prompts/39.txt",
+    "source_sha256": "22d75b4b134c740397cde8e01f038b25462e54942653b9ebe3ec5bdc8f59632b",
+    "color_grade": "muted-brown"
+  },
+  {
+    "room": 102,
+    "asset": "lake_shore",
+    "source": "sources/102.png",
+    "prompt": "prompts/102.txt",
+    "source_sha256": "228914b219696810960426224235ccd1b5256ca0bed71eeaef69edeede540f86"
+  }
+]
