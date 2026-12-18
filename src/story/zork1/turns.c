@@ -29,6 +29,59 @@ unsigned zork1_turn_events(unsigned before, unsigned after, const char *response
 // penalty, or a treasure gone from play (the egg and canary broken, the
 // painting burned, a treasure lost in the river). seen holds a bit for each
 // treasure found in play since the game started or was restored.
+static const char *lost_for_good(unsigned object) {
+    static char reason[48];
+    char name[Z_NAME_MAX];
+    story_name(0, object, name);
+    reason[0] = 0;
+    append_text(reason, sizeof reason, "Lost for good: ");
+    append_text(reason, sizeof reason, name);
+    return reason;
+}
+
+// The room an object is in, through whatever holds it.
+static unsigned room_of(unsigned object) {
+    unsigned rooms = z_parent(z_global(Z_GLOBAL_LOCATION));
+    for (unsigned depth = 0; object && depth < 16; depth++) {
+        unsigned parent = z_parent(object);
+        if (parent == rooms) return object;
+        object = parent;
+    }
+    return 0;
+}
+
+// The torch, the coffin with its sceptre, and the exorcism's bell, book and
+// candles start below the Dome Room. The Altar's way down is one-way.
+static bool temple_holds_something(void) {
+    static const uint8_t needed[] = {ZORK1_TORCH,     ZORK1_COFFIN,      ZORK1_SCEPTRE,
+                                     ZORK1_BRASS_BELL, ZORK1_BLACK_BOOK, ZORK1_CANDLES};
+    for (unsigned i = 0; i < sizeof needed; i++) {
+        unsigned room = room_of(needed[i]);
+        if (room == ZORK1_TORCH_ROOM || room == ZORK1_TEMPLE || room == ZORK1_ALTAR || room == ZORK1_EGYPTIAN_ROOM)
+            return true;
+    }
+    return false;
+}
+
+// Tools nothing else stands in for, each needed until its job is done. In the
+// story, hands, blades and the other tools are all refused, and the machine
+// turns anything but coal into slag.
+static bool tool_needed(unsigned tool) {
+    switch (tool) {
+    case ZORK1_SCREWDRIVER:
+    case ZORK1_COAL: // the diamond is made from the coal with the screwdriver
+        return !object_in_play(ZORK1_DIAMOND) && !z_attr(ZORK1_DIAMOND, ZORK1_ATTR_TOUCHED);
+    case ZORK1_SHOVEL: return z_attr(ZORK1_SCARAB, ZORK1_ATTR_INVISIBLE); // still buried
+    case ZORK1_AIR_PUMP: // the boat reaches the buoy holding the emerald, and deflates
+        return !object_in_play(ZORK1_MAGIC_BOAT) && !z_attr(ZORK1_RED_BUOY, ZORK1_ATTR_TOUCHED);
+    case ZORK1_WRENCH: // the dam's bolt drains the reservoir, uncovering the trunk
+        return !z_global(ZORK1_SLUICES_OPEN) && !z_global(ZORK1_RESERVOIR_DRAINED) &&
+               !z_attr(ZORK1_TRUNK_OF_JEWELS, ZORK1_ATTR_TOUCHED);
+    case ZORK1_ROPE: return !z_global(ZORK1_DOME_ROPE_TIED) && temple_holds_something();
+    default: return false;
+    }
+}
+
 const char *zork1_dead_end(uint32_t *seen, uint32_t alerted, uint32_t *kind) {
     static uint8_t treasures[ZORK1_TREASURE_COUNT];
     static unsigned treasure_count;
@@ -42,6 +95,8 @@ const char *zork1_dead_end(uint32_t *seen, uint32_t alerted, uint32_t *kind) {
     // Entering Hades takes the bell, the black book, the candles and a match:
     // ringing the bell drops the candles and puts them out, so they are lit
     // again from a match during the ceremony. A count of 1 is already empty.
+    // Bits: 1 the death penalty, 2 << i treasure i, 1 << 20 to 1 << 25 the
+    // exorcism, 1 << 26 to 1 << 31 the tools.
     enum { EXORCISM_LOST = 1u << 20, CANDLES_BURNED = 1u << 24, MATCHES_GONE = 1u << 25 };
     static const uint8_t supplies[] = {ZORK1_BRASS_BELL, ZORK1_BLACK_BOOK, ZORK1_CANDLES, ZORK1_MATCHBOOK};
     bool exorcism_due = !z_global(ZORK1_HADES_CLEARED);
@@ -51,13 +106,7 @@ const char *zork1_dead_end(uint32_t *seen, uint32_t alerted, uint32_t *kind) {
         if (object_in_play(supplies[i]) || (supplies[i] == ZORK1_BRASS_BELL && object_in_play(ZORK1_HOT_BELL))) *seen |= bit;
         else if (exorcism_due && (*seen & bit) && !(alerted & bit)) {
             *kind = bit;
-            static char reason[48];
-            char name[Z_NAME_MAX];
-            story_name(0, supplies[i], name);
-            reason[0] = 0;
-            append_text(reason, sizeof reason, "Lost for good: ");
-            append_text(reason, sizeof reason, name);
-            return reason;
+            return lost_for_good(supplies[i]);
         }
     }
     if (exorcism_due && z_parent(ZORK1_CANDLES) && !zork1_candle_turns_remaining() && !(alerted & CANDLES_BURNED)) {
@@ -69,19 +118,22 @@ const char *zork1_dead_end(uint32_t *seen, uint32_t alerted, uint32_t *kind) {
         *kind = MATCHES_GONE;
         return "No match left for the candles";
     }
+    static const uint8_t tools[] = {ZORK1_SCREWDRIVER, ZORK1_COAL, ZORK1_SHOVEL, ZORK1_AIR_PUMP, ZORK1_WRENCH, ZORK1_ROPE};
+    for (unsigned i = 0; i < sizeof tools; i++) {
+        uint32_t bit = 1u << (26 + i);
+        if (object_in_play(tools[i])) *seen |= bit;
+        else if ((*seen & bit) && !(alerted & bit) && tool_needed(tools[i])) {
+            *kind = bit;
+            return lost_for_good(tools[i]);
+        }
+    }
     for (unsigned i = 0; i < treasure_count; i++) {
         uint32_t bit = 2u << i;
         if (object_in_play(treasures[i])) *seen |= bit;
         else if ((*seen & bit) && !(alerted & bit)) {
             *kind = bit;
             if (treasures[i] == ZORK1_EGG || treasures[i] == ZORK1_CANARY) return "The egg and canary are broken";
-            static char reason[48];
-            char name[Z_NAME_MAX];
-            story_name(0, treasures[i], name);
-            reason[0] = 0;
-            append_text(reason, sizeof reason, "Lost for good: ");
-            append_text(reason, sizeof reason, name);
-            return reason;
+            return lost_for_good(treasures[i]);
         }
     }
     return NULL;

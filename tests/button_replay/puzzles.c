@@ -1284,6 +1284,28 @@ void check_dead_ends(void) {
     require(nav.screen == DEAD_END && !object_in_play(ZORK1_LARGE_EMERALD),
             "the emerald lost inside the buoy showed no alert");
 
+    // Zork I's tools, each lost (as the river takes them) before its job is
+    // done, and the screwdriver once the diamond is made.
+    static const struct {
+        const char *stop;
+        unsigned occurrence, tool;
+    } tools[] = {
+        {"turn switch with screwdriver", 1, ZORK1_SCREWDRIVER}, {"take small pile of coal", 1, ZORK1_COAL},
+        {"dig sand with shovel", 1, ZORK1_SHOVEL},              {"inflate plastic with pump", 1, ZORK1_AIR_PUMP},
+        {"turn bolt with wrench", 1, ZORK1_WRENCH},             {"tie rope to wooden railing", 1, ZORK1_ROPE},
+    };
+    for (unsigned i = 0; i < sizeof tools / sizeof *tools; i++) {
+        replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, tools[i].stop, tools[i].occurrence);
+        require(nav.screen != DEAD_END, "a tool's checkpoint was already a dead end");
+        stage_object(tools[i].tool, 0);
+        award_command("wait");
+        require(nav.screen == DEAD_END, "losing a tool before its job showed no alert");
+    }
+    replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "put huge diamond in basket", 1);
+    stage_object(ZORK1_SCREWDRIVER, 0);
+    award_command("wait");
+    require(nav.screen != DEAD_END, "losing the screwdriver after the diamond alerted");
+
     // Zork III: the Dungeon Master's amulet thrown into the flaming pit.
     replay_route_commands(2, "tests/fixtures/zork3-button-route.tsv", 15, "turn dial to 4", 1);
     award_command("throw amulet into pit");
@@ -1298,5 +1320,5 @@ void check_dead_ends(void) {
     require(z_parent(ZORK3_TORCH) == chapters[2].player, "the torch was not taken");
     award_command("enter lake");
     require(nav.screen == DEAD_END && !object_in_play(ZORK3_TORCH), "losing the last light showed no alert");
-    printf("Dead ends: the bank walls in Paths, the lamp handed back, and twelve alerts.\n");
+    printf("Dead ends: the bank walls in Paths, the lamp handed back, and eighteen alerts.\n");
 }
