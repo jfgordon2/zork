@@ -235,6 +235,7 @@ enum {
     ZORK2_CAROUSEL_STOPPED = 6,       // the Machine Room's field switch
     ZORK2_DIAMOND_SOLVED = 13,
     ZORK2_OAK_DOOR_UNLOCKED = 19,
+    ZORK2_ON_PLACE_MAT = 139,         // what fell onto the place mat under the oak door
     ZORK2_CLOCK_TABLE = 27,           // C-TABLE: forty 6-byte clock records
     ZORK2_MENHIR_POSITION = 45,
     ZORK2_BALLOON_TIED = 51,

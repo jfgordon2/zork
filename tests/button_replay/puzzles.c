@@ -3,6 +3,7 @@
 #include "button_replay.h"
 #include "story/zork1/ids.h"
 #include "story/zork2/ids.h"
+#include "story/screens.h"
 #include "story/zork3/ids.h"
 
 static void submit_spoken_word(unsigned speech_row, const char *word, const char *expected) {
@@ -1087,15 +1088,42 @@ static bool carried_after_death(unsigned game, unsigned options) {
         award_command("take lamp");
         static const char *const walk[] = {"north", "south", "east", "west", "up", "down"};
         bool died = false;
+        int16_t score = 0;
         for (unsigned i = 0; i < 400 && !died; i++) {
             if (i == 2) award_command("turn off lamp");
+            score = (int16_t)z_global(Z_GLOBAL_SCORE);
             send_command(walk[i % 6]);
             finish_turn();
             died = text_has(response, "You have died");
         }
         require(died, "wandering in the dark never ended in death");
+        // Zork II takes 10 points for a death; Zork III takes none.
+        bool penalized = game == 1 && !(options & DIFFICULTY_FORGIVING_DEATHS);
+        require((int16_t)z_global(Z_GLOBAL_SCORE) == score - (penalized ? 10 : 0), "death scored incorrectly");
+        require(z_death_penalty() == penalized, "death penalty warning state was incorrect");
     }
     return z_parent(chapter_rules[game].lantern) == players[game];
+}
+
+// Moves from the Key Room until Zork III's earthquake breaks the aqueduct.
+static unsigned moves_until_earthquake(unsigned options) {
+    restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/route-39-lit.sav");
+    z_set_difficulty(options);
+    require(here.room_object == ZORK3_KEY_ROOM && !z_global(ZORK3_EARTHQUAKE_DONE), "wrong earthquake checkpoint");
+    unsigned start = z_global(Z_GLOBAL_MOVES);
+    for (unsigned i = 0; i < 200 && !z_global(ZORK3_EARTHQUAKE_DONE); i++) award_command("wait");
+    require(z_global(ZORK3_EARTHQUAKE_DONE), "the earthquake never came");
+    unsigned moves = z_global(Z_GLOBAL_MOVES) - start;
+    z_set_difficulty(0);
+    return moves;
+}
+
+void check_earthquake_hazard(void) {
+    fixture = "earthquake hazard";
+    fixture_line = 0;
+    unsigned normal = moves_until_earthquake(0), slower = moves_until_earthquake(DIFFICULTY_HAZARDS);
+    require(slower >= normal * 2 - 6, "More time in hazards did not slow the earthquake");
+    printf("More time in hazards slowed Zork III's earthquake from %u to %u moves.\n", normal, slower);
 }
 
 void check_keep_belongings(void) {
@@ -1113,6 +1141,255 @@ void check_keep_belongings(void) {
     require(!carried_after_death(0, DIFFICULTY_FORGIVING_DEATHS), "forgiving deaths changed belongings");
     require(carried_after_death(0, DIFFICULTY_FORGIVING_DEATHS | DIFFICULTY_BELONGINGS),
             "forgiving deaths prevented keeping belongings");
+    require(!carried_after_death(1, DIFFICULTY_FORGIVING_DEATHS), "forgiving deaths changed Zork II belongings");
+    require(!carried_after_death(2, DIFFICULTY_FORGIVING_DEATHS), "forgiving deaths changed Zork III belongings");
     save_write_difficulty(SRAM, 0);
     puts("Keep belongings on death passed for all three chapters and a Zork I resurrection.");
+}
+
+// Zork II's Small Room offers its south wall in Paths until the curtain door
+// closes, then says to pay the gnome. He hands back what isn't a treasure, and
+// either strands the player or takes a treasure the demon needs; each of
+// those, and Zork I's broken egg and death penalty, shows the dead-end alert
+// once.
+static void enter_small_room(void) {
+    save_write_difficulty(SRAM, 0);
+    replay_route_commands(1, "tests/fixtures/zork2-button-route.tsv", 4372, "walk through north wall", 1);
+    award_command("walk through north wall");
+    require(here.room_object == ZORK2_BANK_SMALL_ROOM, "the curtain did not lead to the Small Room");
+    // The way in is the way back: Paths offers the south wall while the door is open.
+    require(!room_warning(), "the open curtain door gave a warning");
+    collect_paths();
+    require(path_count == 1 && path_options[0] == PATH_COMMAND && !strcmp(path_name(PATH_COMMAND), "South wall") &&
+            !strcmp(path_command(PATH_COMMAND), "walk through south wall"),
+            "Paths did not offer the Small Room's south wall");
+    require(direction_to_previous_room() == PATH_COMMAND, "the south wall was not marked Way back");
+    require(!path_restriction(1, here.room_object, PATH_COMMAND, ZORK2_DEPOSITORY), "the open door was blocked");
+    for (unsigned i = 0; i < 8 && z_parent(ZORK2_GNOME_OF_ZURICH) != ZORK2_BANK_SMALL_ROOM; i++) {
+        award_command("wait");
+        require(nav.screen != DEAD_END, "the Small Room was a dead end before the gnome came");
+    }
+    require(z_parent(ZORK2_GNOME_OF_ZURICH) == ZORK2_BANK_SMALL_ROOM, "the gnome never came");
+    require(!room_warning(), "the gnome's visit showed a countdown");
+    const char *blocked = path_restriction(1, here.room_object, PATH_COMMAND, ZORK2_DEPOSITORY);
+    require(blocked && !strcmp(blocked, "Pay gnome"), "the closed door's path did not say to pay the gnome");
+}
+
+void check_dead_ends(void) {
+    fixture = "dead ends";
+    fixture_line = 0;
+    replay_route_commands(1, "tests/fixtures/zork2-button-route.tsv", 4372, "walk through north wall", 2);
+    award_command("walk through north wall");
+    require(here.room_object == ZORK2_VAULT, "the curtain did not lead to the Vault");
+    collect_paths();
+    require(path_count == 1 && !strcmp(path_name(PATH_COMMAND), "North wall") &&
+            direction_to_previous_room() == PATH_COMMAND, "Paths did not offer the Vault's north wall back");
+    walk_to(PATH_COMMAND, ZORK2_DEPOSITORY);
+    require(here.room_object == ZORK2_DEPOSITORY, "the Vault's north wall did not lead to the Depository");
+    enter_small_room();
+    award_command("give lamp to gnome");
+    require(z_parent(ZORK2_LAMP) == chapters[1].player, "the gnome kept the lamp");
+    require(text_has(response, "handing it back to you"), "the gnome's refusal was not rewritten");
+    for (unsigned i = 0; i < 8 && nav.screen != DEAD_END; i++) award_command("wait");
+    require(nav.screen == DEAD_END, "being stranded in the Small Room showed no alert");
+    require(nav.selected == DEAD_END_RESTART, "the alert offered a save that does not exist");
+    tap_button('d');
+    tap_button('d');
+    require(nav.selected == DEAD_END_RESTART, "the cursor stopped on Restore last save without a save");
+    tap_button('d');
+    tap_button('a');
+    expect_screen(EXPLORE);
+    award_command("wait");
+    require(nav.screen != DEAD_END, "the same dead end alerted twice");
+
+    enter_small_room();
+    require(write_progress(), "could not save in the Small Room");
+    award_command("give portrait to gnome");
+    require(nav.screen == DEAD_END, "paying the gnome the demon's portrait showed no alert");
+    require(nav.selected == DEAD_END_RESTORE, "the alert did not offer the save");
+    tap_button('a');
+    finish_turn();
+    require(here.room_object == ZORK2_BANK_SMALL_ROOM && z_parent(ZORK2_BANK_PORTRAIT) == chapters[1].player,
+            "Restore last save did not bring the portrait back");
+    require(nav.screen != DEAD_END, "restoring showed the alert again");
+
+    replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "down", 1);
+    award_command("throw egg");
+    require(nav.screen == DEAD_END, "breaking the egg showed no alert");
+    // The host build has no cartridge story for Restart chapter to load.
+    tap_button('d');
+    require(nav.selected == DEAD_END_CONTINUE, "Continue anyway did not follow Restart chapter");
+    tap_button('a');
+    expect_screen(EXPLORE);
+    award_command("take egg");
+    require(nav.screen != DEAD_END, "the broken egg alerted twice");
+
+    replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "read black book", 1);
+    static const char *const die[] = {"down", "turn off brass lantern", "north", "north", "north"};
+    for (unsigned i = 0; i < sizeof die / sizeof *die; i++) award_command(die[i]);
+    require(nav.screen == DEAD_END, "the death penalty showed no alert");
+
+    // Zork III: the earthquake strands a strange key left short of the break,
+    // and not one carried across the aqueduct first.
+    static const char *const crossings[][5] = {{NULL}, {"open manhole cover", "down", "north", "north", "north"}};
+    for (unsigned crossed = 0; crossed < 2; crossed++) {
+        restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/route-39-lit.sav");
+        award_command("take strange key");
+        for (unsigned i = 0; crossed && i < 5; i++) award_command(crossings[1][i]);
+        bool alerted = false;
+        for (unsigned i = 0; i < 80 && !z_global(ZORK3_EARTHQUAKE_DONE); i++) {
+            award_command("wait");
+            alerted |= nav.screen == DEAD_END;
+        }
+        require(z_global(ZORK3_EARTHQUAKE_DONE), "the earthquake never came");
+        require(alerted == !crossed, crossed ? "a key carried across the aqueduct alerted"
+                                             : "the earthquake stranding the key showed no alert");
+    }
+
+    // Zork II: the bank gnome boxes up the candy before the lizard has it.
+    enter_small_room();
+    for (unsigned i = 0; i < 8 && z_parent(ZORK2_GNOME_OF_ZURICH) != ZORK2_BANK_SMALL_ROOM; i++) award_command("wait");
+    stage_object(ZORK2_CANDY, chapters[1].player);
+    stage_global(ZORK2_LIZARD_ASLEEP, 0);
+    award_command("give candy to gnome");
+    require(nav.screen == DEAD_END && !object_in_play(ZORK2_CANDY),
+            "the candy paid to the gnome showed no alert");
+
+    // Zork I's exorcism: candles vaporized by the torch, burned down, or no
+    // match left to relight them once the bell drops them.
+    static const char *const ruin[][2] = {{"blow out candles", "light candles with torch"}};
+    replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "ring brass bell", 1);
+    for (unsigned i = 0; i < 2; i++) award_command(ruin[0][i]);
+    require(nav.screen == DEAD_END && !z_parent(ZORK1_CANDLES), "vaporizing the candles showed no alert");
+    replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "ring brass bell", 1);
+    bool alerted = false;
+    for (unsigned i = 0; i < 8 && !alerted; i++) {
+        award_command("light match");
+        alerted = nav.screen == DEAD_END;
+        if (!alerted) award_command("drop match");
+        alerted |= nav.screen == DEAD_END;
+    }
+    require(alerted && z_global(ZORK1_MATCH_COUNT) <= 1, "using up the matches showed no alert");
+    replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "ring brass bell", 1);
+    alerted = false;
+    for (unsigned i = 0; i < 120 && !alerted; i++) {
+        award_command("wait");
+        alerted = nav.screen == DEAD_END;
+    }
+    require(alerted && !zork1_candle_turns_remaining(), "the candles burning down showed no alert");
+
+    // A treasure inside something the river takes goes with it.
+    replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "get out of magic boat", 1);
+    award_command("throw red buoy in river");
+    require(nav.screen == DEAD_END && !object_in_play(ZORK1_LARGE_EMERALD),
+            "the emerald lost inside the buoy showed no alert");
+
+    // Zork I's tools, each lost (as the river takes them) before its job is
+    // done, and the screwdriver once the diamond is made.
+    static const struct {
+        const char *stop;
+        unsigned occurrence, tool;
+    } tools[] = {
+        {"turn switch with screwdriver", 1, ZORK1_SCREWDRIVER}, {"take small pile of coal", 1, ZORK1_COAL},
+        {"dig sand with shovel", 1, ZORK1_SHOVEL},              {"inflate plastic with pump", 1, ZORK1_AIR_PUMP},
+        {"turn bolt with wrench", 1, ZORK1_WRENCH},             {"tie rope to wooden railing", 1, ZORK1_ROPE},
+    };
+    for (unsigned i = 0; i < sizeof tools / sizeof *tools; i++) {
+        replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, tools[i].stop, tools[i].occurrence);
+        require(nav.screen != DEAD_END, "a tool's checkpoint was already a dead end");
+        stage_object(tools[i].tool, 0);
+        award_command("wait");
+        require(nav.screen == DEAD_END, "losing a tool before its job showed no alert");
+    }
+    // The troll: the nasty knife does instead of the sword, but not nothing.
+    replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "north", 3);
+    require(here.room_object == ZORK1_CELLAR && object_in_play(ZORK1_TROLL), "the troll checkpoint moved");
+    stage_object(ZORK1_SWORD, 0);
+    award_command("wait");
+    require(nav.screen != DEAD_END, "losing the sword alerted while the nasty knife was left");
+    stage_object(ZORK1_NASTY_KNIFE, 0);
+    award_command("wait");
+    require(nav.screen == DEAD_END, "losing every blade before the troll showed no alert");
+    replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "put huge diamond in basket", 1);
+    stage_object(ZORK1_SCREWDRIVER, 0);
+    award_command("wait");
+    require(nav.screen != DEAD_END, "losing the screwdriver after the diamond alerted");
+
+    // Zork I: the thief dies before he has opened the egg.
+    replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "attack thief with nasty knife", 1);
+    stage_attribute(ZORK1_EGG, ATTR_OPEN, false);
+    for (unsigned i = 0; i < 10 && object_in_play(ZORK1_THIEF) && nav.screen != DEAD_END; i++)
+        award_command("attack thief with nasty knife");
+    require(!object_in_play(ZORK1_THIEF) && nav.screen == DEAD_END, "the thief dying with the egg shut showed no alert");
+
+    // Zork I: the lantern gone before the torch, which a match still reaches.
+    replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "take brass lantern", 1);
+    stage_object(ZORK1_BRASS_LANTERN, 0);
+    award_command("wait");
+    require(nav.screen != DEAD_END, "losing the lantern alerted while the matches were left");
+    stage_object(ZORK1_MATCHBOOK, 0);
+    award_command("wait");
+    require(nav.screen == DEAD_END, "losing every light before the torch showed no alert");
+    // The lost matchbook is an exorcism dead end too; ask for the light one alone.
+    uint64_t seen = 0, kind = 0;
+    const char *reason = zork1_dead_end(&seen, ~(1ull << 34), &kind);
+    require(reason && kind == 1ull << 34, "no light for the torch was not its own dead end");
+
+    // Zork I: the boat punctured, which the gunk patches until it's gone.
+    replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "enter magic boat", 1);
+    stage_object(ZORK1_SWORD, chapters[0].player);
+    award_command("enter magic boat");
+    require(object_in_play(ZORK1_PUNCTURED_BOAT) && nav.screen != DEAD_END, "the punctured boat alerted with the gunk left");
+    stage_object(ZORK1_VISCOUS_MATERIAL, 0);
+    award_command("wait");
+    require(nav.screen == DEAD_END, "a punctured boat with no gunk showed no alert");
+
+    // Zork II: the red cake eaten, the iron key pushed out with no mat to
+    // catch it, and the collar and wand lost.
+    replay_route_commands(1, "tests/fixtures/zork2-button-route.tsv", 4372, "throw red cake in pool", 1);
+    award_command("eat red cake");
+    require(nav.screen == DEAD_END && !object_in_play(ZORK2_RED_CAKE), "eating the red cake showed no alert");
+    replay_route_commands(1, "tests/fixtures/zork2-button-route.tsv", 4372, "put place mat under door", 1);
+    award_command("open metal lid");
+    award_command("put letter opener in keyhole");
+    require(nav.screen == DEAD_END && !object_in_play(ZORK2_RUSTY_IRON_KEY), "losing the iron key showed no alert");
+    static const struct {
+        const char *stop;
+        unsigned object;
+    } staged[] = {{"put collar on cerberus", ZORK2_DOG_COLLAR}, {"wave wand at menhir", ZORK2_WAND}};
+    for (unsigned i = 0; i < sizeof staged / sizeof *staged; i++) {
+        replay_route_commands(1, "tests/fixtures/zork2-button-route.tsv", 4372, staged[i].stop, 1);
+        stage_object(staged[i].object, 0);
+        award_command("wait");
+        require(nav.screen == DEAD_END, "losing the collar or wand showed no alert");
+    }
+
+    // Zork III: the waybread eaten, and the Dungeon Master moving the wrong cell.
+    replay_route_commands(2, "tests/fixtures/zork3-button-route.tsv", 15, "give piece of waybread to old man", 1);
+    award_command("eat waybread");
+    require(nav.screen == DEAD_END, "eating the waybread showed no alert");
+    replay_route_commands(2, "tests/fixtures/zork3-button-route.tsv", 15, "turn dial to 4", 1);
+    static const char *const wrong_cell[] = {"turn dial to 3", "press large button", "south",          "open cell door",
+                                             "south",          "master, close door", "master, go North", "master, turn dial to 6"};
+    for (unsigned i = 0; i < sizeof wrong_cell / sizeof *wrong_cell; i++) award_command(wrong_cell[i]);
+    require(nav.screen != DEAD_END, "the wrong cell alerted before the button");
+    award_command("master, push button");
+    require(nav.screen == DEAD_END && z_global(Z_GLOBAL_LOCATION) == ZORK3_PRISON_CELL_ISOLATED,
+            "being sealed in the wrong cell showed no alert");
+
+    // Zork III: the Dungeon Master's amulet thrown into the flaming pit.
+    replay_route_commands(2, "tests/fixtures/zork3-button-route.tsv", 15, "turn dial to 4", 1);
+    award_command("throw amulet into pit");
+    require(nav.screen == DEAD_END && !z_parent(ZORK3_GOLDEN_AMULET), "losing the amulet in the pit showed no alert");
+
+    // Zork III: the lake puts out the lamp, which leaves the torch; then the torch.
+    replay_route_commands(2, "tests/fixtures/zork3-button-route.tsv", 15, "drop lamp", 1);
+    award_command("enter lake");
+    require(nav.screen != DEAD_END && !object_in_play(ZORK3_LAMP_126), "the wet lamp alerted while the torch was left");
+    static const char *const to_torch[] = {"down", "get object", "up", "west", "south", "take torch", "north"};
+    for (unsigned i = 0; i < sizeof to_torch / sizeof *to_torch; i++) award_command(to_torch[i]);
+    require(z_parent(ZORK3_TORCH) == chapters[2].player, "the torch was not taken");
+    award_command("enter lake");
+    require(nav.screen == DEAD_END && !object_in_play(ZORK3_TORCH), "losing the last light showed no alert");
+    printf("Dead ends: the bank walls in Paths, the lamp handed back, and twenty-eight alerts.\n");
 }

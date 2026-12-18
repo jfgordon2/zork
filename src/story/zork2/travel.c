@@ -72,8 +72,27 @@ static bool zork2_refusal_worth_reading(unsigned room, unsigned direction) {
     return false;
 }
 
+// The bank's curtain door: the Small Room's south wall and the Vault's north
+// wall lead back to the Safety Depository.
+static unsigned zork2_command_exit(unsigned room, const char **name, const char **command) {
+    if (room == ZORK2_BANK_SMALL_ROOM) {
+        *name = "South wall";
+        *command = "walk through south wall";
+        return ZORK2_DEPOSITORY;
+    }
+    if (room == ZORK2_VAULT) {
+        *name = "North wall";
+        *command = "walk through north wall";
+        return ZORK2_DEPOSITORY;
+    }
+    return 0;
+}
+
 static const char *zork2_path_restriction(unsigned room, unsigned direction, unsigned fixed) {
     (void)fixed;
+    // Once the curtain door closes, only the gnome of Zurich lets the player out.
+    if (direction == PATH_COMMAND)
+        return room == ZORK2_BANK_SMALL_ROOM && !zork2_curtain_turns_remaining() ? "Pay gnome" : NULL;
     if ((room == ZORK2_WIDE_LEDGE && direction == GRAPH_DIR_SOUTH) ||
         (room == ZORK2_DUSTY_ROOM && direction == GRAPH_DIR_NORTH)) {
         if (z_attr(ZORK2_DUSTY_ROOM, ZORK2_ATTR_ROOM_COLLAPSED) ||
@@ -209,6 +228,7 @@ static unsigned zork2_passage_kind(unsigned from, unsigned direction, unsigned t
 const TravelRules zork2_travel = {
     .refusal_worth_reading = zork2_refusal_worth_reading,
     .path_restriction = zork2_path_restriction,
+    .command_exit = zork2_command_exit,
     .passage_destination = zork2_passage_destination,
     .movable_container = zork2_movable_container,
     .observed_transfer = zork2_observed_transfer,

@@ -237,6 +237,34 @@ void story_parser_noun(unsigned id, char buffer[Z_NAME_MAX]) {
     if (used) append_text(buffer, Z_NAME_MAX, kept);
 }
 
+bool object_in_play(unsigned object) {
+    unsigned room = z_global(Z_GLOBAL_LOCATION), rooms = z_parent(room);
+    for (unsigned depth = 0; object && depth < 16; depth++) {
+        unsigned parent = z_parent(object);
+        if (!parent) return object == rooms && rooms;
+        object = parent;
+    }
+    return false;
+}
+
+bool lost_since_seen(unsigned object, uint64_t *seen, uint64_t bit) {
+    if (object_in_play(object)) {
+        *seen |= bit;
+        return false;
+    }
+    return (*seen & bit) != 0;
+}
+
+const char *lost_for_good(unsigned chapter, unsigned object) {
+    static char reason[48];
+    char name[Z_NAME_MAX];
+    story_name(chapter, object, name);
+    reason[0] = 0;
+    append_text(reason, sizeof reason, "Lost for good: ");
+    append_text(reason, sizeof reason, name);
+    return reason;
+}
+
 void story_name(unsigned chapter, unsigned id, char buffer[Z_NAME_MAX]) {
     raw_noun(id, buffer);
     if (id == TARGET_SELF) {

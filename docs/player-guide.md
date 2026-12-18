@@ -35,7 +35,8 @@ Choose **Start → Game → Adjust difficulty**. Use **Up / Down** to move and *
 - **Longer-lasting light** makes the brass lantern, the candles, and each match burn about twice as long. The lantern and candles still dim before they go out.
 - **Gentler combat** softens heavy hits in Zork I and III and makes the Wizard cast hostile spells less often in Zork II.
 - **Gentler thief** stops the thief in Zork I from taking the lantern, torch, candles, or matchbook, whether you carry them or leave them in a room. He still steals other treasures.
-- **More time in hazards** slows selected timers. These include the flood and river in Zork I, the gas cage and crumbling ledge in Zork II, and the lake dive and pine wall in Zork III.
+- **More time in hazards** slows selected timers. These include the flood and river in Zork I, the gas cage and crumbling ledge in Zork II, and the lake dive, pine wall and earthquake in Zork III. The slower earthquake gives you longer to cross the aqueduct before it collapses.
+- **Forgiving deaths** keeps your score when you die. Zork I and Zork II normally take 10 points for each death; Zork III takes none. The story's own limit on deaths still applies.
 - **Keep belongings on death** leaves everything you carry with you when you die, instead of scattering it around the map. Other effects of dying, such as lost points, still apply.
 - **Hint nudges** shows a teal **Hint available** on the right of the row above the story text when you seem stuck on a puzzle. It appears after you return to a room three times, or spend about ten turns there, while that room has an unsolved goal with a hint in Objectives. A hazard warning takes its place while one is showing. Room attention is kept in your save.
 
@@ -84,3 +85,19 @@ An unlock notice appears briefly during play. Earned achievements save automatic
 Choose **Start → Game → Save game** before quitting or switching chapters. Each story has its own in-game save slot. **Continue saved game** restores the story and exploration history when the save matches the cartridge’s format. If a ROM update changes the save format, start a new game or keep using the earlier ROM with that save. On an emulator, keep the cartridge's `.sav` file with the ROM when moving it between devices.
 
 At the end of any chapter, press **A** on the last story page to open the on-screen **Restart / Restore / Quit** menu. Use the D-pad to choose and **A** to confirm.
+
+## Runs that can't be won
+
+Some actions leave a chapter impossible to finish. When a command does that, a **This run can't be won** box appears over the room with the reason, where achievement notices show. The drawer below offers:
+
+- **Restore last save**, with how many turns ago you saved. It is dimmed when the chapter has no save.
+- **Restart chapter**, to begin the chapter again.
+- **Continue anyway**, to keep playing. The same reason won't alert again.
+
+The alert covers these cases:
+
+- Zork I: a death costs 10 points while **Forgiving deaths** is off, or a treasure leaves play for good, such as breaking the egg and its canary or throwing the buoy with the emerald inside into the river. Before Hades is cleared, it also covers losing the bell, black book, candles or matchbook; the candles burning down or being vaporized by the torch; and running out of matches to relight the candles in the ceremony. It also covers losing a tool before its job is done: the coal or screwdriver before the diamond is made, the shovel before the scarab is dug up, the pump before the buoy is reached, the wrench before the dam is opened, or the rope while anything you need is still below the Dome Room. Losing both the sword and the nasty knife while the troll is alive counts too, since nothing else gets past him. So does killing the thief before he has opened the egg, losing every light (the lantern and the matches) before reaching the torch, and losing the tube's gunk while the boat is punctured.
+- Zork II: you're stranded in the bank's Small Room, or a treasure the demon needs leaves play. That includes paying the gnome of Zurich or the volcano gnome with one of the demon's treasures. It also covers losing the candy before the lizard has eaten it, or the black sphere before the demon is summoned. Losing the red cake before it dries the pool over the candy counts too, as does pushing the Tiny Room's key out without the place mat under the door, setting off the brick anywhere but the safe (or beside it), and losing the dog collar or the Wizard's wand.
+- Zork III: the earthquake breaks the aqueduct before the strange key is carried across it, once the grue repellent is used up. It also covers losing a piece of the Dungeon Master's costume (the hood, cloak, amulet, ring, key, wooden staff or lore book), such as throwing it into the flaming pit, or breaking the staff. And it covers taking the last working light source into the lake, eating the waybread before the old man has it, and being moved in any cell but the fourth.
+
+In the bank, Paths lists the wall you came through as **Way back**: **South wall** in the Small Room and **North wall** in the Vault. Once the Small Room's curtain door closes, its row is marked **Pay gnome**. If you offer the gnome something that isn't a treasure, he hands it back instead of throwing it away.

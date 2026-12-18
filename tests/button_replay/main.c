@@ -39,6 +39,8 @@ int main(int argc, char **argv) {
     check_opening_credits();
     check_room_action_filter();
     check_state_refusals_hidden();
+    check_earthquake_hazard();
+    check_dead_ends();
     check_grating_route();
     check_light_aware_guidance();
     check_fluoresce_route_guidance();

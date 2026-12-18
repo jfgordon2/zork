@@ -225,6 +225,49 @@ bool has_recorded_transfer(unsigned from, unsigned to) {
     return false;
 }
 
+// Moves object into destination in the story's object tree, for staging a
+// state a route never reaches. Version 3 objects are 9 bytes after the 31
+// default properties: attributes, then parent, sibling and child.
+void stage_object(unsigned object, unsigned destination) {
+    uint8_t *memory = (uint8_t *)z_dynamic();
+    unsigned table = (unsigned)(memory[10] << 8 | memory[11]) + 62;
+#define OBJECT(id) (memory + table + ((id) - 1) * 9)
+    unsigned parent = OBJECT(object)[4];
+    if (parent && OBJECT(parent)[6] == object) OBJECT(parent)[6] = OBJECT(object)[5];
+    else if (parent)
+        for (unsigned child = OBJECT(parent)[6]; child; child = OBJECT(child)[5])
+            if (OBJECT(child)[5] == object) {
+                OBJECT(child)[5] = OBJECT(object)[5];
+                break;
+            }
+    OBJECT(object)[4] = (uint8_t)destination;
+    OBJECT(object)[5] = destination ? OBJECT(destination)[6] : 0;
+    if (destination) OBJECT(destination)[6] = (uint8_t)object;
+#undef OBJECT
+}
+
+void stage_attribute(unsigned object, unsigned attribute, bool set) {
+    uint8_t *memory = (uint8_t *)z_dynamic();
+    uint8_t *flags = memory + (memory[10] << 8 | memory[11]) + 62 + (object - 1) * 9 + attribute / 8;
+    uint8_t bit = (uint8_t)(0x80 >> (attribute % 8));
+    *flags = set ? (uint8_t)(*flags | bit) : (uint8_t)(*flags & ~bit);
+}
+
+void stage_global(unsigned number, uint16_t value) {
+    uint8_t *memory = (uint8_t *)z_dynamic();
+    unsigned globals = (unsigned)(memory[12] << 8 | memory[13]) + 2 * number;
+    memory[globals] = (uint8_t)(value >> 8);
+    memory[globals + 1] = (uint8_t)value;
+}
+
+// Chooses Continue anyway on the dead-end alert a command just showed.
+void continue_past_dead_end(void) {
+    expect_screen(DEAD_END);
+    for (unsigned i = 0; nav.selected != DEAD_END_CONTINUE && i < DEAD_END_OPTION_COUNT; i++) tap_button('d');
+    tap_button('a');
+    expect_screen(EXPLORE);
+}
+
 void expect_screen(Screen expected) {
     require(nav.screen == expected, "unexpected screen after button press");
 }
@@ -320,7 +363,7 @@ void walk_to(unsigned direction, unsigned destination) {
     }
     select_row(row);
     tap_button('a');
-    require(status.busy && !strcmp(pending_command, path_commands[direction]), "Paths sent the wrong direction");
+    require(status.busy && !strcmp(pending_command, path_command(direction)), "Paths sent the wrong direction");
     finish_turn();
     require(here.room_object == destination, "Paths reached the wrong destination");
 }

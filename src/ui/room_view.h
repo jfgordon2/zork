@@ -19,6 +19,8 @@ extern unsigned room_text_page, room_text_pages;
 
 // The choices offered when a chapter ends.
 enum { FINISHED_OPTION_COUNT = 3 };
+// The choices offered when a command leaves the chapter unwinnable.
+enum { DEAD_END_RESTORE, DEAD_END_RESTART, DEAD_END_CONTINUE, DEAD_END_OPTION_COUNT };
 
 // The text the story gave when the player entered this room.
 const char *room_entry_text(void);
@@ -35,6 +37,10 @@ void open_room_entry_text(void);
 // reviewing shows the last response in place of the room text.
 void draw_explore(bool reviewing);
 void draw_finished_menu(void);
+// The room with why the chapter can no longer be won where an achievement
+// notice shows, and the choices below. save describes the save to restore,
+// or is NULL when there is none.
+void draw_dead_end(const char *reason, const char *save, unsigned selected);
 
 // Draws one exit's letters in the header; diagonals are a small corner mark.
 // Exposed for the button replay test.

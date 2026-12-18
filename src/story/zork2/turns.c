@@ -1,5 +1,6 @@
 #include "rules.h"
 #include "ids.h"
+#include "../../zmachine.h"
 #include "../turn_events.h"
 #include "../../chapter.h"
 
@@ -56,4 +57,75 @@ unsigned zork2_turn_events(unsigned before, unsigned after, const char *response
         text_has(response, "crash into the jagged cliffs of the Flathead Mountains") ||
         text_has(response, "Sadly, you were still attached to the ledge")) events |= TURN_WRECK;
     return events;
+}
+
+// The demon grants the wish only for all ten of his treasures. Each starts
+// in play, and leaves it when he takes one; a treasure that leaves any other
+// way (the gnome of Zurich's fee) can't be replaced. A death sends carried
+// treasures home, and the Filch spell keeps the one it takes.
+static const uint8_t demon_treasures[] = {
+    ZORK2_DRAGON_STATUETTE, ZORK2_BANK_PORTRAIT, ZORK2_FLATHEAD_STAMP, ZORK2_RUBY, ZORK2_GOLD_KEY,
+    ZORK2_PEARL_NECKLACE, ZORK2_VIOLIN, ZORK2_GAUDY_CROWN, ZORK2_BANK_BILLS, ZORK2_ZORKMID_COIN,
+};
+
+// The candy is the only thing that puts the lizard on the Guarded Room's door
+// to sleep, and behind that door is the black sphere that summons the demon.
+// Both are treasures, so either gnome takes them for good. seen holds a bit
+// for each found in play since the game started or was restored, and one for
+// the demon having appeared, after which the sphere is no longer needed.
+const char *zork2_dead_end(uint64_t *seen, uint64_t alerted, uint64_t *kind) {
+    enum { CANDY_SEEN = 1u << 8, SPHERE_SEEN = 1u << 9, DEMON_SEEN = 1u << 10 };
+    if (object_in_play(ZORK2_CANDY)) *seen |= CANDY_SEEN;
+    if (object_in_play(ZORK2_OBSIDIAN_SPHERE)) *seen |= SPHERE_SEEN;
+    if (object_in_play(ZORK2_DEMON)) *seen |= DEMON_SEEN;
+    if (!(alerted & 4) && (*seen & CANDY_SEEN) && !object_in_play(ZORK2_CANDY) && !z_global(ZORK2_LIZARD_ASLEEP)) {
+        *kind = 4;
+        return lost_for_good(1, ZORK2_CANDY);
+    }
+    if (!(alerted & 8) && (*seen & SPHERE_SEEN) && !(*seen & DEMON_SEEN) && !object_in_play(ZORK2_OBSIDIAN_SPHERE)) {
+        *kind = 8;
+        return lost_for_good(1, ZORK2_OBSIDIAN_SPHERE);
+    }
+    // The red cake is the only thing that dries the pool over the candy. The
+    // Tiny Room's key falls out of reach unless the place mat is under the
+    // door, and behind that door is the blue sphere. The brick is the only
+    // way into the safe that holds the crown. Cerberus takes only his collar,
+    // and the way out at the end takes the wand.
+    enum { RED_CAKE = 1u << 16, IRON_KEY = 1u << 17, BRICK = 1u << 18, COLLAR = 1u << 19, WAND = 1u << 20 };
+    if (!(alerted & RED_CAKE) && lost_since_seen(ZORK2_RED_CAKE, seen, RED_CAKE) &&
+        !z_attr(ZORK2_CANDY, ZORK2_ATTR_TOUCHED) && !z_global(ZORK2_LIZARD_ASLEEP)) {
+        *kind = RED_CAKE;
+        return lost_for_good(1, ZORK2_RED_CAKE);
+    }
+    if (!(alerted & IRON_KEY) && lost_since_seen(ZORK2_RUSTY_IRON_KEY, seen, IRON_KEY) &&
+        !z_global(ZORK2_OAK_DOOR_UNLOCKED) && z_global(ZORK2_ON_PLACE_MAT) != ZORK2_RUSTY_IRON_KEY) {
+        *kind = IRON_KEY;
+        return lost_for_good(1, ZORK2_RUSTY_IRON_KEY);
+    }
+    if (!(alerted & BRICK) && lost_since_seen(ZORK2_BRICK, seen, BRICK) && !z_attr(ZORK2_BOX, ATTR_OPEN)) {
+        *kind = BRICK;
+        return "The brick blew up away from the safe";
+    }
+    if (!(alerted & COLLAR) && lost_since_seen(ZORK2_DOG_COLLAR, seen, COLLAR)) {
+        *kind = COLLAR;
+        return lost_for_good(1, ZORK2_DOG_COLLAR);
+    }
+    // The Wizard carries the wand in and out of play until the player has it.
+    if (!(alerted & WAND) && z_attr(ZORK2_WAND, ZORK2_ATTR_TOUCHED) && lost_since_seen(ZORK2_WAND, seen, WAND)) {
+        *kind = WAND;
+        return lost_for_good(1, ZORK2_WAND);
+    }
+    if (!(alerted & 1) && z_global(Z_GLOBAL_LOCATION) == ZORK2_BANK_SMALL_ROOM &&
+        z_parent(ZORK2_GNOME_OF_ZURICH) != ZORK2_BANK_SMALL_ROOM && !zork2_curtain_turns_remaining() &&
+        !zork2_gnome_coming() && !zork2_gnome_turns_remaining()) {
+        *kind = 1;
+        return "Trapped in the Small Room";
+    }
+    unsigned gone = 0;
+    for (unsigned i = 0; i < sizeof demon_treasures; i++) gone += !z_parent(demon_treasures[i]);
+    if (!(alerted & 2) && gone > z_global(ZORK2_DEMON_GIFTS)) {
+        *kind = 2;
+        return "The demon's fee can't be paid";
+    }
+    return NULL;
 }

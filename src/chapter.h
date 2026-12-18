@@ -69,6 +69,15 @@ extern const StoryTargetRules zork1_targets, zork2_targets, zork3_targets;
 void story_targets(unsigned chapter, Targets *room, Targets *bag);
 unsigned story_focus_dropped_item(const Targets *previous_bag, unsigned room, const Targets *current_room);
 void story_name(unsigned chapter, unsigned object, char buffer[Z_NAME_MAX]);
+// Whether object is somewhere the player could still reach: its outermost
+// container hangs from the object the rooms do. A story removes an object by
+// detaching it, and anything inside goes with it.
+bool object_in_play(unsigned object);
+// Whether object has left play since it was last seen in it: notes it in seen
+// (under bit) while it is in play.
+bool lost_since_seen(unsigned object, uint64_t *seen, uint64_t bit);
+// "Lost for good: " and the object's name, for a dead-end alert.
+const char *lost_for_good(unsigned chapter, unsigned object);
 void story_noun(unsigned object, char buffer[Z_NAME_MAX]);
 void story_parser_noun(unsigned object, char buffer[Z_NAME_MAX]);
 // True when the story reply is a parser refusal rather than an action result.
