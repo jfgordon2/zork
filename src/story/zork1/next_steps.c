@@ -147,7 +147,8 @@ static const Objective zork1_objective_list[Z1_OBJECTIVES] = {
                   "How do I get into the house?"},
     [Z1_WAY_DOWN] = {ZORK1_LIVING_ROOM, false, "Going underground", "Search the Living Room for a way down.",
                      "How do I get into the dungeons?"},
-    [Z1_TREASURE_HOME] = {ZORK1_LIVING_ROOM, true, "Trophy hunter", NULL,
+    [Z1_TREASURE_HOME] = {ZORK1_LIVING_ROOM, false, "Trophy case (350 to finish)",
+                          "Collect all 19 treasures. The ending needs 350 points.",
                           "Where do I put the treasures I find?"},
     [Z1_TROLL] = {ZORK1_TROLL_ROOM, false, "Don't feed the troll", "Get past the troll in the Troll Room.",
                   "How do I negotiate with the Troll?"},
@@ -266,8 +267,9 @@ void zork1_next_steps(NextStepList *list, unsigned player) {
     track(list, Z1_WAY_DOWN, seen(list, ZORK1_LIVING_ROOM), seen(list, ZORK1_CELLAR));
     suggest(list, seen(list, ZORK1_LIVING_ROOM) && !seen(list, ZORK1_CELLAR), ZORK1_LIVING_ROOM,
             "Search the Living Room for a way down.", "How do I get into the dungeons?");
-    track(list, Z1_TREASURE_HOME, false, false);
-    suggest(list, carrying_treasure && seen(list, ZORK1_LIVING_ROOM), ZORK1_LIVING_ROOM,
+    bool case_full = z_global(ZORK1_ALL_TREASURES_IN_CASE);
+    track(list, Z1_TREASURE_HOME, carrying_treasure || case_full, case_full);
+    suggest(list, !case_full && carrying_treasure && seen(list, ZORK1_LIVING_ROOM), ZORK1_LIVING_ROOM,
             NULL, "Where do I put the treasures I find?");
     zork1_hidden_goals(list, player, carrying_treasure);
     track(list, Z1_TROLL, seen(list, ZORK1_TROLL_ROOM), z_parent(ZORK1_TROLL) != ZORK1_TROLL_ROOM);
@@ -372,7 +374,6 @@ void zork1_next_steps(NextStepList *list, unsigned player) {
     track(list, Z1_SANDY_CAVE, seen(list, ZORK1_SANDY_CAVE), !scarab_hidden);
     suggest(list, seen(list, ZORK1_SANDY_CAVE) && scarab_hidden, ZORK1_SANDY_CAVE,
             "Search the sand in the Sandy Cave.", "Where can I use the shovel?");
-    bool case_full = z_global(ZORK1_ALL_TREASURES_IN_CASE);
     track(list, Z1_MAP, case_full, seen(list, ZORK1_STONE_BARROW_244));
     suggest(list, case_full && z_parent(ZORK1_ANCIENT_MAP) == ZORK1_TROPHY_CASE, ZORK1_LIVING_ROOM,
             "Take the ancient map from the trophy case.", "How do I get into the Stone Barrow?");

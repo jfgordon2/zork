@@ -23,11 +23,12 @@ enum {
     AUDIO_PREFS_OFFSET = SRAM_SIZE - 1,
     // The difficulty options, then the same byte inverted, so blank SRAM reads as off.
     DIFFICULTY_PREFS_OFFSET = AUDIO_PREFS_OFFSET - 2,
+    DIFFICULTY_EXTRA_OFFSET = DIFFICULTY_PREFS_OFFSET - 1,
     GRAPH_HEADER_SIZE = 11, GRAPH_MAGIC = 0x4757,
     TRANSCRIPT_HEADER_SIZE = 10, TRANSCRIPT_MAGIC = 0x4c47, TRANSCRIPT_ESCAPE = 0x1b,
     TRANSCRIPT_TRIMMED = 1, TRANSCRIPT_VERSION_SHIFT = 1
 };
-_Static_assert(DIFFICULTY_ALL <= 0xff, "difficulty options outgrew their byte");
+_Static_assert(DIFFICULTY_ALL <= 0x1ff, "difficulty options outgrew their record");
 _Static_assert(AUDIO_PREFS_OFFSET >= CHAPTERS * 2 * BANK_SIZE,
                "audio preferences overlap story saves");
 
@@ -51,6 +52,8 @@ void save_write_audio(volatile uint8_t *sram, AudioLevel music, AudioLevel effec
 unsigned save_read_difficulty(const volatile uint8_t *sram) {
     unsigned options = sram[DIFFICULTY_PREFS_OFFSET];
     if (sram[DIFFICULTY_PREFS_OFFSET + 1] != (options ^ 0xff)) return 0;
+    unsigned extra = sram[DIFFICULTY_EXTRA_OFFSET];
+    if (extra == 0xe1) options |= DIFFICULTY_FORGIVING_DEATHS;
     return options & DIFFICULTY_ALL;
 }
 
@@ -58,6 +61,7 @@ void save_write_difficulty(volatile uint8_t *sram, unsigned options) {
     options &= DIFFICULTY_ALL;
     sram[DIFFICULTY_PREFS_OFFSET] = (uint8_t)options;
     sram[DIFFICULTY_PREFS_OFFSET + 1] = (uint8_t)(options ^ 0xff);
+    sram[DIFFICULTY_EXTRA_OFFSET] = options & DIFFICULTY_FORGIVING_DEATHS ? 0xe1 : 0xf0;
 }
 
 // The signature is the format's version: a bank written in any other format
@@ -110,7 +114,7 @@ enum {
     OBJECTIVE_OFFSET = SIDE_OFFSET + CHAPTERS * 2 * SIDE_SIZE,
     OBJECTIVE_FOUND = 2, OBJECTIVE_DONE = 6, OBJECTIVE_RECORD_SIZE = 10
 };
-_Static_assert(OBJECTIVE_OFFSET + CHAPTERS * 2 * OBJECTIVE_RECORD_SIZE <= DIFFICULTY_PREFS_OFFSET,
+_Static_assert(OBJECTIVE_OFFSET + CHAPTERS * 2 * OBJECTIVE_RECORD_SIZE <= DIFFICULTY_EXTRA_OFFSET,
                "side records overlap preferences");
 _Static_assert(AWARD_BITS + ACHIEVEMENT_LEDGER_BYTES == AWARD_HASH,
                "achievement ledger overlaps checksum");
@@ -397,7 +401,7 @@ bool save_write(volatile uint8_t *sram, unsigned chapter, const RunState *run) {
     put(payload + META_BP, state.bp, 2);
     put(payload + META_INPUT, state.input, 2);
     put(payload + META_PARSE, state.parse, 2);
-    payload[META_WAITING] = state.waiting;
+    payload[META_WAITING] = (uint8_t)(state.waiting | (state.death_penalty << 1));
     payload[META_ATTEMPT] = run->attempt;
     payload[META_ROUTE_MARK] = run->route_destination;
     payload[META_NOTES] = run->notes;
@@ -455,7 +459,7 @@ bool save_read(const volatile uint8_t *sram, unsigned chapter, RunState *run) {
     for (unsigned i = 0; i < end; i++) payload[i] = slot[HEADER_SIZE + i];
     ZResume state = {get(payload + META_PC, 4), get(payload + META_RANDOM, 4), get(payload + META_SP, 2),
                      get(payload + META_BP, 2), get(payload + META_INPUT, 2), get(payload + META_PARSE, 2),
-                     payload[META_WAITING] != 0};
+                     (payload[META_WAITING] & 1) != 0, (payload[META_WAITING] & 2) != 0};
     unsigned pos = STORY_START;
     uint8_t *dynamic, *stack;
     z_scratch(&dynamic, &stack);

@@ -941,9 +941,17 @@ static bool carried_after_death(unsigned game, unsigned options) {
     save_write_difficulty(SRAM, options);
     if (game == 0) {
         replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "read black book", 1);
+        unsigned score = z_global(Z_GLOBAL_SCORE);
         static const char *const die[] = {"down", "turn off brass lantern", "north", "north", "north"};
         for (unsigned i = 0; i < sizeof die / sizeof *die; i++) award_command(die[i]);
         require(zork1_player_is_ghost(), "the grue did not leave the player a spirit");
+        bool forgiving = (options & DIFFICULTY_FORGIVING_DEATHS) != 0;
+        require(z_global(Z_GLOBAL_SCORE) == score - (forgiving ? 0 : 10), "death scored incorrectly");
+        require(z_death_penalty() == !forgiving, "death penalty warning state was incorrect");
+        require(write_progress(), "could not save the death penalty");
+        restore_saved_game();
+        finish_turn();
+        require(z_death_penalty() == !forgiving, "restoring lost the death penalty warning");
     } else {
         start_story(game, 7);
         award_command("take lamp");
@@ -972,6 +980,9 @@ void check_keep_belongings(void) {
         require(!zork1_player_is_ghost() && z_parent(chapter_rules[0].lantern) == 44,
                 "the resurrected player lost the lantern");
     }
+    require(!carried_after_death(0, DIFFICULTY_FORGIVING_DEATHS), "forgiving deaths changed belongings");
+    require(carried_after_death(0, DIFFICULTY_FORGIVING_DEATHS | DIFFICULTY_BELONGINGS),
+            "forgiving deaths prevented keeping belongings");
     save_write_difficulty(SRAM, 0);
     puts("Keep belongings on death passed for all three chapters and a Zork I resurrection.");
 }

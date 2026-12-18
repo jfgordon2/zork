@@ -1760,7 +1760,7 @@ void check_default_route_guidance(void) {
     tap_button('d');
     tap_button('a');
     expect_screen(DIFFICULTY_SETTINGS);
-    require(list_count() == DIFFICULTY_COUNT && DIFFICULTY_COUNT == 8, "Difficulty did not show all eight options");
+    require(list_count() == DIFFICULTY_COUNT && DIFFICULTY_COUNT == 9, "Difficulty did not show all nine options");
     unsigned moves = z_global(2);
     for (unsigned i = 0; i < list_count(); i++) {
         tap_button('a');

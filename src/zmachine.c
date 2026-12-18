@@ -332,6 +332,7 @@ static const StoryDifficulty story_difficulty[] = {
 };
 static const StoryDifficulty *difficulty_story;
 static unsigned difficulty_options;
+static bool death_penalty;
 
 // A clock entry holds an enabled word, signed tick count, then packed routine.
 static bool clock_entry_runs(unsigned entry, unsigned routine) {
@@ -448,10 +449,16 @@ static void difficulty_thief_test_attr(void) {
     opcode_test_attr();
 }
 
-// Calling routine 0 is a legal no-op that returns false, so the death
-// sequence runs as usual but leaves the player's belongings in place.
+// Calling routine 0 is a legal no-op that returns false. Zork I calls its
+// score adjustment at 0x10df7 in JIGS-UP. Remember penalties across saves
+// even if the player later changes the difficulty options.
 static void difficulty_death_call(void) {
-    if (vm.logical_pc == difficulty_story->death_scatter) vm.operands[0] = 0;
+    if (difficulty_story->release == 119 && vm.logical_pc == 0x10df7) {
+        if (difficulty_options & DIFFICULTY_FORGIVING_DEATHS) vm.operands[0] = 0;
+        else death_penalty = true;
+    }
+    if ((difficulty_options & DIFFICULTY_BELONGINGS) && vm.logical_pc == difficulty_story->death_scatter)
+        vm.operands[0] = 0;
     opcode_call();
 }
 
@@ -472,7 +479,7 @@ static void install_difficulty_hooks(void) {
     vm.opcodes[TEST_ATTR_VARIABLE_SMALL].fn = (options & DIFFICULTY_THIEF) && release == 119 ?
                                              difficulty_thief_test_attr : opcode_test_attr;
     bool belongings = (options & DIFFICULTY_BELONGINGS) != 0;
-    vm.opcodes[CALL_VARIABLE].fn = belongings ? difficulty_death_call : opcode_call;
+    vm.opcodes[CALL_VARIABLE].fn = belongings || release == 119 ? difficulty_death_call : opcode_call;
     vm.opcodes[INSERT_OBJ_VARIABLE_SMALL].fn = belongings && difficulty_story->death_lamp_return ?
                                                difficulty_death_insert_obj : opcode_insert_obj;
 }
@@ -481,6 +488,8 @@ void z_set_difficulty(unsigned options) {
     difficulty_options = options & DIFFICULTY_ALL;
     install_difficulty_hooks();
 }
+
+bool z_death_penalty(void) { return death_penalty; }
 
 unsigned z_difficulty(void) {
     return difficulty_options;
@@ -491,6 +500,7 @@ unsigned z_carrying_capacity_bonus(void) {
 }
 
 static void port_restart(void) {
+    death_penalty = false;
     ram_size = story_ram_size(original);
     memcpy(memory, original, ram_size);
     random_seed = port_entropy();
@@ -1214,7 +1224,7 @@ const uint8_t *z_stack_bytes(void) { return (const uint8_t *)vm.stack; }
 
 ZResume z_resume(void) {
     return (ZResume){vm.pc - vm.rom, random_seed, vm.sp - vm.stack, vm.bp,
-                     vm.operands[0], vm.operands[1], vm.waiting_for_line != 0};
+                     vm.operands[0], vm.operands[1], vm.waiting_for_line != 0, death_penalty};
 }
 
 bool z_valid_resume(const ZResume *s) {
@@ -1224,6 +1234,7 @@ bool z_valid_resume(const ZResume *s) {
 }
 
 void z_load(const ZResume *s, const uint8_t *dynamic, const uint8_t *stack) {
+    death_penalty = s->death_penalty;
     copy_dynamic_memory(memory, dynamic, vm.header.staticmem_addr);
     memcpy(vm.stack, stack, s->sp * 2u);
     vm.pc = vm.rom + s->pc;

@@ -15,7 +15,7 @@ typedef enum { Z_BUSY, Z_PROMPT, Z_ENDED, Z_RECOVERED } ZResult;
 typedef struct {
     uint32_t pc, random;
     uint16_t sp, bp, input, parse;
-    bool waiting;
+    bool waiting, death_penalty;
 } ZResume;
 
 typedef struct {
@@ -60,6 +60,7 @@ uint32_t z_attr_mask(unsigned object);
 size_t z_property(unsigned object, unsigned property, const uint8_t **bytes);
 void z_set_difficulty(unsigned options);
 unsigned z_difficulty(void);
+bool z_death_penalty(void);
 unsigned z_carrying_capacity_bonus(void);
 bool z_lantern_has_fuel(void);
 unsigned z_lantern_turns_remaining(void);
