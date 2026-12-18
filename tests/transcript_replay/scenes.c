@@ -3,6 +3,11 @@
 #include "story/zork3/ids.h"
 #include "story/zork2/ids.h"
 #include "scenes.h"
+#include "room_art.h"
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wunused-const-variable"
+#include "story/zork2/oak_lock_art.h"
+#pragma GCC diagnostic pop
 
 static unsigned qa_marker_count, qa_bad_marker_bounds;
 static unsigned qa_scene_checks, qa_target_checks;
@@ -244,6 +249,15 @@ static bool focus_allowlisted(unsigned chapter_id, unsigned room, unsigned objec
 
 static unsigned qa_box_mismatch;
 
+// The key's shaft must meet the frame-mounted lock on the Dreary side.
+static void qa_check_oak_key_anchor(unsigned room, unsigned object) {
+    if (chapter != 1 || room != ZORK2_DREARY_ROOM || object != ZORK2_RUSTY_IRON_KEY ||
+        z_parent(object) != ZORK2_KEYHOLE_108) return;
+    assert(qa_visual_seen && qa_visual_kind == 0);
+    assert(qa_visual_rect[0] < 102 && qa_visual_rect[0] + qa_visual_rect[2] >= 102);
+    assert(qa_visual_rect[1] <= 55 && qa_visual_rect[1] + qa_visual_rect[3] >= 55);
+}
+
 static void qa_check_jewel_cage_anchor(unsigned room, unsigned object) {
     if (chapter != 2 || (room != ZORK3_JEWEL_PRESENT && room != ZORK3_JEWEL_947) ||
         object != ZORK3_STEEL_CAGE) return;
@@ -287,6 +301,7 @@ void audit_scene_target_boxes(void) {
         qa_box_object = qa_visual_object = 0;
         assert(visual_qa_render_focus_frame(chapter, room_id, object));
         qa_check_jewel_cage_anchor(room_id, object);
+        qa_check_oak_key_anchor(room_id, object);
         if (chapter == 0 && room_id == ZORK1_EAST_WEST_PASSAGE && object == ZORK1_STAIRS) {
             assert(qa_box_rect[0] >= 60 && qa_box_rect[0] <= 63);
             assert(qa_box_rect[1] >= 28 && qa_box_rect[1] <= 32);
@@ -550,6 +565,7 @@ static void export_recent_focus_frames(void) {
         if (chapter == 0 && room == ZORK1_LIVING_ROOM) states = 6;
         if (chapter == 0 && room == ZORK1_CYCLOPS_ROOM) states = 3;
         if (chapter == 1 && room == ZORK2_CRYPT_ANTEROOM) states = 2;
+        if (chapter == 1 && (room == ZORK2_TINY_ROOM || room == ZORK2_DREARY_ROOM)) states = 4;
         if (chapter == 2 && (room == ZORK3_MUSEUM_ENTRANCE || room == ZORK3_MUSEUM_ENTRANCE_ALT ||
             room == ZORK3_MUSEUM_ENTRANCE_PRESENT || room == ZORK3_TECHNOLOGY_PAST ||
             room == ZORK3_TECHNOLOGY_947 || room == ZORK3_TECHNOLOGY_PRESENT ||
@@ -570,6 +586,10 @@ static void export_recent_focus_frames(void) {
                 poke_global(ZORK1_CYCLOPS_PASSABLE, state != 0);
             } else if (chapter == 1 && room == ZORK2_CRYPT_ANTEROOM) {
                 objects[0] = ZORK2_CRYPT_DOOR; attrs[0] = ATTR_OPEN; count = 1;
+            } else if (chapter == 1 && states == 4) {
+                objects[0] = ZORK2_OAK_DOOR; attrs[0] = ATTR_OPEN;
+                objects[1] = room == ZORK2_TINY_ROOM ? ZORK2_METAL_LID_112 : ZORK2_METAL_LID_109;
+                attrs[1] = ATTR_OPEN; count = 2;
             } else if (chapter == 2 && states == 4) {
                 objects[0] = ZORK3_STONE_DOOR; attrs[0] = ATTR_OPEN;
                 objects[1] = ZORK3_WOODEN_DOOR_82; attrs[1] = ATTR_OPEN; count = 2;
@@ -619,6 +639,15 @@ static void export_recent_focus_frames(void) {
                 memset(qa_visual_rect, 0, sizeof(qa_visual_rect));
                 assert(visual_qa_render_focus_frame(chapter, room, object));
                 qa_check_jewel_cage_anchor(room, object);
+                qa_check_oak_key_anchor(room, object);
+                if (chapter == 1 && ((room == ZORK2_TINY_ROOM && object == ZORK2_KEYHOLE_130) ||
+                    (room == ZORK2_DREARY_ROOM && object == ZORK2_KEYHOLE_108))) {
+                    int x = room == ZORK2_TINY_ROOM ? 137 : 102;
+                    int y = 55;
+                    // Opening the cover exposes the same fixed backplate.
+                    Color expected = (state & 2) ? oak_plate_pixels[22] : oak_lid_pixels[22];
+                    assert(visual_qa_pixel(x, y) == (expected & 0x7fff));
+                }
                 int x = qa_box_rect[0], y = qa_box_rect[1], w = qa_box_rect[2], h = qa_box_rect[3];
                 bool reported = qa_box_seen && qa_visual_seen && qa_box_object == object && qa_visual_object == object;
                 bool bounds = reported && x >= 0 && y >= 15 && w > 0 && h > 0 && x + w <= SCREEN_W && y + h <= 91;

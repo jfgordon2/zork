@@ -5,6 +5,7 @@
 #include "../../scene_art.h"
 #include "../../scenes.h"
 #include "../../ui/theme.h"
+#include "oak_lock_art.h"
 
 // Zork II's additions to a room scene: the menhir, the bucket and balloon,
 // the stands' spheres, the cage's gas, the finale's glow, and what containers hold.
@@ -294,24 +295,28 @@ static void draw_zork2_cage(void) {
     fill(0, 87, SCREEN_W, 3, RGB(73, 91, 95));
 }
 
-static void focus_z2_oak_door(unsigned room, unsigned focused) {
+// Both views use the same shield plate and hinged cover. The frame and leaf
+// are assembled from shared artwork in tools/build_oak_door.py.
+static void draw_z2_oak_door_hardware(unsigned room, unsigned focused) {
     bool tiny = room == ZORK2_TINY_ROOM;
     bool open = z_attr(ZORK2_OAK_DOOR, ATTR_OPEN);
-    // The hardware is painted into the shared door views. Follow the leaf as
-    // it swings into the Dreary Room without drawing a second lock or grille.
+    unsigned lid = tiny ? ZORK2_METAL_LID_112 : ZORK2_METAL_LID_109;
+    unsigned keyhole = tiny ? ZORK2_KEYHOLE_130 : ZORK2_KEYHOLE_108;
+    int x = tiny ? 135 : 100, y = 51;
+    bool lid_open = z_attr(lid, ATTR_OPEN);
+    draw_masked_pixels(x, y, oak_plate.width, oak_plate.height, oak_plate.pixels, !tiny);
+    const SceneSprite *cover = lid_open ? &oak_lid_up : &oak_lid;
+    draw_masked_pixels(x, lid_open ? y - 8 : y, cover->width, cover->height, cover->pixels, !tiny);
     if (focused == ZORK2_OAK_DOOR) {
-        if (tiny) focus_feature_box(focused, open ? 170 : 136, 19, open ? 17 : 50, 69, 3);
-        else focus_feature_box(focused, open ? 8 : 30, 19, open ? 25 : 50, 69, 3);
+        if (tiny) focus_feature_box(focused, open ? 163 : 141, 23, open ? 15 : 37, 62, 3);
+        else focus_feature_box(focused, open ? 38 : 63, open ? 16 : 23, open ? 25 : 36, open ? 75 : 62, 3);
     }
     if (focused == ZORK2_BARRED_WINDOW) {
-        if (tiny) focus_feature_box(focused, open ? 173 : 148, 32, open ? 9 : 25, 15, 2);
-        else focus_feature_box(focused, open ? 15 : 43, 32, open ? 10 : 23, 15, 2);
+        if (tiny) focus_feature_box(focused, open ? 167 : 152, open ? 36 : 34, open ? 6 : 15, 12, 2);
+        else focus_feature_box(focused, open ? 44 : 73, open ? 31 : 34, open ? 10 : 15, 12, 2);
     }
-    if (focused == (tiny ? ZORK2_KEYHOLE_130 : ZORK2_KEYHOLE_108) ||
-        focused == (tiny ? ZORK2_METAL_LID_112 : ZORK2_METAL_LID_109)) {
-        if (tiny) focus_feature_box(focused, 128, 55, 12, 15, 2);
-        else focus_feature_box(focused, open ? 14 : 48, 48, open ? 9 : 9, 12, 2);
-    }
+    if (focused == keyhole || focused == lid)
+        focus_feature_box(focused, x, focused == lid && lid_open ? y - 8 : y, 5, 9, 2);
 }
 
 static void draw_z2_door_cobwebs(unsigned room) {
@@ -393,7 +398,7 @@ static void draw_zork2_cues(unsigned room, const Targets *targets, unsigned focu
                            collar->pixels + front * width, false);
         if (focused == ZORK2_DOG_COLLAR) focus_feature_box(ZORK2_DOG_COLLAR, x, y, width, height, 3);
     }
-    if (room == ZORK2_TINY_ROOM || room == ZORK2_DREARY_ROOM) focus_z2_oak_door(room, focused);
+    if (room == ZORK2_TINY_ROOM || room == ZORK2_DREARY_ROOM) draw_z2_oak_door_hardware(room, focused);
     if (room == ZORK2_ODDLY_ANGLED_ROOM_202 || room == ZORK2_ODDLY_ANGLED_ROOM_121 ||
         room == ZORK2_ODDLY_ANGLED_ROOM_242 || room == ZORK2_ODDLY_ANGLED_ROOM_75 ||
         room == ZORK2_ODDLY_ANGLED_ROOM_95 || room == ZORK2_ODDLY_ANGLED_ROOM_142 ||
@@ -664,7 +669,7 @@ static const RoomItem zork2_items[] = {
 static const ItemPlacement zork2_placements[] = {
     {ZORK2_INSIDE_THE_BARROW, ZORK2_LAMP, ZORK2_INSIDE_THE_BARROW, {80, 82}, true, NULL},
     {ZORK2_INSIDE_THE_BARROW, ZORK2_SWORD, ZORK2_INSIDE_THE_BARROW, {146, 85}, true, NULL},
-    {ZORK2_DREARY_ROOM, ZORK2_RUSTY_IRON_KEY, ZORK2_KEYHOLE_108, {52, 49}, false, NULL},
+    {ZORK2_DREARY_ROOM, ZORK2_RUSTY_IRON_KEY, ZORK2_KEYHOLE_108, {96, 58}, false, NULL},
     {ZORK2_NARROW_LEDGE, ZORK2_ZORKMID_COIN, ZORK2_NARROW_LEDGE, {53, 66}, true, NULL},
     {ZORK2_BANK_SMALL_ROOM, ZORK2_SAFETY_DEPOSIT_BOX, ZORK2_GNOME_OF_ZURICH, {153, 82}, true, NULL},
     {ZORK2_GAZEBO_16, ZORK2_PLACE_MAT, ZORK2_TABLE_178, {63, 63}, false, &ArtPlaceMatTable},
@@ -674,7 +679,7 @@ static const ItemPlacement zork2_placements[] = {
     {ZORK2_GAZEBO_16, ZORK2_TEAPOT, ZORK2_TABLE_178, {48, 61}, true, &ArtTeapotTable},
     {ZORK2_GUARDED_ROOM, ZORK2_LIZARD, ZORK2_GUARDED_ROOM, {175, 59}, false, NULL},
     {ZORK2_TINY_ROOM, ZORK2_PLACE_MAT, ZORK2_TINY_ROOM, {160, 84}, false, NULL},
-    {ZORK2_TINY_ROOM, ZORK2_LETTER_OPENER, ZORK2_KEYHOLE_130, {133, 55}, false, &ArtLetterOpenerInserted},
+    {ZORK2_TINY_ROOM, ZORK2_LETTER_OPENER, ZORK2_KEYHOLE_130, {132, 57}, false, &ArtLetterOpenerInserted},
     {ZORK2_CHAIRMANS_OFFICE, ZORK2_BANK_PORTRAIT, ZORK2_CHAIRMANS_OFFICE, {125, 59}, false, &ArtPortraitBanker},
     {ZORK2_DREARY_ROOM, ZORK2_SAPPHIRE_SPHERE, ZORK2_DREARY_ROOM, {143, 66}, false, NULL},
     {ZORK2_LIBRARY, ZORK2_PURPLE_BOOK, ZORK2_LIBRARY, {67, 82}, true, NULL},
@@ -783,8 +788,8 @@ static const RoomAnchor zork2_anchors[] = {
     {ZORK2_DEEP_FORD, ZORK2_CHASM, 7, 18, 226, 67},
     {ZORK2_DEEP_FORD, ZORK2_STREAM, 9, 67, 222, 17},
     {ZORK2_LEDGE_IN_RAVINE, ZORK2_CHASM, 2, 20, 50, 68},
-    {ZORK2_DREARY_ROOM, ZORK2_NARROW_CRACK, 210, 19, 21, 54},
-    {ZORK2_DREARY_ROOM, ZORK2_TABLE_251, 80, 58, 90, 30},
+    {ZORK2_DREARY_ROOM, ZORK2_NARROW_CRACK, 189, 16, 20, 60},
+    {ZORK2_DREARY_ROOM, ZORK2_TABLE_251, 103, 58, 76, 30},
     {ZORK2_DRAGON_ROOM, ZORK2_BRIDGE, 1, 43, 88, 46}, // curved span and its stone supports
     {ZORK2_STONE_BRIDGE, ZORK2_BRIDGE, 60, 40, 130, 49},
     {ZORK2_STONE_BRIDGE, ZORK2_CHASM, 1, 20, 57, 69},
