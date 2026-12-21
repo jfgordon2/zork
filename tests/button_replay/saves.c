@@ -38,7 +38,16 @@ static void check_recovered_turn_save(void) {
     expect_screen(EXPLORE);
     require(has_progress && here.room_object == saved_room && z_global(2) == saved_moves,
             "restore did not recover the saved prompt and save status");
-    require(transcript_used >= saved_size && !memcmp(transcript, saved_transcript, saved_size),
+    render();
+    int notice_x = (SCREEN_W - label_width("Game restored.")) / 2;
+    require(frame_has_label(notice_x, 59, "Game restored.", UI_FOCUS_TEXT), "missing restore notice");
+    require(text_has(response, "Nothing was dropped.") && !text_has(response, "> drop all"),
+            "restore did not display the saved reply");
+    tap_button('t');
+    render();
+    require(!frame_has_label(notice_x, 59, "Game restored.", UI_FOCUS_TEXT), "restore notice survived input");
+    tap_button('t');
+    require(transcript_used == saved_size && !memcmp(transcript, saved_transcript, saved_size),
             "restore lost the story log through the failed command");
     require(world_graph_encode(&graph, restored_graph, sizeof(restored_graph)) == saved_graph_size &&
             !memcmp(encoded_graph, restored_graph, saved_graph_size),

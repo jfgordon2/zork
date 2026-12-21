@@ -35,6 +35,8 @@ unsigned transcript_page_count(void);
 // Where a room's own description starts in a reply: its name heading, or the
 // darkness line for TRANSCRIPT_ROOM_DARKNESS. NULL if the reply has none.
 const char *transcript_room_heading(const char *line, uint8_t marker, const char *room_name);
+// Latest reply without the command line, or an empty string if unavailable.
+const char *transcript_last_reply(void);
 // The pinned room description, starting at the room's heading when it can be found.
 const char *transcript_room_text(const char *room_name);
 

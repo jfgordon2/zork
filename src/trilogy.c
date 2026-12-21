@@ -54,7 +54,14 @@ TurnStatus status;
 static MenuCursor pause_origin;
 static unsigned dead_end_choice;
 static unsigned save_notice_frames;
-static bool save_succeeded;
+typedef enum { GAME_SAVED, GAME_RESTORED, SAVE_FAILED } SaveNotice;
+static SaveNotice save_notice;
+
+static void show_save_notice(SaveNotice notice) {
+    save_notice = notice;
+    save_notice_frames = notice == SAVE_FAILED ? 180 : 90;
+}
+
 static MenuCursor object_origin, room_menu_origin, category_origin, argument_origin, speech_origin;
 static bool verb_is_bag;
 TRILOGY_INTERNAL bool has_progress;
@@ -224,6 +231,7 @@ TRILOGY_INTERNAL void transcript_clear(void) {
 
 TRILOGY_INTERNAL void reset_run_state(bool clear_text) {
     control_tips_reset();
+    save_notice_frames = 0;
     award_attempt = 0;
     award_notice_frames = 0;
     pause_origin = (MenuCursor){EXPLORE, 0};
@@ -395,7 +403,7 @@ TRILOGY_INTERNAL void restore_saved_game(void) {
         // save_read restores the cached Royal Puzzle diagram with the story snapshot.
         status.finished_prompt = status.successful_ending = false;
         has_progress = true;
-        set_response("Saved game restored.");
+        text_reset();
         status.busy = true;
         nav.screen = EXPLORE;
     } else {
@@ -498,8 +506,7 @@ static void begin_story(bool restore) {
     const Chapter *data = &chapters[here.chapter];
     start_chapter_story(data->story, (size_t)(data->end - data->story), &io);
     has_progress = restore && restore_progress();
-    if (has_progress) set_response("Saved game restored.");
-    else if (restore) set_response("Save could not be read. A new game is starting.\n\n");
+    if (restore && !has_progress) set_response("Save could not be read. A new game is starting.\n\n");
     // A restored game replaces the opening reply, credits and all.
     drop_opening_banner = !has_progress;
     status.busy = true;
@@ -778,6 +785,19 @@ TRILOGY_INTERNAL void complete_turn(void) {
         if (transcript_room_heading(response, automatic, here.room_name)) room_marker = automatic;
     }
     transcript_record_entry(room_marker);
+    if (restore_completed) {
+        // A prompt snapshot emits no new reply. Display the saved one without
+        // processing it as a new turn or duplicating it in the story log.
+        if (!response_size) {
+            const char *reply = transcript_last_reply();
+            if (!*reply || text_equal(reply, "Saved game restored.")) reply = room_entry_text();
+            unsigned length = 0;
+            while (reply[length]) length++;
+            story_pages_append(reply, length);
+            text_pages();
+        }
+        show_save_notice(GAME_RESTORED);
+    }
     if (cue != AUDIO_CUE_NONE) {
         audio_set_track(current_audio_track());
         audio_play_story_cue(cue);
@@ -1176,9 +1196,12 @@ TRILOGY_INTERNAL void render(void) {
     if (nav.screen == EXPLORE && !status.busy && !award_notice_frames && !save_notice_frames)
         draw_control_tip(carried.count != 0);
     if (save_notice_frames) {
-        const char *message = save_succeeded ? "Game saved." : "Could not save this game.";
+        static const char *const messages[] = {
+            [GAME_SAVED] = "Game saved.", [GAME_RESTORED] = "Game restored.", [SAVE_FAILED] = "Could not save this game."
+        };
+        const char *message = messages[save_notice];
         int width = label_width(message) + 20;
-        box((SCREEN_W - width) / 2, 53, width, 19, UI_INK, save_succeeded ? UI_GOLD : UI_WARNING);
+        box((SCREEN_W - width) / 2, 53, width, 19, UI_INK, save_notice == SAVE_FAILED ? UI_WARNING : UI_GOLD);
         label((SCREEN_W - width) / 2 + 10, 59, message, UI_FOCUS_TEXT);
     }
 }
@@ -1420,8 +1443,8 @@ static InputFeedback handle_pause(void) {
         case 0: resume_from_pause(); break;
         case 1: transcript_page = 0; nav.screen = STORY_LOG; break;
         case 2: {
-            save_succeeded = write_progress();
-            save_notice_frames = save_succeeded ? 90 : 180;
+            bool save_succeeded = write_progress();
+            show_save_notice(save_succeeded ? GAME_SAVED : SAVE_FAILED);
             audio_play_ui_cue(save_succeeded ? AUDIO_CUE_SAVED : AUDIO_CUE_ERROR);
             resume_from_pause();
             return INPUT_ACTION_CUE;

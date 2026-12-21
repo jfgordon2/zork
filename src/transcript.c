@@ -169,13 +169,23 @@ const char *transcript_room_heading(const char *line, uint8_t marker, const char
     return NULL;
 }
 
-const char *transcript_room_text(const char *room_name) {
-    if (!room_entry || !transcript_expand_entry(room_entry - 1))
-        return "Room description unavailable. Choose Look in Room actions for a fresh description.";
+static const char *expanded_reply(void) {
     const char *line = transcript_expanded;
     if (line[0] == '>' && line[1] == ' ')
         while (*line && *line != '\n') line++;
     while (*line == '\n') line++;
+    return line;
+}
+
+const char *transcript_last_reply(void) {
+    if (!transcript_count || !transcript_expand_entry(transcript_count - 1)) return "";
+    return expanded_reply();
+}
+
+const char *transcript_room_text(const char *room_name) {
+    if (!room_entry || !transcript_expand_entry(room_entry - 1))
+        return "Room description unavailable. Choose Look in Room actions for a fresh description.";
+    const char *line = expanded_reply();
     uint8_t marker = transcript[transcript_start[room_entry - 1]];
     if (marker == TRANSCRIPT_ROOM_DESCRIPTION || marker == TRANSCRIPT_ROOM_DARKNESS) {
         const char *heading = transcript_room_heading(line, marker, room_name);

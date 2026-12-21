@@ -574,7 +574,10 @@ void check_puzzle_restore(void) {
     require(audio_take_ui_cue() == AUDIO_CUE_SAVED, "successful restore did not cue completion");
     expect_screen(EXPLORE);
     require(here.room_object == room && z_global(2) == turns && z_global(1) == score &&
-            text_has(response, "Saved game restored."), "Restore did not recover the Royal Puzzle state");
+            !text_has(response, "Saved game restored."), "Restore did not recover the Royal Puzzle state");
+    render();
+    require(frame_has_label((SCREEN_W - label_width("Game restored.")) / 2, 59,
+            "Game restored.", UI_FOCUS_TEXT), "missing puzzle restore notice");
 }
 
 void check_carrying_capacity_setting(void) {
