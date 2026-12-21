@@ -340,11 +340,12 @@ unsigned dial_value(const Dial *dial) {
     return value;
 }
 
-void dial_draw(const Dial *dial, const char *name) {
+void dial_draw(const Dial *dial, const char *name, const MenuSentence *sentence) {
     header(name, NULL);
     fill(0, ART_Y, SCREEN_W, FOOT_Y - ART_Y, UI_PANEL);
     bool year = dial->count > 1;
-    label(12, 33, year ? "Choose a year" : "Choose a dial position", UI_PAPER);
+    if (sentence) draw_menu_sentence(12, 33, sentence);
+    else label(12, 33, year ? "Choose a year" : "Choose a dial position", UI_PAPER);
     for (unsigned i = 0; i < dial->count; i++) {
         bool active = i == dial->cursor;
         int x = 106 - (year ? 36 : 0) + i * 36;

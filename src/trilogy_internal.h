@@ -96,6 +96,7 @@ extern bool menu_prefill, menu_prefill_finished;
 extern bool primary_menu_refresh_needed;
 extern MenuFilterKey menu_filter_key;
 extern Keyboard keyboard;
+extern Dial dial;
 extern unsigned page_before_review;
 extern char pending_command[COMMAND_SIZE];
 extern const RoomOption room_options[ROOM_OPTION_COUNT];

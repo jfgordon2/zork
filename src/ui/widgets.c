@@ -231,3 +231,19 @@ void draw_award_star(int x, int y) {
         for (unsigned col = 0; col < 5; col++)
             if (rows[row] & (1u << col)) pixel(x + col, y + row, UI_GOLD);
 }
+
+static const char *sentence_middle(const MenuSentence *sentence) {
+    return sentence->open ? "..." : sentence->live;
+}
+
+int menu_sentence_width(const MenuSentence *sentence) {
+    return label_width(sentence->before) + label_width(sentence_middle(sentence)) + label_width(sentence->after);
+}
+
+void draw_menu_sentence(int x, int y, const MenuSentence *sentence) {
+    label(x, y, sentence->before, UI_GOLD);
+    x += label_width(sentence->before);
+    label(x, y, sentence_middle(sentence), sentence->open ? UI_DIM : UI_PAPER);
+    x += label_width(sentence_middle(sentence));
+    label(x, y, sentence->after, UI_GOLD);
+}

@@ -822,3 +822,90 @@ void check_header_origins(void) {
     require(frame_has_label(233 - label_width("Speak"), 4, "Speak", UI_DIM), "Say did not name Speak");
     for (unsigned i = 0; i < 4 && nav.screen != EXPLORE; i++) tap_button('b');
 }
+
+static void open_named_target(const char *want, bool bag) {
+    for (unsigned i = 0; i < 8 && nav.screen != EXPLORE; i++) tap_button('b');
+    expect_screen(EXPLORE);
+    if (bag) tap_button('s');
+    else {
+        open_room_actions();
+        room_option("Nearby objects");
+    }
+    const Targets *list = bag ? &carried : &here.nearby;
+    unsigned row = 0;
+    for (; row < list->count; row++) {
+        char name[Z_NAME_MAX];
+        story_name(here.chapter, list->id[row], name);
+        if (!strcmp(name, want)) break;
+    }
+    require(row < list->count, "the target for the sentence title was missing");
+    select_row(row);
+    tap_button('a');
+    expect_screen(VERBS);
+}
+
+static void select_action_named(const char *want) {
+    unsigned row = 0;
+    while (row < action_count && strcmp(action_list[row].name, want)) row++;
+    require(row < action_count, "the action for the sentence title was missing");
+    select_row(row);
+    render();
+}
+
+static bool title_reads(int x, int y, const char *before, const char *middle, Color middle_color) {
+    return frame_has_label(x, y, before, UI_GOLD) &&
+           frame_has_label(x + label_width(before), y, middle, middle_color);
+}
+
+// Menu titles show the command being built: chosen words in gold, the highlighted
+// choice in paper, and "..." where a later menu fills the gap.
+void check_menu_sentence_titles(void) {
+    fixture = "menu sentence titles";
+    fixture_line = 0;
+    replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "open gold coffin", 1);
+    open_named_target("Torch", true);
+    select_action_named("Examine");
+    require(frame_has_label(8, TEXT_Y + 3, "Examine torch", UI_PAPER), "a direct action's title was not its command");
+    select_action_named("Put in...");
+    require(title_reads(8, TEXT_Y + 3, "Put torch in ", "...", UI_DIM), "a picker row did not leave a gap");
+    tap_button('a');
+    expect_screen(SECOND_OBJECT);
+    for (unsigned row = 0; row < second.count; row++) {
+        char name[Z_NAME_MAX];
+        story_name(here.chapter, second.id[row], name);
+        if (strcmp(name, "Gold coffin")) continue;
+        select_row(row);
+        render();
+    }
+    require(title_reads(8, TEXT_Y + 3, "Put torch in ", "gold coffin", UI_PAPER),
+            "the highlighted target did not fill the title's gap");
+
+    replay_route_commands(1, "tests/fixtures/zork2-button-route.tsv", 4372, "robot, go East", 1);
+    open_named_target("Robot", false);
+    select_action_named("Give orders...");
+    require(title_reads(8, TEXT_Y + 3, "Robot, ", "...", UI_DIM), "Give orders did not name who is ordered");
+    tap_button('a');
+    expect_screen(ORDERS_MENU);
+    select_action_named("Go toward...");
+    require(title_reads(8, TEXT_Y + 3, "Robot, go ", "...", UI_DIM), "an order picker did not leave a gap");
+    tap_button('a');
+    expect_screen(HEADING);
+    select_row(1);
+    render();
+    require(title_reads(8, TEXT_Y + 3, "Robot, go ", "east", UI_PAPER), "the highlighted direction did not fill the gap");
+
+    replay_route_commands(2, "tests/fixtures/zork3-button-route.tsv", 15, "master, turn dial to 6", 1);
+    open_named_target("Dungeon master", false);
+    select_action_named("Give orders...");
+    tap_button('a');
+    select_action_named("Turn dial...");
+    tap_button('a');
+    expect_screen(DIAL);
+    tap_button('u');
+    render();
+    char digit[8];
+    number(digit, (int)dial_value(&dial));
+    require(title_reads(12, 33, "Master, turn dial to ", digit, UI_PAPER), "the dial did not show its order");
+    for (unsigned i = 0; i < 8 && nav.screen != EXPLORE; i++) tap_button('b');
+    puts("Menu titles showed the command being built.");
+}
