@@ -32,7 +32,7 @@ Press **Select** to open the Bag. The header shows the weight of your gear and h
 
 ## Adjust difficulty
 
-Choose **Start → Game → Adjust difficulty**. Use **Up / Down** to move and **A** to toggle an option. The settings apply immediately and are remembered across all three chapters. Each starts off for a new cartridge.
+Choose **Start → Game → Adjust difficulty**. Use **Up / Down** to move and **A** to toggle an option. The settings apply immediately and are remembered across all three chapters. Each starts off for a new cartridge. An option the current chapter ignores, such as **Gentler thief** outside Zork I or **Forgiving deaths** in Zork III, is dimmed with the chapters it applies to, and the cursor steps over it.
 
 - **Increased carrying capacity** adds 25 units to the pickup limit. Injuries still reduce your available capacity.
 - **Predictable pickups** removes ordinary pickup fumbles when you are holding many items. Weight and the Wizard’s Fumble spell still apply.
@@ -93,13 +93,13 @@ An unlock notice appears briefly during play. Earned achievements save automatic
 
 Choose **Start → Game → Save game** before quitting or switching chapters. A brief notice confirms the save while you stay on the same page or menu. Each story has its own in-game save slot. **Continue saved game** restores the story and exploration history when the save matches the cartridge’s format. If a ROM update changes the save format, start a new game or keep using the earlier ROM with that save. On an emulator, keep the cartridge's `.sav` file with the ROM when moving it between devices.
 
-At the end of any chapter, press **A** on the last story page to open the on-screen **Restart / Restore / Quit** menu. Use the D-pad to choose and **A** to confirm.
+At the end of any chapter, press **A** on the last story page to open the on-screen menu: **Restore saved game**, **Restart chapter** and **Return to trilogy**, in the same order as a run that can't be won. **Restore saved game** is dimmed and skipped when the chapter has no save. Use the D-pad to choose and **A** to confirm.
 
 ## Runs that can't be won
 
 Some actions leave a chapter impossible to finish. When a command does that, a **This run can't be won** box appears over the room with the reason, where achievement notices show. The drawer below offers:
 
-- **Restore last save**, with how many turns ago you saved. It is dimmed when the chapter has no save.
+- **Restore saved game**, with how many turns ago you saved. It is dimmed when the chapter has no save.
 - **Restart chapter**, to begin the chapter again.
 - **Continue anyway**, to keep playing. The same reason won't alert again.
 

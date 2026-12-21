@@ -369,7 +369,7 @@ void speech_draw(const SpeechPicker *speech, bool showing_words) {
     unsigned spoken_count = speech->spoken_count, word_count = speech->word_count;
     bool delete_focused = speech->delete_focused;
     speech_phrase(speech, phrase);
-    header(word_titles[speech->mode], NULL);
+    header(word_titles[speech->mode], "Speak");
     fill(0, ART_Y, SCREEN_W, FOOT_Y - ART_Y, UI_PANEL);
     box(6, 22, 228, 23, UI_INK, UI_LINE);
     paragraph(12, 26, 216, 2, *phrase ? phrase : "Choose words, then press Start.", *phrase ? UI_PAPER : UI_DIM);

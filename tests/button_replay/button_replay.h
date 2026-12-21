@@ -255,6 +255,8 @@ void check_story_log_pagination(void);
 void check_long_story_log_entry(void);
 void check_last_response_paging(void);
 void check_story_text_hangs_verse(void);
+void check_chapter_difficulty_rows(void);
+void check_header_origins(void);
 void check_six_word_command(void);
 void check_command_keyboard(void);
 void check_content_clipping(void);

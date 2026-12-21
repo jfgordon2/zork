@@ -30,6 +30,14 @@ bool text_equal(const char *a, const char *b) {
     return text_lower(*a) == text_lower(*b);
 }
 
+bool command_reads(const char *command) {
+    while (*command == ' ') command++;
+    static const char verb[] = "read ";
+    for (unsigned i = 0; verb[i]; i++)
+        if (text_lower(command[i]) != verb[i]) return false;
+    return true;
+}
+
 bool append_text(char *out, unsigned capacity, const char *text) {
     unsigned i = 0;
     while (i < capacity && out[i]) i++;

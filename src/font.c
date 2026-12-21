@@ -149,7 +149,9 @@ const char *wrap_line(const char *text, int width, const char **line_end) {
 // Story text set out in lines (a poem, a commandment, a list) keeps each
 // line's first letter at the left edge: a row that continues such a line is
 // indented. A line counts when it fits in two rows and sits in a run of at
-// least STORY_VERSE_RUN such lines, which room descriptions never form.
+// least STORY_VERSE_RUN such lines. Room descriptions with a few short
+// paragraphs and item lines form such runs too, so callers ask for this only
+// for text the player read.
 enum { STORY_HANG = 12, STORY_VERSE_RUN = 4 };
 
 static const char *source_line_start(const char *base, const char *p) {
@@ -189,18 +191,19 @@ static bool set_in_lines(const char *base, const char *line, int width) {
     return false;
 }
 
-const char *story_wrap_line(const char *base, const char *text, int width, const char **line_end, int *indent) {
+const char *story_wrap_line(const char *base, const char *text, int width, bool verse, const char **line_end,
+                            int *indent) {
     const char *start = source_line_start(base, text);
     while (*start == ' ' && start < text) start++;
-    *indent = text > start && set_in_lines(base, start, width) ? STORY_HANG : 0;
+    *indent = verse && text > start && set_in_lines(base, start, width) ? STORY_HANG : 0;
     return wrap_line(text, width - *indent, line_end);
 }
 
-void story_paragraph(int x, int y, int width, int lines, const char *base, const char *text, Color color) {
+void story_paragraph(int x, int y, int width, int lines, const char *base, const char *text, bool verse, Color color) {
     for (int row = 0; *text && row < lines; row++, y += 10) {
         const char *end;
         int indent;
-        const char *next = story_wrap_line(base, text, width, &end, &indent);
+        const char *next = story_wrap_line(base, text, width, verse, &end, &indent);
         int px = x + indent;
         while (text < end) px = letter(px, y, *text++, color, 1);
         text = next;
@@ -208,7 +211,21 @@ void story_paragraph(int x, int y, int width, int lines, const char *base, const
 }
 
 void paragraph(int x, int y, int width, int lines, const char *text, Color color) {
-    for (int row = 0; *text && row < lines; row++, y += 10) {
+    paragraph_spaced(x, y, width, lines, 10, text, color);
+}
+
+int paragraph_rows(const char *text, int width, int limit) {
+    int rows = 0;
+    while (*text && rows < limit) {
+        const char *end;
+        text = wrap_line(text, width, &end);
+        rows++;
+    }
+    return rows;
+}
+
+void paragraph_spaced(int x, int y, int width, int lines, int pitch, const char *text, Color color) {
+    for (int row = 0; *text && row < lines; row++, y += pitch) {
         const char *end;
         const char *next = wrap_line(text, width, &end);
         int px = x;

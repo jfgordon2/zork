@@ -62,7 +62,9 @@ void draw_achievements(void) {
     unsigned count = award_rows(rows);
     bool detail = nav.screen == ACHIEVEMENT_DETAIL;
     fill(0, 0, SCREEN_W, FOOT_Y, UI_INK);
-    header(detail ? "Achievement" : "Achievements", chapters[award_chapter].title);
+    // The right of the header names the screen these were opened from; the
+    // chapter being shown leads the gold line below.
+    header(detail ? "Achievement" : "Achievements", award_from_launcher ? "Trilogy" : "Game");
     if (detail) {
         unsigned id = rows[nav.selected];
         bool earned = award_earned(id);
@@ -84,7 +86,12 @@ void draw_achievements(void) {
 
     unsigned unlocked = award_unlocked_count(award_chapter);
     fill(0, ART_Y, SCREEN_W, 33, UI_BLACK);
-    label(8, 21, chapters[award_chapter].subtitle, UI_GOLD);
+    char chapter_line[64];
+    chapter_line[0] = 0;
+    append_text(chapter_line, sizeof chapter_line, chapters[award_chapter].title);
+    append_text(chapter_line, sizeof chapter_line, ": ");
+    append_text(chapter_line, sizeof chapter_line, chapters[award_chapter].subtitle);
+    label(8, 21, chapter_line, UI_GOLD);
     char progress[32], total[8];
     number(progress, unlocked);
     append_text(progress, sizeof(progress), "/");

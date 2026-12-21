@@ -406,8 +406,12 @@ void draw_world_map(const WorldGraph *graph, const WorldNode *nodes, unsigned co
         if (nodes[i].frontier) {
             text[0] = '?'; text[1] = 0;
         } else label_fn(nodes[i].room, text);
-        paragraph(x + 7, y + 3, WORLD_CELL_W - 11, 3, text,
-                  here ? MAP_HERE : nodes[i].frontier ? UI_DIM : UI_PAPER);
+        // Two rows fit the box at the usual spacing; a name that needs three
+        // (Volcano Near Wide Ledge, Museum Entrance 948) closes them up to fit.
+        int text_w = WORLD_CELL_W - 11;
+        int pitch = paragraph_rows(text, text_w, 3) > 2 ? 8 : 10;
+        paragraph_spaced(x + 7, y + 3, text_w, 3, pitch, text,
+                         here ? MAP_HERE : nodes[i].frontier ? UI_DIM : UI_PAPER);
         bool has_items = !nodes[i].frontier && (nodes[i].flags & WORLD_NODE_ITEMS);
         if (here) fill(x + 1, y + 2, 2, has_items ? WORLD_CELL_H_PIXELS - 12 : WORLD_CELL_H_PIXELS - 4, MAP_HERE);
         if (has_items) {

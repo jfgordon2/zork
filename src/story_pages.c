@@ -8,12 +8,14 @@ unsigned response_size;
 uint16_t page_offsets[STORY_PAGES_MAX];
 unsigned page_count, page;
 static bool text_truncated;
+bool response_is_reading;
 
 void story_pages_clear(void) {
     response_size = 0;
     response[0] = 0;
     page_count = page = 0;
     text_truncated = false;
+    response_is_reading = false;
 }
 
 void story_pages_append(const char *s, size_t size) {
@@ -58,11 +60,11 @@ void story_pages_drop_banner(void) {
     response_size -= to - from;
 }
 
-const char *next_story_page(const char *base, const char *line) {
+const char *next_story_page(const char *base, const char *line, bool verse) {
     for (unsigned row = 0; row < STORY_LINES && *line; row++) {
         const char *end;
         int indent;
-        line = story_wrap_line(base, line, 224, &end, &indent);
+        line = story_wrap_line(base, line, 224, verse, &end, &indent);
     }
     while (*line == '\n') line++;
     return line;
@@ -81,7 +83,7 @@ void text_pages(void) {
         page_count = page = 0;
         do {
             page_offsets[page_count++] = (uint16_t)(line - response);
-            line = next_story_page(response, line);
+            line = next_story_page(response, line, response_is_reading);
         } while (*line && page_count < sizeof(page_offsets) / sizeof(page_offsets[0]));
         if (!*line) return;
         response_size = page_offsets[page_count - 1];

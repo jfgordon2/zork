@@ -18,8 +18,9 @@ extern unsigned focus;
 extern bool show_room_text;
 extern unsigned room_text_page, room_text_pages;
 
-// The choices offered when a chapter ends.
-enum { FINISHED_OPTION_COUNT = 3 };
+// The choices offered when a chapter ends, in the dead end's order: Restore
+// first, dimmed and skipped when there is no save.
+enum { FINISHED_RESTORE, FINISHED_RESTART, FINISHED_RETURN, FINISHED_OPTION_COUNT };
 // The choices offered when a command leaves the chapter unwinnable.
 enum { DEAD_END_RESTORE, DEAD_END_RESTART, DEAD_END_CONTINUE, DEAD_END_OPTION_COUNT };
 
@@ -43,7 +44,7 @@ void draw_room_scene(unsigned focused);
 
 // reviewing shows the last response in place of the room text.
 void draw_explore(bool reviewing);
-void draw_finished_menu(void);
+void draw_finished_menu(bool can_restore);
 // The room with why the chapter can no longer be won where an achievement
 // notice shows, and the choices below. save describes the save to restore,
 // or is NULL when there is none.

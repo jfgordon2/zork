@@ -14,10 +14,13 @@ extern const DescriptionMode description_modes[DESCRIPTION_COUNT];
 unsigned current_description_mode(void);
 void draw_description_settings(void);
 
-// Difficulty: each row toggles one of the difficulty options.
-typedef struct { const char *name, *summary; unsigned option; } DifficultyChoice;
-enum { DIFFICULTY_COUNT = 9 };
+// Difficulty: each row toggles one of the difficulty options. chapters has a
+// bit for each chapter (1 << 0 for Zork I) the option changes; in any other
+// chapter its row is dimmed and the cursor steps over it.
+typedef struct { const char *name, *summary; unsigned option; uint8_t chapters; } DifficultyChoice;
+enum { DIFFICULTY_COUNT = 9, DIFFICULTY_ALL_CHAPTERS = 7 };
 extern const DifficultyChoice difficulty_choices[DIFFICULTY_COUNT];
+bool difficulty_row_applies(unsigned row);
 void draw_difficulty_settings(void);
 
 // Audio: music and sound effect levels.

@@ -17,16 +17,38 @@ const DescriptionMode description_modes[DESCRIPTION_COUNT] = {
     {"Superbrief", "Room name only.", "superbrief"},
 };
 const DifficultyChoice difficulty_choices[DIFFICULTY_COUNT] = {
-    {"Increased carrying capacity", "Carry 25 more units.", DIFFICULTY_CAPACITY},
-    {"Predictable pickups", "Skip ordinary pickup fumbles.", DIFFICULTY_PICKUPS},
-    {"Longer-lasting light", "Lantern, candles, and matches burn longer.", DIFFICULTY_LIGHT},
-    {"Gentler combat", "Softer hits and fewer hostile spells.", DIFFICULTY_COMBAT},
-    {"Gentler thief", "The thief leaves your light sources alone.", DIFFICULTY_THIEF},
-    {"More time in hazards", "Selected hazards advance more slowly.", DIFFICULTY_HAZARDS},
-    {"Keep belongings on death", "Your things stay with you when you die.", DIFFICULTY_BELONGINGS},
-    {"Forgiving deaths", "Keep your points when you die.", DIFFICULTY_FORGIVING_DEATHS},
-    {"Hint nudges", "Flags a room where a hint could help.", DIFFICULTY_HINTS},
+    {"Increased carrying capacity", "Carry 25 more units.", DIFFICULTY_CAPACITY, DIFFICULTY_ALL_CHAPTERS},
+    {"Predictable pickups", "Skip ordinary pickup fumbles.", DIFFICULTY_PICKUPS, DIFFICULTY_ALL_CHAPTERS},
+    {"Longer-lasting light", "Lantern, candles, and matches burn longer.", DIFFICULTY_LIGHT, DIFFICULTY_ALL_CHAPTERS},
+    {"Gentler combat", "Softer hits and fewer hostile spells.", DIFFICULTY_COMBAT, DIFFICULTY_ALL_CHAPTERS},
+    // Only Zork I has the thief.
+    {"Gentler thief", "The thief leaves your light sources alone.", DIFFICULTY_THIEF, 1},
+    {"More time in hazards", "Selected hazards advance more slowly.", DIFFICULTY_HAZARDS, DIFFICULTY_ALL_CHAPTERS},
+    {"Keep belongings on death", "Your things stay with you when you die.", DIFFICULTY_BELONGINGS,
+     DIFFICULTY_ALL_CHAPTERS},
+    // Zork III takes no points for dying.
+    {"Forgiving deaths", "Keep your points when you die.", DIFFICULTY_FORGIVING_DEATHS, 3},
+    {"Hint nudges", "Flags a room where a hint could help.", DIFFICULTY_HINTS, DIFFICULTY_ALL_CHAPTERS},
 };
+
+bool difficulty_row_applies(unsigned row) {
+    return row < DIFFICULTY_COUNT && (difficulty_choices[row].chapters & (1u << here.chapter));
+}
+
+// "Only in Zork I." or "Only in Zork I and II." for an option this chapter ignores.
+static void difficulty_chapters_note(char out[32], uint8_t mask) {
+    out[0] = 0;
+    append_text(out, 32, "Only in ");
+    bool first = true;
+    for (unsigned c = 0; c < 3; c++) {
+        if (!(mask & (1u << c))) continue;
+        // "Zork I" then " and II": the chapter titles share their first word.
+        append_text(out, 32, first ? chapters[c].title : chapters[c].title + 4);
+        if (first && (mask >> (c + 1))) append_text(out, 32, " and");
+        first = false;
+    }
+    append_text(out, 32, ".");
+}
 unsigned controls_tab;
 
 unsigned current_description_mode(void) {
@@ -80,16 +102,24 @@ void draw_difficulty_settings(void) {
         int y = ROW_TOP + (int)(i - first) * ROW_HEIGHT;
         bool active = i == nav.selected;
         bool checked = (options & difficulty_choices[i].option) != 0;
+        bool applies = difficulty_row_applies(i);
+        Color mark = applies ? UI_GOLD : UI_DIM;
         if (active) draw_selected_row(8, y, 224, ROW_HEIGHT - 1);
-        box(16, y + 3, 8, 8, checked ? UI_GOLD : UI_INK, checked ? UI_GOLD : UI_LINE);
+        box(16, y + 3, 8, 8, checked ? mark : UI_INK, checked ? mark : UI_LINE);
         if (checked) {
             pixel(18, y + 6, UI_INK);
             pixel(19, y + 7, UI_INK);
             pixel(20, y + 6, UI_INK);
             pixel(21, y + 5, UI_INK);
         }
-        label(30, y + 2, difficulty_choices[i].name, active ? UI_FOCUS_TEXT : UI_PAPER);
-        label(30, y + 11, difficulty_choices[i].summary, active ? UI_PAPER : UI_DIM);
+        char note[32];
+        const char *summary = difficulty_choices[i].summary;
+        if (!applies) {
+            difficulty_chapters_note(note, difficulty_choices[i].chapters);
+            summary = note;
+        }
+        label(30, y + 2, difficulty_choices[i].name, !applies ? UI_DIM : active ? UI_FOCUS_TEXT : UI_PAPER);
+        label(30, y + 11, summary, active && applies ? UI_PAPER : UI_DIM);
     }
     FOOTER({KEY_UP | KEY_DOWN, "Move", 0}, {KEY_A, "Toggle", 0}, {KEY_B, "Back", 0});
 }

@@ -452,6 +452,8 @@ const char *path_entry_warning(unsigned room, unsigned direction) {
     return screens()->entry_warning ? screens()->entry_warning(room, direction) : NULL;
 }
 
+static Navigation map_origin;
+
 void draw_map(void) {
     // The layout only changes when the map opens or L/R loads another room; panning
     // just moves the cursor, so reuse the rooms built last time.
@@ -483,7 +485,9 @@ void draw_map(void) {
     if (!warning) warning = unsteady_ground_warning();
     if (!warning && !preparation && world_route_len)
         warning = path_entry_warning(here.room_object, world_route_direction);
-    header(angled_room_number(here.chapter, map_room) ? "Maze history" : "Explored rooms", "Story");
+    // The right of the header names the screen the map was opened from.
+    const char *origin = map_origin.screen == PATHS ? "Paths" : "Story";
+    header(angled_room_number(here.chapter, map_room) ? "Maze history" : "Explored rooms", origin);
     char cue[32], destination[Z_NAME_MAX];
     const char *status = warning ? warning : preparation;
     if (!status && (!route_destination || (route_destination == world_selected &&
@@ -500,7 +504,7 @@ void draw_map(void) {
         if (!status) status = map_transfer_hint();
     }
     if (status) {
-        int divider = 233 - label_width("Story") - 6;
+        int divider = 233 - label_width(origin) - 6;
         fill(divider, 3, 1, 9, UI_LINE);
         int width = label_width(status);
         int right = divider - 5;
@@ -519,8 +523,6 @@ void draw_map(void) {
         {KEY_SELECT, "Curr", 0}
     );
 }
-
-static Navigation map_origin;
 
 void open_map(void) {
     map_origin = nav.screen == PATHS ? nav : (Navigation){PAUSE, 4};
