@@ -237,8 +237,9 @@ static void draw_symbols(const Keyboard *kb) {
     FOOTER({KEY_A, "Type", 0}, {KEY_START, "Send", DIM_IF(!kb->length, KEY_START)}, {KEY_B, "ABC", 0});
 }
 
+// The title shows the line the typed words are placed into, as speech_command sends it.
 static const char *const word_titles[] = {
-    [WORDS_SAY] = "Say", [WORDS_ANSWER] = "Answer", [WORDS_GREET] = "Greet"
+    [WORDS_SAY] = "Say \"...\"", [WORDS_ANSWER] = "Answer \"...\"", [WORDS_GREET] = "Hello ..."
 };
 static const char *const word_prompts[] = {
     [WORDS_SAY] = "Type or choose a word to say",

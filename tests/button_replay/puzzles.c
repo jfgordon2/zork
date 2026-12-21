@@ -119,6 +119,8 @@ void check_say_keyboard(void) {
     tap_button('a');
     expect_screen(SPEECH);
     require(keyboard.speaking && keyboard.mode == WORDS_SAY && !keyboard.length, "Say did not open an empty keyboard");
+    render();
+    require(frame_has_label(12, 4, "Say \"...\"", UI_PAPER), "Say's title did not show the line it fills");
     for (const char *letter = "hello"; *letter; letter++) {
         focus_command_letter((unsigned)(*letter - 'a'));
         tap_button('a');

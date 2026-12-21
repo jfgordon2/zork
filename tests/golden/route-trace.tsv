@@ -474,7 +474,7 @@ zork2-button-route.tsv	20	sw	144	0	2	2	187d7f15	5efb7c0d	815b33b7	01c51591	71dd2
 zork2-button-route.tsv	21	se	238	0	2	20	5e66c4f0	5e16bc3a	90d1c402	f3c8670d	8d253e49
 zork2-button-route.tsv	22	west	238	0	2	20	abfa6edd	529c4c2d	3903e61d	206c97ad	f2e3cb47
 zork2-button-route.tsv	23	look	238	0	2	20	1e141e02	4ce371ee	96e1cf93	01c6b7d7	d1fa84a2
-zork2-button-route.tsv	24	answer "well"	238	5	2	20	70f2344a	b2ad93c7	a3925993	55c09575	5b0994f7
+zork2-button-route.tsv	24	answer "well"	238	5	2	20	70f2344a	b2ad93c7	59e92596	55c09575	5b0994f7
 zork2-button-route.tsv	25	east	38	5	2	2	981590f5	7b903eca	16118a0f	c84dd62a	6ac22d09
 zork2-button-route.tsv	26	take pearl necklace	38	20	2	2	e9574112	c09647bc	da1cd56f	b2454131	61127f39
 zork2-button-route.tsv	27	east	119	20	2	7	1b483689	72139838	16edf133	e917aa62	9f6b6857
@@ -817,7 +817,7 @@ zork2-button-route.tsv	363	north	206	365	2	2	383448b0	fe2e47f8	ead6d40f	e515203a
 zork2-button-route.tsv	364	ne	144	365	2	2	fdc29699	54805336	e28748e1	4cfd14f2	d170dd1b
 zork2-button-route.tsv	365	south	159	365	2	20	828926d4	52ae7fb9	b8ce9a55	6393c83b	d7f70e00
 zork2-button-route.tsv	366	wave wand at menhir	159	365	2	20	dd39d084	88ccfc18	d44f34f4	020672d4	5fa1bdd6
-zork2-button-route.tsv	367	say "float"	159	365	2	20	0129f7ae	61056250	dc04a742	7c975821	f61173af
+zork2-button-route.tsv	367	say "float"	159	365	2	20	0129f7ae	61056250	abc14ff2	7c975821	f61173af
 zork2-button-route.tsv	368	sw	128	365	2	4	055d21d3	33db2223	d0e261ec	536a0030	1d90ddf5
 zork2-button-route.tsv	369	take collar	128	380	2	4	e9574112	98dcf898	ce47c668	fea59691	7ae4eb82
 zork2-button-route.tsv	370	ne	159	380	2	20	666a0b72	bdf7599a	9ff361b2	858413f6	df6de9f6
@@ -892,8 +892,8 @@ zork3-button-route.tsv	52	wait	181	2	2	18	3b06f26d	124c00dd	0f5a889a	8284286c	35
 zork3-button-route.tsv	53	wait	181	2	2	18	3b06f26d	1a815c2f	440b8774	a4ec6ad8	23d161a1
 zork3-button-route.tsv	54	wait	181	2	2	18	3b06f26d	4f604ea1	d32bf33a	7d33cb04	de041464
 zork3-button-route.tsv	55	wait	181	2	2	18	3b06f26d	0ddac5cb	c5bddb5b	11b213c1	2bb14d6f
-zork3-button-route.tsv	56	hello sailor	181	2	2	18	bbc336b9	26cc3305	7f4d4b82	9c518779	228d2389
-zork3-button-route.tsv	57	hello sailor	181	2	2	18	bbc336b9	2ff0cd9b	a6098acb	517bb188	233d207b
+zork3-button-route.tsv	56	hello sailor	181	2	2	18	bbc336b9	26cc3305	84f5ddc1	9c518779	228d2389
+zork3-button-route.tsv	57	hello sailor	181	2	2	18	bbc336b9	2ff0cd9b	c32fd250	517bb188	233d207b
 zork3-button-route.tsv	58	look	181	2	2	18	5a226c5c	251edb38	9c99031f	49ad05e5	5403fc61
 zork3-button-route.tsv	59	north	73	2	2	4	e4cc7ffe	5da12e26	f33382cc	53182712	4c6330b8
 zork3-button-route.tsv	60	ne	78	2	2	2	51b7fdf6	a06f157f	e390eb37	f922c58e	6d58faad
@@ -1578,7 +1578,7 @@ zork2-alternate-button-route.tsv	21	sw	144	0	2	2	187d7f15	5efb7c0d	304bb856	32f3
 zork2-alternate-button-route.tsv	22	se	238	0	2	20	5e66c4f0	5e16bc3a	90d1c402	e0441f99	8d253e49
 zork2-alternate-button-route.tsv	23	west	238	0	2	20	abfa6edd	529c4c2d	3903e61d	47111d25	f2e3cb47
 zork2-alternate-button-route.tsv	24	look	238	0	2	20	1e141e02	4ce371ee	83baba7e	969be11b	d1fa84a2
-zork2-alternate-button-route.tsv	25	answer "well"	238	5	2	20	70f2344a	b2ad93c7	a3925993	55c09575	5b0994f7
+zork2-alternate-button-route.tsv	25	answer "well"	238	5	2	20	70f2344a	b2ad93c7	59e92596	55c09575	5b0994f7
 zork2-alternate-button-route.tsv	26	east	38	5	2	2	981590f5	7b903eca	16118a0f	c84dd62a	6ac22d09
 zork2-alternate-button-route.tsv	27	take pearl necklace	38	20	2	2	e9574112	c09647bc	da1cd56f	b2454131	61127f39
 zork2-alternate-button-route.tsv	28	east	119	20	2	7	1b483689	72139838	16edf133	e917aa62	9f6b6857
@@ -1921,7 +1921,7 @@ zork2-alternate-button-route.tsv	364	north	206	365	2	2	383448b0	85d071e3	ead6d40
 zork2-alternate-button-route.tsv	365	ne	144	365	2	2	fdc29699	05ae9d41	e28748e1	4cfd14f2	a4f913ec
 zork2-alternate-button-route.tsv	366	south	159	365	2	20	828926d4	d21fe5aa	b8ce9a55	6393c83b	e0780e8a
 zork2-alternate-button-route.tsv	367	wave wand at menhir	159	365	2	20	dd39d084	e953f955	d44f34f4	020672d4	b8c2b31e
-zork2-alternate-button-route.tsv	368	say "float"	159	365	2	20	0129f7ae	2f83a68f	dc04a742	7c975821	79a6ce52
+zork2-alternate-button-route.tsv	368	say "float"	159	365	2	20	0129f7ae	2f83a68f	abc14ff2	7c975821	79a6ce52
 zork2-alternate-button-route.tsv	369	sw	128	365	2	4	055d21d3	c85ee502	d0e261ec	536a0030	124ec45d
 zork2-alternate-button-route.tsv	370	take collar	128	380	2	4	e9574112	526b58b5	ce47c668	fea59691	a7bc7f5c
 zork2-alternate-button-route.tsv	371	ne	159	380	2	20	666a0b72	040c7abe	9ff361b2	858413f6	82cd92ce
