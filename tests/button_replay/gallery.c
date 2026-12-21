@@ -157,12 +157,12 @@ static void browse_room(unsigned *paths, unsigned *targets) {
     expect_screen(SPEAK);
     tap_button('b');
     expect_screen(ROOM_ACTIONS);
-    room_option("Choose command words...");
-    expect_screen(LETTERS);
-    require(speech.mode == WORDS_COMMAND && !speech.spoken_count, "command word picker did not start empty");
+    room_option("Enter command...");
+    expect_screen(COMMAND);
+    require(!keyboard.length && keyboard.word_count, "expected empty draft with word choices");
     tap_button('b');
     expect_screen(ROOM_ACTIONS);
-    require(room_options[room_option_at(nav.selected)].destination == LETTERS, "Back did not restore the command words row");
+    require(room_options[room_option_at(nav.selected)].destination == COMMAND, "Back did not restore the command words row");
     room_option("Nearby objects");
     *targets = browse_targets(NEARBY);
     expect_screen(ROOM_ACTIONS);
@@ -281,17 +281,14 @@ static void browse_room(unsigned *paths, unsigned *targets) {
     expect_screen(HINT_HOME);
     require(nav.selected == ROOM_HINTS, "Back did not return to room hints");
     }
-    if (hint_home_enabled(OBJECTIVE_HINTS)) {
-        select_row(OBJECTIVE_HINTS);
-        tap_button('a');
-        expect_screen(OBJECTIVES);
-        render();
-        tap_button('b');
-        expect_screen(HINT_HOME);
-        require(nav.selected == OBJECTIVE_HINTS, "Back did not return to Next steps");
-    }
     tap_button('b');
     expect_screen(PAUSE);
+    open_pause_row(PAUSE_OBJECTIVES_ROW);
+    expect_screen(OBJECTIVES);
+    render();
+    tap_button('b');
+    expect_screen(PAUSE);
+    require(nav.selected == PAUSE_OBJECTIVES_ROW, "Back did not return to Objectives");
     tap_button('t');
     expect_screen(EXPLORE);
     require(!status.busy && z_global(0) == room && z_global(1) == score && z_global(2) == turn &&

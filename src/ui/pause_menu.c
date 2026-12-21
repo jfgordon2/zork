@@ -4,6 +4,7 @@
 #include "../text.h"
 #include "../video.h"
 #include "map_view.h"
+#include "control_tips.h"
 #include "theme.h"
 #include "ui_state.h"
 #include "widgets.h"
@@ -11,14 +12,14 @@
 static const char *const pause_options[PAUSE_OPTION_COUNT] = {
     "Resume", "Story so far", "Save game", "Restore saved game", "Map", "Last response",
     "Enter command...", "Controls", "Return to trilogy", "Hints", "Audio", "Achievements",
-    "Description length", "Adjust difficulty"
+    "Description length", "Adjust difficulty", "Objectives", "Control tips"
 };
 static const char *const pause_tabs[] = {"Game", "Story", "Tools"};
 const unsigned pause_rows[PAUSE_TAB_COUNT][6] = {
-    {0, PAUSE_AWARDS_ROW, 2, PAUSE_DIFFICULTY_ROW, 3, 8}, {4, 1, 9, 5},
-    {PAUSE_AUDIO_ROW, 7, 6, PAUSE_DESCRIPTION_ROW}
+    {0, PAUSE_AWARDS_ROW, 2, PAUSE_DIFFICULTY_ROW, 3, 8}, {4, 1, PAUSE_OBJECTIVES_ROW, 5, PAUSE_HINTS_ROW},
+    {PAUSE_AUDIO_ROW, 7, 6, PAUSE_DESCRIPTION_ROW, PAUSE_TIPS_ROW}
 };
-const unsigned pause_counts[PAUSE_TAB_COUNT] = {6, 4, 4};
+const unsigned pause_counts[PAUSE_TAB_COUNT] = {6, 5, 5};
 bool pause_has_save;
 
 bool pause_option_enabled(unsigned option) {
@@ -63,7 +64,9 @@ void draw_pause(void) {
         int y = ROW_Y + (row / 2) * DRAWER_ROW_HEIGHT;
         bool active = option == nav.selected;
         if (active) draw_selected_row(x, y, 109, DRAWER_ROW_HEIGHT);
-        label(x + 14, y + 1, pause_options[option],
+        const char *name = option == PAUSE_TIPS_ROW ?
+            (control_tips_enabled() ? "Control tips: On" : "Control tips: Off") : pause_options[option];
+        label(x + 14, y + 1, name,
               !pause_option_enabled(option) ? UI_DIM : active ? UI_FOCUS_TEXT : UI_PAPER);
     }
     FOOTER({DPAD_KEYS, "Move", 0}, {KEY_L | KEY_R, "Tabs", 0}, {KEY_A, "Select", 0},

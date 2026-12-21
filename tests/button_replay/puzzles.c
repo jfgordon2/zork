@@ -17,22 +17,20 @@ static void submit_spoken_word(unsigned speech_row, const char *word, const char
     finish_command(expected);
 }
 
+static bool command_word_offered(unsigned letter, const char *expected) {
+    focus_command_letter(letter);
+    for (unsigned i = 0; i < keyboard.word_count; i++) {
+        char word[Z_WORD_MAX];
+        keyboard_word(&keyboard, i, word);
+        if (!strcmp(word, expected)) return true;
+    }
+    return false;
+}
+
 static void check_clue_word(const char *word, bool visible) {
     open_room_actions();
-    room_option("Choose command words...");
-    expect_screen(LETTERS);
-    for (unsigned i = 0; i < (unsigned)(word[0] - 'a'); i++) tap_button('>');
-    tap_button('a');
-    expect_screen(WORDS);
-    bool found = false;
-    for (unsigned row = 0; row < speech.word_count; row++) {
-        char candidate[Z_WORD_MAX];
-        speech_word(speech.words[row], candidate);
-        if (!strcmp(candidate, word)) found = true;
-    }
-    require(found == visible, "Cyclops name visibility did not match the clue state");
-    tap_button('b');
-    expect_screen(LETTERS);
+    room_option("Enter command...");
+    require(command_word_offered(word[0] - 'a', word) == visible, "Cyclops name visibility did not match the clue state");
     tap_button('b');
     expect_screen(ROOM_ACTIONS);
     tap_button('b');
@@ -97,7 +95,7 @@ void check_cyclops_clue_visibility(void) {
     expect_screen(PAUSE);
     select_row(2);
     tap_button('a');
-    require(text_has(response, "Game saved."), "could not save after reading the clue");
+    require(has_progress, "could not save after reading the clue");
     visual_state_reset();
     restore_saved_game();
     require(status.busy, "could not restore the save from after reading");
@@ -136,7 +134,7 @@ void check_learned_spells(void) {
     expect_screen(PAUSE);
     select_row(2);
     tap_button('a');
-    require(text_has(response, "Game saved."), "could not save the learned spell");
+    require(has_progress, "could not save the learned spell");
     visual_state_reset();
     restore_saved_game();
     require(status.busy, "could not restore the learned spell");
@@ -520,7 +518,7 @@ void check_puzzle_wall(void) {
     select_row(2);
     tap_button('a');
     expect_screen(EXPLORE);
-    require(text_has(response, "Game saved."), "could not save the surveyed puzzle");
+    require(has_progress, "could not save the surveyed puzzle");
 
     open_target(TARGET_EAST_WALL);
     choose_verb("push");
@@ -789,21 +787,6 @@ static bool room_action_offered(const char *name) {
     return false;
 }
 
-static bool command_word_offered(unsigned letter, const char *expected) {
-    speech.letter = letter;
-    update(KEY_A);
-    expect_screen(WORDS);
-    bool found = false;
-    for (unsigned i = 0; i < speech.word_count && !found; i++) {
-        char word[Z_WORD_MAX];
-        speech_word(speech.words[i], word);
-        found = !strcmp(word, expected);
-    }
-    update(KEY_B);
-    expect_screen(LETTERS);
-    return found;
-}
-
 // Room actions lists Take all, Drop all, Pray, Launch and Dive only where they
 // can do something, and Command words still offers each verb anywhere.
 void check_room_action_filter(void) {
@@ -815,8 +798,8 @@ void check_room_action_filter(void) {
             !room_action_offered("Take all") && !room_action_offered("Drop all") &&
             !room_action_offered("Pray") && !room_action_offered("Launch") && !room_action_offered("Dive"),
             "West of House offered room actions that do nothing there");
-    room_option("Choose command words...");
-    expect_screen(LETTERS);
+    room_option("Enter command...");
+    expect_screen(COMMAND);
     require(command_word_offered('p' - 'a', "pray") && command_word_offered('l' - 'a', "launch") &&
             command_word_offered('d' - 'a', "dive") && command_word_offered('t' - 'a', "take"),
             "Command words no longer offered a hidden room action's verb");
@@ -901,21 +884,16 @@ void check_interaction_consistency(void) {
                 "Room actions did not divide menus from commands");
     require(footer_has("Page", UI_PAPER), "a long drawer list did not show L/R Page");
 
-    // The word picker: Select clears the last word, B goes back, and long lists show L/R Page.
-    select_row(2);
+    select_row(3);
     tap_button('a');
-    expect_screen(LETTERS);
-    tap_button('a');
-    expect_screen(WORDS);
-    require(speech.word_count > WORD_PAGE, "the A words fit on one page");
-    render();
-    require(footer_has("Page", UI_PAPER) && footer_has("Delete", UI_DIM),
-            "the word list footer did not show Page and a dimmed Delete");
-    tap_button('a');
-    expect_screen(LETTERS);
-    require(speech.spoken_count == 1, "A did not add a word");
+    expect_screen(COMMAND);
     tap_button('s');
-    require(speech.spoken_count == 0 && nav.screen == LETTERS, "Select did not clear the last word");
+    render();
+    require(keyboard.browsing && footer_has("Page", UI_PAPER), "missing word paging hint");
+    tap_button('a');
+    require(keyboard.length && !keyboard.browsing, "A did not add a word");
+    for (unsigned i = keyboard.length; i; i--) tap_button('b');
+    require(!keyboard.length, "B did not clear the draft");
     tap_button('b');
     expect_screen(ROOM_ACTIONS);
     tap_button('b');
@@ -1193,6 +1171,12 @@ void check_dead_ends(void) {
     for (unsigned i = 0; i < 8 && nav.screen != DEAD_END; i++) award_command("wait");
     require(nav.screen == DEAD_END, "being stranded in the Small Room showed no alert");
     require(nav.selected == DEAD_END_RESTART, "the alert offered a save that does not exist");
+    tap_button('a');
+    expect_screen(DEAD_END_CONFIRM);
+    require(!nav.selected, "Restart did not default to Cancel");
+    tap_button('a');
+    expect_screen(DEAD_END);
+    require(nav.selected == DEAD_END_RESTART, "Cancel lost the restart selection");
     tap_button('d');
     tap_button('d');
     require(nav.selected == DEAD_END_RESTART, "the cursor stopped on Restore last save without a save");
@@ -1207,6 +1191,15 @@ void check_dead_ends(void) {
     award_command("give portrait to gnome");
     require(nav.screen == DEAD_END, "paying the gnome the demon's portrait showed no alert");
     require(nav.selected == DEAD_END_RESTORE, "the alert did not offer the save");
+    tap_button('a');
+    expect_screen(DEAD_END_CONFIRM);
+    require(!nav.selected, "Restore did not default to Cancel");
+    tap_button('d');
+    tap_button('b');
+    expect_screen(DEAD_END);
+    require(nav.selected == DEAD_END_RESTORE, "Back lost the restore selection");
+    tap_button('a');
+    tap_button('d');
     tap_button('a');
     finish_turn();
     require(here.room_object == ZORK2_BANK_SMALL_ROOM && z_parent(ZORK2_BANK_PORTRAIT) == chapters[1].player,

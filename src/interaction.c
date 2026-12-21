@@ -554,7 +554,7 @@ bool action_command(Action action, unsigned object, const char *value, char line
 bool speech_command(WordMode mode, const char *phrase, char line[COMMAND_SIZE]) {
     static const char *const prefix[] = {
         [WORDS_SAY] = "say \"", [WORDS_ANSWER] = "answer \"",
-        [WORDS_COMMAND] = "", [WORDS_GREET] = "hello "
+        [WORDS_GREET] = "hello "
     };
     line[0] = 0;
     return mode < sizeof(prefix) / sizeof(prefix[0]) && *phrase &&
@@ -564,7 +564,8 @@ bool speech_command(WordMode mode, const char *phrase, char line[COMMAND_SIZE]) 
 
 void speech_word(unsigned index, char word[Z_WORD_MAX]) {
     z_dictionary_word(index, word);
-    // All three dictionaries keep the Cyclops's names to six letters.
-    if (text_equal(word, "ulysse")) append_text(word, Z_WORD_MAX, "s");
+    // Expand six-letter dictionary stems used in the opening room and at the Cyclops.
+    if (text_equal(word, "mailbo")) append_text(word, Z_WORD_MAX, "x");
+    else if (text_equal(word, "ulysse")) append_text(word, Z_WORD_MAX, "s");
     else if (text_equal(word, "odysse")) append_text(word, Z_WORD_MAX, "us");
 }

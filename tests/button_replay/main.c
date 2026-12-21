@@ -127,6 +127,8 @@ int main(int argc, char **argv) {
     check_window_map_routes();
     check_map_areas_stay_apart();
     check_shared_layer_routes();
+    check_room_interaction();
+    check_new_controls();
     check_pinned_room_description();
     check_light_reveals_room_description();
     check_story_log_pagination();

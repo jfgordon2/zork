@@ -10,23 +10,30 @@
 // for speech, and the number dial. Each keeps its own state and reports what
 // a button press means; the app decides where that leads.
 
-// Keyboard: letters, digits and punctuation in rows of ten, then Space and Delete.
-// 44 character keys in rows of ten, then a wide Space key under columns 4-7
-// and Delete under columns 8-9 on the bottom row.
-enum { KEYBOARD_KEY_COUNT = 46, KEYBOARD_SPACE = 44, KEYBOARD_DELETE = 45 };
+// The right column follows the highlighted letter. Navigation into it keeps
+// the return key, including Space, Symbols or Delete, independent of the list.
+enum { KEYBOARD_SPACE = 26, KEYBOARD_SYMBOLS, KEYBOARD_DELETE, KEYBOARD_ROWS = 7,
+       SPEECH_WORDS_MAX = 1024 };
 typedef struct {
     char text[COMMAND_SIZE];
-    unsigned cursor;
+    unsigned length, cursor, symbol, letter, word, word_count;
+    bool browsing, symbols, after_word;
+    const uint16_t *indices;
+    uint16_t first[27];
+    unsigned typed_from; // first remaining typed character, or COMMAND_SIZE
 } Keyboard;
-typedef enum { KEYBOARD_STAY, KEYBOARD_BACK, KEYBOARD_SEND } KeyboardResult;
+typedef enum {
+    KEYBOARD_STAY, KEYBOARD_BACK, KEYBOARD_SEND, KEYBOARD_ACCEPT, KEYBOARD_MOVE, KEYBOARD_PAGE, KEYBOARD_FULL
+} KeyboardResult;
 
-void keyboard_open(Keyboard *keyboard);
+void keyboard_open(Keyboard *kb, uint16_t indices[SPEECH_WORDS_MAX], bool (*allowed)(const char *));
+void keyboard_word(const Keyboard *kb, unsigned row, char word[Z_WORD_MAX]);
 KeyboardResult keyboard_press(Keyboard *keyboard, uint16_t pressed);
 void keyboard_draw(const Keyboard *keyboard);
 
 // Word picker: choose a first letter, then a dictionary word under it, until
 // the phrase is full. The letters and the words are two screens.
-enum { LETTER_COLUMNS = 9, WORD_ROWS = 6, WORD_PAGE = WORD_ROWS * 2, SPEECH_WORDS_MAX = 1024 };
+enum { LETTER_COLUMNS = 9, WORD_ROWS = 6, WORD_PAGE = WORD_ROWS * 2 };
 typedef struct {
     WordMode mode;
     unsigned letter, word, word_count, spoken_count;

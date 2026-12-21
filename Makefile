@@ -32,7 +32,7 @@ include build/scenes.mk build/audio.mk
 endif
 ENCOUNTER_ART = assets/encounter-options/imagegen-sprites
 ITEM_ART = assets/items
-TRILOGY = build/start.o build/trilogy.o build/achievements.o build/hints.o build/ui/widgets.o build/ui/pickers.o build/ui/map_view.o build/ui/settings.o build/ui/pause_menu.o build/ui/achievements_view.o build/ui/hints_view.o build/ui/route_warnings.o build/ui/paths.o build/ui/room_view.o build/transcript.o build/story_pages.o build/route_guidance.o build/travel_rules.o build/chapter.o build/text.o build/interaction.o build/menu_filter.o build/save.o build/zmachine.o \
+TRILOGY = build/start.o build/trilogy.o build/achievements.o build/hints.o build/ui/widgets.o build/ui/pickers.o build/ui/map_view.o build/ui/settings.o build/ui/pause_menu.o build/ui/achievements_view.o build/ui/hints_view.o build/ui/route_warnings.o build/ui/paths.o build/ui/room_view.o build/ui/control_tips.o build/transcript.o build/story_pages.o build/route_guidance.o build/travel_rules.o build/chapter.o build/text.o build/interaction.o build/menu_filter.o build/save.o build/zmachine.o \
           build/video.o build/font.o build/timers.o build/profile.o build/room_visuals.o build/puzzle_map.o build/world_graph.o build/world_map.o \
           build/trilogy-scenes.o build/stories.o build/visual_state.o build/transcript_codec.o \
           build/audio.o build/audio_samples.o $(STORY_RULES:src/%.c=build/%.o)
@@ -152,7 +152,7 @@ $(foreach target,$(HOST_DEPS),$(if $(wildcard $(target).deps),,$(eval $(target):
 HOST_APP_SOURCES = tests/story_stubs.c src/audio.c src/zmachine.c src/chapter.c src/text.c \
                    src/achievements.c src/hints.c $(STORY_RULES) src/ui/widgets.c src/ui/pickers.c src/ui/map_view.c \
                    src/ui/settings.c src/ui/pause_menu.c src/ui/achievements_view.c src/ui/hints_view.c \
-                   src/ui/route_warnings.c src/ui/paths.c src/ui/room_view.c \
+                   src/ui/route_warnings.c src/ui/paths.c src/ui/room_view.c src/ui/control_tips.c \
                    src/transcript.c src/story_pages.c src/route_guidance.c src/travel_rules.c src/interaction.c src/menu_filter.c src/room_visuals.c \
                    src/visual_state.c src/save.c src/puzzle_map.c src/world_graph.c src/world_map.c src/video.c \
                    src/font.c src/timers.c src/transcript_codec.c

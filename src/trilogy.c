@@ -5,6 +5,7 @@
 #include "interaction.h"
 #include "room_visuals.h"
 #include "ui/theme.h"
+#include "ui/control_tips.h"
 #include "ui/achievements_view.h"
 #include "ui/hints_view.h"
 #include "ui/pause_menu.h"
@@ -50,8 +51,10 @@ Location here;
 WorldKnowledge world;
 TurnStatus status;
 
-static Screen command_back;
 static MenuCursor pause_origin;
+static unsigned dead_end_choice;
+static unsigned save_notice_frames;
+static bool save_succeeded;
 static MenuCursor object_origin, room_menu_origin, category_origin, argument_origin, speech_origin;
 static bool verb_is_bag;
 TRILOGY_INTERNAL bool has_progress;
@@ -124,8 +127,8 @@ TRILOGY_INTERNAL unsigned page_before_review;
 TRILOGY_INTERNAL char pending_command[COMMAND_SIZE];
 
 TRILOGY_INTERNAL const RoomOption room_options[] = {
-    {"Paths", PATHS, NULL}, {"Speak...", SPEAK, NULL}, {"Choose command words...", LETTERS, NULL},
-    {"Nearby objects", NEARBY, NULL},
+    {"Paths", PATHS, NULL}, {"Nearby objects", NEARBY, NULL},
+    {"Speak...", SPEAK, NULL}, {"Enter command...", COMMAND, NULL},
     {"Score", EXPLORE, "score"},
     {"Wait", EXPLORE, "wait"}, {"Look", EXPLORE, "look"}, {"Check health", EXPLORE, "diagnose"},
     {"Take all", EXPLORE, "take all"}, {"Drop all", EXPLORE, "drop all"},
@@ -195,6 +198,7 @@ static const char *const restore_options[] = {"Keep playing", "Restore saved gam
 
 TRILOGY_INTERNAL void text_reset(void) {
     show_room_text = false;
+    room_text_page = 0;
     story_pages_clear();
 }
 
@@ -219,6 +223,7 @@ TRILOGY_INTERNAL void transcript_clear(void) {
 }
 
 TRILOGY_INTERNAL void reset_run_state(bool clear_text) {
+    control_tips_reset();
     award_attempt = 0;
     award_notice_frames = 0;
     pause_origin = (MenuCursor){EXPLORE, 0};
@@ -449,6 +454,7 @@ static void refresh_scope(void) {
     forget_focus_order();
     unsigned room = z_global(Z_GLOBAL_LOCATION);
     bool moved = room != here.room_object;
+    bool can_reveal = !moved && !restored_snapshot && !here.dark;
     here.room_object = room;
     here.dark = story_dark(here.chapter);
     z_name(room, here.room_name, sizeof(here.room_name));
@@ -462,7 +468,7 @@ static void refresh_scope(void) {
     if (!here.dark && room && room < 256) world.visited[room >> 3] |= 1u << (room & 7);
     update_hint_nudge();
     unsigned old = focus < here.nearby.count ? here.nearby.id[focus] : 0;
-    Targets previous_carried = carried;
+    Targets previous_carried = carried, previous_nearby = here.nearby;
     story_targets(here.chapter, &here.nearby, &carried);
     remember_room_items(room, &previous_carried, !moved && text_has(response, "Dropped."));
     unsigned dropped_focus = story_focus_dropped_item(&previous_carried, room, &here.nearby);
@@ -471,6 +477,7 @@ static void refresh_scope(void) {
         return;
     }
     focus = here.nearby.count;
+    if (can_reveal && !here.dark && focus_revealed_objects(&previous_nearby)) return;
     if (!moved && old) {
         for (unsigned i = 0; i < here.nearby.count; i++) if (here.nearby.id[i] == old) focus = i;
         if (focus == here.nearby.count && here.nearby.count) focus = 0;
@@ -612,7 +619,7 @@ TRILOGY_INTERNAL void send_command(const char *line) {
     travel_room = 0;
     turn_room = here.room_object;
     turn_room_look = z_submitted_room_look();
-    if (nav.screen == COMMAND) award_attempt |= ATTEMPT_TYPED_COMMAND;
+    if (nav.screen == COMMAND && keyboard.typed_from < COMMAND_SIZE) award_attempt |= ATTEMPT_TYPED_COMMAND;
     unsigned parent = z_parent(chapters[here.chapter].player);
     turn_container = (uint8_t)parent;
     award_before_turn(here.chapter, parent);
@@ -827,6 +834,15 @@ static void drawer_frame(const char *name, unsigned count, unsigned first) {
     fill(8, TEXT_Y + 12, SCREEN_W - 16, 1, UI_LINE);
     bool paged = count > MENU_LINES;
     if (paged) scroll_arrows(217, TEXT_Y + 5, first != 0, first + MENU_LINES < count);
+    if (nav.screen == PATHS) {
+        FootHint paths[] = {
+            {KEY_UP | KEY_DOWN, "Choose", DIM_IF(count < 2, KEY_UP | KEY_DOWN)},
+            {KEY_A, "Go", DIM_IF(!count, KEY_A)}, {KEY_SELECT, "Map", 0}, {KEY_B, "Back", 0},
+            {KEY_L | KEY_R, "Page", 0},
+        };
+        footer_hints(paths, paged ? 5 : 4);
+        return;
+    }
     FootHint hints[4] = {
         {KEY_UP | KEY_DOWN, "Choose", DIM_IF(count < 2, KEY_UP | KEY_DOWN)},
         {KEY_A, "Select", DIM_IF(count == 0, KEY_A)},
@@ -893,6 +909,7 @@ TRILOGY_INTERNAL unsigned list_count(void) {
         case HINT_BROWSER: return hint_browser_count();
         case OBJECTIVES: return story_objectives_list()->count;
         case RETURN_CONFIRM: return 2;
+        case DEAD_END_CONFIRM:
         case RESTORE_CONFIRM: return 2;
         default: return 0;
     }
@@ -958,6 +975,8 @@ static void draw_drawer(void) {
         case ROOM_ACTIONS: title_text = "Room actions"; break;
         case PATHS: title_text = "Paths"; break;
         case RETURN_CONFIRM: title_text = "Leave this game?"; break;
+        case DEAD_END_CONFIRM: title_text = dead_end_choice == DEAD_END_RESTART ?
+            "Restart and lose unsaved progress?" : "Restore and lose unsaved progress?"; break;
         case RESTORE_CONFIRM: title_text = "Lose unsaved progress?"; break;
         default: break;
     }
@@ -996,6 +1015,9 @@ static void draw_drawer(void) {
             case ROOM_ACTIONS: name = room_options[room_option_at(i)].name; break;
             case PATHS: name = path_name(path_options[i]); break;
             case RETURN_CONFIRM: name = return_options[i]; break;
+            case DEAD_END_CONFIRM:
+                name = !i ? "Cancel" : dead_end_choice == DEAD_END_RESTART ? "Restart chapter" : "Restore last save";
+                break;
             case RESTORE_CONFIRM: name = restore_options[i]; break;
             default: name = "";
         }
@@ -1067,7 +1089,7 @@ static void draw_how_to_play(void) {
             {KEY_L | KEY_R, "Focus on something nearby"},
             {KEY_A, "Act on what's in focus"},
             {KEY_LEFT | KEY_RIGHT, "Turn the story page"},
-            {KEY_B, "Reread the room"},
+            {KEY_B, "Clear focus or switch room/reply"},
             {KEY_SELECT, "Open your bag"},
             {KEY_START, "Pause: save, map and hints"},
         };
@@ -1150,6 +1172,14 @@ TRILOGY_INTERNAL void render(void) {
     else {
         draw_explore(nav.screen == TEXT_REVIEW);
         if (nav.screen != EXPLORE && nav.screen != TEXT_REVIEW && nav.screen != FINISHED) draw_drawer();
+    }
+    if (nav.screen == EXPLORE && !status.busy && !award_notice_frames && !save_notice_frames)
+        draw_control_tip(carried.count != 0);
+    if (save_notice_frames) {
+        const char *message = save_succeeded ? "Game saved." : "Could not save this game.";
+        int width = label_width(message) + 20;
+        box((SCREEN_W - width) / 2, 53, width, 19, UI_INK, save_succeeded ? UI_GOLD : UI_WARNING);
+        label((SCREEN_W - width) / 2 + 10, 59, message, UI_FOCUS_TEXT);
     }
 }
 
@@ -1280,9 +1310,16 @@ TRILOGY_INTERNAL void pick_object(unsigned object) {
     choose_action_list(VERBS, PRIMARY);
 }
 
+// A story can keep an answer hidden until its clue is read (Zork I's cyclops).
+static bool speech_word_allowed(const char *word) {
+    const ChapterRules *rules = &chapter_rules[here.chapter];
+    return !(rules->word_hidden && rules->word_hidden(word));
+}
+
 TRILOGY_INTERNAL void open_command(Screen back) {
-    command_back = back;
-    keyboard_open(&keyboard);
+    speech_origin = (MenuCursor){back, nav.selected};
+    // Speech and command entry never overlap. Share the dictionary index buffer.
+    keyboard_open(&keyboard, speech.words, speech_word_allowed);
     nav.screen = COMMAND;
 }
 
@@ -1349,12 +1386,6 @@ static void open_word_picker(WordMode mode) {
     nav.screen = LETTERS;
 }
 
-// A story can keep an answer hidden until its clue is read (Zork I's cyclops).
-static bool speech_word_allowed(const char *word) {
-    const ChapterRules *rules = &chapter_rules[here.chapter];
-    return !(rules->word_hidden && rules->word_hidden(word));
-}
-
 static void speech_pressed(uint16_t pressed) {
     switch (speech_press(&speech, pressed, nav.screen == WORDS, speech_word_allowed)) {
         case SPEECH_SEND: {
@@ -1389,12 +1420,10 @@ static InputFeedback handle_pause(void) {
         case 0: resume_from_pause(); break;
         case 1: transcript_page = 0; nav.screen = STORY_LOG; break;
         case 2: {
-            bool saved = write_progress();
-            set_response(saved ? "Game saved." : "Could not save this game.");
-            audio_play_ui_cue(saved ? AUDIO_CUE_SAVED : AUDIO_CUE_ERROR);
-            text_pages();
-            transcript_record_current();
-            nav.screen = EXPLORE;
+            save_succeeded = write_progress();
+            save_notice_frames = save_succeeded ? 90 : 180;
+            audio_play_ui_cue(save_succeeded ? AUDIO_CUE_SAVED : AUDIO_CUE_ERROR);
+            resume_from_pause();
             return INPUT_ACTION_CUE;
         }
         case 3:
@@ -1414,6 +1443,12 @@ static InputFeedback handle_pause(void) {
             if (has_progress) nav.screen = LAUNCHER;
             else { nav.screen = RETURN_CONFIRM; nav.selected = 0; }
             break;
+        case PAUSE_TIPS_ROW:
+            if (!control_tips_toggle(SRAM)) {
+                audio_play_ui_cue(AUDIO_CUE_ERROR);
+                return INPUT_ACTION_CUE;
+            }
+            break;
         case PAUSE_AUDIO_ROW: open_menu(AUDIO_SETTINGS); break;
         case PAUSE_DESCRIPTION_ROW:
             open_menu(DESCRIPTION_SETTINGS);
@@ -1422,6 +1457,7 @@ static InputFeedback handle_pause(void) {
         case PAUSE_DIFFICULTY_ROW: open_menu(DIFFICULTY_SETTINGS); break;
         case PAUSE_AWARDS_ROW: open_achievements(here.chapter, false); break;
         case PAUSE_HINTS_ROW: open_hints(); break;
+        case PAUSE_OBJECTIVES_ROW: open_menu(OBJECTIVES); break;
     }
     return INPUT_DEFAULT;
 }
@@ -1439,15 +1475,12 @@ TRILOGY_INTERNAL void explore_pressed(uint16_t pressed) {
     else if (pressed & KEY_A) {
         if (focus < here.nearby.count) pick_object(here.nearby.id[focus]);
         else { nav.screen = ROOM_ACTIONS; nav.selected = 0; }
-    } else if (pressed & KEY_B) open_room_entry_text();
-    else if ((pressed & KEY_LEFT) && *shown_page) (*shown_page)--;
+    } else if (pressed & KEY_B) {
+        if (focus < here.nearby.count) focus = here.nearby.count;
+        else if (show_room_text) show_room_text = false;
+        else open_room_entry_text();
+    } else if ((pressed & KEY_LEFT) && *shown_page) (*shown_page)--;
     else if ((pressed & KEY_RIGHT) && *shown_page + 1 < shown_pages) (*shown_page)++;
-}
-
-static void keyboard_pressed(uint16_t pressed) {
-    KeyboardResult result = keyboard_press(&keyboard, pressed);
-    if (result == KEYBOARD_BACK) nav.screen = command_back;
-    else if (result == KEYBOARD_SEND) send_command(keyboard.text);
 }
 
 static void clamp_action_row(void) {
@@ -1493,6 +1526,7 @@ TRILOGY_INTERNAL void back_out(void) {
         case HINT_BROWSER: hints_back(); break;
         case TEXT_REVIEW: page = page_before_review; nav.screen = PAUSE; nav.selected = 5; break;
         case RETURN_CONFIRM: nav.screen = PAUSE; nav.selected = 8; break;
+        case DEAD_END_CONFIRM: nav.screen = DEAD_END; nav.selected = dead_end_choice; break;
         case RESTORE_CONFIRM: nav.screen = PAUSE; nav.selected = 3; break;
         case FINISHED_MENU:
             nav.screen = FINISHED;
@@ -1580,12 +1614,11 @@ static InputFeedback dead_end_press(uint16_t pressed) {
         return INPUT_MOVE;
     }
     if (!(pressed & KEY_A)) return INPUT_DEFAULT;
-    if (nav.selected == DEAD_END_RESTORE) {
-        restore_saved_game();
-        return INPUT_ACTION_CUE;
+    if (nav.selected == DEAD_END_CONTINUE) nav.screen = EXPLORE;
+    else {
+        dead_end_choice = nav.selected;
+        open_menu(DEAD_END_CONFIRM);
     }
-    if (nav.selected == DEAD_END_RESTART) begin_story(false);
-    else nav.screen = EXPLORE;
     return INPUT_HANDLED;
 }
 
@@ -1689,7 +1722,7 @@ static InputFeedback list_choose(void) {
         {
             const RoomOption *option = &room_options[room_option_at(nav.selected)];
             if (option->command) send_command(option->command);
-            else if (option->destination == LETTERS) open_word_picker(WORDS_COMMAND);
+            else if (option->destination == COMMAND) open_command(ROOM_ACTIONS);
             else open_room_menu(option->destination);
         }
             break;
@@ -1711,6 +1744,14 @@ static InputFeedback list_choose(void) {
         case RETURN_CONFIRM:
             if (nav.selected) nav.screen = LAUNCHER;
             else back_out();
+            break;
+        case DEAD_END_CONFIRM:
+            if (!nav.selected) back_out();
+            else if (dead_end_choice == DEAD_END_RESTART) begin_story(false);
+            else {
+                restore_saved_game();
+                return INPUT_ACTION_CUE;
+            }
             break;
         case RESTORE_CONFIRM:
             if (nav.selected) {
@@ -1745,20 +1786,23 @@ static InputFeedback explore_feedback(uint16_t pressed) {
     if (pressed & (KEY_LEFT | KEY_RIGHT)) award_notice_frames = 0;
     explore_pressed(pressed);
     if (old_focus != focus && (pressed & (KEY_L | KEY_R))) return INPUT_MOVE;
-    if (show_room_text && pressed == KEY_B) return INPUT_BACK;
+    if (pressed == KEY_B) return INPUT_BACK;
     if (old_page != page || (show_room_text && old_room_page != room_text_page)) return INPUT_PAGE;
     return INPUT_DEFAULT;
 }
 
 static InputFeedback keyboard_feedback(uint16_t pressed) {
-    unsigned old_key = keyboard.cursor;
-    bool had_text = keyboard.text[0] != 0;
-    keyboard_pressed(pressed);
-    if ((pressed & DPAD_KEYS) && keyboard.cursor != old_key) return INPUT_MOVE;
-    bool erase = !(pressed & (KEY_START | KEY_B | DPAD_KEYS)) &&
-        ((pressed & KEY_SELECT) || ((pressed & (KEY_A | KEY_R)) == KEY_A && old_key == KEYBOARD_DELETE));
-    if (erase) return had_text ? INPUT_MOVE : INPUT_HANDLED;
-    return INPUT_DEFAULT;
+    switch (keyboard_press(&keyboard, pressed)) {
+        case KEYBOARD_BACK: return_to(speech_origin); return INPUT_BACK;
+        case KEYBOARD_SEND: send_command(keyboard.text); return INPUT_DEFAULT;
+        case KEYBOARD_MOVE: return INPUT_MOVE;
+        case KEYBOARD_PAGE: return INPUT_PAGE;
+        case KEYBOARD_ACCEPT: return INPUT_DEFAULT;
+        case KEYBOARD_FULL:
+            audio_play_ui_cue(AUDIO_CUE_ERROR);
+            return INPUT_ACTION_CUE;
+        default: return INPUT_HANDLED;
+    }
 }
 
 static InputFeedback speech_feedback(uint16_t pressed) {
@@ -1778,6 +1822,11 @@ static InputFeedback speech_feedback(uint16_t pressed) {
 static InputFeedback handle_input(uint16_t pressed) {
     clamp_action_row();
     if (title_press(pressed) || start_press(pressed)) return INPUT_DEFAULT;
+    if (nav.screen == PATHS && (pressed & KEY_SELECT)) {
+        pause_origin = (MenuCursor){PATHS, nav.selected};
+        open_map();
+        return INPUT_DEFAULT;
+    }
     switch (nav.screen) {
         case ACHIEVEMENTS:
         case ACHIEVEMENT_DETAIL: {
@@ -1848,6 +1897,10 @@ static InputFeedback handle_input(uint16_t pressed) {
 }
 
 TRILOGY_INTERNAL bool update(uint16_t pressed) {
+    if (pressed) {
+        save_notice_frames = 0;
+        if (nav.screen == EXPLORE) control_tips_input(SRAM, pressed);
+    }
     Screen before = nav.screen;
     InputFeedback feedback = handle_input(pressed);
     if (feedback == INPUT_ACTION_CUE) return true;
@@ -1860,7 +1913,7 @@ TRILOGY_INTERNAL bool update(uint16_t pressed) {
         return true;
     }
     if ((nav.screen == PAUSE && before != PAUSE && (pressed & KEY_START)) ||
-        (before == EXPLORE && nav.screen == BAG) ||
+        (before == EXPLORE && nav.screen == BAG) || (before == PATHS && nav.screen == MAP) ||
         (before == PAUSE && (nav.screen == MAP || nav.screen == HINT_HOME)) ||
         (before == LAUNCHER && nav.screen == TRILOGY_ACHIEVEMENTS) ||
         (before == ROOM_ACTIONS && (nav.screen == PATHS || nav.screen == NEARBY))) {
@@ -2065,6 +2118,7 @@ int main(void) {
     video_init();
     init_audio();
     save_read_achievements(SRAM, award_ledger);
+    control_tips_load(SRAM);
     audio_set_track(AUDIO_TITLE);
     render();
     present();
@@ -2075,6 +2129,8 @@ int main(void) {
         if (!continue_filter) {
             wait_frame();
             if (award_notice_frames) notice_expired = --award_notice_frames == 0;
+            if (save_notice_frames && !--save_notice_frames) notice_expired = true;
+            if (control_tips_tick(SRAM)) notice_expired = true;
         }
         continue_filter = false;
         entropy_state++;

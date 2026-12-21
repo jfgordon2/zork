@@ -46,7 +46,7 @@ bool action_reply_is_no_effect(const char *reply);
 bool story_action_reply_is_no_effect(unsigned chapter, unsigned id, const char *verb,
                                      const char *reply);
 bool action_command(Action action, unsigned object, const char *value, char line[COMMAND_SIZE]);
-typedef enum { WORDS_SAY, WORDS_ANSWER, WORDS_COMMAND, WORDS_GREET } WordMode;
+typedef enum { WORDS_SAY, WORDS_ANSWER, WORDS_GREET } WordMode;
 bool speech_command(WordMode mode, const char *phrase, char line[COMMAND_SIZE]);
 void speech_word(unsigned index, char word[Z_WORD_MAX]);
 

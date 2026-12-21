@@ -2,6 +2,64 @@
 
 #include "button_replay.h"
 #include "story/zork3/ids.h"
+#include "story/zork1/ids.h"
+
+void check_room_interaction(void) {
+    fixture = "room interaction";
+    start_story(0, 7);
+    tap_button('a');
+    require(room_options[room_option_at(0)].destination == PATHS &&
+            room_options[room_option_at(1)].destination == NEARBY, "Nearby objects must follow Paths");
+    tap_button('b');
+    tap_button('r');
+    tap_button('a');
+    tap_button('d');
+    tap_button('a');
+    finish_command("open small mailbox");
+    require(focus < here.nearby.count && here.nearby.id[focus] == ZORK1_LEAFLET,
+            "opening the mailbox did not focus the leaflet");
+    tap_button('a');
+    tap_button('d');
+    tap_button('a');
+    finish_command("read leaflet");
+    unsigned moves = z_global(2), entries = transcript_count;
+    tap_button('>');
+    require(page == 1, "expected a second page of the leaflet");
+    tap_button('b');
+    require(focus == here.nearby.count && !show_room_text && page == 1, "Back hid the reply");
+    tap_button('b');
+    render();
+    require(show_room_text && footer_has("Reply", UI_PAPER), "room view did not offer Reply");
+    tap_button('b');
+    render();
+    require(!show_room_text && page == 1 && footer_has("Room", UI_PAPER), "B lost the reply page");
+    open_pause_row(2);
+    render();
+    require(has_progress && frame_has_label((SCREEN_W - label_width("Game saved.")) / 2, 59,
+            "Game saved.", UI_FOCUS_TEXT), "missing save notice");
+    require(!show_room_text && page == 1 && text_has(response, "WELCOME TO ZORK") &&
+            transcript_count == entries && moves == z_global(2), "save replaced a reply or spent a turn");
+    open_pause_row(5);
+    expect_screen(TEXT_REVIEW);
+    require(text_has(response, "WELCOME TO ZORK"), "Last response lost the leaflet after saving");
+    tap_button('t');
+    require(page == 1, "review lost the original page");
+
+    start_story(0, 7);
+    const char *kitchen[] = {"south", "east", "open window", "enter window", "open brown sack"};
+    for (unsigned i = 0; i < sizeof(kitchen) / sizeof(*kitchen); i++) {
+        send_command(kitchen[i]);
+        finish_turn();
+    }
+    require(focus < here.nearby.count, "opening the sack did not focus its contents");
+    unsigned first = here.nearby.id[focus];
+    tap_button('r');
+    require(focus < here.nearby.count, "Room actions split the contents of the sack");
+    unsigned second = here.nearby.id[focus];
+    require((first == ZORK1_LUNCH && second == ZORK1_GARLIC) ||
+            (first == ZORK1_GARLIC && second == ZORK1_LUNCH), "sack contents were not consecutive");
+}
+
 
 void check_pinned_room_description(void) {
     fixture = "pinned room description";
@@ -222,34 +280,34 @@ void check_six_word_command(void) {
     restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/route-129-lit.sav");
     read_cyclops_clue();
     open_room_actions();
-    room_option("Choose command words...");
+    room_option("Enter command...");
     audio_take_ui_cue();
     tap_button('t');
     require(!status.busy && audio_take_ui_cue() == AUDIO_CUE_NONE, "empty command played the send cue");
-    tap_button('s');
-    require(audio_take_ui_cue() == AUDIO_CUE_NONE, "erasing an empty word picker played a cue");
     tap_button('>');
     require(audio_take_ui_cue() == AUDIO_CUE_MOVE, "moving the letter cursor did not play its tick");
     tap_button('<');
     for (unsigned i = 0; i < WORDS_PER_COMMAND; i++) append_picker_word("odysseus");
     render();
-    require(frame_has_label(12, 36, "odysseus", UI_PAPER), "the command preview did not wrap");
+    require(frame_has_label(12, 29, "odysseus", UI_PAPER), "the command preview did not wrap");
 
     restore_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-art/re-audit/spheres-stacked.sav");
     send_command("take clear sphere");
     finish_turn();
     require(z_parent(31) == chapters[here.chapter].player, "could not take the clear sphere");
     open_room_actions();
-    room_option("Choose command words...");
+    room_option("Enter command...");
     static const char *const phrase[] = {"put", "clear", "sphere", "on", "diamon", "stand"};
     for (unsigned i = 0; i < sizeof(phrase) / sizeof(*phrase); i++) append_picker_word(phrase[i]);
-    tap_button('a');
-    expect_screen(LETTERS);
-    require(speech.spoken_count == 6, "a full command should keep all six words");
-    audio_take_ui_cue();
     tap_button('s');
-    require(speech.spoken_count == 5, "could not erase the last word");
-    require(audio_take_ui_cue() == AUDIO_CUE_MOVE, "erasing a word did not play its tick");
+    tap_button('a');
+    require(keyboard.browsing && !strcmp(keyboard.text, "put clear sphere on diamon stand"),
+            "a full command should keep all six words");
+    tap_button('b');
+    audio_take_ui_cue();
+    for (unsigned i = 0; i < 5; i++) tap_button('b');
+    require(!strcmp(keyboard.text, "put clear sphere on diamon "), "could not erase the last word");
+    require(audio_take_ui_cue() == AUDIO_CUE_MOVE, "erasing a character did not play its tick");
     append_picker_word("stand");
     audio_take_ui_cue();
     tap_button('t');
@@ -269,44 +327,31 @@ void check_command_keyboard(void) {
     require(audio_take_ui_cue() == AUDIO_CUE_PAGE, "switching pause tabs did not play its cue");
     update(KEY_A);
     require(nav.screen == COMMAND, "Enter command did not open the keyboard");
-    update(KEY_UP);
-    require(audio_take_ui_cue() == AUDIO_CUE_NONE, "a blocked keyboard move played a cue");
-    update(KEY_A);
+    audio_take_ui_cue();
+    tap_button('<');
+    require(audio_take_ui_cue() == AUDIO_CUE_NONE, "blocked move played a cue");
+    tap_button('a');
     require(!strcmp(keyboard.text, "a"), "A did not type the selected key");
-    update(KEY_SELECT);
-    require(!keyboard.text[0], "Select did not clear the last key");
-    require(audio_take_ui_cue() == AUDIO_CUE_MOVE, "clearing a character did not play its tick");
-    update(KEY_SELECT);
-    require(nav.screen == COMMAND, "Select on an empty keyboard left the keyboard");
-    require(audio_take_ui_cue() == AUDIO_CUE_NONE, "clearing an empty keyboard played a cue");
-    update(KEY_A);
-    update(KEY_RIGHT);
-    require(audio_take_ui_cue() == AUDIO_CUE_MOVE, "moving the keyboard cursor did not play its tick");
-    update(KEY_A);
-    require(!strcmp(keyboard.text, "ab"), "cursor movement typed the wrong key");
-    update(KEY_R);
-    require(!strcmp(keyboard.text, "ab "), "R did not insert a space");
-    // The wide Space key sits under columns 4-7 of the bottom row, Delete
-    // under columns 8-9; a wide key goes up to its first column.
-    for (unsigned i = 0; i < 4; i++) update(KEY_DOWN);
-    require(keyboard.cursor == 41, "Down did not reach the bottom row's punctuation");
-    for (unsigned i = 0; i < 3; i++) update(KEY_RIGHT);
-    require(keyboard.cursor == KEYBOARD_SPACE, "Right did not reach the Space key");
-    update(KEY_A);
-    require(!strcmp(keyboard.text, "ab  "), "the Space key did not type a space");
-    update(KEY_RIGHT);
-    require(keyboard.cursor == KEYBOARD_DELETE, "Right from Space did not reach Delete");
-    update(KEY_UP);
-    require(keyboard.cursor == 38, "Up from Delete did not reach its first column");
-    update(KEY_DOWN);
-    require(keyboard.cursor == KEYBOARD_DELETE, "Down from column 8 did not reach Delete");
-    update(KEY_LEFT);
-    update(KEY_UP);
-    require(keyboard.cursor == 34, "Up from Space did not reach its first column");
-    update(KEY_DOWN);
-    require(keyboard.cursor == KEYBOARD_SPACE, "Down from column 4 did not reach Space");
-    update(KEY_SELECT);
-    require(!strcmp(keyboard.text, "ab "), "Select did not erase the typed space");
+    tap_button('b');
+    require(!keyboard.length && audio_take_ui_cue() == AUDIO_CUE_MOVE, "B did not erase the letter");
+    tap_button('a');
+    for (unsigned i = 0; i < 5; i++) tap_button('>');
+    for (unsigned i = 0; i < 3; i++) tap_button('d');
+    require(keyboard.cursor == KEYBOARD_SPACE, "Down did not reach Space");
+    tap_button('a');
+    require(!strcmp(keyboard.text, "a "), "Space failed");
+    tap_button('d');
+    require(keyboard.cursor == KEYBOARD_DELETE, "Down did not reach Delete");
+    tap_button('a');
+    require(!strcmp(keyboard.text, "a"), "Delete failed");
+    tap_button('<');
+    tap_button('a');
+    require(keyboard.symbols, "symbols did not open");
+    tap_button('a');
+    for (unsigned i = 0; i < 5; i++) tap_button('>');
+    tap_button('a');
+    tap_button('b');
+    require(!keyboard.symbols && !strcmp(keyboard.text, "a1."), "symbols did not preserve draft");
     update(KEY_START);
     require(status.busy && nav.screen == EXPLORE, "Start did not send the typed command");
     require(audio_take_ui_cue() == AUDIO_CUE_SEND, "keyboard submission did not cue Send");
@@ -322,9 +367,10 @@ void check_command_keyboard(void) {
     expect_screen(COMMAND);
     audio_take_ui_cue();
     update(KEY_START);
-    expect_screen(EXPLORE);
-    require(!status.busy && audio_take_ui_cue() == AUDIO_CUE_ERROR,
-            "the rejected keyboard submission did not play the error cue");
+    expect_screen(COMMAND);
+    require(!status.busy && audio_take_ui_cue() == AUDIO_CUE_NONE, "Start sent an empty draft");
+    update(KEY_B);
+    tap_button('t');
 }
 
 void check_content_clipping(void) {
@@ -398,7 +444,7 @@ void check_layout_pixels(void) {
     tap_button('t');
     expect_screen(PAUSE);
     for (unsigned tab = 0; tab < PAUSE_TAB_COUNT; tab++) {
-        unsigned last = pause_counts[tab] - 2;
+        unsigned last = (pause_counts[tab] - 1) & ~1u;
         select_row(pause_rows[tab][0]);
         render();
         require(visual_qa_pixel(0, TEXT_Y) == UI_LINE &&

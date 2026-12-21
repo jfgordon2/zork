@@ -1,0 +1,150 @@
+#include "button_replay.h"
+#include "ui/control_tips.h"
+
+static void check_tip_storage(void) {
+    // An original-format record at sequence 255, with one achievement.
+    static uint8_t sram[SRAM_SIZE];
+    uint8_t *record = sram + 0x7800;
+    record[0] = 0x41;
+    record[1] = 0x43;
+    record[2] = 1;
+    record[4] = 255;
+    record[8] = 1;
+    uint32_t sum = fnv1a(FNV_OFFSET, record + 2, 14);
+    for (unsigned i = 0; i < 4; i++) record[16 + i] = sum >> (8 * i);
+    uint8_t ledger[ACHIEVEMENT_LEDGER_BYTES];
+    require(!save_read_tips(sram) && save_write_tips(sram, 0x812004), "could not upgrade tip preferences");
+    save_read_achievements(sram, ledger);
+    require(ledger[0] == 1 && save_read_tips(sram) == 0x812004, "tip update lost a legacy achievement");
+    ledger[0] |= 2;
+    require(save_write_achievements(sram, ledger) && save_read_tips(sram) == 0x812004,
+            "an achievement erased tip settings");
+    record[8] ^= 1;
+    save_read_achievements(sram, ledger);
+    require(ledger[0] == 1 && save_read_tips(sram) == 0x812004, "damaged record did not fall back");
+}
+
+static void check_tips(void) {
+    require(save_write_tips(qa_sram, 0), "could not reset test tips");
+    for (unsigned game = 0; game < CHAPTERS; game++) {
+        start_story(game, 7);
+        render();
+        require(visual_qa_pixel(120, 20) == UI_LINE, "no opening tip");
+        tap_button('r');
+        require(save_read_tips(qa_sram) & (1u << (8 * game)), "focusing did not teach the control");
+        render();
+        bool expired = false;
+        for (unsigned i = 0; i < 240; i++) expired |= control_tips_tick(qa_sram);
+        require(expired && !control_tips_tick(qa_sram), "tip did not expire once");
+        render();
+        require(!control_tips_tick(qa_sram), "a redraw restarted the tip");
+        control_tips_load(qa_sram);
+        open_pause_row(PAUSE_TIPS_ROW);
+        require(!control_tips_enabled(), "tip switch did not turn off");
+        control_tips_load(qa_sram);
+        require(!control_tips_enabled(), "tip switch was not saved");
+        tap_button('a');
+        require(control_tips_enabled(), "tip switch did not turn on");
+        tap_button('t');
+        require((save_read_tips(qa_sram) >> (8 * game) & 3) == 3, "toggling lost this chapter's tips");
+    }
+    require((save_read_tips(qa_sram) & 0x030303) == 0x030303, "chapters overwrote one another's tips");
+}
+
+static void check_map_shortcut(void) {
+    for (unsigned game = 0; game < CHAPTERS; game++) {
+        start_story(game, 7);
+        unsigned moves = z_global(Z_GLOBAL_MOVES);
+        tap_button('u');
+        tap_button('d');
+        unsigned row = nav.selected;
+        render();
+        require(!footer_overflowed && footer_has("Map", UI_PAPER), "Paths lost its map shortcut");
+        tap_button('s');
+        expect_screen(MAP);
+        tap_button('b');
+        expect_screen(PATHS);
+        require(nav.selected == row, "Back from the map lost the selected path");
+        tap_button('s');
+        tap_button('t');
+        expect_screen(PATHS);
+        tap_button('b');
+        open_pause_row(4);
+        expect_screen(MAP);
+        tap_button('b');
+        require(nav.screen == PAUSE && nav.selected == 4, "regular map opened the wrong return menu");
+        require(z_global(Z_GLOBAL_MOVES) == moves, "map shortcut spent a turn");
+    }
+}
+
+static void check_word_paging(void) {
+    for (unsigned game = 0; game < CHAPTERS; game++) {
+        start_story(game, 7);
+        open_room_actions();
+        room_option("Enter command...");
+        append_picker_word("open");
+        focus_command_letter('g' - 'a');
+        tap_button('>');
+        require(keyboard.browsing, "Right did not enter words");
+        tap_button('d');
+        require(keyboard.word == 1, "Down did not select the next word");
+        tap_button('u');
+        tap_button('<');
+        require(!keyboard.browsing && keyboard.cursor == 6 && !keyboard.word, "Left lost the key");
+        focus_command_letter(0);
+        require(keyboard.word_count > KEYBOARD_ROWS, "need multiple pages of A words");
+        tap_button('r');
+        require(keyboard.word == KEYBOARD_ROWS, "R did not advance the preview");
+        tap_button('s');
+        render();
+        require(keyboard.browsing && !footer_overflowed, "word list failed to open");
+        tap_button('l');
+        require(!keyboard.word, "L did not return to the first page");
+        tap_button('l');
+        require(keyboard.word == (keyboard.word_count - 1) / KEYBOARD_ROWS * KEYBOARD_ROWS,
+                "L did not wrap to the final page");
+        tap_button('r');
+        require(!keyboard.word, "R did not wrap to the first page");
+        tap_button('b');
+        require(!keyboard.browsing && !strcmp(keyboard.text, "open"), "B lost the draft");
+    }
+}
+
+static void check_mixed_commands(void) {
+    start_story(0, 7);
+    open_room_actions();
+    room_option("Enter command...");
+    append_picker_word("open");
+    for (const char *p = "mailbox"; *p; p++) {
+        focus_command_letter(*p - 'a');
+        tap_button('a');
+    }
+    require(!strcmp(keyboard.text, "open mailbox"), "missing automatic space");
+    tap_button('s');
+    update(KEY_START);
+    finish_command("open mailbox");
+    require(award_attempt & ATTEMPT_TYPED_COMMAND, "Words hid a typed submission");
+
+    start_story(0, 7);
+    update(KEY_START);
+    select_row(6);
+    update(KEY_A);
+    expect_screen(COMMAND);
+    update(KEY_A);
+    update(KEY_B);
+    append_picker_word("open");
+    append_picker_word("mailbox");
+    update(KEY_START);
+    finish_command("open mailbox");
+    require(!(award_attempt & ATTEMPT_TYPED_COMMAND), "an erased letter or mode switch spoiled the award");
+}
+
+void check_new_controls(void) {
+    fixture = "control tips and shared command editor";
+    check_tip_storage();
+    check_tips();
+    check_map_shortcut();
+    check_word_paging();
+    check_mixed_commands();
+    puts("Control tips, legacy achievements, Paths shortcut and mixed command entry passed.");
+}

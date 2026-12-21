@@ -283,7 +283,10 @@ void check_achievement_persistence(void) {
     update(KEY_B);
     require(!(award_attempt & ATTEMPT_TYPED_COMMAND), "opening the keyboard spoiled the attempt");
     open_command(EXPLORE);
-    strcpy(keyboard.text, "look");
+    for (const char *ch = "look"; *ch; ch++) {
+        keyboard.cursor = *ch - 'a';
+        update(KEY_A);
+    }
     update(KEY_START);
     finish_turn();
     require(award_attempt & ATTEMPT_TYPED_COMMAND, "keyboard submission did not mark the attempt");

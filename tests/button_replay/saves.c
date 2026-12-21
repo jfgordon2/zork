@@ -21,7 +21,7 @@ static void check_recovered_turn_save(void) {
     expect_screen(PAUSE);
     select_row(2);
     tap_button('a');
-    require(has_progress && text_has(response, "Game saved."), "save failed after command recovery");
+    require(has_progress && text_has(response, "Nothing was dropped."), "save failed after command recovery");
     require(audio_take_ui_cue() == AUDIO_CUE_SAVED, "successful save did not cue completion");
 
     send_command("down");
@@ -134,7 +134,7 @@ void check_pause_restore_continues(void) {
     select_row(2);
     tap_button('a');
     expect_screen(EXPLORE);
-    require(text_has(response, "Game saved."), "pause menu did not save");
+    require(has_progress, "pause menu did not save");
     send_command("east");
     finish_turn();
     require(here.room_object != room, "the second move did not change rooms");
@@ -164,7 +164,7 @@ void check_saved_route_destination(void) {
     refresh_route_guidance();
     require(world_route_len == 2, "expected a two-step route back to West of House");
     open_pause_row(2);
-    require(text_has(response, "Game saved."), "the save with a mark failed");
+    require(has_progress, "the save with a mark failed");
 
     route_destination = 209;
     refresh_route_guidance();
@@ -307,6 +307,9 @@ void check_pause_from_room_menus(void) {
     tap_button('t');
     expect_screen(PATHS);
     require(nav.selected == 1, "Start did not resume the selected path");
+    open_pause_row(2);
+    expect_screen(PATHS);
+    require(has_progress && nav.selected == 1, "saving did not resume the selected path");
     tap_button('b');
 
     tap_button('s');

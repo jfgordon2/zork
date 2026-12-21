@@ -161,25 +161,18 @@ static void open_hint_home(void) {
     expect_screen(HINT_HOME);
 }
 
-static void close_hint_home(void) {
-    expect_screen(HINT_HOME);
-    tap_button('b');
+static void close_objectives(void) {
     expect_screen(PAUSE);
+    require(nav.selected == PAUSE_OBJECTIVES_ROW, "Back from Objectives lost its row");
     tap_button('t');
     expect_screen(EXPLORE);
 }
 
-// Opens Next steps when it has suggestions; otherwise checks its card is dimmed and skipped.
 static bool open_next_steps(void) {
-    expect_screen(HINT_HOME);
-    if (!hint_home_enabled(OBJECTIVE_HINTS)) {
-        require_row_skipped(OBJECTIVE_HINTS, HINT_HOME_COUNT);
-        return false;
-    }
-    select_row(OBJECTIVE_HINTS);
-    tap_button('a');
+    if (nav.screen == HINT_HOME) tap_button('b');
+    open_pause_row(PAUSE_OBJECTIVES_ROW);
     expect_screen(OBJECTIVES);
-    return true;
+    return story_objectives_list()->count != 0;
 }
 
 static bool shows_next_step(const char *expected) {
@@ -238,8 +231,8 @@ void check_replay_hint(const ReplayHintCheckpoint *checkpoint, bool before) {
         require((opened && shows_next_step(checkpoint->next_step)) != before,
                 "the follow-up suggestion appeared at the wrong point");
     render();
-    if (opened) tap_button('b');
-    close_hint_home();
+    tap_button('b');
+    close_objectives();
     require(!status.busy && here.room_object == room && z_global(2) == turn && z_global(1) == score &&
             page == story_page && focus == previous_focus && transcript_used == log_size &&
             z_resume().random == random, "examining a hint changed the replay state");
@@ -247,13 +240,12 @@ void check_replay_hint(const ReplayHintCheckpoint *checkpoint, bool before) {
 
 static void check_next_steps(const char *expected, bool visible) {
     unsigned room = here.room_object, turn = z_global(2), score = z_global(1);
-    open_hint_home();
     bool opened = open_next_steps();
     require((opened && shows_next_step(expected)) == visible,
             "next step did not match exploration and puzzle progress");
     render();
-    if (opened) tap_button('b');
-    close_hint_home();
+    tap_button('b');
+    close_objectives();
     require(here.room_object == room && z_global(2) == turn && z_global(1) == score,
             "reading next steps changed the story");
 }
@@ -362,7 +354,6 @@ void check_next_steps_room_first(void) {
     require(!strcmp(steps[0].text, dam), "the current room's suggestion was not listed first");
 
     // A opens the linked question; B comes back to the same row.
-    open_hint_home();
     require(open_next_steps(), "Next steps was not available with open suggestions");
     require(nav.selected == 0, "Objectives did not start on its first row");
     require(objective_row(dam) == 0 && story_objectives_list()->items[0].here,
@@ -394,9 +385,7 @@ void check_next_steps_room_first(void) {
     require(nav.selected == 0, "Back from the hint did not return to the same suggestion");
 
     tap_button('b');
-    expect_screen(HINT_HOME);
-    require(nav.selected == OBJECTIVE_HINTS, "Back from Next steps lost its row");
-    close_hint_home();
+    close_objectives();
     require(z_global(2) == turn, "browsing Next steps used a turn");
 
     award_command("turn bolt with wrench");
@@ -413,7 +402,6 @@ void check_next_steps_room_first(void) {
             !strcmp(next_step_topic(&steps[0])->title, "Where do I put the treasures I find?") &&
             steps[0].text == next_step_topic(&steps[0])->clues[0],
             "the Living Room did not lead with its trophy case suggestion");
-    open_hint_home();
     require(open_next_steps(), "Next steps was not available in the Living Room");
     require(objective_row(steps[0].text) == 0, "the trophy case objective was not listed first");
     render();
@@ -425,7 +413,7 @@ void check_next_steps_room_first(void) {
     tap_button('b');
     expect_screen(OBJECTIVES);
     tap_button('b');
-    close_hint_home();
+    close_objectives();
     puts("Next steps listed the current room first, opened linked hints, and cleared the dam suggestion once solved.");
 }
 
@@ -652,7 +640,6 @@ void check_objectives_tracker(void) {
     }
     require(row >= 0, "no open objective at the Dam had a room to mark");
     unsigned room = list->items[row].step.room, turn = z_global(2);
-    open_hint_home();
     require(open_next_steps(), "Objectives was not available at the Dam");
     select_row((unsigned)row);
     render();
@@ -666,8 +653,7 @@ void check_objectives_tracker(void) {
     require(route_destination == 0, "Select did not clear the objective's mark");
     tap_button('s');
     tap_button('b');
-    expect_screen(HINT_HOME);
-    close_hint_home();
+    close_objectives();
     require(z_global(2) == turn && route_destination == room, "marking from Objectives used a turn or lost the mark");
 
     uint32_t found = world.objectives_found, done = world.objectives_done;
@@ -724,7 +710,6 @@ static bool objective_screen_shows(const char *title, const char *text, Color co
     unsigned id = objective_titled(title), row = 0;
     while (row < list->count && list->items[row].id != id) row++;
     require(row < list->count, "the objective was not listed");
-    open_hint_home();
     require(open_next_steps(), "Objectives was not available");
     select_row(row);
     render();
@@ -732,7 +717,7 @@ static bool objective_screen_shows(const char *title, const char *text, Color co
     for (unsigned r = 0; r < OBJECTIVE_ROWS && !shown; r++)
         shown = frame_has_label(OBJECTIVE_PART_X, OBJECTIVE_ROW_Y + (int)r * OBJECTIVE_ROW_H + 2, text, color);
     tap_button('b');
-    close_hint_home();
+    close_objectives();
     return shown;
 }
 
@@ -752,7 +737,6 @@ static bool objective_panel_shows(const char *title, const char *count) {
         memcpy(second, rest, n);
         second[n] = 0;
     }
-    open_hint_home();
     require(open_next_steps(), "Objectives was not available");
     select_row(row);
     render();
@@ -762,7 +746,7 @@ static bool objective_panel_shows(const char *title, const char *count) {
     bool shown = frame_has_label(count_x, OBJECTIVE_PANEL_Y + 3, count, UI_GOLD) &&
                  (!second[0] || frame_has_label(14, OBJECTIVE_PANEL_Y + 23, second, UI_PAPER));
     tap_button('b');
-    close_hint_home();
+    close_objectives();
     return shown;
 }
 
@@ -1117,7 +1101,6 @@ void check_objective_notes(void) {
     fixture = "Objective notes";
     int row = objective_row_of(cyclops);
     require(row >= 0 && notes_for(cyclops) == 1, "the cyclops had no note at the Cyclops Room");
-    open_hint_home();
     require(open_next_steps(), "Objectives was not available at the Cyclops Room");
     select_row((unsigned)row);
     render();
@@ -1153,7 +1136,7 @@ void check_objective_notes(void) {
     tap_button('r');
     expect_screen(OBJECTIVES);
     tap_button('b');
-    close_hint_home();
+    close_objectives();
 
     // Notes are saved with the run.
     uint16_t read = world.clues_read;
