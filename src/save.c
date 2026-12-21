@@ -99,8 +99,8 @@ static uint32_t hash(const volatile uint8_t *data, unsigned size) {
 
 enum {
     AWARD_OFFSET = CHAPTERS * 2 * BANK_SIZE,
-    AWARD_RECORD_SIZE = 20, AWARD_MAGIC = 0x4341, AWARD_FORMAT = 1,
-    AWARD_SEQ = 4, AWARD_BITS = 8, AWARD_HASH = 16,
+    AWARD_RECORD_SIZE = 20, AWARD_MAGIC = 0x4341, AWARD_FORMAT = 2,
+    AWARD_SEQ = 4, TIP_BITS = 5, AWARD_BITS = 8, AWARD_HASH = 16,
     // Each story bank's side record: where each item was last seen, the objective
     // notes read in two spare item slots, and the hint nudges' attention, kept
     // apart so they take no room from the transcript. A save from before notes
@@ -120,7 +120,7 @@ _Static_assert(AWARD_BITS + ACHIEVEMENT_LEDGER_BYTES == AWARD_HASH,
                "achievement ledger overlaps checksum");
 
 static bool award_record_valid(const volatile uint8_t *record) {
-    return get(record, 2) == AWARD_MAGIC && record[2] == AWARD_FORMAT && record[3] == 0 &&
+    return get(record, 2) == AWARD_MAGIC && (record[2] == 1 || record[2] == AWARD_FORMAT) && record[3] == 0 &&
            hash(record + 2, AWARD_HASH - 2) == get(record + AWARD_HASH, 4);
 }
 
@@ -128,7 +128,9 @@ static unsigned award_record_index(const volatile uint8_t *first) {
     const volatile uint8_t *second = first + AWARD_RECORD_SIZE;
     bool a = award_record_valid(first), b = award_record_valid(second);
     if (!a) return b ? 1 : 2;
-    return b && (int32_t)(get(second + AWARD_SEQ, 4) - get(first + AWARD_SEQ, 4)) > 0 ? 1 : 0;
+    // Alternating valid records differ by one, including at wrap. Format 1
+    // stored a 32-bit sequence here. Keep its low byte and reclaim the rest.
+    return b && (uint8_t)(second[AWARD_SEQ] - first[AWARD_SEQ]) == 1 ? 1 : 0;
 }
 
 void save_read_achievements(const volatile uint8_t *sram, uint8_t ledger[ACHIEVEMENT_LEDGER_BYTES]) {
@@ -138,19 +140,38 @@ void save_read_achievements(const volatile uint8_t *sram, uint8_t ledger[ACHIEVE
         ledger[i] = index < 2 ? first[index * AWARD_RECORD_SIZE + AWARD_BITS + i] : 0;
 }
 
-bool save_write_achievements(volatile uint8_t *sram, const uint8_t ledger[ACHIEVEMENT_LEDGER_BYTES]) {
+uint32_t save_read_tips(const volatile uint8_t *sram) {
+    const volatile uint8_t *first = sram + AWARD_OFFSET;
+    unsigned index = award_record_index(first);
+    if (index >= 2) return 0;
+    const volatile uint8_t *record = first + index * AWARD_RECORD_SIZE;
+    return record[2] == AWARD_FORMAT ? get(record + TIP_BITS, 3) : 0;
+}
+
+static bool write_ledger(volatile uint8_t *sram, const uint8_t ledger[ACHIEVEMENT_LEDGER_BYTES], uint32_t tips) {
     volatile uint8_t *first = sram + AWARD_OFFSET;
     unsigned current = award_record_index(first);
-    uint32_t sequence = current < 2 ? get(first + current * AWARD_RECORD_SIZE + AWARD_SEQ, 4) + 1 : 1;
+    uint8_t sequence = current < 2 ? first[current * AWARD_RECORD_SIZE + AWARD_SEQ] + 1 : 1;
     volatile uint8_t *record = first + (current == 0 ? AWARD_RECORD_SIZE : 0);
     put(record, 0, 2);
     record[2] = AWARD_FORMAT;
     record[3] = 0;
-    put(record + AWARD_SEQ, sequence, 4);
+    record[AWARD_SEQ] = sequence;
+    put(record + TIP_BITS, tips, 3);
     for (unsigned i = 0; i < ACHIEVEMENT_LEDGER_BYTES; i++) record[AWARD_BITS + i] = ledger[i];
     put(record + AWARD_HASH, hash(record + 2, AWARD_HASH - 2), 4);
     put(record, AWARD_MAGIC, 2);
     return award_record_valid(record);
+}
+
+bool save_write_achievements(volatile uint8_t *sram, const uint8_t ledger[ACHIEVEMENT_LEDGER_BYTES]) {
+    return write_ledger(sram, ledger, save_read_tips(sram));
+}
+
+bool save_write_tips(volatile uint8_t *sram, uint32_t tips) {
+    uint8_t ledger[ACHIEVEMENT_LEDGER_BYTES];
+    save_read_achievements(sram, ledger);
+    return write_ledger(sram, ledger, tips);
 }
 
 static unsigned previous_transcript_entry(const uint8_t *text, unsigned cursor) {

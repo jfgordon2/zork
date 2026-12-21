@@ -520,7 +520,10 @@ void draw_map(void) {
     );
 }
 
+static Navigation map_origin;
+
 void open_map(void) {
+    map_origin = nav.screen == PATHS ? nav : (Navigation){PAUSE, 4};
     map_return_room = 0;
     map_return_key = 0;
     map_room = here.room_object;
@@ -531,7 +534,7 @@ void open_map(void) {
 }
 
 void map_pressed(uint16_t pressed) {
-    if (pressed & (KEY_B | KEY_START)) { nav.screen = PAUSE; nav.selected = 4; }
+    if (pressed & (KEY_B | KEY_START)) nav = map_origin;
     else if (pressed & (KEY_L | KEY_R)) {
         uint16_t key = pressed & KEY_L ? KEY_L : KEY_R;
         unsigned room = map_vertical_destination(key);

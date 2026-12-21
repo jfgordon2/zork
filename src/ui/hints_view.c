@@ -72,14 +72,13 @@ static void hints_header(void) {
 }
 
 void draw_hint_home(void) {
-    static const char *const names[] = {"Hints for this room", "Objectives", "Browse all hints"};
+    static const char *const names[] = {"Hints for this room", "Browse all hints"};
     static const char *const details[] = {
         "Clues about the room and its objects",
-        "Goals you've found and what to try next",
         "Find a question by topic"
     };
     static const char *const empty_details[] = {
-        "No hints for this room", "None found yet", ""
+        "No hints for this room", ""
     };
     hints_header();
     unsigned enabled_rows = 0;
@@ -311,7 +310,7 @@ static void objectives_goal(const StoryObjectives *goals) {
 void draw_objectives(void) {
     const ObjectiveList *list = story_objectives_list();
     fill(0, 0, SCREEN_W, FOOT_Y, UI_INK);
-    header("Objectives", "Hints");
+    header("Objectives", "Story");
     objectives_goal(story_objectives(here.chapter));
     if (!list->count) {
         paragraph(8, 45, 224, 3, "No objectives yet. Explore and check back later.", UI_DIM);
@@ -537,7 +536,6 @@ void draw_objective_notes(void) {
 
 bool hint_home_enabled(unsigned row) {
     if (row == ROOM_HINTS) return room_has_hints();
-    if (row == OBJECTIVE_HINTS) return story_objectives_list()->count != 0;
     return true;
 }
 
@@ -725,16 +723,11 @@ void hint_home_press(uint16_t pressed) {
     if (pressed & KEY_UP) rotate_enabled(&nav.selected, HINT_HOME_COUNT, false, hint_home_enabled);
     else if (pressed & KEY_DOWN) rotate_enabled(&nav.selected, HINT_HOME_COUNT, true, hint_home_enabled);
     else if ((pressed & KEY_A) && hint_home_enabled(nav.selected)) {
-        if (nav.selected == OBJECTIVE_HINTS) {
-            nav.screen = OBJECTIVES;
-            nav.selected = 0;
-        } else {
-            hint_local = nav.selected == ROOM_HINTS;
-            hint_from_objectives = false;
-            hint_menu = 0;
-            nav.screen = HINT_BROWSER;
-            nav.selected = 0;
-        }
+        hint_local = nav.selected == ROOM_HINTS;
+        hint_from_objectives = false;
+        hint_menu = 0;
+        nav.screen = HINT_BROWSER;
+        nav.selected = 0;
     }
 }
 
@@ -758,7 +751,7 @@ void hint_browser_press(uint16_t pressed) {
 void hints_back(void) {
     switch (nav.screen) {
         case HINTS: nav.screen = hint_from_objectives ? OBJECTIVES : HINT_BROWSER; break;
-        case OBJECTIVES: nav.screen = HINT_HOME; nav.selected = OBJECTIVE_HINTS; hint_from_objectives = false; break;
+        case OBJECTIVES: nav.screen = PAUSE; nav.selected = PAUSE_OBJECTIVES_ROW; hint_from_objectives = false; break;
         case OBJECTIVE_NOTES: nav.screen = OBJECTIVES; break;
         case HINT_HOME: nav.screen = PAUSE; nav.selected = PAUSE_HINTS_ROW; break;
         case HINT_BROWSER:

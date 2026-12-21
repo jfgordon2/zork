@@ -95,6 +95,7 @@ void choose_group(ActionGroup group);
 void open_bag_item(const char *name);
 void finish_command(const char *expected);
 void choose_argument(const char *name);
+void focus_command_letter(unsigned letter);
 void append_picker_word(const char *word);
 void read_cyclops_clue(void);
 void enter_gallery_room(unsigned game, const char *save, unsigned start_room,
@@ -240,6 +241,8 @@ void check_ride_next_steps(void);
 void check_guide_next_steps(void);
 
 // layout.c
+void check_room_interaction(void);
+void check_new_controls(void);
 void check_pinned_room_description(void);
 void check_light_reveals_room_description(void);
 void check_story_log_pagination(void);

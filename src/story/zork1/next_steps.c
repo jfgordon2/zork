@@ -456,7 +456,7 @@ static const RoomHint zork1_room_hints[] = {
         "Read the first letters of the commandment's lines. They spell a name that frightens the Cyclops."}},
     {ZORK1_LOUD_ROOM, {"Try a harmless command and notice what comes back to you.",
         "The sound in this room is part of the puzzle.",
-        "Send ECHO from Choose command words, then take the platinum bar."}},
+        "Send ECHO from Enter command, then take the platinum bar."}},
 };
 
 const StoryHints zork1_hints = {zork1_room_hints, sizeof(zork1_room_hints) / sizeof(zork1_room_hints[0])};

@@ -4,7 +4,9 @@ See the [quick controls reference](../README.md#controls) for the room and menu 
 
 ## Paths and room actions
 
-Press **Up** in a room to open **Paths**. Use the D-pad to choose a direction and **A** to try it. Paths lists possible exits and spells out diagonal names. The same exits appear in the top bar, including in dark rooms. Triangles show diagonal exits. **U**, **D**, **I**, and **O** mean up, down, in, and out.
+Each chapter briefly shows **control tips** as you play. They disappear automatically, and the cartridge remembers which controls you have used or seen in each chapter. Toggle **Start → Tools → Control tips** to turn them off or on for all three chapters.
+
+Press **Up** in a room to open **Paths**. Press **Select** there to open the map and **B** to return to the selected exit. Use the D-pad to choose a direction and **A** to try it. Paths lists possible exits and spells out diagonal names. The same exits appear in the top bar, including in dark rooms. Triangles show diagonal exits. **U**, **D**, **I**, and **O** mean up, down, in, and out.
 
 Teal marks the known route back to the room you just left. A conditional return route uses dim text with a teal underline. Other conditional routes appear dimmed.
 
@@ -14,9 +16,11 @@ You can also open Paths through **Room actions**. Choose **Room actions → Near
 
 In **Paths**, look for **Way back** beside the known return route and **Conditional** beside exits that aren't open yet or depend on the story. The label goes away once the exit is known to be open. **No way** marks a few exits that never open but have a message worth reading. **Random** means the exit could lead to any of several rooms. Hold a D-pad direction to scroll through lists, move through pickers, or page through story text. Backing out of a menu returns you to your current story page.
 
-The divider in **Room actions** separates free options, including **Score**, from actions that can spend a turn. Room actions lists an option only where it can do something: **Take all** when something takeable is in view, **Drop all** when you carry something, and **Pray**, **Launch** and **Dive** where the story moves you. **Choose command words** still offers every verb anywhere. **Check health** runs the story's original Diagnose command and spends one turn.
+The divider in **Room actions** separates free options, including **Score**, from actions that can spend a turn. Room actions lists an option only where it can do something: **Take all** when something takeable is in view, **Drop all** when you carry something, and **Pray**, **Launch** and **Dive** where the story moves you. **Enter command** still offers every verb anywhere. **Check health** runs the story's original Diagnose command and spends one turn.
 
-Entering a room puts focus on **Room actions**. Press **B** in the room to return to that focus and reread the original entry text without spending a turn. Use **Left / Right** to page through it.
+Entering a room puts focus on **Room actions**. When an action reveals an object, focus moves to it. If several appear together, use **R** to browse them in sequence.
+
+Press **B** to clear object focus. With **Room actions** in focus, **B** switches between the room description and the latest reply without spending a turn. Use **Left / Right** to turn pages. Both texts remember your page until the next command.
 
 Press **Start** to pause from the room, Paths, Bag, or an action menu. **Resume** returns you to where you paused. In command entry and the word picker, **Start** sends the command.
 
@@ -46,13 +50,13 @@ Choose **Start → Story → Story so far** to review commands and story respons
 
 ## Hints
 
-Choose **Start → Story → Hints** for help. **Hints for this room** shows topics for your location and visible objects. **Browse all hints** opens the complete InvisiClues guide, starting with a **Getting started** section of questions about playing on this cartridge, such as where treasures go, keeping your lamp lit, and saying a word with the controller. **Objectives** is a checklist of the goals you have found, under the chapter's goal and your score. An objective appears only once you meet it, and gets a check mark once you finish it. Open objectives come before finished ones, with anything urgent marked **Now** and this room's marked **Here**. An objective with several steps lists them under it as dots once each step is plain, crossing each out as you do it, with a dim line counting the steps not shown yet. The trophy case's count shows beside the chapter's goal, and when you choose the demon's gifts, the Workroom's spheres or the Dungeon Master's things you carry, the panel shows how far along you are, such as **6/7**, beside its hint count. The panel below shows the chosen objective's room and its next step in a sentence. Press **A** to open its hints, with that sentence as the first one, or **Select** to mark its room on the map so the route guidance leads you there. Your objectives are kept in your save. If you die in Zork I and wander as a spirit, **Not dead yet** comes first. Open a hint topic and press **A** to reveal one clue at a time. Use **Left / Right** to page through long clues, **L** to revisit an earlier clue, and **B** to go back. Reading hints does not advance the story. [Source and credits](../stories/hints/README.md)
+Choose **Start → Story → Hints** for help. **Hints for this room** shows topics for your location and visible objects. **Browse all hints** opens the complete InvisiClues guide, starting with a **Getting started** section of questions about playing on this cartridge, such as where treasures go, keeping your lamp lit, and saying a word with the controller. **Start → Story → Objectives** opens a checklist of the goals you have found, under the chapter's goal and your score. An objective appears only once you meet it, and gets a check mark once you finish it. Open objectives come before finished ones, with anything urgent marked **Now** and this room's marked **Here**. An objective with several steps lists them under it as dots once each step is plain, crossing each out as you do it, with a dim line counting the steps not shown yet. The trophy case's count shows beside the chapter's goal, and when you choose the demon's gifts, the Workroom's spheres or the Dungeon Master's things you carry, the panel shows how far along you are, such as **6/7**, beside its hint count. The panel below shows the chosen objective's room and its next step in a sentence. Press **A** to open its hints, with that sentence as the first one, or **Select** to mark its room on the map so the route guidance leads you there. Your objectives are kept in your save. If you die in Zork I and wander as a spirit, **Not dead yet** comes first. Open a hint topic and press **A** to reveal one clue at a time. Use **Left / Right** to page through long clues, **L** to revisit an earlier clue, and **B** to go back. Reading hints does not advance the story. [Source and credits](../stories/hints/README.md)
 
 The complete original InvisiClues guides are available online for [Zork I](https://dfabulich.github.io/infocom-hints-html/zork-i-the-great-underground-empire.html), [Zork II](https://dfabulich.github.io/infocom-hints-html/zork-ii-the-wizard-of-frobozz.html), and [Zork III](https://dfabulich.github.io/infocom-hints-html/zork-iii-the-dungeon-master.html).
 
 ## Map
 
-Choose **Start → Story → Map** to open the discovered world map. The D-pad pans the view, **L** loads the Up/Out room, **R** loads the Down/In room, **Select** centers the map on your current room, and **B** returns to the pause menu.
+Choose **Start → Story → Map** to open the discovered world map. The D-pad pans the view, **L** loads the Up/Out room, **R** loads the Down/In room, **Select** centers the map on your current room, and **B** returns to the menu you opened the map from.
 
 Highlight a visited room and press **A** to mark it. You can also mark a **?** room when a confirmed exit from a visited room currently leads there. The map traces the route through visited rooms, and **Paths** labels the next direction. An unvisited destination appears as **?** until you arrive. Your mark stays in place if the game has no confirmed route. Press **A** again on the marked room to clear it.
 
@@ -66,23 +70,28 @@ The graph is discovered as you play and is saved with each chapter.
 
 ## Commands and conversations
 
-Choose **Room actions → Speak** for **Say**, **Answer**, **Greet**, **Yes**, and **No**. For direct parser commands, choose **Room actions → Choose command words**. Choose a first letter, then press **A** to see the chapter’s dictionary words. Use **L / R** to page, **A** to add a word, and **Start** to send. To erase the last word, press **Select** or choose **Delete**. Reach Delete by pressing **Up** from the top row of letters or **Right** from the rightmost column of words. Direct commands support up to six words, and spoken phrases support up to three.
+Choose **Room actions → Speak** for **Say**, **Answer**, **Greet**, **Yes**, and **No**. Spoken phrases support up to three words. **L / R** page through speech lists.
+
+Open **Enter command** from **Room actions** or **Start → Tools**. Highlight a letter to preview words beginning with it. You can mix letters and whole words in one command.
+
+- **Type** with the D-pad and **A**. Choose **Space** between typed words. Open **123 / Symbols** for digits and punctuation, then return with **B** or **ABC**.
+- **Browse words** by moving **Right** past the keyboard edge. To jump straight to the list for any highlighted letter, press **Select**. Use **Up / Down** to choose a word and **L / R** to change pages. **Left** or **B** returns to the same key.
+- **Add a word** with **A**. The cursor returns to the keyboard. The editor adds spaces between selected words and before a letter typed after a selected word. You can select words until the command contains six words.
+- **Edit and send** with **B** or **Delete** to erase a character on the keyboard and **Start** to send from either side. With an empty draft, press **B** on the keyboard to leave.
 
 In Zork II, **Speak → Learned spells** appears after you hear the Wizard speak a spell aloud. Select a learned spell to say it. Use **Say** to try other words.
 
 Use **Give item** from a character's menu to choose an offering from your bag. Some characters also have a **Give orders** menu. Look for specific actions on objects such as **Cross** on the rainbow and **Hail sailor** on the Viking ship. Dials open a number picker. Use up or down to change a number and left or right to move between digits.
 
-**Start → Tools → Enter command** opens the original parser for commands outside the menus. Use the D-pad and A to enter characters, the **Space** key or R for a space, and Start to send. Choose **Delete** or press **Select** to erase the last character. B goes back, as in the word pickers.
-
 ## Achievements
 
 Choose **Start → Game → Achievements** to open the current chapter’s list. Use **Up / Down** to move, **A** for details, **L / R** to browse other chapters, and **B** to go back. Some entries appear only after you discover them.
 
-An unlock notice appears briefly during play. Earned achievements save automatically and carry over when you restore or start a new game. Hints and keyboard commands do not affect regular awards. Each chapter also has an optional **Controller in Hand** award for finishing without submitting a command from the keyboard. Start a new game to attempt this award if your save predates achievements.
+An unlock notice appears briefly during play. Earned achievements save automatically and carry over when you restore or start a new game. Hints and keyboard commands do not affect regular awards. Each chapter also has an optional **Controller in Hand** award for finishing without submitting a command containing characters typed on the keyboard. Browsing the word list or deleting all typed characters before sending keeps you eligible. Start a new game to attempt this award if your save predates achievements.
 
 ## Saving and restoring
 
-Choose **Start → Game → Save game** before quitting or switching chapters. Each story has its own in-game save slot. **Continue saved game** restores the story and exploration history when the save matches the cartridge’s format. If a ROM update changes the save format, start a new game or keep using the earlier ROM with that save. On an emulator, keep the cartridge's `.sav` file with the ROM when moving it between devices.
+Choose **Start → Game → Save game** before quitting or switching chapters. A brief notice confirms the save while you stay on the same page or menu. Each story has its own in-game save slot. **Continue saved game** restores the story and exploration history when the save matches the cartridge’s format. If a ROM update changes the save format, start a new game or keep using the earlier ROM with that save. On an emulator, keep the cartridge's `.sav` file with the ROM when moving it between devices.
 
 At the end of any chapter, press **A** on the last story page to open the on-screen **Restart / Restore / Quit** menu. Use the D-pad to choose and **A** to confirm.
 
@@ -93,6 +102,8 @@ Some actions leave a chapter impossible to finish. When a command does that, a *
 - **Restore last save**, with how many turns ago you saved. It is dimmed when the chapter has no save.
 - **Restart chapter**, to begin the chapter again.
 - **Continue anyway**, to keep playing. The same reason won't alert again.
+
+Restart and Restore ask for confirmation with **Cancel** selected. Press **B** to return to the alert. **Continue anyway** takes effect immediately.
 
 The alert covers these cases:
 

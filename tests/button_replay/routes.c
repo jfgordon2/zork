@@ -83,6 +83,7 @@ void run_route(unsigned game, const char *route, unsigned seed,
         if (inspect_hints) check_replay_hint(hint, true);
         for (const char *key = keys; *key; key++) tap_button(*key);
         require(status.busy, "buttons did not submit a command");
+        require(!(award_attempt & ATTEMPT_TYPED_COMMAND), "route submitted typed characters");
         if (strcmp(pending_command, expected_command)) {
             fprintf(stderr, "%s:%u: expected command '%s', got '%s'\n",
                     fixture, fixture_line, expected_command, pending_command);

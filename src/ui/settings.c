@@ -140,22 +140,24 @@ void draw_controls(void) {
             {KEY_LEFT | KEY_RIGHT, NULL, "Page through room text"},
             {KEY_L | KEY_R, NULL, "Cycle object and room focus"},
             {KEY_A, NULL, "Open actions for current focus"},
-            {KEY_B, NULL, "Reread the room description"},
+            {KEY_B, NULL, "Clear focus or switch room/reply"},
             {KEY_SELECT, NULL, "Open your bag"},
             {KEY_START, NULL, "Pause the game"},
         }, {
             {DPAD_KEYS, NULL, "Choose a direction"},
             {KEY_A, NULL, "Travel"},
+            {KEY_SELECT, NULL, "Open the map"},
             {KEY_B, NULL, "Return to the room"},
             {0, "Diagonals", "Triangles on the right"},
             {0, "Teal", "Known way back"},
             {0, "Dim", "May need a condition"},
         }, {
             {DPAD_KEYS, NULL, "Move between letters or words"},
-            {KEY_A, NULL, "Choose a letter or add a word"},
-            {KEY_L | KEY_R, NULL, "Page through the word list"},
-            {KEY_B, NULL, "Go back"},
-            {KEY_SELECT, NULL, "Delete the last word or letter"},
+            {KEY_A, NULL, "Type a letter or add a word"},
+            {KEY_L | KEY_R, NULL, "Page through word lists"},
+            {KEY_LEFT, NULL, "Return from words to keys"},
+            {KEY_B, NULL, "Delete on keys, or go back"},
+            {KEY_SELECT, NULL, "Jump between keys and words"},
             {KEY_START, NULL, "Send the command"},
         }
     };
@@ -176,8 +178,7 @@ void draw_controls(void) {
         label(70, y + 2, rows[controls_tab][i].action, UI_PAPER);
         fill(8, y + 11, 224, 1, UI_PANEL);
     }
-    if (controls_tab == 1) label(10, 112, "Room actions: objects and speech", UI_BACK);
-    if (controls_tab == 2) label(10, 112, "Choose command words and Enter command", UI_BACK);
+    if (controls_tab == 2) label(10, 122, "Move right past the keys to browse words", UI_BACK);
     FOOTER({KEY_L | KEY_R, "Tabs", 0}, {KEY_B, "Back", 0});
 }
 

@@ -1,6 +1,7 @@
 // Shared replay helpers: starting a story, pressing buttons, choosing menu rows and checking frames.
 
 #include "button_replay.h"
+#include "ui/control_tips.h"
 #include "story/zork3/ids.h"
 
 static unsigned route_seed;
@@ -167,7 +168,6 @@ void finish_turn(void) {
 void tap_button(char code) {
     require(!status.busy, "a command was submitted before the last button");
     update(decode_button(code));
-    require(nav.screen != COMMAND, "route opened the keyboard");
     // Allow the action list to settle before choosing its next row.
     for (unsigned frames = 0; menu_filter_running && story_menu_filter_active() && frames < 2048; frames++) {
         step_primary_menu_filter();
@@ -179,6 +179,7 @@ void tap_button(char code) {
 }
 
 void start_story(unsigned game, unsigned seed) {
+    control_tips_load(qa_sram);
     route_seed = seed;
     static uint8_t story[96 * 1024];
     static const ZPlatform platform = {story_text, fatal_error, fixed_entropy, NULL, NULL,
@@ -473,7 +474,34 @@ void choose_argument(const char *name) {
     tap_button('a');
 }
 
+void focus_command_letter(unsigned letter) {
+    expect_screen(COMMAND);
+    require(letter < 26 && !keyboard.symbols && !keyboard.browsing, "expected the letter grid");
+    for (unsigned i = 0; keyboard.cursor >= 7 && i < 4; i++) tap_button('u');
+    for (unsigned i = 0; keyboard.cursor && i < 6; i++) tap_button('<');
+    for (unsigned i = 0; i < letter / 7; i++) tap_button('d');
+    for (unsigned i = 0; i < letter % 7; i++) tap_button('>');
+    require(keyboard.cursor == letter && keyboard.letter == letter, "wrong letter or preview");
+}
+
 void append_picker_word(const char *word) {
+    if (nav.screen == COMMAND) {
+        focus_command_letter(word[0] - 'a');
+        unsigned row = 0;
+        for (; row < keyboard.word_count; row++) {
+            char candidate[Z_WORD_MAX];
+            keyboard_word(&keyboard, row, candidate);
+            if (!strcmp(candidate, word)) break;
+        }
+        require(row < keyboard.word_count, "missing command word");
+        tap_button('s');
+        require(keyboard.browsing, "Select did not enter the list");
+        for (unsigned i = 0; keyboard.word != row && i < keyboard.word_count; i++) tap_button('d');
+        require(keyboard.word == row, "could not reach command word");
+        tap_button('a');
+        require(!keyboard.browsing, "word was not added");
+        return;
+    }
     expect_screen(LETTERS);
     while (speech.letter != (unsigned)(word[0] - 'a')) tap_button('>');
     tap_button('a');

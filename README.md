@@ -19,14 +19,14 @@ Open the ROM in mGBA or load it on a GBA flash cartridge. Choose a chapter, then
 | Left / Right | Read the previous or next page of the current response. | Move through grids and pickers. |
 | L / R | Cycle through nearby objects and **Room actions**. | Switch pause tabs or page through long lists. |
 | A | Open actions for the selected object or room. | Confirm. |
-| B | Reread the latest room description the story showed you. | Go back. |
+| B | Clear object focus, then toggle between the room description and the latest reply. | Go back. |
 | Select | Open your bag. | |
 | Start | Open the pause menu. | Resume from pause. |
 
-- **Explore.** Open **Paths**, choose a direction, and press **A**. **Way back** marks the known return route. **Conditional** marks exits that aren't open yet or depend on the story. **No way** marks a few exits that never open but are worth a look.
-- **Act.** Use **L / R** to focus an object and **A** to see what you can do with it. Use **Room actions → Choose command words** to build a command with the buttons. The on-screen keyboard is available under **Start → Tools → Enter command**.
-- **Pause.** Use **L / R** to switch between **Game**, **Story**, and **Tools**. **Tools** has the controls reference, keyboard, and independent music and sound-effect levels. Press **Start** on any pause screen to return to the game.
-- **Get help.** Open **Start → Story → Hints** for contextual clues, an **Objectives** checklist, and the complete InvisiClues guides. Press **A** to reveal clues one at a time. **Start → Story → Map** shows known connections and a pannable discovered-world view, and **Start → Story → Story so far** opens the transcript.
+- **Explore.** Open **Paths**, choose a direction, and press **A**. Press **Select** in Paths to open the map. **Way back** marks the known return route. **Conditional** marks exits that aren't open yet or depend on the story. **No way** marks a few exits that never open but are worth a look.
+- **Act.** Use **L / R** to focus an object and **A** to see what you can do with it. Open **Enter command** from **Room actions** or **Start → Tools**. Press **A** to type the highlighted letter. Move **Right** past the keyboard edge or press **Select** from any letter to browse words. Use **L / R** to page, **A** to add a word, and **Start** to send.
+- **Pause.** Use **L / R** to switch between **Game**, **Story**, and **Tools**. **Tools** has the controls reference, control tips toggle, command editor, and independent music and sound-effect levels. Press **Start** on any pause screen to return to the game.
+- **Get help.** Open **Start → Story → Objectives** to review your goals or **Start → Story → Hints** for contextual clues and the complete InvisiClues guides. Press **A** to reveal clues one at a time. **Start → Story → Map** shows known connections and a pannable discovered-world view, and **Start → Story → Story so far** opens the transcript.
 
 See the [player guide](docs/player-guide.md) for exit indicators, word selection, saves, and puzzle-specific controls.
 

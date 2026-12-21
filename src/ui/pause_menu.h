@@ -6,14 +6,14 @@
 
 #include "ui_state.h"
 
-// The pause menu: fourteen options on three tabs (Game, Story and Tools), shown
+// The pause menu: options on three tabs (Game, Story and Tools), shown
 // over the current room's art. trilogy.c carries out the chosen option.
 
-enum { PAUSE_OPTION_COUNT = 14 };
+enum { PAUSE_OPTION_COUNT = 16 };
 // Options are numbered in the order of the menu's labels; these are the ones
 // other screens return to by number.
 enum { PAUSE_HINTS_ROW = 9, PAUSE_AUDIO_ROW = 10, PAUSE_AWARDS_ROW = 11,
-       PAUSE_DESCRIPTION_ROW = 12, PAUSE_DIFFICULTY_ROW = 13 };
+       PAUSE_DESCRIPTION_ROW = 12, PAUSE_DIFFICULTY_ROW = 13, PAUSE_OBJECTIVES_ROW = 14, PAUSE_TIPS_ROW = 15 };
 enum { GAME_TAB, STORY_TAB, TOOLS_TAB, PAUSE_TAB_COUNT };
 // Each tab's options in screen order, two to a row.
 extern const unsigned pause_rows[PAUSE_TAB_COUNT][6];

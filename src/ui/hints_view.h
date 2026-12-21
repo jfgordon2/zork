@@ -12,7 +12,7 @@
 // hints revealed a step at a time.
 
 // The Hints home rows, and the hint topics shown per page of the browser.
-enum { ROOM_HINTS, OBJECTIVE_HINTS, ALL_HINTS, HINT_HOME_COUNT };
+enum { ROOM_HINTS, ALL_HINTS, HINT_HOME_COUNT };
 enum { HINT_BROWSER_ROWS = 4 };
 // Objectives: one line for each objective under the goal band, with an open
 // objective's parts indented under it, then a panel with the chosen objective's

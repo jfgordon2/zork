@@ -18,6 +18,10 @@ void save_write_audio(volatile uint8_t *sram, AudioLevel music, AudioLevel effec
 unsigned save_read_difficulty(const volatile uint8_t *sram);
 void save_write_difficulty(volatile uint8_t *sram, unsigned options);
 
+// Three bytes of control tip preferences share the redundant achievement records.
+uint32_t save_read_tips(const volatile uint8_t *sram);
+bool save_write_tips(volatile uint8_t *sram, uint32_t tips);
+
 void save_read_achievements(const volatile uint8_t *sram, uint8_t ledger[ACHIEVEMENT_LEDGER_BYTES]);
 bool save_write_achievements(volatile uint8_t *sram, const uint8_t ledger[ACHIEVEMENT_LEDGER_BYTES]);
 

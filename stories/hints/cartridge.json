@@ -47,8 +47,8 @@
         "title": "How do I say a word like ECHO or ODYSSEUS?",
         "clues": [
           "A word like that is sent as a command of its own.",
-          "Choose Room actions, then Choose command words. Pick the word's first letter, select the word, and press Start to send it. ODYSSEUS joins the list once you have read the commandment that spells it out.",
-          "Greetings such as HELLO SAILOR are under Room actions, then Speak, then Greet. Anything else can be typed: press Start, choose Tools, then Enter command."
+          "Choose Room actions, then Enter command. Pick the word's first letter, select the word, and press Start to send it. ODYSSEUS joins the list once you have read the commandment that spells it out.",
+          "Greetings such as HELLO SAILOR are under Room actions, then Speak, then Greet. Use Enter command under Room actions or Tools. Press A to type or Select to browse words. L/R changes pages. Left returns to the keys."
         ]
       },
       {
@@ -90,7 +90,7 @@
         "clues": [
           "Words and spells are spoken from Room actions, then Speak.",
           "After you hear the Wizard cast a spell, it appears under Speak, then Learned spells. Use Say for other words, and Answer to reply to a question.",
-          "To cast a spell on something, aim or wave the wand at it first, then say the spell. Anything else can be typed: press Start, choose Tools, then Enter command."
+          "To cast a spell on something, aim or wave the wand at it first, then say the spell. Use Enter command under Room actions or Tools. Press A to type or Select to browse words. L/R changes pages. Left returns to the keys."
         ]
       },
       {
@@ -164,7 +164,7 @@
         "clues": [
           "Most characters have their own actions. Focus on one with L or R and press A.",
           "The Dungeon Master takes orders: choose him, then Give orders. Greetings and other phrases are under Room actions, then Speak.",
-          "Anything not on a list can be typed: press Start, choose Tools, then Enter command."
+          "Use Enter command under Room actions or Tools. Press A to type or Select to browse words. L/R changes pages. Left returns to the keys."
         ]
       },
       {
@@ -196,13 +196,13 @@
         "question": "How do I get past the Cyclops?",
         "clue": 7,
         "shows": "ODYSSEUS",
-        "text": "Choose Room actions, then Choose command words, and send ODYSSEUS (or ULYSSES) on its own. The word shows up in that list only after you have read the commandment that spells it out."
+        "text": "Choose Room actions, then Enter command, and send ODYSSEUS (or ULYSSES) on its own. The word shows up in that list only after you have read the commandment that spells it out."
       },
       {
         "question": "How do I get the platinum bar?",
         "clue": 9,
         "shows": "ECHO",
-        "text": "Choose Room actions, then Choose command words. Pick E, select ECHO, and press Start to send it."
+        "text": "Choose Room actions, then Enter command. Pick E, select ECHO, and press Start to send it."
       },
       {
         "question": "How do I control the boat?",

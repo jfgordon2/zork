@@ -189,7 +189,7 @@ void forget_focus_order(void) {
 void open_room_entry_text(void) {
     focus = here.nearby.count;
     show_room_text = true;
-    room_text_page = room_text_pages = 0;
+    room_text_pages = 0;
     const char *base = room_entry_text(), *line = base;
     do {
         room_text_pages++;
@@ -197,7 +197,7 @@ void open_room_entry_text(void) {
     } while (*line);
 }
 
-void cycle_room_focus(bool forward) {
+static void prepare_focus_order(void) {
     if (!here.nearby.count) {
         focus = 0;
         return;
@@ -208,7 +208,45 @@ void cycle_room_focus(bool forward) {
         room_focus_order(here.chapter, here.room_object, art, map, &here.nearby, focus_order);
         focus_order_valid = true;
     }
+}
 
+bool focus_revealed_objects(const Targets *previous) {
+    bool revealed[TARGET_LIMIT] = {false};
+    unsigned count = 0, single = 0;
+    for (unsigned i = 0; i < here.nearby.count; i++) {
+        unsigned j = 0;
+        while (j < previous->count && previous->id[j] != here.nearby.id[i]) j++;
+        if (j == previous->count) {
+            revealed[i] = true;
+            single = i;
+            count++;
+        }
+    }
+    if (!count) return false;
+    if (count == 1) {
+        focus = single;
+        return true;
+    }
+
+    // Keep the new group at its leftmost member, preserving spatial order
+    // within the group and among the other objects. R visits each reveal.
+    prepare_focus_order();
+    unsigned first = 0;
+    while (!revealed[focus_order[first]]) first++;
+    focus = focus_order[first];
+    unsigned next = first + 1;
+    for (unsigned i = next; i < here.nearby.count; i++) {
+        unsigned item = focus_order[i];
+        if (!revealed[item]) continue;
+        for (unsigned j = i; j > next; j--) focus_order[j] = focus_order[j - 1];
+        focus_order[next++] = item;
+    }
+    return true;
+}
+
+void cycle_room_focus(bool forward) {
+    prepare_focus_order();
+    if (!here.nearby.count) return;
     // Room Actions follows the rightmost target in the circular focus order.
     // B remains a direct shortcut back to Room focus.
     if (focus == here.nearby.count) {
@@ -339,7 +377,7 @@ void draw_explore(bool reviewing) {
         }
     } else {
         FOOTER({KEY_UP, "Paths", 0}, {KEY_L | KEY_R, "Focus", 0}, {KEY_A, "Act", 0},
-               {KEY_SELECT, "Bag", 0}, {KEY_B, "Back", 0});
+               {KEY_SELECT, "Bag", 0}, {KEY_B, focused ? "Back" : room_text ? "Reply" : "Room", 0});
     }
 }
 

@@ -4,6 +4,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "../chapter.h"
 #include "../video.h"
 
 // The room view: the room's scene with its exits, score and moves above it,
@@ -31,7 +32,9 @@ unsigned scene_animation_stage(void);
 void cycle_room_focus(bool forward);
 // The order targets take changes when the room or what is in it changes.
 void forget_focus_order(void);
-// Shows the room's own text from its first page, with Room actions in focus.
+// Focus one newly visible object or group several for shoulder-button browsing.
+bool focus_revealed_objects(const Targets *previous);
+// Resume the pinned room description at its last page read.
 void open_room_entry_text(void);
 
 // reviewing shows the last response in place of the room text.
