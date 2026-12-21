@@ -10,14 +10,15 @@ static const char symbols[] = "1234567890.,'\"-!?:";
 static void select_letter(Keyboard *kb, unsigned letter) {
     kb->letter = letter;
     kb->word = 0;
-    kb->word_count = kb->first[letter + 1] - kb->first[letter];
+    kb->first_match = kb->first[letter];
+    kb->word_count = kb->first[letter + 1] - kb->first_match;
 }
 
 // The bundled dictionaries are sorted. Index visible words once per opening,
 // so moving across the keyboard never has to scan the story dictionary.
 void keyboard_open(Keyboard *kb, uint16_t indices[SPEECH_WORDS_MAX], bool (*allowed)(const char *)) {
     kb->text[0] = 0;
-    kb->cursor = kb->symbol = kb->length = 0;
+    kb->cursor = kb->symbol = kb->length = kb->prefix_length = 0;
     kb->typed_from = COMMAND_SIZE;
     kb->browsing = kb->symbols = kb->after_word = false;
     kb->indices = indices;
@@ -35,14 +36,47 @@ void keyboard_open(Keyboard *kb, uint16_t indices[SPEECH_WORDS_MAX], bool (*allo
 }
 
 void keyboard_word(const Keyboard *kb, unsigned row, char word[Z_WORD_MAX]) {
-    speech_word(kb->indices[kb->first[kb->letter] + row], word);
+    speech_word(kb->indices[kb->first_match + row], word);
+}
+
+// A picked word is complete even while its following space is deferred.
+// Only edits change the prefix, so D-pad movement preserves the current page.
+static void refresh_matches(Keyboard *kb) {
+    unsigned start = kb->length;
+    if (!kb->after_word)
+        while (start && kb->text[start - 1] != ' ') start--;
+    unsigned previous = kb->prefix_length;
+    kb->prefix_length = kb->length - start;
+    if (!kb->prefix_length) {
+        if (previous) select_letter(kb, kb->cursor < 26 ? kb->cursor : kb->letter);
+        return;
+    }
+
+    const char *prefix = kb->text + start;
+    kb->word = kb->word_count = 0;
+    if (*prefix < 'a' || *prefix > 'z' || kb->prefix_length >= Z_WORD_MAX) return;
+    select_letter(kb, *prefix - 'a');
+    if (kb->prefix_length == 1) return;
+
+    // Matching entries are contiguous in the sorted dictionary.
+    kb->word_count = 0;
+    for (unsigned i = kb->first[kb->letter]; i < kb->first[kb->letter + 1]; i++) {
+        char word[Z_WORD_MAX];
+        speech_word(kb->indices[i], word);
+        unsigned j = 0;
+        while (prefix[j] && prefix[j] == word[j]) j++;
+        if (!prefix[j]) {
+            if (!kb->word_count) kb->first_match = i;
+            kb->word_count++;
+        } else if (kb->word_count) break;
+    }
 }
 
 static bool word_limit(const Keyboard *kb) {
     unsigned words = 0;
     for (unsigned i = 0; i < kb->length; i++)
         if (kb->text[i] != ' ' && (!i || kb->text[i - 1] == ' ')) words++;
-    return words >= WORDS_PER_COMMAND;
+    return words + (kb->prefix_length == 0) > WORDS_PER_COMMAND;
 }
 
 static KeyboardResult erase_character(Keyboard *kb) {
@@ -50,15 +84,17 @@ static KeyboardResult erase_character(Keyboard *kb) {
     kb->text[--kb->length] = 0;
     if (kb->length <= kb->typed_from) kb->typed_from = COMMAND_SIZE;
     kb->after_word = false;
+    refresh_matches(kb);
     return KEYBOARD_MOVE;
 }
 
 // Defer the space after a picked word so punctuation can follow it directly.
 static KeyboardResult insert_text(Keyboard *kb, const char *value, bool picked) {
+    if (picked) value += kb->prefix_length;
     unsigned size = 0;
     while (value[size]) size++;
     bool space = kb->length && kb->text[kb->length - 1] != ' ' &&
-        (picked || (kb->after_word && ((*value >= 'a' && *value <= 'z') || (*value >= '0' && *value <= '9'))));
+        ((picked && !kb->prefix_length) || (kb->after_word && ((*value >= 'a' && *value <= 'z') || (*value >= '0' && *value <= '9'))));
     unsigned end = kb->length + space + size;
     if (end > z_input_limit() || end >= COMMAND_SIZE) return KEYBOARD_FULL;
     if (space) kb->text[kb->length++] = ' ';
@@ -66,6 +102,7 @@ static KeyboardResult insert_text(Keyboard *kb, const char *value, bool picked) 
     for (unsigned i = 0; i < size; i++) kb->text[kb->length++] = value[i];
     kb->text[end] = 0;
     kb->after_word = picked;
+    refresh_matches(kb);
     kb->browsing = false;
     return KEYBOARD_ACCEPT;
 }
@@ -119,7 +156,7 @@ static KeyboardResult move_key(Keyboard *kb, uint16_t pressed) {
         if (row == 3 && col >= 5) key = KEYBOARD_SPACE;
     }
     kb->cursor = key;
-    if (key < 26 && key != kb->letter) select_letter(kb, key);
+    if (!kb->prefix_length && key < 26 && key != kb->letter) select_letter(kb, key);
     return KEYBOARD_MOVE;
 }
 
@@ -213,7 +250,7 @@ void keyboard_draw(const Keyboard *kb) {
     for (unsigned i = 0; i < 26; i++) {
         char name[] = {'A' + i, 0};
         draw_key(6 + 22 * (i % 7), 42 + 20 * (i / 7), 20, 18, name,
-                 !kb->browsing && kb->cursor == i, kb->browsing && kb->letter == i);
+                 !kb->browsing && kb->cursor == i, kb->browsing && kb->cursor == i);
     }
     draw_key(116, 102, 42, 18, "Space", !kb->browsing && kb->cursor == KEYBOARD_SPACE, false);
     draw_key(6, 122, 86, 18, "123 / Symbols", !kb->browsing && kb->cursor == KEYBOARD_SYMBOLS, false);
@@ -221,7 +258,7 @@ void keyboard_draw(const Keyboard *kb) {
     fill(162, 42, 1, 98, UI_LINE);
     char title[] = "A words";
     title[0] += kb->letter;
-    label(168, 44, title, UI_GOLD);
+    label(168, 44, kb->prefix_length ? "Matches" : title, UI_GOLD);
     unsigned pages = (kb->word_count + KEYBOARD_ROWS - 1) / KEYBOARD_ROWS;
     if (pages) {
         char count[16];

@@ -72,10 +72,10 @@ The graph is discovered as you play and is saved with each chapter.
 
 Choose **Room actions → Speak** for **Say**, **Answer**, **Greet**, **Yes**, and **No**. Spoken phrases support up to three words. **L / R** page through speech lists.
 
-Open **Enter command** from **Room actions** or **Start → Tools**. Highlight a letter to preview words beginning with it. You can mix letters and whole words in one command.
+Open **Enter command** from **Room actions** or **Start → Tools**. Highlight a letter to preview words beginning with it. Once you type a letter, the list follows what you type until you enter a space or choose a word. For example, type **op** and choose **open** to complete it.
 
 - **Type** with the D-pad and **A**. Choose **Space** between typed words. Open **123 / Symbols** for digits and punctuation, then return with **B** or **ABC**.
-- **Browse words** by moving **Right** past the keyboard edge. To jump straight to the list for any highlighted letter, press **Select**. Use **Up / Down** to choose a word and **L / R** to change pages. **Left** or **B** returns to the same key.
+- **Browse words** by moving **Right** past the keyboard edge. To jump straight to the list from any key, press **Select**. Use **Up / Down** to choose a word and **L / R** to change pages. **Left** or **B** returns to the same key.
 - **Add a word** with **A**. The cursor returns to the keyboard. The editor adds spaces between selected words and before a letter typed after a selected word. You can select words until the command contains six words.
 - **Edit and send** with **B** or **Delete** to erase a character on the keyboard and **Start** to send from either side. With an empty draft, press **B** on the keyboard to leave.
 
