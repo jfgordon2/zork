@@ -129,7 +129,7 @@ static unsigned category_row;
 TRILOGY_INTERNAL Keyboard keyboard;
 // Enter command and the spoken-line keyboard never overlap, so they share one dictionary index.
 static uint16_t dictionary_words[SPEECH_WORDS_MAX];
-static Dial dial;
+TRILOGY_INTERNAL Dial dial;
 
 TRILOGY_INTERNAL unsigned page_before_review;
 TRILOGY_INTERNAL char pending_command[COMMAND_SIZE];
@@ -982,6 +982,69 @@ static void copy_without_dots(char out[Z_NAME_MAX], const char *name) {
     while (n && out[n - 1] == '.') out[--n] = 0;
 }
 
+// The command the open menu is building, for its title. Words come from the
+// highlighted row, so the title follows the cursor. Kept static: it is too
+// large for the render path's stack.
+static MenuSentence sentence;
+
+static void sentence_part(char out[SENTENCE_PART], const char *text, unsigned length) {
+    unsigned i = 0;
+    for (; i < length && i + 1 < SENTENCE_PART && text[i]; i++) out[i] = text[i];
+    out[i] = 0;
+}
+
+static bool finish_sentence(void) {
+    char *first = sentence.before[0] ? sentence.before : sentence.live;
+    if (*first >= 'a' && *first <= 'z') *first -= 'a' - 'A';
+    return true;
+}
+
+static bool build_menu_sentence(void) {
+    char noun[Z_NAME_MAX], line[COMMAND_SIZE];
+    Action action = pending_action;
+    sentence.before[0] = sentence.live[0] = sentence.after[0] = 0;
+    sentence.open = false;
+    if (menu_filter_running) return false;
+    story_parser_noun(action_object, noun);
+    switch (nav.screen) {
+        case VERBS:
+        case GROUP:
+        case ORDERS_MENU:
+            action = action_list[nav.selected];
+            if (action.kind == SHOW_CATEGORIES) return false;
+            if (action.kind == SHOW_ORDERS) {
+                // "Robot, ..." before an order is chosen.
+                sentence_part(sentence.before, noun, SENTENCE_PART);
+                append_text(sentence.before, SENTENCE_PART, ", ");
+                sentence.open = true;
+                return finish_sentence();
+            }
+            if (action.kind == DO_OBJECT || action.kind == DO_LITERAL) {
+                if (!raw_action_command(action, noun, NULL, line)) return false;
+                sentence_part(sentence.live, line, COMMAND_SIZE);
+                return finish_sentence();
+            }
+            // The row opens a picker; its choice is the gap.
+            sentence.open = true;
+            break;
+        case SECOND_OBJECT: story_parser_noun(second.id[nav.selected], sentence.live); break;
+        case HEADING:
+            sentence_part(sentence.live, path_names[nav.selected], SENTENCE_PART);
+            for (char *c = sentence.live; *c; c++) if (*c >= 'A' && *c <= 'Z') *c += 'a' - 'A';
+            break;
+        case DIAL: number(sentence.live, (int)dial_value(&dial)); break;
+        default: return false;
+    }
+    // Split the command where the chosen value goes, as the story will receive it.
+    if (!raw_action_command(action, noun, "\x01", line)) return false;
+    unsigned gap = 0;
+    while (line[gap] && line[gap] != 1) gap++;
+    if (!line[gap]) return false;
+    sentence_part(sentence.before, line, gap);
+    sentence_part(sentence.after, line + gap + 1, COMMAND_SIZE);
+    return finish_sentence();
+}
+
 static void draw_drawer(void) {
     char object[Z_NAME_MAX], item[Z_NAME_MAX];
     const char *title_text = "";
@@ -1015,7 +1078,9 @@ static void draw_drawer(void) {
         case RESTORE_CONFIRM: title_text = "Lose unsaved progress?"; break;
         default: break;
     }
-    drawer_frame(title_text, count, first);
+    bool spoken = build_menu_sentence() && menu_sentence_width(&sentence) <= 208;
+    drawer_frame(spoken ? "" : title_text, count, first);
+    if (spoken) draw_menu_sentence(8, TEXT_Y + 3, &sentence);
     if (nav.screen == PATHS) draw_path_destination();
     if (nav.screen == BAG) {
         unsigned weight = story_carried_weight(here.chapter), capacity = story_carrying_capacity(here.chapter);
@@ -1208,7 +1273,8 @@ TRILOGY_INTERNAL void render(void) {
     else if (nav.screen == DIAL) {
         char name[Z_NAME_MAX];
         copy_without_dots(name, pending_action.name);
-        dial_draw(&dial, name);
+        bool spoken = build_menu_sentence() && menu_sentence_width(&sentence) <= 216;
+        dial_draw(&dial, name, spoken ? &sentence : NULL);
     }
     else if (nav.screen == FINISHED_MENU) draw_finished_menu(save_exists(SRAM, here.chapter));
     else if (nav.screen == DEAD_END) draw_dead_end(dead_end_reason, dead_end_save_detail(), nav.selected);

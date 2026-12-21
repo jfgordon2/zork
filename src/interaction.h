@@ -46,6 +46,9 @@ bool action_reply_is_no_effect(const char *reply);
 bool story_action_reply_is_no_effect(unsigned chapter, unsigned id, const char *verb,
                                      const char *reply);
 bool action_command(Action action, unsigned object, const char *value, char line[COMMAND_SIZE]);
+// The command an action sends with the given noun and value, without asking the
+// story which noun form it accepts. For display, such as a menu's title.
+bool raw_action_command(Action action, const char *noun, const char *value, char line[COMMAND_SIZE]);
 typedef enum { WORDS_SAY, WORDS_ANSWER, WORDS_GREET } WordMode;
 bool speech_command(WordMode mode, const char *phrase, char line[COMMAND_SIZE]);
 void speech_word(unsigned index, char word[Z_WORD_MAX]);

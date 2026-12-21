@@ -5,6 +5,7 @@
 #include <stdint.h>
 
 #include "../interaction.h"
+#include "widgets.h"
 
 // The two text-entry screens: the on-screen keyboard, used both for Enter
 // command and for Say, Answer and Greet, and the number dial. Each keeps its
@@ -48,6 +49,7 @@ typedef enum { DIAL_STAY, DIAL_BACK, DIAL_CONFIRM } DialResult;
 void dial_open(Dial *dial, bool year);
 DialResult dial_press(Dial *dial, uint16_t pressed);
 unsigned dial_value(const Dial *dial);
-void dial_draw(const Dial *dial, const char *name);
+// sentence, when given, replaces the prompt with the command being built.
+void dial_draw(const Dial *dial, const char *name, const MenuSentence *sentence);
 
 #endif

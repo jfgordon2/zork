@@ -61,7 +61,6 @@ unsigned action_probe_swap_budget(unsigned budget);
 
 // Commands and nouns.
 bool action_needs_object_noun(Action action);
-bool raw_action_command(Action action, const char *noun, const char *value, char line[COMMAND_SIZE]);
 bool probe_action_form(Action action, const char *value, const char *noun, char reply[ACTION_REPLY_SIZE]);
 void copy_noun_words(const char *noun, unsigned first, unsigned count,
                      const unsigned starts[MAX_NOUN_WORDS], const unsigned lengths[MAX_NOUN_WORDS],

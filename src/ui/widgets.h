@@ -77,4 +77,15 @@ void menu_banner(const char *name, const char *section, int art_end, const Color
 // A settings screen's frame: the header with no art band.
 void settings_header(const char *name, const char *section);
 
+// The command a menu is building, shown as its title: the words already chosen
+// (gold), the highlighted choice (paper) or "..." where a later menu fills the
+// gap (dim), then any words after it.
+enum { SENTENCE_PART = 64 };
+typedef struct {
+    char before[SENTENCE_PART], live[SENTENCE_PART], after[SENTENCE_PART];
+    bool open;
+} MenuSentence;
+int menu_sentence_width(const MenuSentence *sentence);
+void draw_menu_sentence(int x, int y, const MenuSentence *sentence);
+
 #endif
