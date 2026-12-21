@@ -165,8 +165,15 @@ void finish_turn(void) {
     }
 }
 
+char *tap_record;
+size_t tap_record_len, tap_record_cap;
+
 void tap_button(char code) {
     require(!status.busy, "a command was submitted before the last button");
+    if (tap_record && tap_record_len + 1 < tap_record_cap) {
+        tap_record[tap_record_len++] = code;
+        tap_record[tap_record_len] = 0;
+    }
     update(decode_button(code));
     // Allow the action list to settle before choosing its next row.
     for (unsigned frames = 0; menu_filter_running && story_menu_filter_active() && frames < 2048; frames++) {

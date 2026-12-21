@@ -19,7 +19,6 @@ static void select_letter(Keyboard *kb, unsigned letter) {
 void keyboard_open(Keyboard *kb, uint16_t indices[SPEECH_WORDS_MAX], bool (*allowed)(const char *)) {
     kb->text[0] = 0;
     kb->cursor = kb->symbol = kb->length = kb->prefix_length = 0;
-    kb->typed_from = COMMAND_SIZE;
     kb->browsing = kb->symbols = kb->after_word = false;
     kb->indices = indices;
     unsigned size = z_dictionary_size(), next = 0, count = 0;
@@ -82,7 +81,6 @@ static bool word_limit(const Keyboard *kb) {
 static KeyboardResult erase_character(Keyboard *kb) {
     if (!kb->length) return KEYBOARD_STAY;
     kb->text[--kb->length] = 0;
-    if (kb->length <= kb->typed_from) kb->typed_from = COMMAND_SIZE;
     kb->after_word = false;
     refresh_matches(kb);
     return KEYBOARD_MOVE;
@@ -98,9 +96,6 @@ static KeyboardResult insert_text(Keyboard *kb, const char *value, bool picked) 
     unsigned end = kb->length + space + size;
     if (end > z_input_limit() || end >= COMMAND_SIZE) return KEYBOARD_FULL;
     if (space) kb->text[kb->length++] = ' ';
-    // Only a typed letter makes the command a typed one. Space, digits and
-    // punctuation from the keys, and words from the list, don't.
-    if (!picked && *value >= 'a' && *value <= 'z' && kb->typed_from == COMMAND_SIZE) kb->typed_from = kb->length;
     for (unsigned i = 0; i < size; i++) kb->text[kb->length++] = value[i];
     kb->text[end] = 0;
     kb->after_word = picked;

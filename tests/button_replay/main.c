@@ -16,6 +16,10 @@ int main(int argc, char **argv) {
         run_map_bench(argc == 3 ? argv[2] : NULL);
         return 0;
     }
+    if (argc == 6 && !strcmp(argv[1], "--menu-route")) {
+        write_menu_route((unsigned)atoi(argv[2]), (unsigned)atoi(argv[3]), argv[4], argv[5]);
+        return 0;
+    }
     if (argc == 3 && !strcmp(argv[1], "--golden-trace")) {
         run_golden_trace(argv[2]);
         return 0;
@@ -36,6 +40,10 @@ int main(int argc, char **argv) {
               "kick dragon", stdout);
     run_route(2, "tests/fixtures/zork3-alternate-button-route.tsv", 15, ZORK3_TREASURY, 7,
               "drink from vial", stdout);
+    // Written by --menu-route from the routes above: no Enter command at all.
+    run_route(0, "tests/fixtures/zork1-menu-route.tsv", 7, 244, 350, NULL, stdout);
+    run_route(1, "tests/fixtures/zork2-menu-route.tsv", 4372, 230, 400, NULL, stdout);
+    run_route(2, "tests/fixtures/zork3-menu-route.tsv", 15, ZORK3_TREASURY, 7, NULL, stdout);
     check_opening_credits();
     check_room_action_filter();
     check_state_refusals_hidden();

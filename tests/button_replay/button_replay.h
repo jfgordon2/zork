@@ -73,6 +73,9 @@ uint32_t fnv1a(uint32_t hash, const void *data, size_t size);
 uint32_t golden_frame(void);
 void finish_turn(void);
 void tap_button(char code);
+// When set, tap_button appends each button code here (the menu route writer).
+extern char *tap_record;
+extern size_t tap_record_len, tap_record_cap;
 void start_story(unsigned game, unsigned seed);
 bool has_recorded_transfer(unsigned from, unsigned to);
 void expect_screen(Screen expected);
@@ -107,6 +110,9 @@ void award_command(const char *command);
 extern void (*route_command_check)(const char *command);
 void replay_route_commands(unsigned game, const char *route, unsigned seed, const char *stop,
                                   unsigned occurrence);
+
+// menu_routes.c
+void write_menu_route(unsigned game, unsigned seed, const char *source, const char *output);
 
 // routes.c
 void run_route(unsigned game, const char *route, unsigned seed,

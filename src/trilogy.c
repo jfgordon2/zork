@@ -626,7 +626,9 @@ TRILOGY_INTERNAL void send_command(const char *line) {
     travel_room = 0;
     turn_room = here.room_object;
     turn_room_look = z_submitted_room_look();
-    if (nav.screen == COMMAND && keyboard.typed_from < COMMAND_SIZE) award_attempt |= ATTEMPT_TYPED_COMMAND;
+    // Any command sent from Enter command, typed or picked from its word list,
+    // costs Controller in Hand. The menus alone can win each chapter.
+    if (nav.screen == COMMAND) award_attempt |= ATTEMPT_TYPED_COMMAND;
     unsigned parent = z_parent(chapters[here.chapter].player);
     turn_container = (uint8_t)parent;
     award_before_turn(here.chapter, parent);

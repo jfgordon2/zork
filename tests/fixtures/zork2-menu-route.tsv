@@ -1,0 +1,388 @@
+# Room and score after command, button taps, and expected submitted command.
+# a/b = A/B, u/d = Up/Down, </> = Left/Right, l/r = L/R, s/t = Select/Start.
+# Written by build/button-replay-test --menu-route from zork2-button-route.tsv: no Enter command.
+51	0	adadadda	take lamp
+51	0	adda	take elvish sword
+51	0	sdada	turn on lamp
+168	0	ua	s
+21	0	uda	s
+183	0	uda	s
+53	0	uda	sw
+158	0	uda	s
+234	0	uda	se
+16	0	adaada	enter gazebo
+16	0	adadadda	take teapot
+234	0	bua	out
+158	0	ua	n
+53	0	ua	ne
+53	0	rsada	fill teapot
+158	0	buda	s
+212	0	udda	sw
+144	0	udda	sw
+238	0	uddda	se
+238	0	badddddda	look
+238	0	badddddda	look
+238	5	addada>>>>>>>>>>>>>>>>>>>>>>adddddddddddddat	answer "well"
+38	5	ua	e
+38	20	adaada	take pearl necklace
+119	20	ua	e
+119	20	adaada	enter bucket
+8	30	sddadddddadddaddddddddaa	pour water in bucket
+8	30	adaada	stand
+190	30	bua	e
+190	30	adddddddda	take all
+122	30	sadda	eat green cake
+82	30	ua	e
+82	30	rsdaddda	drop orange cake
+82	30	sdadddddadddadddddada	throw red cake in pool
+82	45	rrrraddda	take package of candy
+122	45	bua	w
+190	45	rrsdadda	eat blue cake
+187	45	udda	nw
+187	45	adadada	read green piece of paper
+187	45	sadda	drop green piece of paper
+187	45	rradaada	robot, go East
+87	45	bua	e
+87	45	adaadaadda	robot, go South
+54	45	bua	s
+106	45	adadada	take red sphere
+54	45	adadadaa	robot, lift cage
+54	65	adaddada	take red sphere
+54	65	saddda	look in red sphere
+54	65	adaaa	robot, go North
+87	65	bua	n
+87	65	adaadaddda	robot, push triangular button
+187	65	buda	w
+190	65	uddda	se
+8	65	uda	w
+8	65	badddddda	look
+8	65	badddddda	look
+8	65	adaada	enter bucket
+119	65	sdddada	fill teapot
+119	65	adaada	stand
+119	65	sdddadda	drop teapot
+38	65	bua	w
+238	65	uda	w
+144	65	uda	nw
+144	65	adaada	open steel box
+144	85	ada	take fancy violin
+206	85	uddddda	sw
+206	85	adaada	take black string
+28	85	udda	sw
+28	85	rrsdddaddddadddadddaa	give package of candy to lizard
+28	85	sdddada	drop pearl necklace
+28	85	sdada	drop fancy violin
+28	85	sdada	drop red sphere
+206	85	bua	n
+144	85	uda	ne
+218	85	udda	e
+157	85	ua	n
+234	85	ua	n
+16	85	adaada	enter gazebo
+16	85	adddddddda	take all
+234	85	ua	out
+157	85	uda	s
+212	85	udda	w
+144	85	udda	sw
+30	85	ua	n
+30	85	adaada	take brick
+231	85	bua	n
+124	85	uddda	up
+46	85	uda	up
+46	85	rsddddaddddadddaddadda	put place mat under door
+46	85	lllada	open metal lid
+46	85	sddaddada	put letter opener in keyhole
+46	85	ada	take letter opener
+46	85	sada	drop letter opener
+46	85	rrrrrada	take place mat
+46	85	ada	take rusty iron key
+46	85	lllladaddddaddaa	unlock door with rusty iron key
+46	85	ada	open door
+59	85	buda	in
+59	105	adaada	take blue sphere
+59	105	saddda	look in blue sphere
+46	105	bua	out
+124	105	ua	down
+171	105	ua	w
+248	105	ua	n
+248	105	adaadddadddddda	attack dragon with elvish sword
+80	105	budda	s
+80	105	adaadddadddddda	attack dragon with elvish sword
+172	105	buda	s
+172	105	adaadddadddddda	attack dragon with elvish sword
+161	110	budda	w
+172	110	ua	e
+80	110	ua	n
+248	110	ua	n
+201	110	ua	n
+201	110	adaadddaddadddda	kiss beautiful princess
+248	110	bua	s
+171	110	uda	e
+124	110	uda	e
+231	110	udda	down
+30	110	uda	s
+30	110	uda	e
+30	110	baddddda	wait
+212	110	uda	e
+212	110	baddddda	wait
+157	110	uda	e
+157	110	badddddda	look
+234	110	ua	n
+16	110	udda	in
+16	110	baddddda	wait
+16	125	baddddda	wait
+16	125	baddddda	wait
+16	125	baddddda	wait
+16	125	baddddda	wait
+16	125	baddddda	wait
+234	125	baddddda	wait
+234	125	baddddda	wait
+234	125	baddddda	wait
+234	125	baddddda	wait
+234	125	baddddda	wait
+234	125	baddddda	wait
+234	125	baddddda	wait
+234	125	baddddda	wait
+234	125	baddddda	wait
+234	125	badddddda	look
+234	125	sdada	drop perfect rose
+234	125	sddada	drop rusty iron key
+157	125	buda	s
+218	125	uda	s
+144	125	uda	w
+206	125	uddddda	sw
+28	125	udda	sw
+28	125	adaada	take red sphere
+28	125	rrradaddddaddada	unlock door with delicate gold key
+28	125	ada	open door
+45	135	buda	s
+94	135	udda	w
+233	135	udda	w
+233	135	rrsdddddddaddddadddaddddaa	throw elvish sword at aquarium
+233	155	rrada	take clear sphere
+233	155	radda	take elvish sword
+94	155	bua	e
+94	155	rrrsaddddadddadada	put clear sphere on diamond stand
+94	155	saddddadddadadddda	put red sphere on ruby stand
+94	155	sdaddddadddadaddda	put blue sphere on sapphire stand
+94	185	ada	take black sphere
+94	185	saddda	look in black sphere
+45	185	bua	e
+28	185	ua	n
+206	185	ua	n
+184	185	ua	n
+161	185	udda	down
+15	185	uda	w
+15	200	adaada	take ruby
+176	200	uda	s
+176	200	adaada	enter basket
+176	200	rrrada	open receptacle
+176	200	sdddddadddada	put newspaper in receptacle
+176	200	sddddada	light match
+176	200	addddaddddadddddadddda	burn newspaper with match
+176	200	ada	read blue label
+34	200	sadda	drop blue label
+113	200	baddddda	wait
+13	200	adaaddadddddadddddda	land
+13	200	adadddddaddadddaddddddadddddda	tie braided wire to hook
+13	200	lada	stand
+13	220	rrradda	take coin
+136	220	bua	s
+136	220	adaada	open purple book
+136	230	adda	take Flathead stamp
+13	230	bua	n
+13	230	adaada	enter basket
+13	230	raddadadddddddddddddda	untie braided wire
+113	230	baddddda	wait
+86	230	baddddda	wait
+177	230	baddddda	wait
+143	230	adaaddadddddadddddda	land
+143	230	adadddddaddadddaddddddaddddda	tie braided wire to hook
+143	230	rrada	stand
+182	230	bua	s
+182	230	rrsdddddaddaa	put brick in hole
+182	230	sddddddaddada	put black string in brick
+182	230	sdddddada	light match
+182	230	adddaddddadddddaddddda	burn black string with match
+143	230	bua	n
+182	230	ua	s
+182	250	adaddada	take gaudy crown
+182	250	rada	read card
+143	250	bua	n
+143	250	adaada	enter basket
+143	250	rrrrrraddadadddddddddddddda	untie braided wire
+143	250	lada	close receptacle
+177	250	baddddda	wait
+86	250	baddddda	wait
+86	250	baddddda	wait
+113	250	baddddda	wait
+34	250	baddddda	wait
+176	250	baddddda	wait
+176	250	rrrsadda	drop card
+176	250	llada	stand
+15	250	bua	n
+161	250	ua	e
+172	250	ua	e
+144	250	uda	se
+206	250	uddddda	sw
+28	250	udda	sw
+28	250	rrrrsada	drop gaudy crown
+28	250	sadda	drop Flathead stamp
+28	250	sadda	drop coin
+28	250	sada	drop ruby
+206	250	bua	n
+144	250	uda	ne
+30	250	ua	n
+231	250	ua	n
+124	250	uddda	up
+171	250	ua	w
+248	250	ua	n
+201	250	ua	n
+201	250	adaada	open rotten wooden chest
+201	250	rrada	open rotten wooden chest
+201	270	ada	take statuette
+248	270	bua	s
+141	270	uddda	w
+92	270	uda	w
+152	270	udda	nw
+200	270	udda	w
+49	270	udda	s
+49	290	adaada	take portrait
+200	290	ua	n
+64	290	adadddaddadddddadda	walk through north wall
+200	290	adadddaddadddddadda	walk through south wall
+2	290	adadddaddadddddadda	walk through north wall
+2	315	adaadda	take stack of zorkmid bills
+200	315	rrraddadddddadda	walk through north wall
+200	315	rrsadda	drop stack of zorkmid bills
+200	315	sada	drop portrait
+243	315	buda	e
+200	315	uda	e
+200	315	adadadda	take stack of zorkmid bills
+200	315	ada	take portrait
+102	315	rrrraddadddddadda	walk through north wall
+92	315	ua	s
+141	315	uda	e
+248	315	ua	e
+80	315	udda	s
+172	315	uda	s
+144	315	uda	se
+207	315	udddddda	w
+207	315	adaadda	take repellent
+144	315	ua	e
+206	315	uddddda	sw
+28	315	udda	sw
+28	315	adadddddada	take pearl necklace
+45	315	buda	s
+94	315	udda	w
+91	315	uda	s
+91	315	badddddda	look
+91	315	rsdddddada	drop delicate gold key
+91	315	sdddada	drop statuette
+91	315	badddddda	look
+91	315	rrrsdada	drop portrait
+91	315	sdadda	drop stack of zorkmid bills
+91	315	badddddda	look
+91	315	badddddda	look
+91	315	badddddda	look
+91	315	badddddda	look
+94	315	ua	n
+45	315	ua	e
+28	315	ua	n
+28	315	badddddda	look
+28	315	adadddddada	take pearl necklace
+28	315	badddddda	look
+28	315	badddddda	look
+28	315	adaddddada	take fancy violin
+28	315	badddddda	look
+28	315	badddddda	look
+28	315	adaada	take ruby
+28	315	rrrada	take gaudy crown
+28	315	rradda	take Flathead stamp
+28	315	adda	take coin
+45	315	uda	s
+94	315	udda	w
+91	315	uda	s
+91	315	rrrrsdddddada	drop pearl necklace
+91	315	sddddada	drop fancy violin
+91	315	sdddada	drop ruby
+91	315	sddada	drop gaudy crown
+91	315	sdadda	drop Flathead stamp
+91	315	badddddda	look
+94	315	ua	n
+45	315	ua	e
+28	315	ua	n
+28	315	badddddda	look
+28	315	badddddda	look
+28	315	badddddda	look
+28	315	badddddda	look
+28	315	badddddda	look
+28	315	badddddda	look
+28	315	badddddda	look
+28	315	badddddda	look
+28	315	badddddda	look
+28	315	badddddda	look
+28	315	badddddda	look
+28	315	badddddda	look
+45	315	uda	s
+94	315	udda	w
+91	315	uda	s
+94	315	ua	n
+45	315	ua	e
+28	315	ua	n
+28	315	badddddda	look
+45	315	uda	s
+94	315	udda	w
+91	315	uda	s
+91	315	rrrrrrrrrsadda	drop coin
+91	315	sdaddadddddddddda	put black sphere in pentagram
+91	315	rada	take pearl necklace
+91	317	rrrrrrrrraddaa	give pearl necklace to demon
+91	317	rrrrada	take delicate gold key
+91	319	rrrrrrrrraddaa	give delicate gold key to demon
+91	319	rrrada	take statuette
+91	321	llladdaa	give statuette to demon
+91	321	rrrrrrada	take fancy violin
+91	323	llladdaa	give fancy violin to demon
+91	323	rada	take portrait
+91	325	lladdaa	give portrait to demon
+91	325	llllladda	take stack of zorkmid bills
+91	327	lladdaa	give stack of zorkmid bills to demon
+91	327	rada	take ruby
+91	329	laddaa	give ruby to demon
+91	329	llada	take gaudy crown
+91	331	laddaa	give gaudy crown to demon
+91	331	ladda	take Flathead stamp
+91	333	laddaa	give Flathead stamp to demon
+91	333	rradda	take coin
+91	335	laddaa	give coin to demon
+91	335	adaada	demon, give me wand
+91	365	ada	take wand
+94	365	ua	n
+45	365	ua	e
+28	365	ua	n
+206	365	ua	n
+144	365	uda	ne
+159	365	udddda	s
+159	365	rsaddddadddadddddddddddaa	wave wand at menhir
+159	365	baddaa>>>>>ardddddddddat	say "float"
+128	365	udda	sw
+128	380	adaada	take collar
+159	380	ua	ne
+240	380	uda	s
+19	380	uda	down
+75	380	udddddda	w
+202	380	uddda	se
+121	380	uda	ne
+242	380	uddddddda	nw
+75	385	uddddda	sw
+19	385	ua	n
+162	395	uddddddddda	down
+162	395	rrsadddadddadaa	put collar on cerberus
+194	398	bua	e
+194	398	adaada	open crypt door
+125	400	bua	s
+125	400	rrrsdadddddadddaddddddddddaa	apply repellent to me
+125	400	sdddada	turn off lamp
+125	400	ada	open secret door
+230	400	buda	s

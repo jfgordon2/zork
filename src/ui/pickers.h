@@ -21,7 +21,6 @@ typedef struct {
     bool browsing, symbols, after_word;
     const uint16_t *indices;
     uint16_t first[27];
-    unsigned typed_from; // first remaining typed letter, or COMMAND_SIZE
 } Keyboard;
 typedef enum {
     KEYBOARD_STAY, KEYBOARD_BACK, KEYBOARD_SEND, KEYBOARD_ACCEPT, KEYBOARD_MOVE, KEYBOARD_PAGE, KEYBOARD_FULL
