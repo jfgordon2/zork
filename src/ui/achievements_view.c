@@ -97,7 +97,7 @@ void draw_achievements(void) {
     append_text(progress, sizeof(progress), "/");
     number(total, AWARDS_PER_CHAPTER);
     append_text(progress, sizeof(progress), total);
-    append_text(progress, sizeof(progress), " Unlocked");
+    append_text(progress, sizeof(progress), " unlocked");
     label(8, 34, progress, UI_PAPER);
     box(115, 34, 116, 8, UI_PANEL, UI_LINE);
     if (unlocked) fill(117, 36, (112 * unlocked + 9) / AWARDS_PER_CHAPTER, 4, UI_GOLD);
@@ -141,7 +141,7 @@ void draw_trilogy_achievements(void) {
     box(8, 23, 224, 20, UI_PANEL, UI_LINE);
     draw_award_star(16, 29);
     counter_text(progress, total, AWARD_COUNT);
-    append_text(progress, sizeof progress, " Unlocked");
+    append_text(progress, sizeof progress, " unlocked");
     label(28, 29, progress, UI_PAPER);
     for (unsigned game = 0; game < CHAPTERS; game++) {
         int y = 49 + (int)game * 15;

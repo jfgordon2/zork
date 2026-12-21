@@ -136,23 +136,14 @@ static void browse_room(unsigned *paths, unsigned *targets) {
     browse_rows();
     select_row(0);
     tap_button('a');
-    expect_screen(LETTERS);
+    expect_screen(SPEECH);
     tap_button('>');
+    tap_button('s');
+    require(keyboard.browsing && keyboard.speaking, "Say did not open the keyboard's word list");
     tap_button('a');
-    expect_screen(WORDS);
-    tap_button('r');
-    tap_button('l');
-    if (speech.word_count) {
-        tap_button('a');
-        expect_screen(LETTERS);
-        require(speech.spoken_count == 1, "word picker did not append a word");
-        tap_button('s');
-        require(speech.spoken_count == 0, "word picker did not erase the selected word");
-        tap_button('a');
-        expect_screen(WORDS);
-    }
-    tap_button('b');
-    expect_screen(LETTERS);
+    require(keyboard.length && !keyboard.browsing, "Say did not append a word");
+    for (unsigned i = 0; keyboard.length && i < COMMAND_SIZE; i++) tap_button('b');
+    expect_screen(SPEECH);
     tap_button('b');
     expect_screen(SPEAK);
     tap_button('b');

@@ -105,6 +105,53 @@ void check_cyclops_clue_visibility(void) {
     puts("Zork I button replay passed Cyclops clue discovery and save/restore.");
 }
 
+// Say uses the Enter command keyboard on its own screen: typed letters work, three words fill it,
+// and sending keeps Controller in Hand.
+void check_say_keyboard(void) {
+    fixture = "Say keyboard";
+    fixture_line = 0;
+    start_story(0, 7);
+    award_attempt &= (uint8_t)~ATTEMPT_TYPED_COMMAND;
+    open_room_actions();
+    room_option("Speak...");
+    expect_screen(SPEAK);
+    select_row(0);
+    tap_button('a');
+    expect_screen(SPEECH);
+    require(keyboard.speaking && keyboard.mode == WORDS_SAY && !keyboard.length, "Say did not open an empty keyboard");
+    for (const char *letter = "hello"; *letter; letter++) {
+        focus_command_letter((unsigned)(*letter - 'a'));
+        tap_button('a');
+    }
+    require(!strcmp(keyboard.text, "hello"), "typed letters did not reach the Say line");
+    tap_button('t');
+    finish_command("say \"hello\"");
+    require(!(award_attempt & ATTEMPT_TYPED_COMMAND), "Say cost Controller in Hand");
+
+    open_room_actions();
+    room_option("Speak...");
+    select_row(1);
+    tap_button('a');
+    expect_screen(SPEECH);
+    require(keyboard.mode == WORDS_ANSWER, "Answer did not open its keyboard");
+    append_picker_word("hello");
+    append_picker_word("hello");
+    append_picker_word("hello");
+    focus_command_letter('h' - 'a');
+    tap_button('s');
+    render();
+    require(keyboard.browsing && frame_has_label(233 - label_width("Three words selected"), 4,
+                                                 "Three words selected", UI_DIM),
+            "a full spoken line did not say so");
+    unsigned length = keyboard.length;
+    tap_button('a');
+    require(keyboard.length == length, "a fourth spoken word was added");
+    tap_button('t');
+    finish_command("answer \"hello hello hello\"");
+    require(!(award_attempt & ATTEMPT_TYPED_COMMAND), "Answer cost Controller in Hand");
+    puts("Say and Answer use the Enter command keyboard and keep Controller in Hand.");
+}
+
 void check_learned_spells(void) {
     fixture = "Zork II learned spells";
     fixture_line = 0;
@@ -892,7 +939,9 @@ void check_interaction_consistency(void) {
     expect_screen(COMMAND);
     tap_button('s');
     render();
-    require(keyboard.browsing && footer_has("Page", UI_PAPER), "missing word paging hint");
+    // L/R still pages the words; the page count shows it, so the footer drops the Page hint.
+    require(keyboard.browsing && !footer_has("Page", UI_PAPER) && footer_drawn_count == 3,
+            "the word list footer still showed a Page hint");
     tap_button('a');
     require(keyboard.length && !keyboard.browsing, "A did not add a word");
     for (unsigned i = keyboard.length; i; i--) tap_button('b');

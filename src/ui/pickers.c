@@ -19,7 +19,7 @@ static void select_letter(Keyboard *kb, unsigned letter) {
 void keyboard_open(Keyboard *kb, uint16_t indices[SPEECH_WORDS_MAX], bool (*allowed)(const char *)) {
     kb->text[0] = 0;
     kb->cursor = kb->symbol = kb->length = kb->prefix_length = 0;
-    kb->browsing = kb->symbols = kb->after_word = false;
+    kb->browsing = kb->symbols = kb->after_word = kb->speaking = false;
     kb->indices = indices;
     unsigned size = z_dictionary_size(), next = 0, count = 0;
     for (unsigned i = 0; i < size && count < SPEECH_WORDS_MAX; i++) {
@@ -32,6 +32,20 @@ void keyboard_open(Keyboard *kb, uint16_t indices[SPEECH_WORDS_MAX], bool (*allo
     }
     while (next <= 26) kb->first[next++] = count;
     select_letter(kb, 0);
+}
+
+void keyboard_open_speech(Keyboard *kb, uint16_t indices[SPEECH_WORDS_MAX], bool (*allowed)(const char *),
+                          WordMode mode) {
+    keyboard_open(kb, indices, allowed);
+    kb->speaking = true;
+    kb->mode = mode;
+}
+
+void keyboard_phrase(const Keyboard *kb, char phrase[COMMAND_SIZE]) {
+    unsigned length = kb->length;
+    while (length && kb->text[length - 1] == ' ') length--;
+    for (unsigned i = 0; i < length; i++) phrase[i] = kb->text[i];
+    phrase[length] = 0;
 }
 
 void keyboard_word(const Keyboard *kb, unsigned row, char word[Z_WORD_MAX]) {
@@ -75,7 +89,7 @@ static bool word_limit(const Keyboard *kb) {
     unsigned words = 0;
     for (unsigned i = 0; i < kb->length; i++)
         if (kb->text[i] != ' ' && (!i || kb->text[i - 1] == ' ')) words++;
-    return words + (kb->prefix_length == 0) > WORDS_PER_COMMAND;
+    return words + (kb->prefix_length == 0) > (kb->speaking ? WORDS_PER_PHRASE : WORDS_PER_COMMAND);
 }
 
 static KeyboardResult erase_character(Keyboard *kb) {
@@ -220,11 +234,23 @@ static void draw_symbols(const Keyboard *kb) {
     draw_key(6, 117, 62, 23, "ABC", kb->symbol == SYMBOL_ABC, false);
     draw_key(71, 117, 93, 23, "Space", kb->symbol == SYMBOL_SPACE, false);
     draw_key(167, 117, 67, 23, "Delete", kb->symbol == SYMBOL_DELETE, false);
-    FOOTER({KEY_A, "Choose", 0}, {KEY_START, "Send", DIM_IF(!kb->length, KEY_START)}, {KEY_B, "ABC", 0});
+    FOOTER({KEY_A, "Type", 0}, {KEY_START, "Send", DIM_IF(!kb->length, KEY_START)}, {KEY_B, "ABC", 0});
 }
 
+static const char *const word_titles[] = {
+    [WORDS_SAY] = "Say", [WORDS_ANSWER] = "Answer", [WORDS_GREET] = "Greet"
+};
+static const char *const word_prompts[] = {
+    [WORDS_SAY] = "Type or choose a word to say",
+    [WORDS_ANSWER] = "Type or choose your answer",
+    [WORDS_GREET] = "Type or choose who to greet"
+};
+
 void keyboard_draw(const Keyboard *kb) {
-    header("Enter command", kb->browsing && word_limit(kb) ? "Six words selected" : kb->symbols ? "Symbols" : kb->browsing ? "Words" : "Letters");
+    // Spoken lines keep Speak as the header's right word, where Enter command shows its mode.
+    const char *right = kb->browsing && word_limit(kb) ? kb->speaking ? "Three words selected" : "Six words selected"
+                      : kb->speaking ? "Speak" : kb->symbols ? "Symbols" : kb->browsing ? "Words" : "Letters";
+    header(kb->speaking ? word_titles[kb->mode] : "Enter command", right);
     fill(0, ART_Y, SCREEN_W, FOOT_Y - ART_Y, UI_PANEL);
     box(6, 16, 228, 23, UI_INK, UI_LINE);
     const char *text = kb->text, *end;
@@ -233,7 +259,9 @@ void keyboard_draw(const Keyboard *kb) {
         if (!*next || !*wrap_line(next, 216, &end)) break;
         text = next;
     }
-    if (!*text) label(12, 24, kb->symbols ? "Choose a number or symbol" : "Type or choose a word", UI_DIM);
+    if (!*text)
+        label(12, 24, kb->symbols ? "Choose a number or symbol" : kb->speaking ? word_prompts[kb->mode] : "Type or choose a word",
+              UI_DIM);
     else {
         paragraph(12, 19, 216, 2, text, UI_PAPER);
         const char *last = wrap_line(text, 216, &end);
@@ -281,140 +309,7 @@ void keyboard_draw(const Keyboard *kb) {
         {KEY_L | KEY_R, "Page", 0},
     };
     if (kb->browsing) hints[3] = hints[4];
-    footer_hints(hints, 3 + !kb->browsing + (pages > 1));
-}
-
-static const char *const word_titles[] = {
-    [WORDS_SAY] = "Say", [WORDS_ANSWER] = "Answer", [WORDS_GREET] = "Greet"
-};
-
-void speech_open(SpeechPicker *speech, WordMode mode) {
-    speech->mode = mode;
-    speech->letter = speech->spoken_count = 0;
-    speech->delete_focused = false;
-}
-
-void speech_phrase(const SpeechPicker *speech, char phrase[WORDS_PER_COMMAND * Z_WORD_MAX]) {
-    phrase[0] = 0;
-    for (unsigned i = 0; i < speech->spoken_count; i++) {
-        char word[Z_WORD_MAX];
-        speech_word(speech->spoken[i], word);
-        if (i) append_text(phrase, WORDS_PER_COMMAND * Z_WORD_MAX, " ");
-        append_text(phrase, WORDS_PER_COMMAND * Z_WORD_MAX, word);
-    }
-}
-
-static void collect_words(SpeechPicker *speech, bool (*word_allowed)(const char *word)) {
-    speech->word = speech->word_count = 0;
-    unsigned size = z_dictionary_size();
-    for (unsigned i = 0; i < size && speech->word_count < SPEECH_WORDS_MAX; i++) {
-        char word[Z_WORD_MAX];
-        speech_word(i, word);
-        if (word[0] != 'a' + (int)speech->letter) continue;
-        if (word_allowed && !word_allowed(word)) continue;
-        speech->words[speech->word_count++] = i;
-    }
-}
-
-SpeechResult speech_press(SpeechPicker *speech, uint16_t pressed, bool showing_words,
-                          bool (*word_allowed)(const char *word)) {
-    unsigned *letter = &speech->letter, *word = &speech->word;
-    if (pressed & KEY_START) return SPEECH_SEND;
-    if (pressed & KEY_B) {
-        speech->delete_focused = false;
-        return showing_words ? SPEECH_SHOW_LETTERS : SPEECH_BACK;
-    }
-    if (showing_words && (pressed & (KEY_L | KEY_R))) {
-        unsigned pages = (speech->word_count + WORD_PAGE - 1) / WORD_PAGE;
-        if (pages > 1) {
-            unsigned current = *word / WORD_PAGE;
-            rotate(&current, pages, pressed & KEY_R);
-            *word = current * WORD_PAGE;
-            speech->delete_focused = false;
-        }
-    } else if (pressed & KEY_SELECT) {
-        if (speech->spoken_count) speech->spoken_count--;
-    } else if (speech->delete_focused) {
-        if (pressed & (KEY_DOWN | KEY_LEFT)) speech->delete_focused = false;
-        else if ((pressed & KEY_A) && speech->spoken_count) speech->spoken_count--;
-    } else if (!showing_words) {
-        if (pressed & KEY_LEFT) rotate(letter, 26, false);
-        else if (pressed & KEY_RIGHT) rotate(letter, 26, true);
-        else if (pressed & KEY_UP) {
-            if (*letter >= LETTER_COLUMNS) *letter -= LETTER_COLUMNS;
-            else speech->delete_focused = true;
-        } else if ((pressed & KEY_DOWN) && *letter + LETTER_COLUMNS < 26) *letter += LETTER_COLUMNS;
-        else if ((pressed & KEY_A) && speech->spoken_count < WORDS_PER_PHRASE) {
-            collect_words(speech, word_allowed);
-            return SPEECH_SHOW_WORDS;
-        }
-    } else if (speech->word_count) {
-        unsigned count = speech->word_count;
-        if (pressed & KEY_UP) rotate(word, count, false);
-        else if (pressed & KEY_DOWN) rotate(word, count, true);
-        else if ((pressed & KEY_LEFT) && *word >= WORD_ROWS) *word -= WORD_ROWS;
-        else if (pressed & KEY_RIGHT) {
-            if (*word + WORD_ROWS < count && (*word / WORD_ROWS & 1u) == 0) *word += WORD_ROWS;
-            else speech->delete_focused = true;
-        } else if ((pressed & KEY_A) && speech->spoken_count < WORDS_PER_PHRASE) {
-            speech->spoken[speech->spoken_count++] = speech->words[*word];
-            return SPEECH_SHOW_LETTERS;
-        }
-    } else if (pressed & KEY_RIGHT) speech->delete_focused = true;
-    return SPEECH_STAY;
-}
-
-void speech_draw(const SpeechPicker *speech, bool showing_words) {
-    char phrase[WORDS_PER_COMMAND * Z_WORD_MAX];
-    unsigned spoken_count = speech->spoken_count, word_count = speech->word_count;
-    bool delete_focused = speech->delete_focused;
-    speech_phrase(speech, phrase);
-    header(word_titles[speech->mode], "Speak");
-    fill(0, ART_Y, SCREEN_W, FOOT_Y - ART_Y, UI_PANEL);
-    box(6, 22, 228, 23, UI_INK, UI_LINE);
-    paragraph(12, 26, 216, 2, *phrase ? phrase : "Choose words, then press Start.", *phrase ? UI_PAPER : UI_DIM);
-    box(181, 47, 47, 13, delete_focused ? UI_CURSOR_FILL : UI_INK, delete_focused ? UI_GOLD : UI_LINE);
-    label(181 + (47 - label_width("Delete")) / 2, 50, "Delete",
-          !spoken_count ? UI_DIM : delete_focused ? UI_FOCUS_TEXT : UI_PAPER);
-    if (!showing_words) {
-        label(8, 52, spoken_count >= WORDS_PER_PHRASE ? "Full. Send or erase a word." : "First letter",
-              UI_DIM);
-        for (unsigned i = 0; i < 26; i++) {
-            int x = 8 + (i % LETTER_COLUMNS) * 25, y = 68 + (i / LETTER_COLUMNS) * 23;
-            bool active = !delete_focused && speech->letter == i;
-            box(x, y, 20, 17, active ? UI_CURSOR_FILL : UI_INK, active ? UI_GOLD : UI_LINE);
-            char letter[] = {(char)('A' + i), 0};
-            label(x + 8, y + 5, letter, active ? UI_FOCUS_TEXT : UI_PAPER);
-        }
-    } else {
-        unsigned first = speech->word - speech->word % WORD_PAGE;
-        char letter[] = {(char)('A' + speech->letter), 0};
-        label(8, 50, letter, UI_GOLD);
-        if (word_count > WORD_PAGE) {
-            char count[16];
-            counter_text(count, first / WORD_PAGE + 1, (word_count + WORD_PAGE - 1) / WORD_PAGE);
-            label(22, 50, count, UI_PAPER);
-        }
-        for (unsigned i = first; i < word_count && i < first + WORD_PAGE; i++) {
-            int x = 8 + ((i - first) / WORD_ROWS) * 113, y = 62 + ((i - first) % WORD_ROWS) * 13;
-            char word[Z_WORD_MAX];
-            speech_word(speech->words[i], word);
-            bool active = !delete_focused && i == speech->word;
-            if (active) draw_selected_row(x, y, 107, 12);
-            label(x + 5, y + 2, word, active ? UI_FOCUS_TEXT : UI_PAPER);
-        }
-        if (!word_count) label(8, 70, "No words under this letter.", UI_DIM);
-    }
-    bool full = spoken_count >= WORDS_PER_PHRASE;
-    FootHint hints[5] = {
-        {KEY_A, delete_focused ? "Delete" : !showing_words ? "Choose" : "Add",
-         DIM_IF(delete_focused ? !spoken_count : full || (showing_words && !word_count), KEY_A)},
-        {KEY_SELECT, "Delete", DIM_IF(!spoken_count, KEY_SELECT)},
-        {KEY_START, "Send", DIM_IF(!spoken_count, KEY_START)},
-        {KEY_B, "Back", 0},
-        {KEY_L | KEY_R, "Page", 0},
-    };
-    footer_hints(hints, showing_words && word_count > WORD_PAGE ? 5 : 4);
+    footer_hints(hints, 3 + !kb->browsing);
 }
 
 void dial_open(Dial *dial, bool year) {
@@ -449,7 +344,6 @@ void dial_draw(const Dial *dial, const char *name) {
     fill(0, ART_Y, SCREEN_W, FOOT_Y - ART_Y, UI_PANEL);
     bool year = dial->count > 1;
     label(12, 33, year ? "Choose a year" : "Choose a dial position", UI_PAPER);
-    label(12, 119, year ? "Up/down changes a digit. Left/right moves." : "Up/down changes the position.", UI_DIM);
     for (unsigned i = 0; i < dial->count; i++) {
         bool active = i == dial->cursor;
         int x = 106 - (year ? 36 : 0) + i * 36;
@@ -457,6 +351,6 @@ void dial_draw(const Dial *dial, const char *name) {
         char digit[] = {(char)('0' + dial->digits[i]), 0};
         title(x + 10, 75, digit, active ? UI_FOCUS_TEXT : UI_PAPER, 2);
     }
-    FOOTER({year ? DPAD_KEYS : KEY_UP | KEY_DOWN, "Adjust", 0}, {KEY_A, "Confirm", 0},
+    FOOTER({year ? DPAD_KEYS : KEY_UP | KEY_DOWN, "Adjust", 0}, {KEY_A, "Set", 0},
            {KEY_B, "Back", 0});
 }

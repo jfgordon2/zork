@@ -482,7 +482,7 @@ void choose_argument(const char *name) {
 }
 
 void focus_command_letter(unsigned letter) {
-    expect_screen(COMMAND);
+    require(nav.screen == COMMAND || nav.screen == SPEECH, "expected the keyboard");
     require(letter < 26 && !keyboard.symbols && !keyboard.browsing, "expected the letter grid");
     for (unsigned i = 0; keyboard.cursor >= 7 && i < 4; i++) tap_button('u');
     for (unsigned i = 0; keyboard.cursor && i < 6; i++) tap_button('<');
@@ -491,38 +491,22 @@ void focus_command_letter(unsigned letter) {
     require(keyboard.cursor == letter && (keyboard.prefix_length || keyboard.letter == letter), "wrong letter or preview");
 }
 
+// Enter command and Say share one keyboard: pick the word from the list under its letter.
 void append_picker_word(const char *word) {
-    if (nav.screen == COMMAND) {
-        focus_command_letter(word[0] - 'a');
-        unsigned row = 0;
-        for (; row < keyboard.word_count; row++) {
-            char candidate[Z_WORD_MAX];
-            keyboard_word(&keyboard, row, candidate);
-            if (!strcmp(candidate, word)) break;
-        }
-        require(row < keyboard.word_count, "missing command word");
-        tap_button('s');
-        require(keyboard.browsing, "Select did not enter the list");
-        for (unsigned i = 0; keyboard.word != row && i < keyboard.word_count; i++) tap_button('d');
-        require(keyboard.word == row, "could not reach command word");
-        tap_button('a');
-        require(!keyboard.browsing, "word was not added");
-        return;
-    }
-    expect_screen(LETTERS);
-    while (speech.letter != (unsigned)(word[0] - 'a')) tap_button('>');
-    tap_button('a');
-    expect_screen(WORDS);
+    focus_command_letter(word[0] - 'a');
     unsigned row = 0;
-    for (; row < speech.word_count; row++) {
+    for (; row < keyboard.word_count; row++) {
         char candidate[Z_WORD_MAX];
-        speech_word(speech.words[row], candidate);
+        keyboard_word(&keyboard, row, candidate);
         if (!strcmp(candidate, word)) break;
     }
-    require(row < speech.word_count, "word is missing from the word picker");
-    for (unsigned i = 0; i < row; i++) tap_button('d');
+    require(row < keyboard.word_count, "missing keyboard word");
+    tap_button('s');
+    require(keyboard.browsing, "Select did not enter the list");
+    for (unsigned i = 0; keyboard.word != row && i < keyboard.word_count; i++) tap_button('d');
+    require(keyboard.word == row, "could not reach the keyboard word");
     tap_button('a');
-    expect_screen(LETTERS);
+    require(!keyboard.browsing, "word was not added");
 }
 
 void read_cyclops_clue(void) {

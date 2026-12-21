@@ -463,7 +463,7 @@ void check_layout_pixels(void) {
     nav.screen = CONTROLS;
     controls_tab = 0;
     render();
-    require(frame_has_label(70, 109, "Pause the game", UI_PAPER),
+    require(frame_has_label(60, 109, "Pause: save, map and hints", UI_PAPER),
             "last controls row was clipped");
     require(footer_has("Back", UI_PAPER) && footer_has("Tabs", UI_PAPER),
             "controls text displaced the footer");
@@ -817,7 +817,7 @@ void check_header_origins(void) {
     open_room_actions();
     room_option("Speak...");
     tap_button('a');
-    expect_screen(LETTERS);
+    expect_screen(SPEECH);
     render();
     require(frame_has_label(233 - label_width("Speak"), 4, "Speak", UI_DIM), "Say did not name Speak");
     for (unsigned i = 0; i < 4 && nav.screen != EXPLORE; i++) tap_button('b');
