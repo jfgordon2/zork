@@ -701,15 +701,15 @@ void check_dpad_repeat_across_screen(void) {
 }
 
 // Text set out in lines, like the black book's commandment, hangs a line's wrapped
-// rest so each line's first letter stays in one column; prose and a long room
-// description never hang.
-static bool any_row_hangs(const char *text, unsigned *rows) {
+// rest so each line's first letter stays in one column. Only text the player
+// read is set out that way: prose and room descriptions never hang.
+static bool any_row_hangs(const char *text, bool verse, unsigned *rows) {
     bool hung = false;
     *rows = 0;
     for (const char *line = text; *line;) {
         const char *end;
         int indent;
-        line = story_wrap_line(text, line, 224, &end, &indent);
+        line = story_wrap_line(text, line, 224, verse, &end, &indent);
         if (indent) hung = true;
         ++*rows;
     }
@@ -723,18 +723,102 @@ void check_story_text_hangs_verse(void) {
         "Kitchen\nYou are in the kitchen of the white house. A table seems to have been used recently for the "
         "preparation of food. A passage leads to the west and a dark staircase can be seen leading upward. A dark "
         "chimney leads down and to the east is a small window which is open.\n";
-    require(!any_row_hangs(kitchen, &rows) && rows > 4, "the Kitchen's description hung its wrapped rows");
+    require(!any_row_hangs(kitchen, true, &rows) && rows > 4, "the Kitchen's description hung its wrapped rows");
+    // A room of short paragraphs and item lines reads like verse to the line rule,
+    // so a room description must not ask for it.
+    const char *aquarium =
+        "Aquarium Room\nHere a dark hallway turns a corner. To the south is a dark room, to the east is fitful "
+        "light.\nFilling the northern half of the room is a huge aquarium.\nThe aquarium contains:\n  A baby sea serpent";
+    require(any_row_hangs(aquarium, true, &rows), "the line rule no longer sees the Aquarium Room as lines");
+    require(!any_row_hangs(aquarium, false, &rows), "the Aquarium Room's description hung its wrapped rows");
+    require(command_reads("read black book") && command_reads("Read plaque") && !command_reads("ready") &&
+            !command_reads("look") && !command_reads("bread"), "command_reads misjudged a command");
     replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "read black book", 1);
     fixture = "story text hangs verse";
+    require(!response_is_reading, "a room reply was marked as reading");
     award_command("read black book");
     require(strstr(response, "Oh ye who go about saying unto each:") != NULL, "the black book was not read");
-    require(any_row_hangs(response, &rows), "the black book's commandment did not hang its wrapped lines");
+    require(response_is_reading, "the black book's reply was not marked as reading");
+    require(any_row_hangs(response, true, &rows), "the black book's commandment did not hang its wrapped lines");
     const char *line = response;
     for (const char *end; *line;) {
         int indent;
-        const char *next = story_wrap_line(response, line, 224, &end, &indent);
+        const char *next = story_wrap_line(response, line, 224, true, &end, &indent);
         if (!strncmp(line, "Commandment", 11)) require(!indent, "the commandment's title hung");
         if (!strncmp(line, "the gods?", 9)) require(indent, "a commandment line's wrapped rest did not hang");
         line = next;
     }
+}
+
+// Difficulty rows an option ignores in this chapter (the thief outside Zork I,
+// forgiving deaths in Zork III) are dimmed with a note, and the cursor and A skip them.
+void check_chapter_difficulty_rows(void) {
+    fixture = "difficulty rows per chapter";
+    static const unsigned seeds[] = {7, 4372, 15};
+    enum { THIEF_ROW = 4, FORGIVING_ROW = 7 };
+    require(difficulty_choices[THIEF_ROW].option == DIFFICULTY_THIEF &&
+            difficulty_choices[FORGIVING_ROW].option == DIFFICULTY_FORGIVING_DEATHS, "difficulty rows moved");
+    for (unsigned chapter = 0; chapter < CHAPTERS; chapter++) {
+        start_story(chapter, seeds[chapter]);
+        z_set_difficulty(0);
+        save_write_difficulty(SRAM, 0);
+        open_pause_row(PAUSE_DIFFICULTY_ROW);
+        expect_screen(DIFFICULTY_SETTINGS);
+        bool thief = chapter == 0, forgiving = chapter != 2;
+        require(difficulty_row_applies(THIEF_ROW) == thief && difficulty_row_applies(FORGIVING_ROW) == forgiving,
+                "difficulty rows applied to the wrong chapters");
+        unsigned visited = 0;
+        for (unsigned i = 0; i < DIFFICULTY_COUNT; i++) {
+            visited |= 1u << nav.selected;
+            tap_button('d');
+        }
+        require(((visited >> THIEF_ROW) & 1) == thief && ((visited >> FORGIVING_ROW) & 1) == forgiving,
+                "the cursor did not step over the rows this chapter ignores");
+        if (!thief) {
+            nav.selected = THIEF_ROW;
+            tap_button('a');
+            require(z_difficulty() == 0, "A toggled an option this chapter ignores");
+            render();
+            require(frame_has_label(30, 20 + THIEF_ROW * 20 + 11, "Only in Zork I.", UI_DIM) &&
+                    frame_has_label(30, 20 + THIEF_ROW * 20 + 2, difficulty_choices[THIEF_ROW].name, UI_DIM),
+                    "Gentler thief was not dimmed with its chapter");
+        }
+        tap_button('b');
+        tap_button('t');
+    }
+}
+
+// The right of a header names the screen it was opened from.
+void check_header_origins(void) {
+    fixture = "header origins";
+    start_story(1, 4372);
+    open_pause_row(PAUSE_AWARDS_ROW);
+    expect_screen(ACHIEVEMENTS);
+    render();
+    require(frame_has_label(233 - label_width("Game"), 4, "Game", UI_DIM) &&
+            frame_has_label(8, 21, "Zork II: The Wizard of Frobozz", UI_GOLD),
+            "Achievements from Pause did not name the Game tab and the chapter");
+    tap_button('b');
+    tap_button('t');
+    tap_button('u');
+    expect_screen(PATHS);
+    tap_button('s');
+    expect_screen(MAP);
+    render();
+    require(frame_has_label(233 - label_width("Paths"), 4, "Paths", UI_DIM), "the map from Paths did not say Paths");
+    tap_button('b');
+    expect_screen(PATHS);
+    tap_button('b');
+    open_pause_row(4);
+    expect_screen(MAP);
+    render();
+    require(frame_has_label(233 - label_width("Story"), 4, "Story", UI_DIM), "the map from Pause did not say Story");
+    tap_button('t');
+    open_room_actions();
+    room_option("Speak...");
+    tap_button('a');
+    expect_screen(LETTERS);
+    render();
+    require(frame_has_label(233 - label_width("Speak"), 4, "Speak", UI_DIM), "Say did not name Speak");
+    for (unsigned i = 0; i < 4 && nav.screen != EXPLORE; i++) tap_button('b');
 }

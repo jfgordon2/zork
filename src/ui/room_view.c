@@ -163,7 +163,7 @@ static void draw_header(const char *name, const char *right, bool show_exits, bo
 }
 
 static const char *const finished_options[FINISHED_OPTION_COUNT] = {
-    "Restart chapter", "Restore saved game", "Return to trilogy"
+    "Restore saved game", "Restart chapter", "Return to trilogy"
 };
 
 static const char *finished_title(void) {
@@ -193,7 +193,7 @@ void open_room_entry_text(void) {
     const char *base = room_entry_text(), *line = base;
     do {
         room_text_pages++;
-        line = next_story_page(base, line);
+        line = next_story_page(base, line, false);
     } while (*line);
 }
 
@@ -365,9 +365,9 @@ void draw_explore(bool reviewing) {
         const char *base = response, *line = response + page_offsets[page];
         if (room_text) {
             base = line = room_entry_text();
-            for (unsigned i = 0; i < shown_page; i++) line = next_story_page(base, line);
+            for (unsigned i = 0; i < shown_page; i++) line = next_story_page(base, line, false);
         }
-        story_paragraph(8, story_y, 224, STORY_LINES, base, line, UI_PAPER);
+        story_paragraph(8, story_y, 224, STORY_LINES, base, line, !room_text && response_is_reading, UI_PAPER);
     }
     if (reviewing) {
         FOOTER({KEY_B, "Back", 0});
@@ -393,7 +393,7 @@ void draw_dead_end(const char *reason, const char *save, unsigned selected) {
     paragraph(16, 68, 208, 1, reason, UI_FOCUS_TEXT);
 
     static const char *const options[DEAD_END_OPTION_COUNT][2] = {
-        {"Restore last save", NULL}, {"Restart chapter", "From the start"}, {"Continue anyway", "Can't be won"},
+        {"Restore saved game", NULL}, {"Restart chapter", "From the start"}, {"Continue anyway", "Can't be won"},
     };
     fill(0, TEXT_Y, SCREEN_W, FOOT_Y - TEXT_Y, UI_INK);
     fill(0, TEXT_Y, SCREEN_W, 1, UI_LINE);
@@ -410,7 +410,7 @@ void draw_dead_end(const char *reason, const char *save, unsigned selected) {
     FOOTER({KEY_UP | KEY_DOWN, "Choose", 0}, {KEY_A, "Select", 0});
 }
 
-void draw_finished_menu(void) {
+void draw_finished_menu(bool can_restore) {
     draw_header(finished_title(), NULL, false, true);
 
     if (here.dark) fill(0, ART_Y, SCREEN_W, ART_HEIGHT, UI_BLACK);
@@ -429,7 +429,9 @@ void draw_finished_menu(void) {
     for (unsigned i = 0; i < sizeof(finished_options) / sizeof(finished_options[0]); i++) {
         int y = TEXT_Y + 16 + (int)i * 10;
         if (i == nav.selected) draw_selected_row(7, y, 226, 10);
-        paragraph(14, y + 1, 216, 1, finished_options[i], i == nav.selected ? UI_FOCUS_TEXT : UI_PAPER);
+        bool unavailable = i == FINISHED_RESTORE && !can_restore;
+        paragraph(14, y + 1, 216, 1, finished_options[i],
+                  unavailable ? UI_DIM : i == nav.selected ? UI_FOCUS_TEXT : UI_PAPER);
     }
     FOOTER({KEY_UP | KEY_DOWN, "Choose", 0}, {KEY_A, "Select", 0}, {KEY_B, "Back", 0});
 }

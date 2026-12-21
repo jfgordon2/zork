@@ -404,10 +404,21 @@ static void browse_zork3_ending(void) {
     require(page == 0, "L did not return to the first ending page");
     for (unsigned i = 0; i < page_count && nav.screen == FINISHED; i++) tap_button('a');
     expect_screen(FINISHED_MENU);
+    // Restore comes first, as on a dead end, and is skipped when there is no save.
+    bool saved = save_exists(qa_sram, 2);
+    require(nav.selected == (saved ? FINISHED_RESTORE : FINISHED_RESTART),
+            "ending menu did not open on Restore, or on Restart without a save");
+    if (saved) {
+        tap_button('d');
+        require(nav.selected == FINISHED_RESTART, "ending menu did not reach Restart");
+    }
     tap_button('d');
-    require(nav.selected == 1, "ending menu did not reach Restore");
+    require(nav.selected == FINISHED_RETURN, "ending menu did not reach Return to trilogy");
     tap_button('d');
-    require(nav.selected == 2, "ending menu did not reach Quit");
+    require(nav.selected == (saved ? FINISHED_RESTORE : FINISHED_RESTART),
+            "ending menu did not wrap past a missing save");
+    tap_button('u');
+    require(nav.selected == FINISHED_RETURN, "ending menu did not wrap back to Return to trilogy");
     tap_button('b');
     expect_screen(FINISHED);
     require(page == page_count - 1, "Back did not restore the last ending page");
@@ -418,7 +429,7 @@ static void browse_zork3_ending(void) {
     tap_button('a');
     expect_screen(FINISHED_MENU);
     tap_button('u');
-    require(nav.selected == 2, "ending menu did not wrap to Quit");
+    require(nav.selected == FINISHED_RETURN, "ending menu did not wrap to Return to trilogy");
     tap_button('a');
     expect_screen(LAUNCHER);
     tap_button('d');

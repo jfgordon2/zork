@@ -768,6 +768,7 @@ TRILOGY_INTERNAL void complete_turn(void) {
     if (route_destination) refresh_route_guidance();
     if (drop_opening_banner) story_pages_drop_banner();
     drop_opening_banner = false;
+    response_is_reading = command_reads(pending_command);
     text_pages();
     if (result == Z_ENDED) nav.screen = FINISHED;
     status.finished_prompt = text_has(response, "Would you like to restart the game from the beginning");
@@ -1038,7 +1039,7 @@ static void draw_drawer(void) {
             case PATHS: name = path_name(path_options[i]); break;
             case RETURN_CONFIRM: name = return_options[i]; break;
             case DEAD_END_CONFIRM:
-                name = !i ? "Cancel" : dead_end_choice == DEAD_END_RESTART ? "Restart chapter" : "Restore last save";
+                name = !i ? "Cancel" : dead_end_choice == DEAD_END_RESTART ? "Restart chapter" : "Restore saved game";
                 break;
             case RESTORE_CONFIRM: name = restore_options[i]; break;
             default: name = "";
@@ -1125,8 +1126,8 @@ static void draw_how_to_play(void) {
         }
     } else {
         label(8, 50, "About this story", UI_GOLD);
-        story_paragraph(8, 63, 224, 2, chapter->credits, chapter->credits, UI_PAPER);
-        story_paragraph(8, 87, 224, 5, chapter->legal, chapter->legal, UI_DIM);
+        story_paragraph(8, 63, 224, 2, chapter->credits, chapter->credits, false, UI_PAPER);
+        story_paragraph(8, 87, 224, 5, chapter->legal, chapter->legal, false, UI_DIM);
     }
     char counter[16];
     counter_text(counter, how_to_play_page + 1, HOW_TO_PLAY_PAGES);
@@ -1189,7 +1190,7 @@ TRILOGY_INTERNAL void render(void) {
     else if (nav.screen == STORY_LOG) story_log_draw();
     else if (nav.screen == LETTERS || nav.screen == WORDS) speech_draw(&speech, nav.screen == WORDS);
     else if (nav.screen == DIAL) dial_draw(&dial, pending_action.name);
-    else if (nav.screen == FINISHED_MENU) draw_finished_menu();
+    else if (nav.screen == FINISHED_MENU) draw_finished_menu(save_exists(SRAM, here.chapter));
     else if (nav.screen == DEAD_END) draw_dead_end(dead_end_reason, dead_end_save_detail(), nav.selected);
     else {
         draw_explore(nav.screen == TEXT_REVIEW);
@@ -1616,7 +1617,7 @@ static void story_log_press(uint16_t pressed) {
     else if ((pressed & (KEY_L | KEY_LEFT)) && transcript_page) transcript_page--;
 }
 
-// How long ago the save Restore last save would load was made, or NULL.
+// How long ago the save Restore saved game would load was made, or NULL.
 static const char *dead_end_save_detail(void) {
     if (!save_exists(SRAM, here.chapter)) return NULL;
     unsigned moves = z_global(Z_GLOBAL_MOVES);
@@ -1648,12 +1649,15 @@ static InputFeedback dead_end_press(uint16_t pressed) {
 }
 
 static InputFeedback finished_menu_press(uint16_t pressed) {
-    if (pressed & KEY_UP) rotate(&nav.selected, FINISHED_OPTION_COUNT, false);
-    else if (pressed & KEY_DOWN) rotate(&nav.selected, FINISHED_OPTION_COUNT, true);
-    else if (pressed & KEY_B) back_out();
+    bool can_restore = save_exists(SRAM, here.chapter);
+    if (pressed & (KEY_UP | KEY_DOWN)) {
+        do rotate(&nav.selected, FINISHED_OPTION_COUNT, (pressed & KEY_DOWN) != 0);
+        while (nav.selected == FINISHED_RESTORE && !can_restore);
+    } else if (pressed & KEY_B) back_out();
     else if (pressed & KEY_A) {
-        if (nav.selected == 0) begin_story(false);
-        else if (nav.selected == 1) {
+        if (nav.selected == FINISHED_RESTART) begin_story(false);
+        else if (nav.selected == FINISHED_RESTORE) {
+            if (!can_restore) return INPUT_DEFAULT;
             restore_saved_game();
             return INPUT_ACTION_CUE;
         } else {
@@ -1674,7 +1678,7 @@ static void finished_press(uint16_t pressed) {
             else page = page_count - 1;
         } else if (status.finished_prompt) {
             if (pressed & KEY_A) {
-                nav.selected = 0;
+                nav.selected = save_exists(SRAM, here.chapter) ? FINISHED_RESTORE : FINISHED_RESTART;
                 nav.screen = FINISHED_MENU;
             }
         } else if (pressed & KEY_A) nav.screen = LAUNCHER;
@@ -1700,6 +1704,7 @@ static InputFeedback pause_screen_press(uint16_t pressed) {
 static InputFeedback list_choose(void) {
     switch (nav.screen) {
         case DIFFICULTY_SETTINGS: {
+            if (!difficulty_row_applies(nav.selected)) break;
             unsigned options = z_difficulty() ^ difficulty_choices[nav.selected].option;
             invalidate_primary_menu_cache();
             // Pending object actions may have been filtered with the old difficulty.
@@ -1795,6 +1800,10 @@ static InputFeedback list_press(uint16_t pressed) {
     unsigned count = list_count();
     if (nav.screen == SLOT && (pressed & (KEY_UP | KEY_DOWN))) {
         rotate_enabled(&nav.selected, count, (pressed & KEY_DOWN) != 0, slot_row_enabled);
+        return INPUT_DEFAULT;
+    }
+    if (nav.screen == DIFFICULTY_SETTINGS && (pressed & (KEY_UP | KEY_DOWN))) {
+        rotate_enabled(&nav.selected, count, (pressed & KEY_DOWN) != 0, difficulty_row_applies);
         return INPUT_DEFAULT;
     }
     if (pressed & KEY_UP) { rotate(&nav.selected, count, false); return INPUT_DEFAULT; }

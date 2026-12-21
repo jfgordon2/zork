@@ -4,6 +4,7 @@
 
 #include "interaction.h"
 #include "iwram.h"
+#include "text.h"
 #include "transcript_codec.h"
 #include "ui/theme.h"
 #include "ui/widgets.h"
@@ -169,6 +170,11 @@ const char *transcript_room_heading(const char *line, uint8_t marker, const char
     return NULL;
 }
 
+// Whether the expanded entry answers a command that reads something.
+static bool expanded_is_reading(void) {
+    return transcript_expanded[0] == '>' && transcript_expanded[1] == ' ' && command_reads(transcript_expanded + 2);
+}
+
 static const char *expanded_reply(void) {
     const char *line = transcript_expanded;
     if (line[0] == '>' && line[1] == ' ')
@@ -202,7 +208,7 @@ unsigned transcript_entry_rows(unsigned entry) {
     while (*line) {
         const char *end;
         int indent;
-        line = story_wrap_line(transcript_expanded, line, 224, &end, &indent);
+        line = story_wrap_line(transcript_expanded, line, 224, expanded_is_reading(), &end, &indent);
         rows++;
     }
     if (!rows) rows = 1;
@@ -257,13 +263,14 @@ void story_log_draw(void) {
             continue;
         }
         const char *line = transcript_expanded;
+        bool verse = expanded_is_reading();
         const char *command_end = line;
         if (line[0] == '>' && line[1] == ' ')
             while (*command_end && *command_end != '\n') command_end++;
         while (*line && row < LOG_SCREEN_LINES) {
             const char *end;
             int indent;
-            const char *next = story_wrap_line(transcript_expanded, line, 224, &end, &indent);
+            const char *next = story_wrap_line(transcript_expanded, line, 224, verse, &end, &indent);
             if (skip) skip--;
             else {
                 draw_transcript_row(line, end, 8 + indent, y, line < command_end ? UI_GOLD : UI_PAPER);

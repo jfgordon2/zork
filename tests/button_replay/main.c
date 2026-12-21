@@ -143,6 +143,8 @@ int main(int argc, char **argv) {
     check_long_story_log_entry();
     check_last_response_paging();
     check_story_text_hangs_verse();
+    check_chapter_difficulty_rows();
+    check_header_origins();
     check_content_clipping();
     check_last_seen_map_items();
     check_crowded_contents();

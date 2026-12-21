@@ -16,6 +16,9 @@ const char *text_find(const char *text, const char *part);
 bool text_has(const char *text, const char *part);
 // True when the two texts match, ignoring ASCII case.
 bool text_equal(const char *a, const char *b);
+// True for a command that reads something ("read black book"), whose reply may
+// be set out in lines like a poem.
+bool command_reads(const char *command);
 // Appends text to the string in out, cut to fit capacity; false if it was cut.
 bool append_text(char *out, unsigned capacity, const char *text);
 

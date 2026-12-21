@@ -506,7 +506,7 @@ void draw_objective_notes(void) {
     const ObjectiveList *list = story_objectives_list();
     const TrackedObjective *row = &list->items[nav.selected];
     fill(0, 0, SCREEN_W, FOOT_Y, UI_INK);
-    header(story_objectives(here.chapter)->items[row->id].title, "Notes");
+    header(story_objectives(here.chapter)->items[row->id].title, "Objectives");
     NoteLine lines[NOTE_LINE_MAX] = {{0}};
     unsigned count = chosen_note_lines(lines);
     unsigned last_first = notes_last_first(lines, count);
