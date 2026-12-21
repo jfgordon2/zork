@@ -1,0 +1,256 @@
+# Room and score after command, button taps, and expected submitted command.
+# a/b = A/B, u/d = Up/Down, </> = Left/Right, l/r = L/R, s/t = Select/Start.
+# Written by build/button-replay-test --menu-route from zork3-button-route.tsv: no Enter command.
+211	0	adaadda	take lamp
+211	0	sada	turn on lamp
+217	0	bua	s
+55	0	udda	s
+64	0	udda	s
+102	0	uda	s
+102	0	rsadda	drop lamp
+184	1	radda	enter lake
+12	1	uddda	down
+12	1	adaaddadaddddddddddddddddda	get object
+184	1	ua	up
+140	1	udda	w
+124	1	uda	s
+124	1	adadadda	take torch
+124	1	baddddda	wait
+124	1	baddddda	wait
+124	1	baddddda	wait
+192	2	adadadddadadddddda	touch viewing table
+192	2	adaadda	take repellent
+124	2	baddddda	wait
+124	2	baddddda	wait
+124	2	baddddda	wait
+93	2	adadadddadadddddda	touch viewing table
+93	2	rrrsdadda	drop torch
+124	2	baddddda	wait
+124	2	baddddda	wait
+140	2	ua	n
+184	2	adadadda	enter lake
+12	2	uddda	down
+12	2	adaaddddadaddddddddddddddddda	get repellent
+184	2	badaaddddadaddddddddddddddddda	get repellent
+184	2	badddddda	look
+216	2	uda	s
+177	2	uda	up
+177	2	saddddadddadddddddddaa	spray repellent on me
+155	2	ua	s
+39	2	ua	e
+39	2	adaada	take strange key
+39	2	adda	open manhole cover
+203	2	uda	down
+182	2	ua	n
+163	2	ua	n
+93	2	uda	down
+93	2	adaadda	take torch
+217	2	budda	w
+112	2	uddda	w
+78	2	uddda	nw
+73	2	uda	sw
+181	2	uda	s
+181	2	baddddda	wait
+181	2	baddddda	wait
+181	2	baddddda	wait
+181	2	baddddda	wait
+181	2	addadda>>>>>>>>>>>>>>>>>>adat	hello sailor
+181	2	addadda>>>>>>>>>>>>>>>>>>adat	hello sailor
+181	2	badddddda	look
+73	2	ua	n
+78	2	ua	ne
+112	2	ua	se
+109	2	udda	w
+109	2	adaddadda	take piece of waybread
+218	3	udda	down
+218	3	baddddda	wait
+218	3	baddddda	wait
+218	3	lladaddaddddadddaddddddaa	tie rope to chest
+218	3	baddddda	wait
+218	3	baddddda	wait
+218	3	baddddda	wait
+109	3	lladadaddddadaddddddddddda	grab rope
+112	3	ua	e
+217	3	ua	e
+55	3	udda	s
+40	3	uda	e
+81	3	ua	e
+116	3	ua	s
+136	3	uda	s
+136	3	baddddda	wait
+136	3	baddddda	wait
+136	3	baddddda	wait
+136	3	baddddda	wait
+136	3	baddddda	wait
+136	3	baddddda	wait
+136	3	baddddda	wait
+136	3	baddddda	wait
+136	3	baddddda	wait
+136	3	baddddda	wait
+136	3	baddddda	wait
+136	3	baddddda	wait
+136	3	baddddda	wait
+136	3	baddddda	wait
+136	3	baddddda	wait
+136	3	baddddda	wait
+136	3	baddddda	wait
+136	3	baddddda	wait
+136	3	baddddda	wait
+136	3	baddddda	wait
+227	3	uda	e
+227	3	adaddadddddddadaddddddddddddddda	open wooden door
+176	3	bua	n
+227	3	adadddaddadda	push gold machine South
+227	3	adaddddddada	open stone door
+103	3	llladdada	push gold machine East
+103	3	adaada	enter gold machine
+103	3	lladauuuuuuu>uuuuuuu>uuuuuua	set dial to 776
+179	4	lada	push button
+179	4	adadada	take golden ring
+179	4	baddddda	wait
+179	4	baddddda	wait
+179	4	baddddda	wait
+179	4	baddddda	wait
+179	4	adadddada	open stone door
+28	4	bua	w
+28	4	adaada	open wooden door
+66	4	bua	n
+66	4	rrrrrrrsadddadddaddaddddda	put golden ring under seat
+66	4	rrrrrrrada	enter gold machine
+66	4	ladauuuuuuuuu>uuuu>uuuuuuuua	set dial to 948
+176	4	lada	push button
+176	4	adadddada	get out of gold machine
+176	4	rradda	look under seat
+176	4	lada	open wooden door
+227	4	bua	out
+227	4	adadada	open stone door
+103	4	buda	e
+103	4	adddddddda	take all
+103	4	adaada	read plaque
+227	4	bua	out
+143	4	uddda	down
+194	4	udda	down
+194	5	adadada	push east wall
+194	5	buddda	s
+194	5	uddddda	sw
+194	5	adaddada	push south wall
+194	5	budda	e
+194	5	udda	e
+194	5	adaddada	push south wall
+194	5	bua	n
+194	5	ua	n
+194	5	udda	e
+194	5	adaddada	push south wall
+194	5	adda	take book
+194	5	rada	push south wall
+194	5	budda	e
+194	5	uda	ne
+194	5	adadddada	push west wall
+194	5	ada	push west wall
+194	5	ada	push west wall
+194	5	ada	push west wall
+194	5	uda	ne
+194	5	uda	ne
+194	5	bua	n
+194	5	adadada	push east wall
+194	5	uddda	sw
+194	5	budddda	s
+194	5	uddda	se
+194	5	uda	ne
+194	5	ua	n
+194	5	adadddada	push west wall
+194	5	udddddda	nw
+194	5	rrada	push south wall
+194	5	ada	push south wall
+194	5	buddddda	w
+194	5	uddddddda	nw
+194	5	uddddddda	nw
+194	5	adaddada	push south wall
+194	5	uddda	se
+194	5	uddda	se
+194	5	uddda	se
+194	5	uda	ne
+194	5	lada	push west wall
+194	5	ada	push west wall
+194	5	uddddda	sw
+194	5	rrrada	push north wall
+194	5	ada	push north wall
+194	5	ada	push north wall
+194	5	udddddda	nw
+143	5	udddddda	up
+227	5	uda	up
+136	5	udda	w
+116	5	ua	n
+81	5	ua	n
+40	5	uda	w
+55	5	uda	w
+64	5	udda	s
+30	5	udda	w
+30	5	baddddda	wait
+30	5	baddddda	wait
+30	5	badddddda	look
+30	5	badddddda	look
+30	6	badddddda	look
+30	7	ladaaddaa	attack hooded figure with sword
+30	7	rrada	take hood
+30	7	rraddaa	attack hooded figure with sword
+30	7	rrada	take hood
+30	7	rraddaa	attack hooded figure with sword
+30	7	rada	take hood
+30	7	rrada	take cloak
+55	7	ua	e
+217	7	ua	n
+93	7	uda	e
+172	7	ua	ne
+93	7	udda	sw
+172	7	ua	ne
+93	7	udda	sw
+172	7	ua	ne
+93	7	udda	sw
+172	7	ua	ne
+93	7	udda	sw
+172	7	ua	ne
+172	7	adaada	wake man
+172	7	rrraddaddddda	give piece of waybread to old man
+172	7	ada	open secret door
+98	7	udda	down
+6	7	ua	n
+6	7	adaaddddaddddaadda	break red beam of light with sword
+98	7	buda	s
+98	7	raddda	press red button
+6	7	ua	n
+169	7	ua	n
+160	7	ua	n
+160	7	adadddada	lift short pole
+160	7	rrada	push red panel
+160	7	ada	push red panel
+160	7	lladda	lower short pole
+160	7	rada	push mahogany panel
+160	7	ada	push mahogany panel
+160	7	ada	push mahogany panel
+160	7	lada	lift short pole
+160	7	rrada	push red panel
+160	7	ada	push red panel
+160	7	ada	push red panel
+160	7	ada	push red panel
+160	7	lladda	lower short pole
+160	7	rrrrrrrrada	push pine panel
+105	7	udddddddda	out
+105	7	badddddda	look
+159	7	adaada	knock on wooden door
+190	7	ua	n
+43	7	uda	e
+19	7	ua	n
+36	7	ua	n
+36	7	adadadauuua	turn dial to 4
+36	7	rrraddda	press large button
+19	7	buda	s
+19	7	adadada	open cell door
+45	7	budda	s
+45	7	adaadadddda	master, close door
+45	7	adaaa	master, go North
+45	7	adaddddddauuuuua	master, turn dial to 6
+204	7	adaddddda	master, push button
+204	7	adaddaddaddddaddaddddda	unlock bronze door with strange key
+204	7	rrrrrada	open bronze door
+46	7	bua	s

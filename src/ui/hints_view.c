@@ -288,7 +288,9 @@ static void objectives_goal(const StoryObjectives *goals) {
     number(part, (int)goals->best_score);
     append_text(text, sizeof text, part);
     label(232 - label_width(text), 19, text, UI_PAPER);
-    if (z_death_penalty()) {
+    // Only Zork I's ending needs a perfect score, so only there does a death
+    // penalty take the place of the score bar.
+    if (here.chapter == CHAPTER_ZORK1 && z_death_penalty()) {
         char warning[48] = "Death penalty: ";
         number(part, (int)goals->best_score);
         append_text(warning, sizeof warning, part);

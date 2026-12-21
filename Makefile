@@ -47,7 +47,7 @@ CONFIG_STAMP := build/.config
 STORY_DUMP_STAMP := build/story-dump/.stamp
 
 .DELETE_ON_ERROR:
-.PHONY: all test check-cartridge memory-audit test-tools test-transcripts test-buttons test-golden golden-update test-button-screens test-action-profiles regen-action-profiles test-roms rom-budget FORCE clean distclean
+.PHONY: all test check-cartridge memory-audit test-tools test-transcripts test-buttons test-golden golden-update menu-routes test-button-screens test-action-profiles regen-action-profiles test-roms rom-budget FORCE clean distclean
 all: zork-trilogy.gba
 
 test: test-tools test-golden build/world-graph-test build/world-map-test build/story-test build/transcript-replay-test build/button-replay-test build/route-saves check-cartridge
@@ -78,6 +78,13 @@ GOLDEN_TRACE = tests/golden/route-trace.tsv
 test-golden: build/button-replay-test
 	build/button-replay-test --golden-trace build/route-trace.tsv
 	diff -u $(GOLDEN_TRACE) build/route-trace.tsv
+
+# Menu-only winning routes, written from the button routes with every
+# Enter command step sent from Paths or a menu instead.
+menu-routes: build/button-replay-test
+	build/button-replay-test --menu-route 0 7 tests/fixtures/zork1-alternate-button-route.tsv tests/fixtures/zork1-menu-route.tsv
+	build/button-replay-test --menu-route 1 4372 tests/fixtures/zork2-button-route.tsv tests/fixtures/zork2-menu-route.tsv
+	build/button-replay-test --menu-route 2 15 tests/fixtures/zork3-button-route.tsv tests/fixtures/zork3-menu-route.tsv
 
 golden-update: build/button-replay-test
 	@mkdir -p $(dir $(GOLDEN_TRACE))

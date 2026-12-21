@@ -56,6 +56,8 @@ void run_route(unsigned game, const char *route, unsigned seed,
                       const char *alternate_command, FILE *summary) {
     fixture = route;
     fixture_line = 0;
+    // The menu routes never open Enter command, so they also earn Controller in Hand.
+    bool menu_only = strstr(route, "menu-route") != NULL;
     memset(award_ledger, 0, sizeof award_ledger);
     start_story(game, seed);
     golden_taps = FNV_OFFSET;
@@ -83,7 +85,7 @@ void run_route(unsigned game, const char *route, unsigned seed,
         if (inspect_hints) check_replay_hint(hint, true);
         for (const char *key = keys; *key; key++) tap_button(*key);
         require(status.busy, "buttons did not submit a command");
-        require(!(award_attempt & ATTEMPT_TYPED_COMMAND), "route submitted typed characters");
+        require(!menu_only || !(award_attempt & ATTEMPT_TYPED_COMMAND), "menu route used Enter command");
         if (strcmp(pending_command, expected_command)) {
             fprintf(stderr, "%s:%u: expected command '%s', got '%s'\n",
                     fixture, fixture_line, expected_command, pending_command);
@@ -178,10 +180,11 @@ void run_route(unsigned game, const char *route, unsigned seed,
     require(!ferror(file), "could not read complete button fixture");
     fclose(file);
     require(z_global(0) == final_room && z_global(1) == final_score, "ending was not reached");
-    require(award_earned(Z1_CONTROLLER_IN_HAND + game * AWARDS_PER_CHAPTER),
-            "controller-only ending did not award Controller in Hand");
+    require(award_earned(Z1_CONTROLLER_IN_HAND + game * AWARDS_PER_CHAPTER) == menu_only,
+            menu_only ? "menu-only ending did not award Controller in Hand"
+                      : "a route through Enter command awarded Controller in Hand");
     require(!alternate_command || used_alternate, "replay did not use the required alternate action");
-    require(checked_hints, "winning replay did not reach its before-and-after hint check");
+    require(menu_only || checked_hints, "winning replay did not reach its before-and-after hint check");
     check_route_objectives(game);
     NextStep leftover[NEXT_STEP_LIMIT];
     require(!story_next_steps(leftover), "a Next steps suggestion outlasted the puzzle it describes");
@@ -192,7 +195,7 @@ void run_route(unsigned game, const char *route, unsigned seed,
         require(read_plaque, "Zork III route did not read the plaque");
     }
     fprintf(summary, "Zork %u %sbutton replay passed (%u commands, score %u).\n",
-            game + 1, alternate_command ? "alternate " : "", turns, final_score);
+            game + 1, menu_only ? "menu-only " : alternate_command ? "alternate " : "", turns, final_score);
 }
 
 void check_white_cliffs_footpaths(void) {

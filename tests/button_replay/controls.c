@@ -201,13 +201,11 @@ static void check_mixed_commands(void) {
     select_row(6);
     update(KEY_A);
     expect_screen(COMMAND);
-    update(KEY_A);
-    update(KEY_B);
     append_picker_word("open");
     append_picker_word("mailbox");
     update(KEY_START);
     finish_command("open mailbox");
-    require(!(award_attempt & ATTEMPT_TYPED_COMMAND), "an erased letter or mode switch spoiled the award");
+    require(award_attempt & ATTEMPT_TYPED_COMMAND, "words picked in Enter command kept Controller in Hand");
 }
 
 void check_new_controls(void) {

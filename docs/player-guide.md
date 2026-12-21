@@ -87,7 +87,7 @@ Use **Give item** from a character's menu to choose an offering from your bag. S
 
 Choose **Start → Game → Achievements** to open the current chapter’s list. Use **Up / Down** to move, **A** for details, **L / R** to browse other chapters, and **B** to go back. Some entries appear only after you discover them.
 
-An unlock notice appears briefly during play. Earned achievements save automatically and carry over when you restore or start a new game. Hints and keyboard commands do not affect regular awards. Each chapter also has an optional **Controller in Hand** award for finishing without submitting a command containing characters typed on the keyboard. Browsing the word list or deleting all typed characters before sending keeps you eligible. Start a new game to attempt this award if your save predates achievements.
+An unlock notice appears briefly during play. Earned achievements save automatically and carry over when you restore or start a new game. Hints and keyboard commands do not affect regular awards. Each chapter also has an optional **Controller in Hand** award for finishing without sending any command from Enter command, whether typed or picked from its word list. Every chapter can be won with Paths and the menus alone. Start a new game to attempt this award if your save predates achievements.
 
 ## Saving and restoring
 
