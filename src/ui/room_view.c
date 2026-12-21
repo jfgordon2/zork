@@ -265,6 +265,23 @@ void cycle_room_focus(bool forward) {
     }
 }
 
+void draw_room_scene(unsigned focused) {
+    if (here.dark) {
+        fill(0, ART_Y, SCREEN_W, ART_HEIGHT, UI_BLACK);
+        if (dark_scene())
+            draw_room_details(here.chapter, here.room_object, story_scene(here.chapter, here.room_name),
+                              &here.nearby, focused);
+    }
+    else if (puzzle_room())
+        draw_puzzle_map(&world.puzzle_map, &here.nearby, focused);
+    else {
+        const Color *art = story_scene(here.chapter, here.room_name);
+        scene_rows(ART_Y, art + 10 * SCREEN_W, ART_HEIGHT);
+        if (screens()->scene_overlay) screens()->scene_overlay(here.room_object, response);
+        if (!ending_scene()) draw_room_details(here.chapter, here.room_object, art, &here.nearby, focused);
+    }
+}
+
 void draw_explore(bool reviewing) {
     bool room_text = show_room_text && !reviewing && nav.screen != FINISHED;
     unsigned shown_page = room_text ? room_text_page : page;
@@ -283,20 +300,7 @@ void draw_explore(bool reviewing) {
         if (index < here.nearby.count) focused = here.nearby.id[index];
     }
 
-    if (here.dark) {
-        fill(0, ART_Y, SCREEN_W, ART_HEIGHT, UI_BLACK);
-        if (dark_scene())
-            draw_room_details(here.chapter, here.room_object, story_scene(here.chapter, here.room_name),
-                              &here.nearby, focused);
-    }
-    else if (puzzle_room())
-        draw_puzzle_map(&world.puzzle_map, &here.nearby, focused);
-    else {
-        const Color *art = story_scene(here.chapter, here.room_name);
-        scene_rows(ART_Y, art + 10 * SCREEN_W, ART_HEIGHT);
-        if (screens()->scene_overlay) screens()->scene_overlay(here.room_object, response);
-        if (!ending) draw_room_details(here.chapter, here.room_object, art, &here.nearby, focused);
-    }
+    draw_room_scene(focused);
     if (nav.screen == FINISHED && screens()->ending_art)
         screens()->ending_art(here.room_object, status.successful_ending, scene_animation_stage());
     if (!reviewing && !status.busy && award_notice_frames && (nav.screen == EXPLORE || nav.screen == FINISHED)) {
