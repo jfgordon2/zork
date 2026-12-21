@@ -309,7 +309,7 @@ void keyboard_draw(const Keyboard *kb) {
         {KEY_L | KEY_R, "Page", 0},
     };
     if (kb->browsing) hints[3] = hints[4];
-    footer_hints(hints, 3 + !kb->browsing);
+    footer_hints(hints, 3 + !kb->browsing + (pages > 1));
 }
 
 void dial_open(Dial *dial, bool year) {

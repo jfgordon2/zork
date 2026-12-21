@@ -143,6 +143,7 @@ void check_say_keyboard(void) {
     require(keyboard.browsing && frame_has_label(233 - label_width("Three words selected"), 4,
                                                  "Three words selected", UI_DIM),
             "a full spoken line did not say so");
+    require(keyboard.word_count <= KEYBOARD_ROWS || footer_has("Page", UI_PAPER), "Say's word list did not show L/R Page");
     unsigned length = keyboard.length;
     tap_button('a');
     require(keyboard.length == length, "a fourth spoken word was added");
@@ -939,9 +940,7 @@ void check_interaction_consistency(void) {
     expect_screen(COMMAND);
     tap_button('s');
     render();
-    // L/R still pages the words; the page count shows it, so the footer drops the Page hint.
-    require(keyboard.browsing && !footer_has("Page", UI_PAPER) && footer_drawn_count == 3,
-            "the word list footer still showed a Page hint");
+    require(keyboard.browsing && footer_has("Page", UI_PAPER), "missing word paging hint");
     tap_button('a');
     require(keyboard.length && !keyboard.browsing, "A did not add a word");
     for (unsigned i = keyboard.length; i; i--) tap_button('b');
