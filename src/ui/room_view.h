@@ -37,6 +37,10 @@ bool focus_revealed_objects(const Targets *previous);
 // Resume the pinned room description at its last page read.
 void open_room_entry_text(void);
 
+// Shared by gameplay and Pause so the crop and room details stay aligned.
+// Pass zero to draw without an object highlight.
+void draw_room_scene(unsigned focused);
+
 // reviewing shows the last response in place of the room text.
 void draw_explore(bool reviewing);
 void draw_finished_menu(void);

@@ -51,6 +51,31 @@ static void check_tips(void) {
     require((save_read_tips(qa_sram) & 0x030303) == 0x030303, "chapters overwrote one another's tips");
 }
 
+static void check_pause_scene(void) {
+    static Color scene[ART_HEIGHT][SCREEN_W];
+    // Tips overlay the scene in gameplay only.
+    bool tips = control_tips_enabled();
+    if (tips) require(control_tips_toggle(qa_sram), "could not hide tips for scene comparison");
+    for (unsigned game = 0; game < CHAPTERS; game++) {
+        start_story(game, 7);
+        focus = here.nearby.count;
+        render();
+        for (int y = 0; y < ART_HEIGHT; y++)
+            for (int x = 0; x < SCREEN_W; x++)
+                scene[y][x] = visual_qa_pixel(x, ART_Y + y);
+        for (unsigned i = 0; i < 2; i++) {
+            tap_button('t');
+            expect_screen(i ? EXPLORE : PAUSE);
+            render();
+            for (int y = 0; y < ART_HEIGHT; y++)
+                for (int x = 0; x < SCREEN_W; x++)
+                    require(scene[y][x] == visual_qa_pixel(x, ART_Y + y),
+                            "Start changed the room artwork");
+        }
+    }
+    if (tips) require(control_tips_toggle(qa_sram), "could not restore tips");
+}
+
 static void check_map_shortcut(void) {
     for (unsigned game = 0; game < CHAPTERS; game++) {
         start_story(game, 7);
@@ -189,6 +214,7 @@ void check_new_controls(void) {
     fixture = "control tips and shared command editor";
     check_tip_storage();
     check_tips();
+    check_pause_scene();
     check_map_shortcut();
     check_word_paging();
     check_prefix_completion();

@@ -4,6 +4,7 @@
 #include "../text.h"
 #include "../video.h"
 #include "map_view.h"
+#include "room_view.h"
 #include "control_tips.h"
 #include "theme.h"
 #include "ui_state.h"
@@ -33,11 +34,6 @@ unsigned pause_tab_for(unsigned option) {
     return GAME_TAB;
 }
 
-static void settings_banner(const char *name, const char *section, int art_end, int art_top) {
-    const Color *art = here.dark ? NULL : story_scene(here.chapter, here.room_name) + art_top * SCREEN_W;
-    menu_banner(name, section, art_end, art);
-}
-
 void draw_pause(void) {
     enum { TAB_Y = TEXT_Y + 3, TAB_HEIGHT = 13, ROW_Y = TAB_Y + TAB_HEIGHT + 2 };
     static const int tab_x[] = {32, 92, 151};
@@ -45,7 +41,9 @@ void draw_pause(void) {
     unsigned tab = pause_tab_for(nav.selected);
     char room_label[Z_NAME_MAX];
     const char *location = current_room_label(room_label);
-    settings_banner("Paused", label_width(location) <= 174 ? location : chapters[here.chapter].title, TEXT_Y, ART_Y);
+    settings_header("Paused", label_width(location) <= 174 ? location : chapters[here.chapter].title);
+    draw_room_scene(0);
+    fill(0, TEXT_Y, SCREEN_W, 1, UI_LINE);
     for (unsigned i = 0; i < PAUSE_TAB_COUNT; i++) {
         bool active = i == tab;
         Color face = active ? UI_GOLD : UI_PANEL;
