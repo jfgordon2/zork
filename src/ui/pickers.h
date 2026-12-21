@@ -10,13 +10,14 @@
 // for speech, and the number dial. Each keeps its own state and reports what
 // a button press means; the app decides where that leads.
 
-// The right column follows the highlighted letter. Navigation into it keeps
+// The right column follows the typed prefix, or the highlighted letter between words. Navigation into it keeps
 // the return key, including Space, Symbols or Delete, independent of the list.
 enum { KEYBOARD_SPACE = 26, KEYBOARD_SYMBOLS, KEYBOARD_DELETE, KEYBOARD_ROWS = 7,
        SPEECH_WORDS_MAX = 1024 };
 typedef struct {
     char text[COMMAND_SIZE];
     unsigned length, cursor, symbol, letter, word, word_count;
+    unsigned prefix_length, first_match;
     bool browsing, symbols, after_word;
     const uint16_t *indices;
     uint16_t first[27];

@@ -481,7 +481,7 @@ void focus_command_letter(unsigned letter) {
     for (unsigned i = 0; keyboard.cursor && i < 6; i++) tap_button('<');
     for (unsigned i = 0; i < letter / 7; i++) tap_button('d');
     for (unsigned i = 0; i < letter % 7; i++) tap_button('>');
-    require(keyboard.cursor == letter && keyboard.letter == letter, "wrong letter or preview");
+    require(keyboard.cursor == letter && (keyboard.prefix_length || keyboard.letter == letter), "wrong letter or preview");
 }
 
 void append_picker_word(const char *word) {

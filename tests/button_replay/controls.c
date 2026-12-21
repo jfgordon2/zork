@@ -110,6 +110,52 @@ static void check_word_paging(void) {
     }
 }
 
+static void check_prefix_completion(void) {
+    for (unsigned game = 0; game < CHAPTERS; game++) {
+        start_story(game, 7);
+        open_room_actions();
+        room_option("Enter command...");
+        focus_command_letter('o' - 'a');
+        tap_button('a');
+        unsigned count = keyboard.word_count;
+        tap_button('>');
+        require(keyboard.cursor == 'p' - 'a' && keyboard.letter == 'o' - 'a' &&
+                keyboard.word_count == count, "moving to P lost the O words");
+        tap_button('a');
+        require(keyboard.word_count && keyboard.word_count < count, "OP did not narrow results");
+        unsigned open_row = keyboard.word_count;
+        for (unsigned i = 0; i < keyboard.word_count; i++) {
+            char word[Z_WORD_MAX];
+            keyboard_word(&keyboard, i, word);
+            require(word[0] == 'o' && word[1] == 'p', "unrelated OP suggestion");
+            if (!strcmp(word, "open")) open_row = i;
+        }
+        require(open_row < keyboard.word_count, "open missing from OP results");
+        focus_command_letter('z' - 'a');
+        tap_button('a');
+        tap_button('s');
+        require(!keyboard.word_count && !keyboard.browsing, "OPZ offered unrelated words");
+        tap_button('b');
+        tap_button('>'); // Space
+        tap_button('>'); // word list
+        require(keyboard.browsing && keyboard.prefix_length == 2, "lost OP crossing the grid");
+        for (unsigned i = 0; i < open_row; i++) tap_button('d');
+        tap_button('a');
+        require(!strcmp(keyboard.text, "open") && !keyboard.prefix_length, "OP completion failed");
+        focus_command_letter('m' - 'a');
+        tap_button('a');
+        tap_button('d');
+        tap_button('d');
+        tap_button('a');
+        focus_command_letter('p' - 'a');
+        require(!strcmp(keyboard.text, "open m ") && keyboard.letter == 'p' - 'a',
+                "Space did not release the prefix");
+        tap_button('b');
+        require(keyboard.letter == 'm' - 'a' && keyboard.prefix_length == 1,
+                "deleting Space did not restore M matches");
+    }
+}
+
 static void check_mixed_commands(void) {
     start_story(0, 7);
     open_room_actions();
@@ -145,6 +191,7 @@ void check_new_controls(void) {
     check_tips();
     check_map_shortcut();
     check_word_paging();
+    check_prefix_completion();
     check_mixed_commands();
     puts("Control tips, legacy achievements, Paths shortcut and mixed command entry passed.");
 }
