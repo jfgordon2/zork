@@ -331,7 +331,7 @@ void check_trilogy_achievements(void) {
     require(nav.selected == 2 && current_audio_track() == AUDIO_TITLE,
             "browser did not open on the highlighted chapter");
     render();
-    require(frame_has_label(28, 29, "3/57 Unlocked", UI_PAPER), "trilogy unlock total was wrong");
+    require(frame_has_label(28, 29, "3/57 unlocked", UI_PAPER), "trilogy unlock total was wrong");
     tap_button('a');
     expect_screen(ACHIEVEMENTS);
     require(award_chapter == 2 && current_audio_track() == AUDIO_TITLE, "Zork III list lost its title context");
@@ -383,7 +383,7 @@ void check_trilogy_achievements(void) {
             !memcmp(before + LEDGER_END, qa_sram + LEDGER_END, SRAM_SIZE - LEDGER_END),
             "reset changed saved games or preferences");
     render();
-    require(frame_has_label(28, 29, "0/57 Unlocked", UI_PAPER) &&
+    require(frame_has_label(28, 29, "0/57 unlocked", UI_PAPER) &&
             frame_has_label(15, 103, "Reset all achievements", UI_DIM), "zero totals or disabled reset did not render");
     tap_button('d');
     require(nav.selected == 2, "empty ledger still allowed reset selection");

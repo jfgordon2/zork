@@ -127,7 +127,8 @@ TRILOGY_INTERNAL PrimaryMenuCache *cached_primary_menu(unsigned object, bool is_
 }
 static unsigned category_row;
 TRILOGY_INTERNAL Keyboard keyboard;
-TRILOGY_INTERNAL SpeechPicker speech;
+// Enter command and the spoken-line keyboard never overlap, so they share one dictionary index.
+static uint16_t dictionary_words[SPEECH_WORDS_MAX];
 static Dial dial;
 
 TRILOGY_INTERNAL unsigned page_before_review;
@@ -973,6 +974,14 @@ static void draw_light_meter(unsigned id, int y) {
         fill(x + (int)i * 4, y + 1, 3, 5, i < filled ? lit : UI_LINE);
 }
 
+static void copy_without_dots(char out[Z_NAME_MAX], const char *name) {
+    out[0] = 0;
+    append_text(out, Z_NAME_MAX, name);
+    unsigned n = 0;
+    while (out[n]) n++;
+    while (n && out[n - 1] == '.') out[--n] = 0;
+}
+
 static void draw_drawer(void) {
     char object[Z_NAME_MAX], item[Z_NAME_MAX];
     const char *title_text = "";
@@ -991,8 +1000,11 @@ static void draw_drawer(void) {
         case GROUP: story_name(here.chapter, action_object, object); title_text = object; break;
         case CATEGORIES: title_text = "More actions"; break;
         case ORDERS_MENU: title_text = "Give an order"; break;
-        case SECOND_OBJECT: title_text = pending_action.name; break;
-        case HEADING: title_text = "Choose a direction"; break;
+        case SECOND_OBJECT:
+        case HEADING:
+            copy_without_dots(object, pending_action.name);
+            title_text = object;
+            break;
         case SPEAK: title_text = "Speak"; break;
         case LEARNED_SPELLS: title_text = "Learned spells"; break;
         case ROOM_ACTIONS: title_text = "Room actions"; break;
@@ -1034,7 +1046,12 @@ static void draw_drawer(void) {
             case HEADING: name = path_names[i]; break;
             case SPEAK: name = i < sizeof(speech_options) / sizeof(speech_options[0])
                                ? speech_options[i].name : "Learned spells..."; break;
-            case LEARNED_SPELLS: name = learned_spell_at(i); break;
+            case LEARNED_SPELLS:
+                // Spells are said in lowercase but listed in sentence case, like every other row.
+                item[0] = 0;
+                append_text(item, Z_NAME_MAX, learned_spell_at(i));
+                if (item[0] >= 'a' && item[0] <= 'z') item[0] -= 'a' - 'A';
+                break;
             case ROOM_ACTIONS: name = room_options[room_option_at(i)].name; break;
             case PATHS: name = path_name(path_options[i]); break;
             case RETURN_CONFIRM: name = return_options[i]; break;
@@ -1173,7 +1190,7 @@ TRILOGY_INTERNAL void render(void) {
     if (z_probe_menu_is_live()) z_probe_menu_flush();
     if (nav.screen == LAUNCHER || nav.screen == SLOT) draw_launcher();
     else if (nav.screen == HOW_TO_PLAY) draw_how_to_play();
-    else if (nav.screen == COMMAND) keyboard_draw(&keyboard);
+    else if (nav.screen == COMMAND || nav.screen == SPEECH) keyboard_draw(&keyboard);
     else if (nav.screen == PAUSE) draw_pause();
     else if (nav.screen == AUDIO_SETTINGS) draw_audio_settings();
     else if (nav.screen == DESCRIPTION_SETTINGS) draw_description_settings();
@@ -1188,8 +1205,11 @@ TRILOGY_INTERNAL void render(void) {
     else if (nav.screen == OBJECTIVE_NOTES) draw_objective_notes();
     else if (nav.screen == MAP) draw_map();
     else if (nav.screen == STORY_LOG) story_log_draw();
-    else if (nav.screen == LETTERS || nav.screen == WORDS) speech_draw(&speech, nav.screen == WORDS);
-    else if (nav.screen == DIAL) dial_draw(&dial, pending_action.name);
+    else if (nav.screen == DIAL) {
+        char name[Z_NAME_MAX];
+        copy_without_dots(name, pending_action.name);
+        dial_draw(&dial, name);
+    }
     else if (nav.screen == FINISHED_MENU) draw_finished_menu(save_exists(SRAM, here.chapter));
     else if (nav.screen == DEAD_END) draw_dead_end(dead_end_reason, dead_end_save_detail(), nav.selected);
     else {
@@ -1344,8 +1364,7 @@ static bool speech_word_allowed(const char *word) {
 
 TRILOGY_INTERNAL void open_command(Screen back) {
     speech_origin = (MenuCursor){back, nav.selected};
-    // Speech and command entry never overlap. Share the dictionary index buffer.
-    keyboard_open(&keyboard, speech.words, speech_word_allowed);
+    keyboard_open(&keyboard, dictionary_words, speech_word_allowed);
     nav.screen = COMMAND;
 }
 
@@ -1406,25 +1425,12 @@ TRILOGY_INTERNAL void handle_verb(void) {
     }
 }
 
+// Say, Answer and Greet use the Enter command keyboard, but on their own
+// screen: a spoken line is never a typed command, so it keeps Controller in Hand.
 static void open_word_picker(WordMode mode) {
     speech_origin = (MenuCursor){nav.screen, nav.selected};
-    speech_open(&speech, mode);
-    nav.screen = LETTERS;
-}
-
-static void speech_pressed(uint16_t pressed) {
-    switch (speech_press(&speech, pressed, nav.screen == WORDS, speech_word_allowed)) {
-        case SPEECH_SEND: {
-            char phrase[WORDS_PER_COMMAND * Z_WORD_MAX], line[COMMAND_SIZE];
-            speech_phrase(&speech, phrase);
-            if (speech_command(speech.mode, phrase, line)) send_command(line);
-            break;
-        }
-        case SPEECH_BACK: return_to(speech_origin); break;
-        case SPEECH_SHOW_LETTERS: nav.screen = LETTERS; break;
-        case SPEECH_SHOW_WORDS: nav.screen = WORDS; break;
-        case SPEECH_STAY: break;
-    }
+    keyboard_open_speech(&keyboard, dictionary_words, speech_word_allowed, mode);
+    nav.screen = SPEECH;
 }
 
 static void dial_pressed(uint16_t pressed) {
@@ -1828,7 +1834,13 @@ static InputFeedback explore_feedback(uint16_t pressed) {
 static InputFeedback keyboard_feedback(uint16_t pressed) {
     switch (keyboard_press(&keyboard, pressed)) {
         case KEYBOARD_BACK: return_to(speech_origin); return INPUT_BACK;
-        case KEYBOARD_SEND: send_command(keyboard.text); return INPUT_DEFAULT;
+        case KEYBOARD_SEND:
+            if (keyboard.speaking) {
+                char phrase[COMMAND_SIZE], line[COMMAND_SIZE];
+                keyboard_phrase(&keyboard, phrase);
+                if (speech_command(keyboard.mode, phrase, line)) send_command(line);
+            } else send_command(keyboard.text);
+            return INPUT_DEFAULT;
         case KEYBOARD_MOVE: return INPUT_MOVE;
         case KEYBOARD_PAGE: return INPUT_PAGE;
         case KEYBOARD_ACCEPT: return INPUT_DEFAULT;
@@ -1837,20 +1849,6 @@ static InputFeedback keyboard_feedback(uint16_t pressed) {
             return INPUT_ACTION_CUE;
         default: return INPUT_HANDLED;
     }
-}
-
-static InputFeedback speech_feedback(uint16_t pressed) {
-    unsigned old_letter = speech.letter, old_word = speech.word, old_count = speech.spoken_count;
-    bool old_delete = speech.delete_focused;
-    speech_pressed(pressed);
-    if (nav.screen == WORDS && (pressed & (KEY_L | KEY_R)) && old_word / WORD_PAGE != speech.word / WORD_PAGE)
-        return INPUT_PAGE;
-    unsigned old_cursor = nav.screen == WORDS ? old_word : old_letter;
-    unsigned cursor = nav.screen == WORDS ? speech.word : speech.letter;
-    if (speech.spoken_count < old_count ||
-        ((pressed & DPAD_KEYS) && (cursor != old_cursor || speech.delete_focused != old_delete)))
-        return INPUT_MOVE;
-    return old_delete && (pressed & KEY_A) ? INPUT_HANDLED : INPUT_DEFAULT;
 }
 
 static InputFeedback handle_input(uint16_t pressed) {
@@ -1881,7 +1879,8 @@ static InputFeedback handle_input(uint16_t pressed) {
             story_log_press(pressed);
             return previous != transcript_page ? INPUT_PAGE : INPUT_DEFAULT;
         }
-        case COMMAND: return keyboard_feedback(pressed);
+        case COMMAND:
+        case SPEECH: return keyboard_feedback(pressed);
         case HOW_TO_PLAY: how_to_play_press(pressed); break;
         case OBJECTIVES: if (pressed & KEY_B) back_out(); else objectives_press(pressed); break;
         case OBJECTIVE_NOTES: if (pressed & KEY_B) back_out(); else objective_notes_press(pressed); break;
@@ -1901,8 +1900,6 @@ static InputFeedback handle_input(uint16_t pressed) {
         }
         case HINT_HOME: if (pressed & KEY_B) back_out(); else hint_home_press(pressed); break;
         case HINT_BROWSER: if (pressed & KEY_B) back_out(); else hint_browser_press(pressed); break;
-        case LETTERS:
-        case WORDS: return speech_feedback(pressed);
         case DIAL: {
             unsigned cursor = dial.cursor, digit = dial.digits[cursor];
             dial_pressed(pressed);
@@ -1942,7 +1939,7 @@ TRILOGY_INTERNAL bool update(uint16_t pressed) {
         audio_play_ui_cue(AUDIO_CUE_BACK);
         return true;
     }
-    if (status.busy && (pressed & KEY_START) && (before == COMMAND || before == LETTERS || before == WORDS)) {
+    if (status.busy && (pressed & KEY_START) && (before == COMMAND || before == SPEECH)) {
         audio_play_ui_cue(AUDIO_CUE_SEND);
         return true;
     }
@@ -2012,8 +2009,8 @@ TRILOGY_INTERNAL uint16_t repeat_dpad(uint16_t held) {
         (hint_offset || next_hint_page(hint_text(), 0) != 0)) paging = true;
     if (nav.screen == ACHIEVEMENTS || nav.screen == OBJECTIVE_NOTES) paging = (direction & (KEY_UP | KEY_DOWN)) != 0;
     if (!paging && !list_count() && nav.screen != LAUNCHER && nav.screen != FINISHED_MENU &&
-        nav.screen != MAP && nav.screen != COMMAND && nav.screen != LETTERS &&
-        nav.screen != WORDS && nav.screen != DIAL) return 0;
+        nav.screen != MAP && nav.screen != COMMAND && nav.screen != SPEECH &&
+        nav.screen != DIAL) return 0;
     if (--countdown) return 0;
     countdown = DPAD_REPEAT_INTERVAL;
     return direction;

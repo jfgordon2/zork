@@ -22,7 +22,7 @@ Entering a room puts focus on **Room actions**. When an action reveals an object
 
 Press **B** to clear object focus. With **Room actions** in focus, **B** switches between the room description and the latest reply without spending a turn. Use **Left / Right** to turn pages. Both texts remember your page until the next command.
 
-Press **Start** to pause from the room, Paths, Bag, or an action menu. **Resume** returns you to where you paused. In command entry and the word picker, **Start** sends the command.
+Press **Start** to pause from the room, Paths, Bag, or an action menu. **Resume** returns you to where you paused. On the keyboard, **Start** sends the command or spoken line.
 
 Choose **Start → Tools → Description length** to set how much the story describes when you enter rooms. **Brief** gives full descriptions on your first visit, **Verbose** gives them on every visit, and **Superbrief** shows only the room name. You can still use **Look** for the full description. The setting is kept with your chapter save.
 
@@ -70,14 +70,14 @@ The graph is discovered as you play and is saved with each chapter.
 
 ## Commands and conversations
 
-Choose **Room actions → Speak** for **Say**, **Answer**, **Greet**, **Yes**, and **No**. Spoken phrases support up to three words. **L / R** page through speech lists.
-
 Open **Enter command** from **Room actions** or **Start → Tools**. Highlight a letter to preview words beginning with it. Once you type a letter, the list follows what you type until you enter a space or choose a word. For example, type **op** and choose **open** to complete it.
 
 - **Type** with the D-pad and **A**. Choose **Space** between typed words. Open **123 / Symbols** for digits and punctuation, then return with **B** or **ABC**.
 - **Browse words** by moving **Right** past the keyboard edge. To jump straight to the list from any key, press **Select**. Use **Up / Down** to choose a word and **L / R** to change pages. **Left** or **B** returns to the same key.
 - **Add a word** with **A**. The cursor returns to the keyboard. The editor adds spaces between selected words and before a letter typed after a selected word. You can select words until the command contains six words.
 - **Edit and send** with **B** or **Delete** to erase a character on the keyboard and **Start** to send from either side. With an empty draft, press **B** on the keyboard to leave.
+
+Choose **Room actions → Speak** for **Say**, **Answer**, **Greet**, **Yes**, and **No**. **Say**, **Answer** and **Greet** open the same keyboard as Enter command, and the game wraps your words for you: **Say** sends `say "…"`, **Answer** sends `answer "…"` and **Greet** sends `hello …`. A spoken line holds up to three words. Speaking never costs **Controller in Hand**.
 
 In Zork II, **Speak → Learned spells** appears after you hear the Wizard speak a spell aloud. Select a learned spell to say it. Use **Say** to try other words.
 

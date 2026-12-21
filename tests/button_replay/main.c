@@ -145,6 +145,7 @@ int main(int argc, char **argv) {
     check_story_text_hangs_verse();
     check_chapter_difficulty_rows();
     check_header_origins();
+    check_say_keyboard();
     check_content_clipping();
     check_last_seen_map_items();
     check_crowded_contents();

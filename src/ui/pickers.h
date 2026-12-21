@@ -6,9 +6,10 @@
 
 #include "../interaction.h"
 
-// The three text-entry screens: the on-screen keyboard, the word picker used
-// for speech, and the number dial. Each keeps its own state and reports what
-// a button press means; the app decides where that leads.
+// The two text-entry screens: the on-screen keyboard, used both for Enter
+// command and for Say, Answer and Greet, and the number dial. Each keeps its
+// own state and reports what a button press means; the app decides where that
+// leads.
 
 // The right column follows the typed prefix, or the highlighted letter between words. Navigation into it keeps
 // the return key, including Space, Symbols or Delete, independent of the list.
@@ -18,7 +19,8 @@ typedef struct {
     char text[COMMAND_SIZE];
     unsigned length, cursor, symbol, letter, word, word_count;
     unsigned prefix_length, first_match;
-    bool browsing, symbols, after_word;
+    bool browsing, symbols, after_word, speaking;
+    WordMode mode;
     const uint16_t *indices;
     uint16_t first[27];
 } Keyboard;
@@ -27,29 +29,14 @@ typedef enum {
 } KeyboardResult;
 
 void keyboard_open(Keyboard *kb, uint16_t indices[SPEECH_WORDS_MAX], bool (*allowed)(const char *));
+// The same keyboard for a spoken line: fewer words, and a title naming how it is spoken.
+void keyboard_open_speech(Keyboard *kb, uint16_t indices[SPEECH_WORDS_MAX], bool (*allowed)(const char *),
+                          WordMode mode);
+// The spoken words with any trailing space removed.
+void keyboard_phrase(const Keyboard *kb, char phrase[COMMAND_SIZE]);
 void keyboard_word(const Keyboard *kb, unsigned row, char word[Z_WORD_MAX]);
 KeyboardResult keyboard_press(Keyboard *keyboard, uint16_t pressed);
 void keyboard_draw(const Keyboard *keyboard);
-
-// Word picker: choose a first letter, then a dictionary word under it, until
-// the phrase is full. The letters and the words are two screens.
-enum { LETTER_COLUMNS = 9, WORD_ROWS = 6, WORD_PAGE = WORD_ROWS * 2 };
-typedef struct {
-    WordMode mode;
-    unsigned letter, word, word_count, spoken_count;
-    bool delete_focused;
-    uint16_t words[SPEECH_WORDS_MAX], spoken[WORDS_PER_COMMAND];
-} SpeechPicker;
-typedef enum {
-    SPEECH_STAY, SPEECH_SHOW_LETTERS, SPEECH_SHOW_WORDS, SPEECH_BACK, SPEECH_SEND
-} SpeechResult;
-
-void speech_open(SpeechPicker *speech, WordMode mode);
-void speech_phrase(const SpeechPicker *speech, char phrase[WORDS_PER_COMMAND * Z_WORD_MAX]);
-// word_allowed may hide words the player should not see yet; NULL allows all.
-SpeechResult speech_press(SpeechPicker *speech, uint16_t pressed, bool showing_words,
-                          bool (*word_allowed)(const char *word));
-void speech_draw(const SpeechPicker *speech, bool showing_words);
 
 // Dial: one position from 1 to 8, or a three-digit year.
 typedef struct {

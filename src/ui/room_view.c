@@ -306,7 +306,7 @@ void draw_explore(bool reviewing) {
     if (!reviewing && !status.busy && award_notice_frames && (nav.screen == EXPLORE || nav.screen == FINISHED)) {
         box(8, 51, 224, 31, UI_INK, UI_GOLD);
         draw_award_star(16, 62);
-        label(29, 55, "Achievement Unlocked", UI_GOLD);
+        label(29, 55, "Achievement unlocked", UI_GOLD);
         label(29, 68, awards[award_notice].name, UI_FOCUS_TEXT);
     }
 

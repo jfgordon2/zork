@@ -78,7 +78,7 @@ typedef struct {
 // A Room actions row: a menu to open, or a command to run.
 typedef struct { const char *name; Screen destination; const char *command; } RoomOption;
 enum { ROOM_OPTION_COUNT = 14 };
-// A Speak row: a word picker to open, or a reply to send.
+// A Speak row: a spoken line to write on the keyboard, or a reply to send.
 typedef struct { const char *name; WordMode mode; const char *command; } SpeechOption;
 enum { SPEECH_OPTION_COUNT = 5 };
 
@@ -96,7 +96,6 @@ extern bool menu_prefill, menu_prefill_finished;
 extern bool primary_menu_refresh_needed;
 extern MenuFilterKey menu_filter_key;
 extern Keyboard keyboard;
-extern SpeechPicker speech;
 extern unsigned page_before_review;
 extern char pending_command[COMMAND_SIZE];
 extern const RoomOption room_options[ROOM_OPTION_COUNT];

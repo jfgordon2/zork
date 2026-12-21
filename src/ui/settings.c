@@ -79,14 +79,14 @@ static void draw_setting_choice(int y, const char *name, const char *summary, bo
 
 void draw_description_settings(void) {
     unsigned current = current_description_mode();
-    menu_banner("Description length", "Tools", 35, NULL);
-    label(8, 22, "Room descriptions when you enter", UI_GOLD);
+    settings_header("Description length", "Tools");
+    label(8, 21, "Room descriptions when you enter", UI_GOLD);
     for (unsigned i = 0; i < DESCRIPTION_COUNT; i++) {
         draw_setting_choice(43 + i * 28, description_modes[i].name, description_modes[i].summary,
                             i == nav.selected, i == current);
     }
     label(8, 131, "You can still use Look for a full description.", UI_DIM);
-    FOOTER({KEY_UP | KEY_DOWN, "Move", 0}, {KEY_A, "Apply", DIM_IF(nav.selected == current, KEY_A)},
+    FOOTER({KEY_UP | KEY_DOWN, "Choose", 0}, {KEY_A, "Apply", DIM_IF(nav.selected == current, KEY_A)},
            {KEY_B, "Back", 0});
 }
 
@@ -121,7 +121,7 @@ void draw_difficulty_settings(void) {
         label(30, y + 2, difficulty_choices[i].name, !applies ? UI_DIM : active ? UI_FOCUS_TEXT : UI_PAPER);
         label(30, y + 11, summary, active && applies ? UI_PAPER : UI_DIM);
     }
-    FOOTER({KEY_UP | KEY_DOWN, "Move", 0}, {KEY_A, "Toggle", 0}, {KEY_B, "Back", 0});
+    FOOTER({KEY_UP | KEY_DOWN, "Choose", 0}, {KEY_A, "Toggle", 0}, {KEY_B, "Back", 0});
 }
 
 void draw_audio_settings(void) {
@@ -143,18 +143,24 @@ void draw_audio_settings(void) {
         }
     }
     AudioLevel level = nav.selected ? audio_effect_level() : audio_music_level();
-    FOOTER({KEY_UP | KEY_DOWN, "Row", 0},
+    FOOTER({KEY_UP | KEY_DOWN, "Choose", 0},
            {KEY_LEFT | KEY_RIGHT, "Level",
             (uint16_t)(DIM_IF(level == AUDIO_OFF, KEY_LEFT) | DIM_IF(level == AUDIO_HIGH, KEY_RIGHT))},
            {KEY_B, "Back", 0});
 }
 
+// The Pause menu's tabs: centered, with gold triangles marking that L/R switch them.
 static void settings_tabs(const char *const names[3], unsigned active, int y) {
+    static const int tab_x[] = {32, 92, 151};
+    static const int tab_width[] = {57, 56, 57};
     for (unsigned i = 0; i < 3; i++) {
-        int x = 8 + i * 75;
         Color face = i == active ? UI_GOLD : UI_PANEL;
-        box(x, y, 74, 14, face, i == active ? UI_GOLD : UI_LINE);
-        label(x + (74 - label_width(names[i])) / 2, y + 4, names[i], i == active ? UI_INK : UI_PAPER);
+        box(tab_x[i], y, tab_width[i], 13, face, i == active ? face : UI_LINE);
+        label(tab_x[i] + (tab_width[i] - label_width(names[i])) / 2, y + 3, names[i], i == active ? UI_INK : UI_PAPER);
+    }
+    for (int step = 0; step <= 2; step++) {
+        fill(15 + step, y + 6 - step, 1, 1 + step * 2, UI_GOLD);
+        fill(224 - step, y + 6 - step, 1, 1 + step * 2, UI_GOLD);
     }
 }
 
@@ -166,13 +172,13 @@ void draw_controls(void) {
         const char *legend, *action;
     } rows[][7] = {
         {
-            {KEY_UP, NULL, "Open Paths"},
-            {KEY_LEFT | KEY_RIGHT, NULL, "Page through room text"},
-            {KEY_L | KEY_R, NULL, "Cycle object and room focus"},
-            {KEY_A, NULL, "Open actions for current focus"},
+            {KEY_UP, NULL, "Paths: choose where to go"},
+            {KEY_L | KEY_R, NULL, "Focus on something nearby"},
+            {KEY_A, NULL, "Act on what's in focus"},
+            {KEY_LEFT | KEY_RIGHT, NULL, "Turn the story page"},
             {KEY_B, NULL, "Clear focus or switch room/reply"},
             {KEY_SELECT, NULL, "Open your bag"},
-            {KEY_START, NULL, "Pause the game"},
+            {KEY_START, NULL, "Pause: save, map and hints"},
         }, {
             {DPAD_KEYS, NULL, "Choose a direction"},
             {KEY_A, NULL, "Travel"},
@@ -196,16 +202,18 @@ void draw_controls(void) {
     for (unsigned i = 0; i < 7 && rows[controls_tab][i].action; i++) {
         int y = 35 + i * 12;
         const char *legend = rows[controls_tab][i].legend;
+        // Badges end at a shared right edge, as on How to play's Controls page.
         if (legend) {
             int w = label_width(legend) + 6;
             Color color = controls_tab == 1 && i == 4 ? UI_BACK :
                           controls_tab == 1 && i == 5 ? UI_DIM : UI_GOLD;
-            box(10, y, w, BADGE_SIZE, UI_PANEL, UI_LINE);
-            label(13, y + 2, legend, color);
+            box(54 - w, y, w, BADGE_SIZE, UI_PANEL, UI_LINE);
+            label(57 - w, y + 2, legend, color);
         } else {
-            key_badges(10, y, rows[controls_tab][i].keys, 0, true);
+            int w = key_badges(0, y, rows[controls_tab][i].keys, 0, false);
+            key_badges(52 - w, y, rows[controls_tab][i].keys, 0, true);
         }
-        label(70, y + 2, rows[controls_tab][i].action, UI_PAPER);
+        label(60, y + 2, rows[controls_tab][i].action, UI_PAPER);
         fill(8, y + 11, 224, 1, UI_PANEL);
     }
     if (controls_tab == 2) label(10, 122, "Move right past the keys to browse words", UI_BACK);
