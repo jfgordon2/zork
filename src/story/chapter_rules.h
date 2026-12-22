@@ -125,6 +125,8 @@ typedef struct {
     // Objects in other rooms a command about object may name, like what Zork
     // II's demon can fetch. Fills ids and returns how many (at most 4), or NULL.
     unsigned (*distant_targets)(unsigned room, unsigned object, const uint8_t visited[VISITED_BYTES], uint16_t ids[4]);
+    // The global holding the last command's direct object, or 0 after one without.
+    uint8_t direct_object;
     // The room whose sliding-wall grid the map surveys, or 0.
     unsigned puzzle_room;
     // The story's light sources, which the bag's light meters and the route's

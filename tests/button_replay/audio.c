@@ -31,6 +31,7 @@ void check_audio_settings(void) {
     tap_button('t');
     select_row(2);
     tap_button('a');
+    accept_save_replacement();
     expect_screen(EXPLORE);
     require(save_exists(qa_sram, 0), "could not create the pre-preferences story save");
     tap_button('t');

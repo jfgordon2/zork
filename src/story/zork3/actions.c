@@ -116,7 +116,17 @@ static const char *const zork3_no_effect[] = {
 };
 static const char *const zork3_blocks_climb[] = {"the stairs are endless", NULL};
 
+static const OwnReply zork3_own_replies[] = {
+    {ZORK3_PLAQUE, "take", NULL}, {ZORK3_RED_BEAM_OF_LIGHT, "take", NULL}, {ZORK3_DUNGEON_MASTER_1, "take", NULL},
+    {ZORK3_MANHOLE_COVER, "take", NULL},
+    {ZORK3_TREE, "burn", "with"}, {ZORK3_ROPE_47, "burn", "with"},
+    {ZORK3_CHEST, "tie", "to"},
+};
+
 const StoryActions zork3_actions = {
+    .own_replies = zork3_own_replies,
+    .own_reply_count = sizeof(zork3_own_replies) / sizeof(*zork3_own_replies),
+    .surface_attribute = ZORK3_ATTR_SURFACE,
     .orders = zork3_orders,
     .no_effect = zork3_no_effect,
     .blocks_climb = zork3_blocks_climb,

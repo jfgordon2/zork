@@ -223,6 +223,7 @@ enum {
     ZORK3_CLIFF_MAN_HERE = 79,         // MAN-FLAG
     ZORK3_LOAD_ALLOWED = 83,           // LOAD-ALLOWED: how much the player can carry
     ZORK3_ACTIVE_CELL = 88,            // the cell the Parapet's button last brought up
+    ZORK3_DIRECT_OBJECT = 92,          // PRSO: the last command's direct object
     ZORK3_CLIFF_ROPE_LOWERED = 85,
     ZORK3_MIRROR_PANEL_OPEN = 107,     // the Hallway 169 panel
     ZORK3_MIRROR_HALLWAY = 139,        // the Hallway the mirror stands in
@@ -244,6 +245,7 @@ enum {
     ZORK3_ATTR_TRANSPARENT = 6,  // TRANSBIT: contents show through
     ZORK3_ATTR_TOUCHED = 9,      // TOUCHBIT: taken or handled at least once
     ZORK3_ATTR_INVISIBLE = 10,   // INVISIBLE
+    ZORK3_ATTR_SURFACE = 8,      // SURFACEBIT: a container that holds things on top
 };
 
 // Notes saved with the game (WorldKnowledge.notes).

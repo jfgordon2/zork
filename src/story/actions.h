@@ -31,6 +31,12 @@ typedef struct {
     const char *name, *noun;
 } NounAlias;
 
+// An action the story answers with a line of its own though it can't work.
+typedef struct {
+    uint16_t object;
+    const char *verb, *argument; // argument: the second noun's preposition, or NULL
+} OwnReply;
+
 typedef struct {
     // Whether a reply that reads like a result is the story declining the action.
     bool (*refusal)(unsigned id, const char *verb, const char *reply);
@@ -54,6 +60,11 @@ typedef struct {
     // those that mean a climb can't go that way. Both end with NULL.
     const char *const *no_effect;
     const char *const *blocks_climb;
+    // Actions More actions lists, last in their group, only to be answered.
+    const OwnReply *own_replies;
+    unsigned own_reply_count;
+    // The attribute of a container that is a surface, like a table.
+    uint8_t surface_attribute;
 } StoryActions;
 
 extern const StoryActions zork1_actions, zork2_actions, zork3_actions;

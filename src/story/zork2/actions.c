@@ -115,7 +115,22 @@ static const NounAlias zork2_nouns[] = {
 // The story calls the brass lantern just "lamp".
 static const NounAlias zork2_titles[] = {{"lamp", "Brass lantern"}};
 
+static const OwnReply zork2_own_replies[] = {
+    {ZORK2_CLOTH_BAG, "take", NULL}, {ZORK2_RECEPTACLE, "take", NULL}, {ZORK2_BRAIDED_WIRE, "take", NULL},
+    {ZORK2_DIAMOND_SHAPED_WINDOW, "take", NULL}, {ZORK2_WATER_5, "take", NULL}, {ZORK2_BOX, "take", NULL},
+    {ZORK2_ROSES, "take", NULL}, {ZORK2_SERPENT, "take", NULL}, {ZORK2_NEWSPAPER, "take", NULL},
+    {ZORK2_OBSIDIAN_STAND, "take", NULL}, {ZORK2_DIAMOND_STAND, "take", NULL}, {ZORK2_RUBY_STAND, "take", NULL},
+    {ZORK2_SAPPHIRE_STAND, "take", NULL},
+    {ZORK2_WATER_186, "enter", NULL},
+    {ZORK2_BANK_BILLS, "eat", NULL},
+    {ZORK2_BUCKET, "burn", "with"},
+    {ZORK2_LIZARD, "unlock", "with"},
+};
+
 const StoryActions zork2_actions = {
+    .own_replies = zork2_own_replies,
+    .own_reply_count = sizeof(zork2_own_replies) / sizeof(*zork2_own_replies),
+    .surface_attribute = ZORK2_ATTR_SURFACE,
     .nouns = zork2_nouns,
     .noun_count = sizeof(zork2_nouns) / sizeof(*zork2_nouns),
     .titles = zork2_titles,

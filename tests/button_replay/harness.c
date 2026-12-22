@@ -538,6 +538,12 @@ void set_fixture_parent(uint8_t *dynamic, unsigned object, unsigned parent) {
     dynamic[table + 62 + 9 * (object - 1) + 4] = parent;
 }
 
+void accept_save_replacement(void) {
+    if (nav.screen != SAVE_CONFIRM) return;
+    select_row(1);
+    tap_button('a');
+}
+
 void open_pause_row(unsigned row) {
     if (nav.screen != PAUSE) tap_button('t');
     expect_screen(PAUSE);

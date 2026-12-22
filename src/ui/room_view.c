@@ -282,6 +282,55 @@ void draw_room_scene(unsigned focused) {
     }
 }
 
+unsigned shown_story_pages(void) {
+    return show_room_text ? room_text_pages : page_count;
+}
+
+// Measures the last row of the page starting at line.
+static int last_row_width(const char *base, const char *line, bool verse) {
+    int width = 0;
+    for (unsigned row = 0; *line && row < STORY_LINES; row++) {
+        const char *end;
+        const char *next = story_wrap_line(base, line, 224, verse, &end, &width);
+        width += text_span_width(line, end);
+        line = next;
+    }
+    return width;
+}
+
+// The focus row above a reply can name something else, so a bare "Taken.",
+// "Opened." or "Closed." is shown as "Leaflet taken." Only the drawing changes:
+// the reply and the story log keep the story's words. Returns false for any
+// other reply.
+static bool named_reply(char out[Z_NAME_MAX + 8]) {
+    static const char *const replies[][2] = {
+        {"Taken.", " taken."}, {"Opened.", " opened."}, {"Closed.", " closed."}
+    };
+    const char *ending = NULL;
+    for (unsigned i = 0; i < sizeof(replies) / sizeof(replies[0]) && !ending; i++) {
+        unsigned n = 0;
+        while (replies[i][0][n] && response[n] == replies[i][0][n]) n++;
+        if (!replies[i][0][n] && (!response[n] || response[n] == '\n')) ending = replies[i][1];
+    }
+    if (!ending) return false;
+    // After an order ("robot, take sphere") someone else did it.
+    for (const char *c = reply_command; *c; c++) if (*c == ',' || *c == '"') return false;
+    unsigned object = z_global(chapter_rules[here.chapter].direct_object);
+    if (!object || object > z_object_count()) return false;
+    story_name(here.chapter, object, out);
+    append_text(out, Z_NAME_MAX + 8, ending);
+    return label_width(out) <= 224;
+}
+
+// Marks a page with more to read: an arrow in the margin beside its last row,
+// and the word too when the row leaves space for it.
+static void draw_more_marker(int y, int last_width) {
+    static const char more[] = "More";
+    int x = 231 - label_width(more);
+    if (8 + last_width + 6 <= x) label(x, y, more, UI_GOLD);
+    for (int col = 0; col < 4; col++) fill(233 + col, y + col, 1, 7 - 2 * col, UI_GOLD);
+}
+
 void draw_explore(bool reviewing) {
     bool room_text = show_room_text && !reviewing && nav.screen != FINISHED;
     unsigned shown_page = room_text ? room_text_page : page;
@@ -367,7 +416,20 @@ void draw_explore(bool reviewing) {
             base = line = room_entry_text();
             for (unsigned i = 0; i < shown_page; i++) line = next_story_page(base, line, false);
         }
-        story_paragraph(8, story_y, 224, STORY_LINES, base, line, !room_text && response_is_reading, UI_PAPER);
+        bool verse = !room_text && response_is_reading;
+        unsigned row = 0;
+        char named[Z_NAME_MAX + 8];
+        if (!room_text && line == response && named_reply(named)) {
+            const char *end;
+            int indent;
+            label(8, story_y, named, UI_PAPER);
+            line = story_wrap_line(base, line, 224, verse, &end, &indent);
+            row = 1;
+        }
+        story_paragraph(8, story_y + 10 * (int)row, 224, STORY_LINES - (int)row, base, line, verse, UI_PAPER);
+        if (shown_page + 1 < shown_pages)
+            draw_more_marker(story_y + 10 * (STORY_LINES - 1),
+                             last_row_width(base, room_text ? line : response + page_offsets[page], verse));
     }
     if (reviewing) {
         FOOTER({KEY_B, "Back", 0});
@@ -380,7 +442,7 @@ void draw_explore(bool reviewing) {
             FOOTER({KEY_A, status.finished_prompt ? "Options" : "Return to trilogy", 0});
         }
     } else {
-        FOOTER({KEY_UP, "Paths", 0}, {KEY_L | KEY_R, "Focus", 0}, {KEY_A, "Act", 0},
+        FOOTER({KEY_UP, "Paths", 0}, {KEY_L | KEY_R, "Focus", DIM_IF(!here.nearby.count, KEY_L | KEY_R)}, {KEY_A, "Act", 0},
                {KEY_SELECT, "Bag", 0}, {KEY_B, focused ? "Back" : room_text ? "Reply" : "Room", 0});
     }
 }

@@ -1,6 +1,7 @@
 // Story puzzles and objects driven through the menus, and the difficulty options that change them.
 
 #include "button_replay.h"
+#include "interaction_internal.h"
 #include "story/zork1/ids.h"
 #include "story/zork2/ids.h"
 #include "story/screens.h"
@@ -95,6 +96,7 @@ void check_cyclops_clue_visibility(void) {
     expect_screen(PAUSE);
     select_row(2);
     tap_button('a');
+    accept_save_replacement();
     require(has_progress, "could not save after reading the clue");
     visual_state_reset();
     restore_saved_game();
@@ -184,6 +186,7 @@ void check_learned_spells(void) {
     expect_screen(PAUSE);
     select_row(2);
     tap_button('a');
+    accept_save_replacement();
     require(has_progress, "could not save the learned spell");
     visual_state_reset();
     restore_saved_game();
@@ -567,6 +570,7 @@ void check_puzzle_wall(void) {
     expect_screen(PAUSE);
     select_row(2);
     tap_button('a');
+    accept_save_replacement();
     expect_screen(EXPLORE);
     require(has_progress, "could not save the surveyed puzzle");
 
@@ -1438,4 +1442,197 @@ void check_dead_ends(void) {
     award_command("enter lake");
     require(nav.screen == DEAD_END && !object_in_play(ZORK3_TORCH), "losing the last light showed no alert");
     printf("Dead ends: the bank walls in Paths, the lamp handed back, and twenty-eight alerts.\n");
+}
+
+static bool lists_action(const char *name) {
+    for (unsigned i = 0; i < action_count; i++)
+        if (!strcmp(action_list[i].name, name)) return true;
+    return false;
+}
+
+// More actions lists only what makes sense for the object, once each, with
+// the likeliest first.
+void check_more_actions_fit(void) {
+    start_story(0, 7);
+    send_command("open mailbox"); finish_turn();
+    send_command("take leaflet"); finish_turn();
+    open_bag_item("leaflet");
+    choose_group(HANDLE);
+    require(action_count == 2 && !strcmp(action_list[0].name, "Drop") && !strcmp(action_list[1].name, "Touch"),
+            "the leaflet's Handle list is not Drop and Touch");
+    tap_button('b');
+    tap_button('b');
+    choose_action("put", "in");
+    expect_screen(SECOND_OBJECT);
+    require(second.count && second.id[0] == ZORK1_MAILBOX, "Put in did not list the mailbox first");
+    for (unsigned i = 0; i < second.count; i++)
+        require(second.id[i] != ZORK1_WHITE_HOUSE, "Put in offered the white house");
+    while (nav.screen != EXPLORE) tap_button('b');
+
+    if (focus < here.nearby.count) tap_button('b');
+    tap_button('r');
+    require(here.nearby.id[focus] == ZORK1_MAILBOX, "R did not focus on the mailbox");
+    tap_button('a');
+    choose_group(HANDLE);
+    require(!strcmp(action_list[0].name, "Close"), "the open mailbox did not list Close first");
+    require(!lists_action("Open") && !lists_action("Drop") && !lists_action("Wind"),
+            "the open mailbox listed an action that makes no sense for it");
+    // The mailbox can't be taken, but the story has its own answer to trying.
+    require(!strcmp(action_list[action_count - 1].name, "Take"), "the mailbox did not list Take last");
+    choose_verb("take");
+    finish_command("take small mailbox");
+    require(text_has(response, "It is securely anchored."), "taking the mailbox did not get its own answer");
+    while (nav.screen != EXPLORE) tap_button('b');
+
+    // Words the parser treats as another name for a listed action stay out.
+    static const ActionGroup every_group[] = {INSPECT, HANDLE, USE, COMBINE, TOOLS, MOVE};
+    static const char *const duplicates[] = {"Get", "Grab", "Remove", "Press"};
+    for (unsigned game = 0; game < 3; game++) {
+        start_story(game, 7);
+        for (unsigned id = 1; id <= z_object_count(); id++) {
+            for (unsigned held = 0; held < 2; held++) {
+                for (unsigned g = 0; g < sizeof every_group / sizeof *every_group; g++) {
+                    action_count = story_actions_fast(game, id, held, every_group[g], action_list);
+                    for (unsigned d = 0; d < sizeof duplicates / sizeof *duplicates; d++)
+                        require(!lists_action(duplicates[d]), "More actions listed a duplicate action");
+                }
+            }
+        }
+    }
+    action_count = 0;
+
+    // Every action the story answers with its own line is on a menu.
+    for (unsigned game = 0; game < 3; game++) {
+        start_story(game, 7);
+        for (unsigned i = 0; i < story_rules(game)->own_reply_count; i++) {
+            const OwnReply *own = &story_rules(game)->own_replies[i];
+            bool found = false;
+            for (unsigned g = 0; g < sizeof every_group / sizeof *every_group; g++) {
+                action_count = story_actions_fast(game, own->object, false, every_group[g], action_list);
+                for (unsigned row = 0; row < action_count; row++) {
+                    const Action *action = &action_list[row];
+                    found |= action->verb && !strcmp(action->verb, own->verb) &&
+                             (own->argument ? action->argument && !strcmp(action->argument, own->argument)
+                                            : !action->argument);
+                }
+            }
+            require(found, "an action with its own reply is on no menu");
+        }
+    }
+
+    // The story asks for these though it doesn't mark the objects portable.
+    start_story(2, 15);
+    static const unsigned takeable[] = {ZORK3_ROPE_137, ZORK3_SHINY_OBJECT};
+    for (unsigned i = 0; i < 2; i++) {
+        action_count = story_actions_fast(2, takeable[i], false, HANDLE, action_list);
+        require(lists_action("Take"), "Handle left out a Take the story needs");
+    }
+    action_count = 0;
+}
+
+void check_characters_focus_first(void) {
+    static const char *const way[] = {
+        "north", "east", "open window", "enter house", "west", "take lamp", "move rug",
+        "open trap door", "turn on lamp", "down", "north",
+    };
+    start_story(0, 7);
+    for (unsigned i = 0; i < sizeof way / sizeof *way; i++) { send_command(way[i]); finish_turn(); }
+    require(here.room_object == ZORK1_TROLL_ROOM, "the walk did not reach the Troll Room");
+    if (focus < here.nearby.count) tap_button('b');
+    tap_button('r');
+    require(focus < here.nearby.count && here.nearby.id[focus] == ZORK1_TROLL, "R did not focus on the troll first");
+}
+
+void check_container_icons(void) {
+    static const unsigned objects[] = {
+        ZORK1_TROPHY_CASE, ZORK1_MAILBOX, ZORK1_BIRDS_NEST, ZORK1_EGG, ZORK1_BOTTLE, ZORK1_KITCHEN_TABLE, ZORK1_BROWN_SACK,
+    };
+    enum { ICONS = sizeof objects / sizeof *objects, SIDE = 9 };
+    static Color drawn[ICONS][SIDE * SIDE];
+    start_story(0, 7);
+    for (unsigned i = 0; i < ICONS; i++) {
+        fill(0, 0, SIDE, SIDE, 0);
+        draw_story_icon(0, objects[i], 0, 0);
+        for (unsigned p = 0; p < SIDE * SIDE; p++) drawn[i][p] = visual_qa_pixel(p % SIDE, p / SIDE);
+        for (unsigned j = 0; j < i; j++)
+            require(memcmp(drawn[i], drawn[j], sizeof drawn[i]), "two kinds of container share an icon");
+    }
+}
+
+// Objects a player meets together, or whose names say how they differ, must be
+// told apart by their icons, and none may fall back to the plain marker.
+void check_varied_icons(void) {
+    enum { SIDE = 9 };
+    static const struct { unsigned game; const char *names[12]; } sets[] = {
+        {0, {"Lunch", "Clove of garlic", "Rope", "Nasty knife", "Sword", "Painting", "Screwdriver", "Wrench",
+             "Hand-held air pump", "Shovel", "Brass bell", "Black book"}},
+        {0, {"Yellow button", "Brown button", "Red button", "Blue button", "Bolt", "Green bubble", "Switch"}},
+        {0, {"Tree", "White house", "Mirror", "Stairs", "River", "Rainbow", "Dam", "Carpet"}},
+        {1, {"Red crystal sphere", "Clear crystal sphere", "Blue crystal sphere", "Black crystal sphere"}},
+        {1, {"Ruby stand", "Sapphire stand", "Diamond stand", "Black obsidian stand"}},
+        {1, {"Round button", "Square button", "Triangular button"}},
+        {1, {"Green book", "Blue book", "Purple book", "White book"}},
+        {1, {"Fancy violin", "Pearl necklace", "Gaudy crown", "Ruby", "Brick", "Perfect rose", "Priceless zorkmid"}},
+        {2, {"Red panel", "Yellow panel", "White panel", "Black panel", "Mahogany panel"}},
+        {2, {"Grey machine", "Gold machine", "Black machine"}},
+        {2, {"Golden amulet", "Golden ring", "Wooden staff", "Piece of waybread", "Cloak", "Hood", "Vial"}},
+    };
+    static Color drawn[12][SIDE * SIDE], marker[SIDE * SIDE];
+    for (unsigned set = 0; set < sizeof sets / sizeof *sets; set++) {
+        unsigned game = sets[set].game;
+        start_story(game, 7);
+        for (unsigned i = 0; i < 12 && sets[set].names[i]; i++) {
+            char name[Z_NAME_MAX];
+            unsigned object = 0;
+            for (unsigned id = 1; id <= z_object_count() && !object; id++) {
+                story_name(game, id, name);
+                if (!strcmp(name, sets[set].names[i])) object = id;
+            }
+            require(object, "an object in the icon check is not in the story");
+            fill(0, 0, SIDE, SIDE, 0);
+            draw_story_icon(game, object, 0, 0);
+            for (unsigned p = 0; p < SIDE * SIDE; p++) drawn[i][p] = visual_qa_pixel(p % SIDE, p / SIDE);
+            for (unsigned j = 0; j < i; j++)
+                require(memcmp(drawn[i], drawn[j], sizeof drawn[i]), "two different objects share an icon");
+            fill(0, 0, SIDE, SIDE, 0);
+            draw_story_icon(game, TARGET_SELF, 0, 0);
+            for (unsigned p = 0; p < SIDE * SIDE; p++) marker[p] = visual_qa_pixel(p % SIDE, p / SIDE);
+            require(memcmp(drawn[i], marker, sizeof marker), "an object has only the plain marker for an icon");
+        }
+    }
+}
+
+// Zork III's own list of refusals is broken: it printed stray text and wrote
+// over object data. A new game and an old save must both use the sound list.
+void check_zork3_refusals(void) {
+    static const char *const refusals[] = {
+        "A valiant attempt.", "You can't be serious.", "An interesting idea...", "What a concept!",
+    };
+    enum { REFUSALS_GLOBAL = 153, BROKEN_LIST = 0x2976 };
+    static uint8_t before[Z_DYNAMIC_MAX], stack[2 * Z_STACK_WORDS];
+    start_story(2, 15);
+    // The first refusal sets a flag of the story's own on the player.
+    send_command("take stairs"); finish_turn();
+    for (unsigned round = 0; round < 2; round++) {
+        for (unsigned i = 0; i < 12; i++) {
+            send_command("wait"); finish_turn();
+            memcpy(before, z_dynamic(), z_dynamic_size());
+            send_command("take stairs"); finish_turn();
+            bool known = false;
+            for (unsigned r = 0; r < 4; r++) known |= text_has(response, refusals[r]);
+            require(known, "a refused take in Zork III printed stray text");
+            const uint8_t *header = z_dynamic();
+            unsigned objects = header[10] << 8 | header[11], globals = header[12] << 8 | header[13];
+            require(!memcmp(before + objects, z_dynamic() + objects, globals - objects),
+                    "a refused take in Zork III wrote over object data");
+        }
+        // Load a state as a save from before the repair would hold it.
+        ZResume resume = z_resume();
+        memcpy(before, z_dynamic(), z_dynamic_size());
+        memcpy(stack, z_stack_bytes(), resume.sp * 2u);
+        unsigned entry = (before[12] << 8 | before[13]) + 2 * REFUSALS_GLOBAL;
+        before[entry] = BROKEN_LIST >> 8;
+        before[entry + 1] = BROKEN_LIST & 0xff;
+        z_load(&resume, before, stack);
+    }
 }

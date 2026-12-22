@@ -100,6 +100,7 @@ int main(int argc, char **argv) {
     check_story_audio();
     check_pause_restore_continues();
     check_saved_route_destination();
+    check_save_replacement_confirm();
     check_pause_restore_root_frame();
     check_command_keyboard();
     check_six_word_command();
@@ -143,6 +144,16 @@ int main(int argc, char **argv) {
     check_long_story_log_entry();
     check_last_response_paging();
     check_story_text_hangs_verse();
+    check_path_legend_colors();
+    check_named_replies_and_more();
+    check_direct_object_globals();
+    check_more_actions_fit();
+    check_characters_focus_first();
+    check_container_icons();
+    check_varied_icons();
+    check_zork3_refusals();
+    check_focus_hint_dims();
+    check_say_matches_command_buttons();
     check_chapter_difficulty_rows();
     check_header_origins();
     check_say_keyboard();

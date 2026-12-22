@@ -27,14 +27,14 @@
 38	20	adaada	take pearl necklace
 119	20	addda>>>>sdat	east
 119	20	adaada	enter bucket
-8	30	sddadddddadddaddddddddaa	pour water in bucket
+8	30	sddadddddaddadaa	pour water in bucket
 8	30	adaada	stand
 190	30	baddda>>>>sdat	east
 190	30	adddddddda	take all
 122	30	sadda	eat green cake
 82	30	addda>>>>sdat	east
 82	30	rsdaddda	drop orange cake
-82	30	sdadddddadddadddddada	throw red cake in pool
+82	30	sdadddddaddadddddada	throw red cake in pool
 82	45	rrrraddda	take package of candy
 122	45	badddaddd>srrat	west
 190	45	rrsdadda	eat blue cake
@@ -69,7 +69,7 @@
 206	85	uddddda	sw
 206	85	adaada	take black string
 28	85	udda	sw
-28	85	rrsdddaddddadddadddaa	give package of candy to lizard
+28	85	sdddaddddaddaddaa	give package of candy to lizard
 28	85	sdddada	drop pearl necklace
 28	85	sdada	drop fancy violin
 28	85	sdada	drop red sphere
@@ -89,14 +89,14 @@
 231	85	badddad>>>>>>>rdddat	north
 124	85	adddad>>>>>>>rdddat	north
 46	85	ruda	up
-46	85	rsddddaddddadddaddadda	put place mat under door
+46	85	sddddaddddaddadddadda	put place mat under door
 46	85	lllada	open metal lid
-46	85	sddaddada	put letter opener in keyhole
+46	85	sddaddadda	put letter opener in keyhole
 46	85	ada	take letter opener
 46	85	sada	drop letter opener
 46	85	rrrrrada	take place mat
 46	85	ada	take rusty iron key
-46	85	lllladaddddaddaa	unlock door with rusty iron key
+46	85	badaddddadadaaa	unlock door with rusty iron key
 46	85	ada	open door
 59	85	badddad>>>>>>>rdddat	north
 59	105	adaada	take blue sphere
@@ -115,7 +115,7 @@
 80	110	adddad>>>>>>>rdddat	north
 248	110	adddad>>>>>>>rdddat	north
 201	110	adddad>>>>>>>rdddat	north
-201	110	adaadddaddadddda	kiss beautiful princess
+201	110	adaadddadaa	kiss beautiful princess
 248	110	badddadd>>>>srrrrrrdddddat	south
 171	110	addda>>>>sdat	east
 124	110	addda>>>>sdat	east
@@ -153,18 +153,18 @@
 206	125	ruddddda	sw
 28	125	udda	sw
 28	125	adaada	take red sphere
-28	125	rrradaddddaddada	unlock door with delicate gold key
+28	125	badadddadadaada	unlock door with delicate gold key
 28	125	ada	open door
 45	135	badddadd>>>>srrrrrrdddddat	south
 94	135	adddaddd>srrat	west
 233	135	adddaddd>srrat	west
-233	135	rrsdddddddaddddadddaddddaa	throw elvish sword at aquarium
+233	135	sdddddddaddddaddaddddada	throw elvish sword at aquarium
 233	155	rrada	take clear sphere
 233	155	radda	take elvish sword
 94	155	baddda>>>>sdat	east
-94	155	rrrsaddddadddadada	put clear sphere on diamond stand
-94	155	saddddadddadadddda	put red sphere on ruby stand
-94	155	sdaddddadddadaddda	put blue sphere on sapphire stand
+94	155	saddddaddadada	put clear sphere on diamond stand
+94	155	saddddaddadaddda	put red sphere on ruby stand
+94	155	sdaddddaddadadda	put blue sphere on sapphire stand
 94	185	ada	take black sphere
 94	185	saddda	look in black sphere
 45	185	baddda>>>>sdat	east
@@ -177,14 +177,14 @@
 176	200	adddadd>>>>srrrrrrdddddat	south
 176	200	adaada	enter basket
 176	200	rrrada	open receptacle
-176	200	sdddddadddada	put newspaper in receptacle
+176	200	sdddddadddaa	put newspaper in receptacle
 176	200	sddddada	light match
-176	200	addddaddddadddddadddda	burn newspaper with match
+176	200	addddadddaadddda	burn newspaper with match
 176	200	ada	read blue label
 34	200	sadda	drop blue label
 113	200	baddddda	wait
-13	200	adaaddadddddadddddda	land
-13	200	adadddddaddadddaddddddadddddda	tie braided wire to hook
+13	200	sadddadddddada	land
+13	200	adadddddaddadaadddddda	tie braided wire to hook
 13	200	lada	stand
 13	220	rrradda	take coin
 136	220	badddadd>>>>srrrrrrdddddat	south
@@ -192,25 +192,25 @@
 136	230	adda	take Flathead stamp
 13	230	badddad>>>>>>>rdddat	north
 13	230	adaada	enter basket
-13	230	raddadadddddddddddddda	untie braided wire
+13	230	badadddddaddaaa	untie braided wire
 113	230	baddddda	wait
 86	230	baddddda	wait
 177	230	baddddda	wait
-143	230	adaaddadddddadddddda	land
-143	230	adadddddaddadddaddddddaddddda	tie braided wire to hook
+143	230	sadddddadddddada	land
+143	230	adadddddaddadaaddddda	tie braided wire to hook
 143	230	rrada	stand
 182	230	badddadd>>>>srrrrrrdddddat	south
-182	230	rrsdddddaddaa	put brick in hole
-182	230	sddddddaddada	put black string in brick
+182	230	sdddddaddada	put brick in hole
+182	230	sddddddaddadda	put black string in brick
 182	230	sdddddada	light match
-182	230	adddaddddadddddaddddda	burn black string with match
+182	230	adddadddadaddddda	burn black string with match
 143	230	badddad>>>>>>>rdddat	north
 182	230	adddadd>>>>srrrrrrdddddat	south
 182	250	adaddada	take gaudy crown
 182	250	rada	read card
 143	250	badddad>>>>>>>rdddat	north
 143	250	adaada	enter basket
-143	250	rrrrrraddadadddddddddddddda	untie braided wire
+143	250	badadddddaddaaa	untie braided wire
 143	250	lada	close receptacle
 177	250	baddddda	wait
 86	250	baddddda	wait
@@ -249,18 +249,18 @@
 49	270	adddadd>>>>srrrrrrdddddat	south
 49	290	adaada	take portrait
 200	290	adddad>>>>>>>rdddat	north
-64	290	adadddaddadddddadda	walk through north wall
-200	290	adadddaddadddddadda	walk through south wall
-2	290	adadddaddadddddadda	walk through north wall
+64	290	adadddaddadddadda	walk through north wall
+200	290	adadddaddadddadda	walk through south wall
+2	290	adadddaddadddadda	walk through north wall
 2	315	adaadda	take stack of zorkmid bills
-200	315	rrraddadddddadda	walk through north wall
+200	315	badaddaddadddadda	walk through north wall
 200	315	rrsadda	drop stack of zorkmid bills
 200	315	sada	drop portrait
 243	315	baddda>>>>sdat	east
 200	315	addda>>>>sdat	east
 200	315	adadadda	take stack of zorkmid bills
 200	315	ada	take portrait
-102	315	rrrraddadddddadda	walk through north wall
+102	315	badadddaddadddadda	walk through north wall
 92	315	adddadd>>>>srrrrrrdddddat	south
 141	315	addda>>>>sdat	east
 248	315	addda>>>>sdat	east
@@ -335,24 +335,24 @@
 94	315	adddaddd>srrat	west
 91	315	adddadd>>>>srrrrrrdddddat	south
 91	315	rrrrrrrrrsadda	drop coin
-91	315	sdaddadddddddddda	put black sphere in pentagram
-91	315	rada	take pearl necklace
-91	317	rrrrrrrrraddaa	give pearl necklace to demon
-91	317	rrrrada	take delicate gold key
-91	319	rrrrrrrrraddaa	give delicate gold key to demon
-91	319	rrrada	take statuette
-91	321	llladdaa	give statuette to demon
-91	321	rrrrrrada	take fancy violin
-91	323	llladdaa	give fancy violin to demon
-91	323	rada	take portrait
-91	325	lladdaa	give portrait to demon
-91	325	llllladda	take stack of zorkmid bills
-91	327	lladdaa	give stack of zorkmid bills to demon
-91	327	rada	take ruby
+91	315	sdaddaa	put black sphere in pentagram
+91	315	badaddddddada	take pearl necklace
+91	317	sadddaddaddada	give pearl necklace to demon
+91	317	badadddddddddddada	take delicate gold key
+91	319	sadddaddaddada	give delicate gold key to demon
+91	319	badaddddddddddada	take statuette
+91	321	sadddaddaddada	give statuette to demon
+91	321	badadddddddada	take fancy violin
+91	323	sadddaddaddada	give fancy violin to demon
+91	323	badaddddddddada	take portrait
+91	325	sadddddaddaddada	give portrait to demon
+91	325	badadddddddadda	take stack of zorkmid bills
+91	327	saddddddaddaddada	give stack of zorkmid bills to demon
+91	327	badaddddddada	take ruby
 91	329	laddaa	give ruby to demon
-91	329	llada	take gaudy crown
+91	329	badadddddada	take gaudy crown
 91	331	laddaa	give gaudy crown to demon
-91	331	ladda	take Flathead stamp
+91	331	badaddddadda	take Flathead stamp
 91	333	laddaa	give Flathead stamp to demon
 91	333	rradda	take coin
 91	335	laddaa	give coin to demon
@@ -364,7 +364,7 @@
 206	365	adddad>>>>>>>rdddat	north
 144	365	uda	ne
 159	365	adddadd>>>>srrrrrrdddddat	south
-159	365	rsaddddadddadddddddddddaa	wave wand at menhir
+159	365	saddddaddaddddddaa	wave wand at menhir
 159	365	baddaa>>>>>sdddddddddddddddddddddat	say "float"
 128	365	udda	sw
 128	380	adaada	take collar
@@ -378,11 +378,11 @@
 75	385	ruddddda	sw
 19	385	rrua	n
 162	395	ruddddddddda	down
-162	395	rrsadddadddadaa	put collar on cerberus
+162	395	sadddaddadada	put collar on cerberus
 194	398	baddda>>>>sdat	east
 194	398	adaada	open crypt door
 125	400	badddadd>>>>srrrrrrdddddat	south
-125	400	rrrsdadddddadddaddddddddddaa	apply repellent to me
+125	400	sdadddddaddadaa	apply repellent to me
 125	400	sdddada	turn off lamp
 125	400	ada	open secret door
 230	400	badddadd>>>>srrrrrrdddddat	south

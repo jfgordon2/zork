@@ -3,6 +3,8 @@
 
 #include <stdbool.h>
 #include <stddef.h>
+
+#include "interaction.h"
 #include <stdint.h>
 
 // The story's reply to the current turn, split into pages of STORY_LINES
@@ -18,6 +20,9 @@ extern unsigned page_count, page;
 // Set when the reply answers a command that reads something, so its lines can
 // be set out like verse (see story_wrap_line).
 extern bool response_is_reading;
+
+// The command the reply answers, or empty for the opening and app messages.
+extern char reply_command[COMMAND_SIZE];
 
 void story_pages_clear(void);
 // Adds story output, folding control characters and runs of blank lines.

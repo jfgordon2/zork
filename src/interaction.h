@@ -18,6 +18,10 @@ typedef struct {
 
 typedef enum { PRIMARY, INSPECT, HANDLE, USE, COMBINE, TOOLS, MOVE, ORDERS } ActionGroup;
 
+// Whether an object is broad scenery (a house, a forest) that nothing goes in.
+bool object_is_landscape(unsigned id);
+// Whether things rest on an object, as on a table, rather than in it.
+bool object_is_surface(unsigned chapter, unsigned id);
 unsigned story_actions(unsigned chapter, unsigned id, bool carried, ActionGroup group, Action list[MAX_ACTIONS]);
 unsigned story_actions_fast(unsigned chapter, unsigned id, bool carried, ActionGroup group, Action list[MAX_ACTIONS]);
 unsigned story_verified_primary_menu(unsigned chapter, unsigned id, bool carried, Action list[MAX_ACTIONS]);

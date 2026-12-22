@@ -105,6 +105,8 @@ void enter_gallery_room(unsigned game, const char *save, unsigned start_room,
                                unsigned room, const char *step);
 void set_fixture_parent(uint8_t *dynamic, unsigned object, unsigned parent);
 void open_pause_row(unsigned row);
+// Fixtures share save memory, so Save game may ask to replace another fixture's save.
+void accept_save_replacement(void);
 void award_command(const char *command);
 // Called after each command replay_route_commands submits, when set.
 extern void (*route_command_check)(const char *command);
@@ -220,6 +222,7 @@ void check_keep_belongings(void);
 void check_failed_story_turn_recovery(void);
 void check_pause_restore_continues(void);
 void check_saved_route_destination(void);
+void check_save_replacement_confirm(void);
 void check_pause_restore_root_frame(void);
 void check_story_restart_resets_port_state(void);
 void check_pause_from_room_menus(void);
@@ -255,6 +258,16 @@ void check_story_log_pagination(void);
 void check_long_story_log_entry(void);
 void check_last_response_paging(void);
 void check_story_text_hangs_verse(void);
+void check_path_legend_colors(void);
+void check_named_replies_and_more(void);
+void check_direct_object_globals(void);
+void check_more_actions_fit(void);
+void check_characters_focus_first(void);
+void check_container_icons(void);
+void check_varied_icons(void);
+void check_zork3_refusals(void);
+void check_focus_hint_dims(void);
+void check_say_matches_command_buttons(void);
 void check_chapter_difficulty_rows(void);
 void check_header_origins(void);
 void check_say_keyboard(void);

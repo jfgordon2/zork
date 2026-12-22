@@ -34,6 +34,7 @@ void check_room_interaction(void) {
     render();
     require(!show_room_text && page == 1 && footer_has("Room", UI_PAPER), "B lost the reply page");
     open_pause_row(2);
+    accept_save_replacement();
     render();
     require(has_progress && frame_has_label((SCREEN_W - label_width("Game saved.")) / 2, 59,
             "Game saved.", UI_FOCUS_TEXT), "missing save notice");
@@ -908,4 +909,134 @@ void check_menu_sentence_titles(void) {
     require(title_reads(12, 33, "Master, turn dial to ", digit, UI_PAPER), "the dial did not show its order");
     for (unsigned i = 0; i < 8 && nav.screen != EXPLORE; i++) tap_button('b');
     puts("Menu titles showed the command being built.");
+}
+
+// Controls names each path color in that color.
+void check_path_legend_colors(void) {
+    fixture = "path legend colors";
+    static const struct { const char *name; Color color; } legends[] = {
+        {"Diagonals", UI_GOLD}, {"Teal", UI_BACK}, {"Dim", UI_DIM}
+    };
+    start_story(0, 7);
+    open_pause_row(7);
+    expect_screen(CONTROLS);
+    tap_button('r');
+    render();
+    for (unsigned i = 0; i < 3; i++)
+        require(frame_has_label(51 - label_width(legends[i].name), 37 + (4 + (int)i) * 12, legends[i].name,
+                                legends[i].color), "a path legend is not in the color it names");
+    require(frame_has_label(60, 37 + 6 * 12, "Exit that never opens", UI_PAPER), "Dim's meaning was not shown");
+    // The top bar uses them the same way: the boarded door (E) never opens.
+    require(always_refused(0, here.room_object, 1) && !always_refused(0, here.room_object, 0),
+            "West of House's exits changed");
+}
+
+// "Taken.", "Opened." and "Closed." name the item, since the focus row above it can name another
+// object. Text that runs on marks that there is more.
+void check_named_replies_and_more(void) {
+    fixture = "named replies and more marker";
+    enum { REPLY_Y = TEXT_Y + 15, LAST_Y = REPLY_Y + 30 };
+    start_story(0, 7);
+    award_command("open mailbox");
+    award_command("take leaflet");
+    render();
+    require(frame_has_label(8, REPLY_Y, "Leaflet taken.", UI_PAPER), "a pickup did not name the item");
+    require(text_equal(response, "Taken.") && text_equal(transcript_last_reply(), "Taken."),
+            "naming the item changed the story's words");
+    open_pause_row(2);
+    accept_save_replacement();
+    award_command("drop leaflet");
+    render();
+    require(frame_has_label(8, REPLY_Y, "Dropped.", UI_PAPER), "another reply was reworded");
+    restore_saved_game();
+    finish_turn();
+    render();
+    require(frame_has_label(8, REPLY_Y, "Leaflet taken.", UI_PAPER), "a restored pickup lost its item");
+    award_command("close mailbox");
+    render();
+    require(frame_has_label(8, REPLY_Y, "Small mailbox closed.", UI_PAPER), "closing did not name the object");
+    award_command("open mailbox");
+    render();
+    require(frame_has_label(8, REPLY_Y, "Small mailbox opened.", UI_PAPER) && text_equal(response, "Opened."),
+            "opening did not name the object");
+    award_command("look");
+    award_command("drop leaflet");
+    award_command("get leaflet");
+    render();
+    require(frame_has_label(8, REPLY_Y, "Leaflet taken.", UI_PAPER), "a typed pickup did not name the item");
+    // Someone else's pickup keeps the story's words.
+    strcpy(reply_command, "robot, take leaflet");
+    render();
+    require(frame_has_label(8, REPLY_Y, "Taken.", UI_PAPER), "an order named the player's item");
+
+    award_command("read leaflet");
+    require(page_count > 1, "the leaflet no longer needs a second page");
+    render();
+    require(visual_qa_pixel(233, LAST_Y + 3) == UI_GOLD, "a page with more to read had no marker");
+    while (page + 1 < page_count) tap_button('>');
+    render();
+    require(visual_qa_pixel(233, LAST_Y + 3) != UI_GOLD, "the last page still promised more");
+}
+
+// The direct object global names the right thing in every chapter.
+void check_direct_object_globals(void) {
+    fixture = "direct object globals";
+    static const char *const nouns[] = {"mailbox", "lamp", "lamp"}, *const names[] = {"mailbox", "lantern", "lantern"};
+    for (unsigned game = 0; game < CHAPTERS; game++) {
+        start_story(game, 7);
+        char command[COMMAND_SIZE] = "examine ", name[Z_NAME_MAX];
+        strcat(command, nouns[game]);
+        award_command(command);
+        unsigned object = z_global(chapter_rules[game].direct_object);
+        require(object && object <= z_object_count(), "a command left no direct object");
+        story_name(game, object, name);
+        require(text_has(name, names[game]), "the direct object was not the one named");
+        award_command("look");
+        require(!z_global(chapter_rules[game].direct_object), "a bare command kept a direct object");
+    }
+}
+
+// Focus is dimmed where L and R have nothing to reach, as in the dark Attic.
+void check_focus_hint_dims(void) {
+    fixture = "focus hint dims";
+    start_story(0, 7);
+    render();
+    require(here.nearby.count && footer_has("Focus", UI_PAPER), "Focus was dimmed beside the mailbox");
+    static const char *const steps[] = {"south", "east", "open window", "enter window", "up"};
+    for (unsigned i = 0; i < sizeof(steps) / sizeof(steps[0]); i++) award_command(steps[i]);
+    render();
+    require(here.dark && !here.nearby.count, "the Attic was not dark and empty");
+    require(footer_has("Focus", UI_DIM) && footer_has("Act", UI_PAPER), "Focus was not dimmed in the dark");
+    unsigned before = focus;
+    tap_button('r');
+    expect_screen(EXPLORE);
+    require(focus == before, "R focused something in the dark");
+}
+
+// Select and B do the same thing at every step of Say and Enter command.
+void check_say_matches_command_buttons(void) {
+    fixture = "Say and Enter command buttons";
+    enum { STEPS = 6 };
+    static const char *const hints[STEPS][2] = {
+        {"Back", "Words"}, {"Del", "Words"}, {"Back", NULL}, {"Del", "Words"}, {"Back", "Words"}, {NULL, NULL}
+    };
+    static const char presses[STEPS] = {'a', 's', 's', 'b', 'b', 0};
+    for (unsigned speaking = 0; speaking < 2; speaking++) {
+        start_story(0, 7);
+        if (speaking) {
+            open_room_actions();
+            room_option("Speak...");
+            tap_button('a');
+            expect_screen(SPEECH);
+        } else open_command(EXPLORE);
+        for (unsigned i = 0; hints[i][0]; i++) {
+            render();
+            require(footer_has(hints[i][0], UI_PAPER), "B was labeled differently");
+            require(!hints[i][1] || footer_has(hints[i][1], UI_PAPER), "Select was labeled differently");
+            require(keyboard.browsing == (i == 2), "Select did not switch between keys and words");
+            require(keyboard.length == (i >= 1 && i <= 3), "B did not delete a letter");
+            tap_button(presses[i]);
+        }
+        expect_screen(speaking ? SPEAK : EXPLORE);
+    }
 }

@@ -69,7 +69,27 @@ static const char *const zork1_blocks_climb[] = {
     "only santa claus climbs down chimneys", "doesn't look like he'll let you past", NULL
 };
 
+static const OwnReply zork1_own_replies[] = {
+    {ZORK1_PILE_OF_BODIES, "take", NULL}, {ZORK1_MIRROR_183, "take", NULL}, {ZORK1_MIRROR_234, "take", NULL},
+    {ZORK1_MAILBOX, "take", NULL}, {ZORK1_BOARD, "take", NULL}, {ZORK1_CARPET, "take", NULL},
+    {ZORK1_TROPHY_CASE, "take", NULL}, {ZORK1_CYCLOPS, "take", NULL}, {ZORK1_THIEF, "take", NULL},
+    {ZORK1_TROLL, "take", NULL}, {ZORK1_LARGE_BAG, "take", NULL}, {ZORK1_MACHINE, "take", NULL},
+    {ZORK1_BOLT, "take", NULL}, {ZORK1_GREEN_BUBBLE, "take", NULL}, {ZORK1_BAT, "take", NULL},
+    {ZORK1_SHAFT_BASKET, "take", NULL}, {ZORK1_HOT_BELL, "take", NULL}, {ZORK1_WATER_6, "take", NULL},
+    {ZORK1_YELLOW_BUTTON, "read", NULL}, {ZORK1_BROWN_BUTTON, "read", NULL}, {ZORK1_RED_BUTTON, "read", NULL},
+    {ZORK1_BLUE_BUTTON, "read", NULL},
+    {ZORK1_BLACK_BOOK, "close", NULL},
+    {ZORK1_DAM_223, "open", NULL},
+    {ZORK1_MAGIC_BOAT, "fill", NULL},
+    {ZORK1_PILE_OF_BODIES, "burn", "with"}, {ZORK1_WHITE_HOUSE, "burn", "with"},
+    {ZORK1_WOODEN_DOOR, "burn", "with"},
+    {ZORK1_DAM_223, "plug", "with"},
+};
+
 const StoryActions zork1_actions = {
+    .own_replies = zork1_own_replies,
+    .own_reply_count = sizeof(zork1_own_replies) / sizeof(*zork1_own_replies),
+    .surface_attribute = ZORK1_ATTR_SURFACE,
     .no_effect = zork1_no_effect,
     .blocks_climb = zork1_blocks_climb,
     .nouns = zork1_nouns,

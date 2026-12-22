@@ -243,6 +243,7 @@ enum {
     ZORK2_DIAMOND_GLOW = 58,          // 0 to 4, dark to glowing brightly
     ZORK2_MENHIR_ENCHANTED = 63,      // -1 after waving the wand at it
     ZORK2_LOAD_ALLOWED = 67,          // LOAD-ALLOWED: how much the player can carry
+    ZORK2_DIRECT_OBJECT = 70,         // PRSO: the last command's direct object
     ZORK2_VOLCANO_ESCAPE_OPEN = 72,
     ZORK2_MATCH_COUNT = 79,
     ZORK2_PRINCESS_AWAKE = 82,
@@ -268,6 +269,7 @@ enum {
     ZORK2_ATTR_WORN = 3,            // WEARBIT
     ZORK2_ATTR_TRANSPARENT = 7,     // TRANSBIT: contents show through
     ZORK2_ATTR_INVISIBLE = 9,       // INVISIBLE
+    ZORK2_ATTR_SURFACE = 8,      // SURFACEBIT: a container that holds things on top
     ZORK2_ATTR_ROOM_COLLAPSED = 24,
 };
 

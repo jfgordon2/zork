@@ -188,6 +188,17 @@ const char *transcript_last_reply(void) {
     return expanded_reply();
 }
 
+void transcript_last_command(char *out, unsigned capacity) {
+    unsigned length = 0;
+    if (transcript_count && transcript_expand_entry(transcript_count - 1) &&
+        transcript_expanded[0] == '>' && transcript_expanded[1] == ' ') {
+        const char *command = transcript_expanded + 2;
+        for (; command[length] && command[length] != '\n' && length + 1 < capacity; length++)
+            out[length] = command[length];
+    }
+    out[length] = 0;
+}
+
 const char *transcript_room_text(const char *room_name) {
     if (!room_entry || !transcript_expand_entry(room_entry - 1))
         return "Room description unavailable. Choose Look in Room actions for a fresh description.";

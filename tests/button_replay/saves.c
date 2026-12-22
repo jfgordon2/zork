@@ -21,6 +21,7 @@ static void check_recovered_turn_save(void) {
     expect_screen(PAUSE);
     select_row(2);
     tap_button('a');
+    accept_save_replacement();
     require(has_progress && text_has(response, "Nothing was dropped."), "save failed after command recovery");
     require(audio_take_ui_cue() == AUDIO_CUE_SAVED, "successful save did not cue completion");
 
@@ -142,6 +143,7 @@ void check_pause_restore_continues(void) {
     expect_screen(PAUSE);
     select_row(2);
     tap_button('a');
+    accept_save_replacement();
     expect_screen(EXPLORE);
     require(has_progress, "pause menu did not save");
     send_command("east");
@@ -173,6 +175,7 @@ void check_saved_route_destination(void) {
     refresh_route_guidance();
     require(world_route_len == 2, "expected a two-step route back to West of House");
     open_pause_row(2);
+    accept_save_replacement();
     require(has_progress, "the save with a mark failed");
 
     route_destination = 209;
@@ -193,6 +196,7 @@ void check_saved_route_destination(void) {
     route_destination = 0;
     refresh_route_guidance();
     open_pause_row(2);
+    accept_save_replacement();
     route_destination = 209;
     refresh_route_guidance();
     restore_saved_game();
@@ -317,6 +321,7 @@ void check_pause_from_room_menus(void) {
     expect_screen(PATHS);
     require(nav.selected == 1, "Start did not resume the selected path");
     open_pause_row(2);
+    accept_save_replacement();
     expect_screen(PATHS);
     require(has_progress && nav.selected == 1, "saving did not resume the selected path");
     tap_button('b');
@@ -346,4 +351,71 @@ void check_pause_from_room_menus(void) {
     tap_button('b');
     expect_screen(VERBS);
     require(z_global(2) == turn, "pausing from a room menu spent a story turn");
+}
+
+// A new run asks before its first save replaces another run's; later ones do not.
+void check_save_replacement_confirm(void) {
+    fixture = "saving over another run";
+    static uint8_t earlier[SRAM_SIZE];
+    for (unsigned game = 0; game < CHAPTERS; game++) {
+        memset(qa_sram, 0, sizeof(qa_sram));
+        start_story(game, 7);
+        open_pause_row(2);
+        expect_screen(EXPLORE);
+        require(has_progress, "a first save asked to replace nothing");
+        send_command("wait");
+        finish_turn();
+        open_pause_row(2);
+        expect_screen(EXPLORE);
+        require(has_progress, "saving the same run again asked first");
+        memcpy(earlier, qa_sram, sizeof(earlier));
+
+        // B, the first row and Start all keep the earlier save.
+        start_story(game, 7);
+        require(save_exists(qa_sram, game), "a new run lost the earlier save");
+        open_pause_row(2);
+        expect_screen(SAVE_CONFIRM);
+        render();
+        tap_button('b');
+        expect_screen(PAUSE);
+        require(nav.selected == 2, "B did not return to Save game");
+        tap_button('a');
+        expect_screen(SAVE_CONFIRM);
+        tap_button('a');
+        expect_screen(PAUSE);
+        tap_button('a');
+        tap_button('t');
+        expect_screen(EXPLORE);
+
+        // A typed save asks too, and B returns to the keyboard.
+        open_command(EXPLORE);
+        append_picker_word("save");
+        update(KEY_START);
+        expect_screen(SAVE_CONFIRM);
+        tap_button('b');
+        expect_screen(COMMAND);
+        require(!strncmp(keyboard.text, "save", 4), "B lost the typed command");
+        require(!io.save(), "the story's own save replaced another run");
+        nav.screen = EXPLORE;
+        require(!memcmp(earlier, qa_sram, sizeof(earlier)), "the earlier save changed without a yes");
+
+        open_pause_row(2);
+        select_row(1);
+        tap_button('a');
+        expect_screen(EXPLORE);
+        require(has_progress && memcmp(earlier, qa_sram, sizeof(earlier)), "the confirmed save was not written");
+        send_command("wait");
+        finish_turn();
+        open_pause_row(2);
+        expect_screen(EXPLORE);
+
+        // Continuing a save makes it this run's.
+        send_command("wait");
+        finish_turn();
+        restore_saved_game();
+        finish_turn();
+        open_pause_row(2);
+        expect_screen(EXPLORE);
+    }
+    puts("Saving over another run asked first in all three chapters.");
 }
