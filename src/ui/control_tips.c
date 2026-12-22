@@ -8,9 +8,9 @@
 #include "ui_state.h"
 #include "widgets.h"
 
-// The six low bits of each chapter byte are independent. The high bit of
+// The seven low bits of each chapter byte are independent. The high bit of
 // the last byte switches off all prompts without losing learned controls.
-enum { FOCUS, ACT, BACK, PATHS_TIP, BAG_TIP, PAUSE_TIP, TIP_COUNT, TIPS_OFF = 1 << 23 };
+enum { FOCUS, ACT, BACK, PATHS_TIP, BAG_TIP, PAUSE_TIP, PAGE_TIP, TIP_COUNT, TIPS_OFF = 1 << 23 };
 _Static_assert(CHAPTERS == 3 && TIP_COUNT < 8, "tips must fit the preference record");
 static const struct {
     uint16_t keys;
@@ -22,6 +22,7 @@ static const struct {
     {KEY_UP, "Choose a path."},
     {KEY_SELECT, "Check what you carry."},
     {KEY_START, "Save, open the map or get hints."},
+    {KEY_LEFT | KEY_RIGHT, "Turn the page to read more."},
 };
 
 static uint32_t preferences;
@@ -40,6 +41,10 @@ void control_tips_load(const volatile uint8_t *sram) {
 
 bool control_tips_enabled(void) {
     return !(preferences & TIPS_OFF);
+}
+
+bool control_tips_showing(void) {
+    return frames != 0;
 }
 
 bool control_tips_toggle(volatile uint8_t *sram) {
@@ -62,6 +67,7 @@ static void learned(volatile uint8_t *sram, unsigned tip) {
 // Observe the room control even if its prompt has not appeared yet.
 void control_tips_input(volatile uint8_t *sram, uint16_t pressed) {
     if (!control_tips_enabled()) return;
+    if (frames) learned(sram, current);
     bool object = focus < here.nearby.count;
     if ((pressed & (KEY_L | KEY_R)) && here.nearby.count) learned(sram, FOCUS);
     if ((pressed & KEY_A) && object) learned(sram, ACT);
@@ -69,18 +75,22 @@ void control_tips_input(volatile uint8_t *sram, uint16_t pressed) {
     if (pressed & KEY_UP) learned(sram, PATHS_TIP);
     if (pressed & KEY_SELECT) learned(sram, BAG_TIP);
     if (pressed & KEY_START) learned(sram, PAUSE_TIP);
+    if ((pressed & (KEY_LEFT | KEY_RIGHT)) && shown_story_pages() > 1) learned(sram, PAGE_TIP);
     control_tips_reset();
 }
 
 bool control_tips_tick(volatile uint8_t *sram) {
-    if (!frames || --frames) return false;
+    if (!frames) return false;
+    // Each tip shows once per chapter, even if a button hides it early.
     learned(sram, current);
-    return true;
+    return !--frames;
 }
 
 static unsigned next_tip(bool carrying) {
     if (here.dark || room_warning()) return TIP_COUNT;
     bool object = focus < here.nearby.count;
+    // Unread text comes first: it can change what the player does next.
+    if (shown_story_pages() > 1 && !(preferences & bit(PAGE_TIP))) return PAGE_TIP;
     if (object && !(preferences & bit(ACT))) return ACT;
     if (object && !(preferences & bit(BACK))) return BACK;
     if (!object && here.nearby.count && !(preferences & bit(FOCUS))) return FOCUS;

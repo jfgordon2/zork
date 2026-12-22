@@ -541,12 +541,24 @@ unsigned z_carrying_capacity_bonus(void) {
     return difficulty_story && (difficulty_options & DIFFICULTY_CAPACITY) ? Z_EXTRA_CARRYING_CAPACITY : 0;
 }
 
+// Zork III release 25 picks its replies for a refused "take" from a list that
+// lacks the counter its routine expects. It prints stray text and writes over
+// object data. The story holds the same four replies in a list that has one.
+enum { ZORK3_RELEASE = 25, REFUSALS_GLOBAL = 153, BROKEN_REFUSALS = 0x2976, SOUND_REFUSALS = 0x2960 };
+
+static void repair_refusals(void) {
+    if (!difficulty_story || difficulty_story->release != ZORK3_RELEASE) return;
+    uint8_t *list = memory + vm.header.globals_addr + 2 * REFUSALS_GLOBAL;
+    if (read_word(list) == BROKEN_REFUSALS) write_word(list, SOUND_REFUSALS);
+}
+
 static void port_restart(void) {
     death_penalty = false;
     ram_size = story_ram_size(original);
     memcpy(memory, original, ram_size);
     random_seed = port_entropy();
     initStory(memory, ram_size, original, original_size);
+    repair_refusals();
     install_difficulty_hooks();
     screen_enabled = true;
     depth = 0;
@@ -1278,6 +1290,7 @@ bool z_valid_resume(const ZResume *s) {
 void z_load(const ZResume *s, const uint8_t *dynamic, const uint8_t *stack) {
     death_penalty = s->death_penalty;
     copy_dynamic_memory(memory, dynamic, vm.header.staticmem_addr);
+    repair_refusals(); // A save from before the repair still names the broken list.
     memcpy(vm.stack, stack, s->sp * 2u);
     vm.pc = vm.rom + s->pc;
     vm.logical_pc = s->pc;

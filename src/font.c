@@ -123,10 +123,16 @@ void title(int x, int y, const char *text, Color color, int scale) {
     while (*text) x = letter(x, y, *text++, color, scale);
 }
 
-int label_width(const char *text) {
+int text_span_width(const char *text, const char *end) {
     int width = 0;
-    while (*text) width += advance(*text++);
+    while (text < end) width += advance(*text++);
     return width ? width - 1 : 0;
+}
+
+int label_width(const char *text) {
+    const char *end = text;
+    while (*end) end++;
+    return text_span_width(text, end);
 }
 
 const char *wrap_line(const char *text, int width, const char **line_end) {

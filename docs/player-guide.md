@@ -4,15 +4,15 @@ See the [quick controls reference](../README.md#controls) for the room and menu 
 
 ## Paths and room actions
 
-Each chapter briefly shows **control tips** as you play. They disappear automatically, and the cartridge remembers which controls you have used or seen in each chapter. Toggle **Start → Tools → Control tips** to turn them off or on for all three chapters.
+Each chapter briefly shows **control tips** as you play. Each tip appears once per chapter and disappears automatically or when you press a button; you won't see one for a control you have already used there. Toggle **Start → Tools → Control tips** to turn them off or on for all three chapters.
 
 Press **Up** in a room to open **Paths**. Press **Select** there to open the map and **B** to return to the selected exit. Use the D-pad to choose a direction and **A** to try it. Paths lists possible exits and spells out diagonal names. The same exits appear in the top bar, including in dark rooms. Triangles show diagonal exits. **U**, **D**, **I**, and **O** mean up, down, in, and out.
 
-Teal marks the known route back to the room you just left. A conditional return route uses dim text with a teal underline. Other conditional routes appear dimmed.
+In the top bar, teal marks the known way back to the room you just left, and a dim exit never opens. Every other exit is gold, even one that depends on the story; **Paths** says which those are. A teal underline marks the next step of a route you chose on the map.
 
 In Zork III's Royal Puzzle, a surveyed map hides compass moves blocked by the maze walls. Zork II's Oddly-angled Rooms list every direction because the story reorients their passages; the Carousel also offers its randomized **In** and **Out** moves.
 
-You can also open Paths through **Room actions**. Choose **Room actions → Nearby objects** to see the room's objects in one list. **More actions** groups ways to inspect, handle, and combine objects. For actions that require a tool, the target picker starts with the items in your bag. While you choose, the menu's title shows the command being built from the highlighted row, such as **Put torch in gold coffin** or **Robot, go east**; **...** marks a word the next menu fills in. See [the route state audit](audits/route-state-audit.md) for trace results and remaining QA checks.
+You can also open Paths through **Room actions**. Choose **Room actions → Nearby objects** to see the room's objects in one list. **More actions** groups ways to inspect, handle, and combine objects. It lists what makes sense for the object, likeliest first, and then a few attempts the story has its own answer to; **Enter command** accepts any other wording. For actions that require a tool, the target picker starts with the items in your bag; for **Put in**, it starts with containers. **L / R** focuses on characters before objects. While you choose, the menu's title shows the command being built from the highlighted row, such as **Put torch in gold coffin** or **Robot, go east**; **...** marks a word the next menu fills in. See [the route state audit](audits/route-state-audit.md) for trace results and remaining QA checks.
 
 In **Paths**, look for **Way back** beside the known return route and **Conditional** beside exits that aren't open yet or depend on the story. The label goes away once the exit is known to be open. **No way** marks a few exits that never open but have a message worth reading. **Random** means the exit could lead to any of several rooms. Hold a D-pad direction to scroll through lists, move through pickers, or page through story text. Backing out of a menu returns you to your current story page.
 
@@ -20,7 +20,7 @@ The divider in **Room actions** separates free options, including **Score**, fro
 
 Entering a room puts focus on **Room actions**. When an action reveals an object, focus moves to it. If several appear together, use **R** to browse them in sequence.
 
-Press **B** to clear object focus. With **Room actions** in focus, **B** switches between the room description and the latest reply without spending a turn. Use **Left / Right** to turn pages. Both texts remember your page until the next command.
+Press **B** to clear object focus. With **Room actions** in focus, **B** switches between the room description and the latest reply without spending a turn. Use **Left / Right** to turn pages; a gold arrow beside the last line, with **More** where there is room, means the text continues. When you take, open or close something, a one-word reply names it, as in **Leaflet taken.**; **Story so far** keeps the original wording. Both texts remember your page until the next command.
 
 Press **Start** to pause from the room, Paths, Bag, or an action menu. **Resume** returns you to where you paused. On the keyboard, **Start** sends the command or spoken line.
 
@@ -91,7 +91,7 @@ An unlock notice appears briefly during play. Earned achievements save automatic
 
 ## Saving and restoring
 
-Choose **Start → Game → Save game** before quitting or switching chapters. A brief notice confirms the save while you stay on the same page or menu. Each story has its own in-game save slot. **Continue saved game** restores the story and exploration history when the save matches the cartridge’s format. If a ROM update changes the save format, start a new game or keep using the earlier ROM with that save. On an emulator, keep the cartridge's `.sav` file with the ROM when moving it between devices.
+Choose **Start → Game → Save game** before quitting or switching chapters. A brief notice confirms the save while you stay on the same page or menu. Each story has its own in-game save slot. If you start a new game while an earlier save is there, the first save asks before replacing it. **Continue saved game** restores the story and exploration history when the save matches the cartridge’s format. If a ROM update changes the save format, start a new game or keep using the earlier ROM with that save. On an emulator, keep the cartridge's `.sav` file with the ROM when moving it between devices.
 
 At the end of any chapter, press **A** on the last story page to open the on-screen menu: **Restore saved game**, **Restart chapter** and **Return to trilogy**, in the same order as a run that can't be won. **Restore saved game** is dimmed and skipped when the chapter has no save. Use the D-pad to choose and **A** to confirm.
 

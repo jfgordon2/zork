@@ -14,6 +14,8 @@ static inline char text_lower(char ch) { return ch >= 'A' && ch <= 'Z' ? ch + ('
 const char *text_find(const char *text, const char *part);
 // True when part appears anywhere in text, ignoring ASCII case.
 bool text_has(const char *text, const char *part);
+// True when text holds one of the space-separated lower-case words whole.
+bool text_has_word(const char *text, const char *words);
 // True when the two texts match, ignoring ASCII case.
 bool text_equal(const char *a, const char *b);
 // True for a command that reads something ("read black book"), whose reply may

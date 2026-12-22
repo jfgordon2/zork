@@ -6,6 +6,7 @@
 // `make menu-routes` writes all three.
 
 #include "button_replay.h"
+#include "story/attributes.h"
 #include "story/zork1/ids.h"
 
 static FILE *menu_out;
@@ -281,6 +282,29 @@ static bool zork1_substitute(unsigned room, const char *command, bool *skip_next
     return false;
 }
 
+// Whether a source row opens something open or takes something held. The menus
+// leave out an action like that, so the route has to spend its turn another way.
+static bool already_done(const char *command) {
+    bool opens = !strncmp(command, "open ", 5), takes = !strncmp(command, "take ", 5);
+    if (!opens && !takes) return false;
+    const Targets *list = takes ? &carried : &here.nearby;
+    for (unsigned i = 0; i < list->count; i++) {
+        char noun[Z_NAME_MAX];
+        story_parser_noun(list->id[i], noun);
+        if (strcmp(noun, command + 5)) continue;
+        return opens ? z_attr(list->id[i], ATTR_OPEN)
+                     : z_parent(list->id[i]) == chapters[here.chapter].player;
+    }
+    return false;
+}
+
+static void spend_turn_looking(void) {
+    begin_row();
+    open_room_actions();
+    room_option("Look");
+    end_row();
+}
+
 // How many moves each source row took, by line, from a plain replay of it.
 enum { SOURCE_LINES = 2048 };
 static uint16_t source_moves[SOURCE_LINES];
@@ -329,11 +353,12 @@ void write_menu_route(unsigned game, unsigned seed, const char *source, const ch
         char *keys, *command;
         if (!row_fields(line, &room, &score, &keys, &command)) continue;
         // MENU_EXTRA_WAITS=LINE:COUNT,... waits COUNT times before a source line,
-        // to shift the story's dice ahead of a fight. In Zork I, one wait in the
-        // Living Room (source line 165) before the walk back to the thief lets
-        // the knife win.
+        // to shift the story's dice ahead of a fight. In Zork I, one wait early
+        // on (source line 20) lets the sword beat the troll, and one in the
+        // Living Room (line 165) before the walk back to the thief lets the
+        // knife win.
         const char *extra = getenv("MENU_EXTRA_WAITS");
-        if (!extra && game == 0) extra = "165:1";
+        if (!extra && game == 0) extra = "20:1,165:1";
         for (; extra && *extra; extra = strchr(extra, ',') ? strchr(extra, ',') + 1 : "") {
             unsigned at = 0, count = 0;
             if (sscanf(extra, "%u:%u", &at, &count) != 2 || at != fixture_line) continue;
@@ -367,13 +392,12 @@ void write_menu_route(unsigned game, unsigned seed, const char *source, const ch
                 require(room == here.room_object, "a move the menu route needs is missing from Paths");
                 fprintf(stderr, "%s:%u: Look stands in for the refused move '%s' in room %u\n", fixture,
                         fixture_line, command, room);
-                begin_row();
-                open_room_actions();
-                room_option("Look");
-                end_row();
+                spend_turn_looking();
                 continue;
             }
             walk_direction(direction);
+        } else if (already_done(command)) {
+            spend_turn_looking();
         } else if (game == 0 && room_option_row(command)) {
             // A wait stops early when a clock speaks up, and the sleeping cyclops
             // ends it sooner than the fleeing one did, so wait until the source's

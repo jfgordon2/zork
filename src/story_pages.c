@@ -9,6 +9,7 @@ uint16_t page_offsets[STORY_PAGES_MAX];
 unsigned page_count, page;
 static bool text_truncated;
 bool response_is_reading;
+char reply_command[COMMAND_SIZE];
 
 void story_pages_clear(void) {
     response_size = 0;
@@ -16,6 +17,7 @@ void story_pages_clear(void) {
     page_count = page = 0;
     text_truncated = false;
     response_is_reading = false;
+    reply_command[0] = 0;
 }
 
 void story_pages_append(const char *s, size_t size) {

@@ -37,6 +37,8 @@ unsigned transcript_page_count(void);
 const char *transcript_room_heading(const char *line, uint8_t marker, const char *room_name);
 // Latest reply without the command line, or an empty string if unavailable.
 const char *transcript_last_reply(void);
+// Copies the latest entry's command into out, or an empty string if it has none.
+void transcript_last_command(char *out, unsigned capacity);
 // The pinned room description, starting at the room's heading when it can be found.
 const char *transcript_room_text(const char *room_name);
 

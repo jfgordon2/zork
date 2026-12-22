@@ -8,9 +8,9 @@
 64	0	udda	s
 102	0	uda	s
 102	0	rsadda	drop lamp
-184	1	radda	enter lake
+184	1	badadada	enter lake
 12	1	uddda	down
-12	1	adaaddadaddddddddddddddddda	get object
+12	1	adaada	take object
 184	1	ua	up
 140	1	udda	w
 124	1	uda	s
@@ -18,24 +18,24 @@
 124	1	baddddda	wait
 124	1	baddddda	wait
 124	1	baddddda	wait
-192	2	adadadddadadddddda	touch viewing table
+192	2	adadaddaaddddda	touch viewing table
 192	2	adaadda	take repellent
 124	2	baddddda	wait
 124	2	baddddda	wait
 124	2	baddddda	wait
-93	2	adadadddadadddddda	touch viewing table
+93	2	adadaddaaddddda	touch viewing table
 93	2	rrrsdadda	drop torch
 124	2	baddddda	wait
 124	2	baddddda	wait
 140	2	ua	n
-184	2	adadadda	enter lake
+184	2	adadada	enter lake
 12	2	uddda	down
-12	2	adaaddddadaddddddddddddddddda	get repellent
-184	2	badaaddddadaddddddddddddddddda	get repellent
+12	2	adaadda	take repellent
+184	2	adda	take repellent
 184	2	badddddda	look
 216	2	uda	s
 177	2	uda	up
-177	2	saddddadddadddddddddaa	spray repellent on me
+177	2	saddddaddaaa	spray repellent on me
 155	2	ua	s
 39	2	ua	e
 39	2	adaada	take strange key
@@ -65,11 +65,11 @@
 218	3	udda	down
 218	3	baddddda	wait
 218	3	baddddda	wait
-218	3	lladaddaddddadddaddddddaa	tie rope to chest
+218	3	badaddaddddadaaa	tie rope to chest
 218	3	baddddda	wait
 218	3	baddddda	wait
 218	3	baddddda	wait
-109	3	lladadaddddadaddddddddddda	grab rope
+109	3	badadada	take rope
 112	3	ua	e
 217	3	ua	e
 55	3	udda	s
@@ -98,8 +98,8 @@
 136	3	baddddda	wait
 136	3	baddddda	wait
 227	3	uda	e
-227	3	adaddadddddddadaddddddddddddddda	open wooden door
-176	3	bua	n
+227	3	badddddda	look
+176	3	ua	n
 227	3	adadddaddadda	push gold machine South
 227	3	adaddddddada	open stone door
 103	3	llladdada	push gold machine East
@@ -115,8 +115,8 @@
 28	4	bua	w
 28	4	adaada	open wooden door
 66	4	bua	n
-66	4	rrrrrrrsadddadddaddaddddda	put golden ring under seat
-66	4	rrrrrrrada	enter gold machine
+66	4	sadddaddadddaddddda	put golden ring under seat
+66	4	adadddada	enter gold machine
 66	4	ladauuuuuuuuu>uuuu>uuuuuuuua	set dial to 948
 176	4	lada	push button
 176	4	adadddada	get out of gold machine
@@ -215,9 +215,9 @@
 172	7	ada	open secret door
 98	7	udda	down
 6	7	ua	n
-6	7	adaaddddaddddaadda	break red beam of light with sword
+6	7	adaaddddadadddadda	break red beam of light with sword
 98	7	buda	s
-98	7	raddda	press red button
+98	7	adaadda	press red button
 6	7	ua	n
 169	7	ua	n
 160	7	ua	n
@@ -243,7 +243,7 @@
 19	7	ua	n
 36	7	ua	n
 36	7	adadadauuua	turn dial to 4
-36	7	rrraddda	press large button
+36	7	badaddadda	press large button
 19	7	buda	s
 19	7	adadada	open cell door
 45	7	budda	s
@@ -251,6 +251,6 @@
 45	7	adaaa	master, go North
 45	7	adaddddddauuuuua	master, turn dial to 6
 204	7	adaddddda	master, push button
-204	7	adaddaddaddddaddaddddda	unlock bronze door with strange key
+204	7	adaddadadaaddddda	unlock bronze door with strange key
 204	7	rrrrrada	open bronze door
 46	7	bua	s

@@ -17,6 +17,8 @@ extern unsigned focus;
 // The room's own text, shown after B, and the page of it showing.
 extern bool show_room_text;
 extern unsigned room_text_page, room_text_pages;
+// How many pages the text on the room screen has: the room's or the reply's.
+unsigned shown_story_pages(void);
 
 // The choices offered when a chapter ends, in the dead end's order: Restore
 // first, dimmed and skipped when there is no save.

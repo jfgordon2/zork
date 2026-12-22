@@ -292,41 +292,39 @@ bool reply_says_climb_direction_fails(const char *reply, bool upward) {
            (text_has(reply, "does not go") && text_has(reply, short_word));
 }
 
+// More actions, likeliest first. A verb the story treats as another word for a
+// listed one stays out: get, grab and remove mean take, and press means push.
+// group_action_applies leaves out the ones that make no sense for the object.
 static const Action inspect[] = {
-    OBJECT("Look under", "look under"), OBJECT("Look inside", "look in"),
-    OBJECT("Search", "search"), OBJECT("Smell", "smell"), OBJECT("Listen to", "listen to"),
-    OBJECT("Read", "read")
+    OBJECT("Read", "read"), OBJECT("Look inside", "look in"), OBJECT("Look under", "look under"),
+    OBJECT("Search", "search"), OBJECT("Listen to", "listen to"), OBJECT("Smell", "smell")
 };
 static const Action handle[] = {
-    OBJECT("Push", "push"), OBJECT("Pull", "pull"), OBJECT("Turn", "turn"),
-    OBJECT("Lift", "lift"), OBJECT("Lower", "lower"), OBJECT("Shake", "shake"),
-    OBJECT("Touch", "touch"), OBJECT("Knock on", "knock on"), OBJECT("Ring", "ring"),
-    OBJECT("Wind", "wind"), OBJECT("Wake", "wake"), OBJECT("Grab", "grab"),
-    OBJECT("Press", "press"), OBJECT("Tie", "tie"), OBJECT("Untie", "untie"),
-    OBJECT("Open", "open"), OBJECT("Close", "close"), OBJECT("Get", "get")
+    OBJECT("Take", "take"), OBJECT("Drop", "drop"), OBJECT("Open", "open"), OBJECT("Close", "close"),
+    OBJECT("Ring", "ring"), OBJECT("Wind", "wind"), OBJECT("Untie", "untie"), OBJECT("Wake", "wake"),
+    OBJECT("Knock on", "knock on"), OBJECT("Push", "push"), OBJECT("Pull", "pull"),
+    OBJECT("Lift", "lift"), OBJECT("Lower", "lower"), OBJECT("Turn", "turn"),
+    OBJECT("Shake", "shake"), OBJECT("Touch", "touch")
 };
 static const Action use[] = {
-    OBJECT("Light", "light"), OBJECT("Extinguish", "extinguish"), OBJECT("Wave", "wave"),
-    OBJECT("Fill", "fill"), OBJECT("Kiss", "kiss"), OBJECT("Wear", "wear"),
-    OBJECT("Remove", "remove"), OBJECT("Eat", "eat"), OBJECT("Drink", "drink"),
-    OBJECT("Drink from", "drink from"),
-    OBJECT("Take", "take"), OBJECT("Drop", "drop")
+    OBJECT("Light", "light"), OBJECT("Extinguish", "extinguish"), OBJECT("Wear", "wear"),
+    OBJECT("Eat", "eat"), OBJECT("Drink", "drink"), OBJECT("Drink from", "drink from"),
+    OBJECT("Fill", "fill"), OBJECT("Kiss", "kiss"), OBJECT("Wave", "wave")
 };
 static const Action with[] = {
-    TARGET("Put in...", "put", "in"), TARGET("Put on...", "put", "on"),
-    TARGET("Put under...", "put", "under"), TARGET("Give to...", "give", "to"),
-    TARGET("Throw at...", "throw", "at"), TARGET("Throw in...", "throw", "in"),
     TARGET("Tie to...", "tie", "to"), SELF("Pour on...", "pour", "on"),
     TARGET("Pour in...", "pour", "in"), SELF("Spray on...", "spray", "on"),
-    SELF("Apply to...", "apply", "to"), TARGET("Wave at...", "wave", "at")
+    SELF("Apply to...", "apply", "to"), TARGET("Put in...", "put", "in"),
+    TARGET("Put on...", "put", "on"), TARGET("Give to...", "give", "to"),
+    TARGET("Put under...", "put", "under"), TARGET("Throw at...", "throw", "at"),
+    TARGET("Throw in...", "throw", "in"), TARGET("Wave at...", "wave", "at")
 };
 static const Action tools[] = {
-    TARGET("Break with...", "break", "with"), TARGET("Open with...", "open", "with"),
-    TARGET("Unlock with...", "unlock", "with"),
-    TARGET("Inflate with...", "inflate", "with"), TARGET("Light with...", "light", "with"),
-    TARGET("Burn with...", "burn", "with"), TARGET("Dig with...", "dig", "with"),
-    TARGET("Turn with...", "turn", "with"), TARGET("Attack with...", "attack", "with"),
-    TARGET("Patch with...", "plug", "with")
+    TARGET("Attack with...", "attack", "with"), TARGET("Unlock with...", "unlock", "with"),
+    TARGET("Open with...", "open", "with"), TARGET("Inflate with...", "inflate", "with"),
+    TARGET("Patch with...", "plug", "with"), TARGET("Light with...", "light", "with"),
+    TARGET("Burn with...", "burn", "with"), TARGET("Turn with...", "turn", "with"),
+    TARGET("Dig with...", "dig", "with"), TARGET("Break with...", "break", "with")
 };
 static const Action travel[] = {
     OBJECT("Climb", "climb"), OBJECT("Enter", "enter"),
@@ -335,7 +333,116 @@ static const Action travel[] = {
     DIRECTION("Push toward...", "push")
 };
 
+bool object_is_surface(unsigned chapter, unsigned id) {
+    return z_attr(id, story_rules(chapter)->surface_attribute);
+}
+
+bool object_is_landscape(unsigned id) {
+    char name[Z_NAME_MAX];
+    story_noun(id, name);
+    return text_has_word(name, "house forest mountain mountains cliff cliffs sky");
+}
+
+// Whether a More actions row makes sense for the object. This goes by what the
+// object is, never by whether the action would work, so it gives nothing away.
+// Enter command still sends any verb to anything.
+static bool group_action_applies(unsigned chapter, unsigned id, bool carried, const char *name, Action action) {
+    bool actor = z_attr(id, ATTR_ACTOR), portable = carried || z_attr(id, ATTR_PORTABLE);
+    bool fixture = !actor && !portable;
+    bool container = z_attr(id, ATTR_CONTAINER) && !object_is_surface(chapter, id);
+    bool door = z_attr(id, ATTR_DOOR) || text_has_word(name, "door window grating");
+    bool liquid = text_has_word(name, "water tears");
+    bool burns = z_attr(id, ATTR_LIGHT) || text_has_word(name, "match matchbook candles torch lantern lamp");
+    unsigned rider = chapters[chapter].player, rider_in = z_parent(rider);
+    #define VERB(word) if (text_equal(action.verb, word)) return
+    #define NAMED(words) text_has_word(name, words)
+    if (action.kind == DO_LITERAL) return rider_in != z_global(Z_GLOBAL_LOCATION); // Stand up, Land
+    if (action.kind == PICK_DIRECTION) return fixture;
+    if (action.argument && text_equal(action.argument, "with")) {
+        VERB("attack") actor;
+        VERB("unlock") !actor && (door || container || NAMED("keyhole"));
+        VERB("open") !actor && (door || container);
+        VERB("inflate") NAMED("boat plastic balloon");
+        VERB("plug") NAMED("boat plastic leak pipe hole");
+        VERB("light") burns || NAMED("string wick coal");
+        VERB("burn") portable || NAMED("leaves web cobwebs");
+        VERB("dig") NAMED("sand ground dirt earth");
+        VERB("turn") fixture;
+        return !actor; // Break with
+    }
+    if (action.argument) {
+        VERB("tie") NAMED("rope wire string");
+        VERB("pour") liquid || NAMED("material gunk");
+        VERB("spray") NAMED("repellent");
+        VERB("apply") NAMED("material gunk repellent");
+        VERB("wave") portable && NAMED("wand sceptre");
+        return portable; // Put, Give, Throw
+    }
+    // Something in a carried container can be taken out of it. Zork III lets the
+    // player take its shiny object and its hanging rope without marking them portable.
+    VERB("take") carried ? z_parent(id) != rider : portable || NAMED("shiny rope");
+    VERB("drop") carried;
+    VERB("open") !actor && !(z_attr(id, ATTR_OPEN) && (container || door) && !NAMED("lid")) &&
+        (container || door || NAMED("bag trunk book matchbook cover panel lid crypt"));
+    VERB("close") !actor && (container || door) && (z_attr(id, ATTR_OPEN) || NAMED("lid"));
+    VERB("ring") NAMED("bell");
+    VERB("wind") NAMED("clockwork");
+    VERB("untie") NAMED("rope wire");
+    VERB("wake") actor;
+    VERB("kiss") actor;
+    VERB("knock on") door;
+    VERB("push") fixture;
+    VERB("pull") !carried;
+    VERB("lift") fixture;
+    VERB("lower") fixture;
+    VERB("turn") fixture || NAMED("book");
+    VERB("shake") portable && (container || !z_attr(id, ATTR_READABLE) || NAMED("repellent"));
+    VERB("read") z_attr(id, ATTR_READABLE);
+    VERB("look under") !carried;
+    VERB("light") burns;
+    VERB("extinguish") burns;
+    VERB("wear") NAMED("crown cloak hood amulet ring");
+    VERB("eat") portable && (z_attr(id, ATTR_EDIBLE) || NAMED("garlic candy water"));
+    VERB("drink") liquid;
+    VERB("drink from") container && NAMED("bottle bucket teapot vial chalice");
+    VERB("fill") container && NAMED("bottle bucket teapot vial chalice");
+    VERB("wave") portable;
+    VERB("climb") fixture;
+    VERB("enter") fixture || NAMED("boat");
+    VERB("walk through") door || NAMED("wall curtain light mirror");
+    VERB("cross") NAMED("bridge rainbow chasm stream river lake");
+    VERB("get out of") rider_in == id;
+    return true;
+    #undef NAMED
+    #undef VERB
+}
+
+// Whether the story answers an action that can't work with a line of its own.
+static bool has_own_reply(unsigned chapter, unsigned id, Action action) {
+    const StoryActions *rules = story_rules(chapter);
+    for (unsigned i = 0; i < rules->own_reply_count; i++) {
+        const OwnReply *own = &rules->own_replies[i];
+        if (own->object != id || !text_equal(own->verb, action.verb)) continue;
+        if (own->argument ? action.argument && text_equal(own->argument, action.argument) : !action.argument)
+            return true;
+    }
+    return false;
+}
+
+static unsigned keep_applicable(unsigned chapter, unsigned id, bool carried, const char *name,
+                                Action *list, unsigned count) {
+    Action answered[MAX_ACTIONS];
+    unsigned kept = 0, extra = 0;
+    for (unsigned i = 0; i < count; i++) {
+        if (group_action_applies(chapter, id, carried, name, list[i])) list[kept++] = list[i];
+        else if (has_own_reply(chapter, id, list[i])) answered[extra++] = list[i];
+    }
+    for (unsigned i = 0; i < extra; i++) list[kept++] = answered[i];
+    return kept;
+}
+
 #define COPY(group) copy_actions(list, group, sizeof(group) / sizeof(group[0]))
+#define APPLICABLE(count) keep_applicable(chapter, id, carried, title, list, count)
 
 // The story's own direction for a climbable it maps by hand, if any.
 static bool story_climb(unsigned chapter, unsigned id, Action *action) {
@@ -426,21 +533,22 @@ unsigned visual_qa_vertical_routes(unsigned chapter, unsigned id, unsigned count
 static unsigned story_actions_internal(unsigned chapter, unsigned id, bool carried,
                                        ActionGroup group, Action list[MAX_ACTIONS],
                                        bool probe_climb_direction) {
-    char name[Z_NAME_MAX];
+    char name[Z_NAME_MAX], title[Z_NAME_MAX];
     story_noun(id, name);
+    story_name(chapter, id, title);
     switch (group) {
-        case INSPECT: return COPY(inspect);
-        case HANDLE: return COPY(handle);
-        case USE: return COPY(use);
-        case COMBINE: return COPY(with);
-        case TOOLS: return COPY(tools);
+        case INSPECT: return APPLICABLE(COPY(inspect));
+        case HANDLE: return APPLICABLE(COPY(handle));
+        case USE: return APPLICABLE(COPY(use));
+        case COMBINE: return APPLICABLE(COPY(with));
+        case TOOLS: return APPLICABLE(COPY(tools));
         case MOVE: {
             unsigned count = append_vertical_route_actions(chapter, id, carried, list, 0);
             if (count) {
                 // The direct route is clearer than the generic "Climb" entry;
                 // keep the other movement verbs available after it.
                 for (unsigned i = 1; i < sizeof(travel) / sizeof(travel[0]); i++)
-                    list[count++] = travel[i];
+                    if (group_action_applies(chapter, id, carried, title, travel[i])) list[count++] = travel[i];
                 return count;
             }
             uint8_t profiled_directions = 0;
@@ -448,13 +556,13 @@ static unsigned story_actions_internal(unsigned chapter, unsigned id, bool carri
                 find_action_vertical_route_mask(chapter, id, carried, &profiled_directions)) {
                 count = 0;
                 for (unsigned i = 1; i < sizeof(travel) / sizeof(travel[0]); i++)
-                    list[count++] = travel[i];
+                    if (group_action_applies(chapter, id, carried, title, travel[i])) list[count++] = travel[i];
                 return count;
             }
             count = COPY(travel);
             Action suggested = probe_climb_direction ? climb_action(chapter, id) : climb_action_fast(chapter, id);
             list[0] = suggested.verb ? suggested : travel[0];
-            return count;
+            return APPLICABLE(count);
         }
         case ORDERS:
             return story_rules(chapter)->orders ? story_rules(chapter)->orders(name, list) : 0;

@@ -189,8 +189,14 @@ TRILOGY_INTERNAL const SpeechOption speech_options[] = {
     {"Yes", WORDS_SAY, "yes"}, {"No", WORDS_SAY, "no"}
 };
 _Static_assert(sizeof speech_options / sizeof speech_options[0] == SPEECH_OPTION_COUNT, "speech_options count");
-static const char *const category_options[] = {"Inspect", "Handle", "Use", "Combine", "Use a tool", "Movement"};
-TRILOGY_INTERNAL const ActionGroup groups[] = {INSPECT, HANDLE, USE, COMBINE, TOOLS, MOVE};
+// More actions lists only the groups that have an action for the object.
+static const struct { const char *name; ActionGroup group; } all_groups[] = {
+    {"Handle", HANDLE}, {"Use", USE}, {"Combine", COMBINE}, {"Use a tool", TOOLS}, {"Inspect", INSPECT},
+    {"Movement", MOVE}
+};
+static const char *category_options[sizeof all_groups / sizeof *all_groups];
+TRILOGY_INTERNAL ActionGroup groups[sizeof all_groups / sizeof *all_groups];
+static unsigned group_count;
 
 static const char *const slot_options[] = {"Continue saved game", "New game", "How to play"};
 enum { SLOT_CONTINUE, SLOT_NEW_GAME, SLOT_HOW_TO_PLAY, SLOT_ROWS = sizeof slot_options / sizeof *slot_options };
@@ -203,6 +209,7 @@ enum { HOW_TO_PLAY_PAGES = 3 };
 static bool drop_opening_banner;
 static const char *const return_options[] = {"Keep playing", "Return to trilogy"};
 static const char *const restore_options[] = {"Keep playing", "Restore saved game"};
+static const char *const save_options[] = {"Keep earlier save", "Replace with this game"};
 
 TRILOGY_INTERNAL void text_reset(void) {
     show_room_text = false;
@@ -303,6 +310,8 @@ static void transcript_load_saved(unsigned size, bool trimmed) {
 
 static void transcript_record_entry(uint8_t room_marker) {
     transcript_log_record(pending_command, response, room_marker);
+    reply_command[0] = 0;
+    append_text(reply_command, sizeof(reply_command), pending_command);
     pending_command[0] = 0;
 }
 
@@ -369,6 +378,19 @@ TRILOGY_INTERNAL bool write_progress(void) {
     }
     return ok;
 }
+
+// Whether saving would lose another run: the chapter has a save that this run
+// neither made nor came from.
+static bool save_replaces_other_run(void) {
+    return save_exists(SRAM, here.chapter) && !saved_moves_known;
+}
+
+// The story's own SAVE. A bare "save" asks before it gets here; one inside a
+// longer command cannot ask, so it fails rather than replace another run.
+static bool story_save(void) {
+    return !save_replaces_other_run() && write_progress();
+}
+
 TRILOGY_INTERNAL bool restore_progress(void) {
     RunState run = {
         .seen = world.visited, .graph = &graph, .puzzle_map = &world.puzzle_map,
@@ -421,7 +443,7 @@ TRILOGY_INTERNAL void restore_saved_game(void) {
     }
 }
 
-TRILOGY_INTERNAL const ZPlatform io = {story_text, fatal_error, entropy, write_progress, restore_progress,
+TRILOGY_INTERNAL const ZPlatform io = {story_text, fatal_error, entropy, story_save, restore_progress,
                              story_restarted};
 
 static bool room_item_is_accessible(unsigned item, unsigned room) {
@@ -793,8 +815,12 @@ TRILOGY_INTERNAL void complete_turn(void) {
         // A prompt snapshot emits no new reply. Display the saved one without
         // processing it as a new turn or duplicating it in the story log.
         if (!response_size) {
+            transcript_last_command(reply_command, sizeof(reply_command));
             const char *reply = transcript_last_reply();
-            if (!*reply || text_equal(reply, "Saved game restored.")) reply = room_entry_text();
+            if (!*reply || text_equal(reply, "Saved game restored.")) {
+                reply = room_entry_text();
+                reply_command[0] = 0;
+            }
             unsigned length = 0;
             while (reply[length]) length++;
             story_pages_append(reply, length);
@@ -913,7 +939,7 @@ TRILOGY_INTERNAL unsigned list_count(void) {
         case VERBS:
         case GROUP:
         case ORDERS_MENU: return action_count;
-        case CATEGORIES: return sizeof(category_options) / sizeof(category_options[0]);
+        case CATEGORIES: return group_count;
         case SECOND_OBJECT: return second.count;
         case HEADING: return 12;
         case SPEAK: return sizeof(speech_options) / sizeof(speech_options[0]) +
@@ -934,6 +960,7 @@ TRILOGY_INTERNAL unsigned list_count(void) {
         case OBJECTIVES: return story_objectives_list()->count;
         case RETURN_CONFIRM: return 2;
         case DEAD_END_CONFIRM:
+        case SAVE_CONFIRM:
         case RESTORE_CONFIRM: return 2;
         default: return 0;
     }
@@ -1075,6 +1102,7 @@ static void draw_drawer(void) {
         case RETURN_CONFIRM: title_text = "Leave this game?"; break;
         case DEAD_END_CONFIRM: title_text = dead_end_choice == DEAD_END_RESTART ?
             "Restart and lose unsaved progress?" : "Restore and lose unsaved progress?"; break;
+        case SAVE_CONFIRM: title_text = "Replace your earlier save?"; break;
         case RESTORE_CONFIRM: title_text = "Lose unsaved progress?"; break;
         default: break;
     }
@@ -1123,6 +1151,7 @@ static void draw_drawer(void) {
             case DEAD_END_CONFIRM:
                 name = !i ? "Cancel" : dead_end_choice == DEAD_END_RESTART ? "Restart chapter" : "Restore saved game";
                 break;
+            case SAVE_CONFIRM: name = save_options[i]; break;
             case RESTORE_CONFIRM: name = restore_options[i]; break;
             default: name = "";
         }
@@ -1445,6 +1474,26 @@ static void add_target(unsigned id) {
     second.id[second.count++] = id;
 }
 
+// How likely an object is to be what an action wants: 0 first, or 3 to leave
+// it out. Nothing goes in or on the scenery, but a character or an odd
+// target stays listed, since a story may have an answer for it.
+static unsigned target_rank(Action action, unsigned id) {
+    if (!action.argument || id == TARGET_SELF) return 0;
+    bool actor = z_attr(id, ATTR_ACTOR), container = z_attr(id, ATTR_CONTAINER);
+    bool surface = object_is_surface(here.chapter, id);
+    bool portable = z_attr(id, ATTR_PORTABLE);
+    bool aimed = text_equal(action.argument, "at") || text_equal(action.argument, "to");
+    if (!aimed && object_is_landscape(id)) return 3;
+    if (text_equal(action.verb, "tie")) return actor;
+    if (aimed) return actor ? 0 : 1;
+    if (text_equal(action.argument, "with"))
+        return text_equal(action.verb, "attack") ? !z_attr(id, ATTR_WEAPON) : !portable && !object_is_carried(id);
+    if (actor) return 2;
+    if (text_equal(action.argument, "in")) return container && !surface ? 0 : portable ? 2 : 1;
+    if (text_equal(action.argument, "on")) return surface ? 0 : portable ? 2 : 1;
+    return portable;
+}
+
 static void collect_second(Action action) {
     second.count = 0;
     if (action.kind == PICK_ITEM) {
@@ -1463,6 +1512,25 @@ static void collect_second(Action action) {
         for (unsigned i = 0; i < count; i++) add_target(distant[i]);
     }
     for (unsigned i = 0; i < last->count; i++) add_target(last->id[i]);
+    // Likeliest first, otherwise in the order collected.
+    uint16_t found[TARGET_LIMIT];
+    unsigned count = second.count;
+    for (unsigned i = 0; i < count; i++) found[i] = second.id[i];
+    second.count = 0;
+    for (unsigned rank = 0; rank < 3; rank++)
+        for (unsigned i = 0; i < count; i++)
+            if (target_rank(action, found[i]) == rank) second.id[second.count++] = found[i];
+}
+
+static void open_categories(void) {
+    group_count = 0;
+    for (unsigned i = 0; i < sizeof all_groups / sizeof *all_groups; i++) {
+        Action list[MAX_ACTIONS];
+        if (!story_actions_fast(here.chapter, action_object, verb_is_bag, all_groups[i].group, list)) continue;
+        category_options[group_count] = all_groups[i].name;
+        groups[group_count++] = all_groups[i].group;
+    }
+    open_menu(CATEGORIES);
 }
 
 TRILOGY_INTERNAL void handle_verb(void) {
@@ -1473,7 +1541,7 @@ TRILOGY_INTERNAL void handle_verb(void) {
         case SHOW_ORDERS:
             category_origin = origin;
             if (action.kind == SHOW_ORDERS) choose_action_list(ORDERS_MENU, ORDERS);
-            else open_menu(CATEGORIES);
+            else open_categories();
             break;
         case DO_OBJECT:
         case DO_LITERAL: run_action(action, NULL); break;
@@ -1513,17 +1581,29 @@ typedef enum {
     INPUT_DEFAULT, INPUT_HANDLED, INPUT_MOVE, INPUT_PAGE, INPUT_HINT, INPUT_BACK, INPUT_ACTION_CUE
 } InputFeedback;
 
+static MenuCursor save_confirm_origin;
+
+static InputFeedback save_game(void) {
+    bool saved = write_progress();
+    show_save_notice(saved ? GAME_SAVED : SAVE_FAILED);
+    audio_play_ui_cue(saved ? AUDIO_CUE_SAVED : AUDIO_CUE_ERROR);
+    resume_from_pause();
+    return INPUT_ACTION_CUE;
+}
+
+static void confirm_save(void) {
+    save_confirm_origin = (MenuCursor){nav.screen, nav.selected};
+    open_menu(SAVE_CONFIRM);
+}
+
 static InputFeedback handle_pause(void) {
     switch (nav.selected) {
         case 0: resume_from_pause(); break;
         case 1: transcript_page = 0; nav.screen = STORY_LOG; break;
-        case 2: {
-            bool save_succeeded = write_progress();
-            show_save_notice(save_succeeded ? GAME_SAVED : SAVE_FAILED);
-            audio_play_ui_cue(save_succeeded ? AUDIO_CUE_SAVED : AUDIO_CUE_ERROR);
-            resume_from_pause();
-            return INPUT_ACTION_CUE;
-        }
+        case 2:
+            if (!save_replaces_other_run()) return save_game();
+            confirm_save();
+            break;
         case 3:
             if (pause_has_save) {
                 if (has_progress) {
@@ -1625,6 +1705,7 @@ TRILOGY_INTERNAL void back_out(void) {
         case TEXT_REVIEW: page = page_before_review; nav.screen = PAUSE; nav.selected = 5; break;
         case RETURN_CONFIRM: nav.screen = PAUSE; nav.selected = 8; break;
         case DEAD_END_CONFIRM: nav.screen = DEAD_END; nav.selected = dead_end_choice; break;
+        case SAVE_CONFIRM: return_to(save_confirm_origin); break;
         case RESTORE_CONFIRM: nav.screen = PAUSE; nav.selected = 3; break;
         case FINISHED_MENU:
             nav.screen = FINISHED;
@@ -1855,6 +1936,10 @@ static InputFeedback list_choose(void) {
                 return INPUT_ACTION_CUE;
             }
             break;
+        case SAVE_CONFIRM:
+            if (nav.selected) return save_game();
+            back_out();
+            break;
         case RESTORE_CONFIRM:
             if (nav.selected) {
                 restore_saved_game();
@@ -1900,13 +1985,15 @@ static InputFeedback explore_feedback(uint16_t pressed) {
 static InputFeedback keyboard_feedback(uint16_t pressed) {
     switch (keyboard_press(&keyboard, pressed)) {
         case KEYBOARD_BACK: return_to(speech_origin); return INPUT_BACK;
-        case KEYBOARD_SEND:
+        case KEYBOARD_SEND: {
+            char phrase[COMMAND_SIZE], line[COMMAND_SIZE];
+            keyboard_phrase(&keyboard, phrase);
             if (keyboard.speaking) {
-                char phrase[COMMAND_SIZE], line[COMMAND_SIZE];
-                keyboard_phrase(&keyboard, phrase);
                 if (speech_command(keyboard.mode, phrase, line)) send_command(line);
-            } else send_command(keyboard.text);
+            } else if (text_equal(phrase, "save") && save_replaces_other_run()) confirm_save();
+            else send_command(keyboard.text);
             return INPUT_DEFAULT;
+        }
         case KEYBOARD_MOVE: return INPUT_MOVE;
         case KEYBOARD_PAGE: return INPUT_PAGE;
         case KEYBOARD_ACCEPT: return INPUT_DEFAULT;

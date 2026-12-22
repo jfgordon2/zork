@@ -184,9 +184,9 @@ void draw_controls(void) {
             {KEY_A, NULL, "Travel"},
             {KEY_SELECT, NULL, "Open the map"},
             {KEY_B, NULL, "Return to the room"},
-            {0, "Diagonals", "Triangles on the right"},
+            {0, "Diagonals", "Triangles in the top bar"},
             {0, "Teal", "Known way back"},
-            {0, "Dim", "May need a condition"},
+            {0, "Dim", "Exit that never opens"},
         }, {
             {DPAD_KEYS, NULL, "Move between letters or words"},
             {KEY_A, NULL, "Type a letter or add a word"},
@@ -205,8 +205,8 @@ void draw_controls(void) {
         // Badges end at a shared right edge, as on How to play's Controls page.
         if (legend) {
             int w = label_width(legend) + 6;
-            Color color = controls_tab == 1 && i == 4 ? UI_BACK :
-                          controls_tab == 1 && i == 5 ? UI_DIM : UI_GOLD;
+            Color color = controls_tab == 1 && i == 5 ? UI_BACK :
+                          controls_tab == 1 && i == 6 ? UI_DIM : UI_GOLD;
             box(54 - w, y, w, BADGE_SIZE, UI_PANEL, UI_LINE);
             label(57 - w, y + 2, legend, color);
         } else {

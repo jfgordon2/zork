@@ -1,6 +1,7 @@
 // The QA gallery: screenshots and Examine reports for every room.
 
 #include "button_replay.h"
+#include "story/attributes.h"
 #include "story/zork3/ids.h"
 
 static unsigned browse_targets(Screen target_screen) {
@@ -86,10 +87,13 @@ static void browse_room(unsigned *paths, unsigned *targets) {
             rendered_box_object = 0;
             rendered_box_width = rendered_box_height = 0;
             render();
-            unsigned layer = rendered_box_object == here.nearby.id[focus]
+            // Characters, then props, then broad scenery, then targets with no box.
+            bool character = here.nearby.id[focus] <= z_object_count() &&
+                             z_attr(here.nearby.id[focus], ATTR_ACTOR);
+            unsigned layer = character ? 0 : rendered_box_object == here.nearby.id[focus]
                 ? room_focus_is_background(here.chapter, here.nearby.id[focus], rendered_box_width,
-                                           rendered_box_height) ? 1 : 0
-                : 2;
+                                           rendered_box_height) ? 2 : 1
+                : 3;
             unsigned position = rendered_box_object == here.nearby.id[focus] ? rendered_box_position : UINT16_MAX;
             require(layer > previous_layer || (layer == previous_layer && position >= previous),
                     "R moved focus backward within its scene layer");
@@ -99,7 +103,7 @@ static void browse_room(unsigned *paths, unsigned *targets) {
         tap_button('r');
         require(focus == here.nearby.count, "R did not wrap to Room Actions");
         tap_button('r');
-        require(focus == order[0], "R did not continue from Room Actions to the leftmost target");
+        require(focus == order[0], "R did not continue from Room Actions to the first target");
     }
     tap_button('b');
     require(focus == here.nearby.count, "B did not restore the Room focus");
@@ -111,7 +115,7 @@ static void browse_room(unsigned *paths, unsigned *targets) {
         tap_button('l');
         require(focus == here.nearby.count, "L did not wrap to Room Actions");
         tap_button('l');
-        require(focus == order[here.nearby.count - 1], "L did not continue from Room Actions to the rightmost target");
+        require(focus == order[here.nearby.count - 1], "L did not continue from Room Actions to the last target");
     }
     tap_button('b');
     require(focus == here.nearby.count, "B did not restore the Room focus");

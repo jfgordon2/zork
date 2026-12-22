@@ -25,7 +25,8 @@ static void check_tip_storage(void) {
 }
 
 static void check_tips(void) {
-    require(save_write_tips(qa_sram, 0), "could not reset test tips");
+    // Paging counts as learned: an opening of two pages would show its tip first.
+    require(save_write_tips(qa_sram, 0x404040), "could not reset test tips");
     for (unsigned game = 0; game < CHAPTERS; game++) {
         start_story(game, 7);
         render();
@@ -49,6 +50,49 @@ static void check_tips(void) {
         require((save_read_tips(qa_sram) >> (8 * game) & 3) == 3, "toggling lost this chapter's tips");
     }
     require((save_read_tips(qa_sram) & 0x030303) == 0x030303, "chapters overwrote one another's tips");
+}
+
+// Text that runs past one page teaches Left and Right before anything else.
+static void check_page_tip(void) {
+    enum { PAGE_TIP_BIT = 1 << 6 };
+    require(save_write_tips(qa_sram, 0), "could not reset test tips");
+    control_tips_load(qa_sram);
+    start_story(0, 7);
+    award_command("open mailbox");
+    award_command("wait");
+    tap_button('>');
+    require(page_count == 1 && !(save_read_tips(qa_sram) & PAGE_TIP_BIT), "one page taught paging");
+    award_command("take leaflet");
+    award_command("read leaflet");
+    require(page_count > 1, "the leaflet no longer needs a second page");
+    control_tips_reset();
+    render();
+    bool expired = false;
+    for (unsigned i = 0; i < 240; i++) expired |= control_tips_tick(qa_sram);
+    require(expired && (save_read_tips(qa_sram) & PAGE_TIP_BIT), "a second page did not show its tip");
+    require(save_write_tips(qa_sram, 0), "could not reset test tips");
+    control_tips_load(qa_sram);
+    tap_button('>');
+    require(page == 1 && (save_read_tips(qa_sram) & PAGE_TIP_BIT), "turning the page did not teach it");
+
+    // A tip hidden early by another button doesn't come back in this chapter,
+    // even after a reload, but each other chapter still shows it once.
+    require(save_write_tips(qa_sram, 0x3F3F3F), "could not reset test tips");
+    for (unsigned game = 0; game < CHAPTERS; game++) {
+        start_story(game, 7);
+        page_count = 2;
+        control_tips_reset();
+        render();
+        require(control_tips_showing(), "a chapter did not show its page tip");
+        control_tips_input(qa_sram, KEY_B);
+        render();
+        require(!control_tips_showing(), "a hidden page tip came back");
+        control_tips_load(qa_sram);
+        render();
+        require(!control_tips_showing(), "a page tip came back after a reload");
+    }
+    require(save_write_tips(qa_sram, 0x030303), "could not restore test tips");
+    control_tips_load(qa_sram);
 }
 
 static void check_pause_scene(void) {
@@ -212,6 +256,7 @@ void check_new_controls(void) {
     fixture = "control tips and shared command editor";
     check_tip_storage();
     check_tips();
+    check_page_tip();
     check_pause_scene();
     check_map_shortcut();
     check_word_paging();

@@ -45,3 +45,20 @@ bool append_text(char *out, unsigned capacity, const char *text) {
     if (i < capacity) out[i] = 0;
     return !*text;
 }
+
+bool text_has_word(const char *text, const char *words) {
+    while (*words) {
+        unsigned length = 0;
+        while (words[length] && words[length] != ' ') length++;
+        for (const char *at = text; *at;) {
+            unsigned i = 0;
+            while (i < length && text_lower(at[i]) == words[i]) i++;
+            if (i == length && (!at[i] || at[i] == ' ')) return true;
+            while (*at && *at != ' ') at++;
+            while (*at == ' ') at++;
+        }
+        words += length;
+        while (*words == ' ') words++;
+    }
+    return false;
+}

@@ -45,4 +45,17 @@
 #define SCENE_ROPE RGB(224, 177, 116)
 #define SCENE_GROUND_SHADOW RGB(15, 12, 16)
 
+// Accents for the small object icons, beside the scene colors above.
+#define ICON_RED RGB(201, 105, 88)
+#define ICON_SKY RGB(96, 155, 198)
+#define ICON_WATER RGB(84, 140, 176)
+#define ICON_LEAF RGB(104, 160, 84)
+#define ICON_PURPLE RGB(150, 112, 182)
+#define ICON_ROSE RGB(222, 134, 148)
+#define ICON_SAND RGB(206, 178, 124)
+#define ICON_SUN RGB(246, 226, 140)
+#define ICON_STONE RGB(140, 146, 140)
+#define ICON_PALE RGB(214, 228, 230)
+#define ICON_INK RGB(82, 86, 110)
+
 #endif

@@ -101,7 +101,7 @@ extern unsigned page_before_review;
 extern char pending_command[COMMAND_SIZE];
 extern const RoomOption room_options[ROOM_OPTION_COUNT];
 extern const SpeechOption speech_options[SPEECH_OPTION_COUNT];
-extern const ActionGroup groups[];
+extern ActionGroup groups[];
 extern const ZPlatform io;
 
 // The story and saves.

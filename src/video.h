@@ -32,6 +32,8 @@ void pixel(int x, int y, Color color);
 void label(int x, int y, const char *text, Color color);
 void title(int x, int y, const char *text, Color color, int scale);
 int label_width(const char *text);
+// The same for the text from text up to end.
+int text_span_width(const char *text, const char *end);
 const char *wrap_line(const char *text, int width, const char **line_end);
 void paragraph(int x, int y, int width, int lines, const char *text, Color color);
 // paragraph with rows pitch pixels apart instead of 10.

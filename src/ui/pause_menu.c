@@ -77,7 +77,7 @@ bool pause_subscreen(Screen s) {
         case STORY_LOG: case MAP: case CONTROLS: case AUDIO_SETTINGS: case DESCRIPTION_SETTINGS:
         case DIFFICULTY_SETTINGS: case HINT_HOME:
         case HINT_BROWSER: case HINTS: case OBJECTIVES: case OBJECTIVE_NOTES: case TEXT_REVIEW:
-        case RETURN_CONFIRM: case RESTORE_CONFIRM: case ACHIEVEMENTS: case ACHIEVEMENT_DETAIL:
+        case RETURN_CONFIRM: case RESTORE_CONFIRM: case SAVE_CONFIRM: case ACHIEVEMENTS: case ACHIEVEMENT_DETAIL:
             return true;
         default:
             return false;

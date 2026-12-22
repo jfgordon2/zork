@@ -8,207 +8,6 @@
 #include "scene_art.h"
 #include "ui/theme.h"
 
-// Pixels use a shared outline, shadow, midtone, and highlight. A is a material accent.
-static const char icons[][STORY_ICON_SIZE][STORY_ICON_SIZE + 1] = {
-    [MARK] = {
-        "         ", "         ", "    L    ", "   LGL   ", "  LGAAL  ",
-        "   LAL   ", "    L    ", "         ", "         "
-    },
-    [ITEM] = {
-        "         ", "   KKK   ", "  KGALK  ", " KGALLLK ", " KGGALLK ",
-        " KGGAAAK ", "  KGGAK  ", "   KKK   ", "         "
-    },
-    [PERSON] = {
-        "   KKK   ", "  KMLMK  ", "  KMMAK  ", "   KKK   ", "  KAKAK  ",
-        " KMAAAMK ", " KMAAAAK ", " KAAAAAK ", "  KKKKK  "
-    },
-    [KEY_ICON] = {
-        "     KKK ", "    KGLGK", "    KG KG", "   KGALAK", "  KGGAKK ",
-        " KGGAK   ", "KLGAK    ", "KGA K    ", " KK      "
-    },
-    [PAPER_ICON] = {
-        " KKKKK   ", " KLLLKK  ", " KLMLLMK ", " KLLLLLK ", " KLMMMLK ",
-        " KLLLLLK ", " KLMMMLK ", " KLLLLLK ", " KKKKKKK "
-    },
-    [LAMP] = {
-        "   KGK   ", "  KG GK  ", "  KKKKK  ", "  KGAGK  ", "  KAAAK  ",
-        "  KGAGK  ", "  KGAGK  ", " KGGGGGK ", "  KKKKK  "
-    },
-    [SWORD] = {
-        "      KL ", "     KLM ", "    KLMK ", "   KLMK  ", " KKKMK   ",
-        "KGGLKK   ", " KAKGK   ", "KAK KGK  ", " K   K   "
-    },
-    [DOOR_ICON] = {
-        " KKKKKKK ", " KMLLLGK ", " KMGAGGK ", " KMGAGGK ", " KMGALGK ",
-        " KMGAGGK ", " KMGAGGK ", " KMGAGGK ", "KKKKKKKKK"
-    },
-    [BOX_ICON] = {
-        "         ", "  KKKKK  ", " KGAGAGK ", "KGGGGGGGK", "KAAALAAAK",
-        "KGGGLGGGK", "KAGGGGGAK", " KKKKKKK ", "         "
-    },
-    [POT] = {
-        "    K    ", "  KKLK   ", "K KLLLKK ", "KMKLLLLAK", " KMLLMK K",
-        " KMLLLKAK", "  KMMMAK ", "   KKK   ", "         "
-    },
-    [CAKE] = {
-        "         ", "  KKKKK  ", " KLLALAK ", "KLALALALK", "KLLLLLLLK",
-        "KGBGBGBGK", " KKKKKKK ", "         ", "         "
-    },
-    [GEM] = {
-        "         ", "  KKKKK  ", " KLGGAMK ", "KGGLLAAAK", " KGAAAAMK",
-        "  KAAAMK ", "   KAMK  ", "    K    ", "         "
-    },
-    [HANDLE_ICON] = {
-        "         ", "    KKK  ", "  KKMMLK ", " KMALAMK ", "KMALMAAK ",
-        " KAAAMK  ", "  KKKK   ", "    K    ", "         "
-    },
-    [MATCHBOOK] = {
-        "         ", "         ", "  KKKKK  ", " KGGAAAK ", " KAGLLAK ",
-        "KAGAABK  ", "KBBBKK   ", " KKK     ", "         "
-    },
-    [FOLDED_PAPER] = {
-        "         ", "         ", " KKKK    ", " KLLLKK  ", " KLLMLLK ",
-        " KMLMLLK ", " KLMMAK  ", "  KKKK   ", "         "
-    },
-    [COFFIN] = {
-        "         ", "         ", "  KKKK   ", " KGLGGKK ", " KGAGGLKK",
-        " KAGGGAAK", "  KKKKKK ", "         ", "         "
-    },
-    [CHALICE] = {
-        " KKKKKKK ", "KLMLMLMLK", " KMLALMK ", "  KLAMK  ", "   KLK   ",
-        "   KMK   ", "  KMLAK  ", " KMLLLMK ", "  KKKKK  "
-    },
-    [TRIDENT] = {
-        " K  K  K ", " KL KL KL", " KL KL KL", " KL KL KL", "  KLLLMK ",
-        "    KLK  ", "    KLK  ", "    KMK  ", "    KMK  "
-    },
-    [STAND] = {
-        "         ", "  KKKKK  ", " KAMMAAK ", "  KLLMK  ", "   KAK   ",
-        "   KAK   ", "  KAAAK  ", " KMMAMMK ", "  KKKKK  "
-    },
-    [CYCLOPS] = {
-        "   KKK   ", "  KGAGK  ", "  KMLMK  ", "  KAAAK  ", " KBGGBGK ",
-        "KBBAABBBK", "KBGAAAGBK", "  KKBKK  ", "  KB KB  "
-    },
-    [VIAL] = {
-        "         ", "   KGK   ", "   KMK   ", "   KLK   ", "  KLMKK  ",
-        " KMLLMAK ", " KMLLAAK ", "  KMAAK  ", "   KKK   "
-    },
-    [WIZARD] = {
-        "    K    ", "   KK    ", "   KAK   ", " KKAAMKK ", "  KLBLK  ",
-        "  KLLAK  ", " KALLAMK ", " KAAAMAK ", "KKKKKKKKK"
-    },
-    [DEMON] = {
-        " K     K ", " KMKKKMK ", "  KAAAK  ", " KAGAGAK ", " KAMAMAK ",
-        "KKKAAAKKK", "KAAKAKAAK", "KAAMAMAAK", " KKKKKKK "
-    },
-    [WAND] = {
-        "        L", "       GG", "      GK ", "     AK  ", "    AK   ",
-        "   AK    ", "  BK     ", " KB      ", "KK       "
-    },
-    [GOLD_POT] = {
-        "         ", "     GL  ", "  LGGLGG ", " KGGLLGAK", " KKKKKKKK",
-        " KAMMMMAK", " KAMAAAAK", "  KAAAAK ", "   KKKK  "
-    },
-    [TROLL] = {
-        "  K K KML", "  KAK KML", " KGLAK K ", " KAAA K  ", "KBAABKKB ",
-        "KAABAAKB ", " KBBBKB  ", " KAKA K  ", " KBKBK   "
-    },
-    [THIEF] = {
-        "    KK   ", "   KAAK  ", "  KKLLKK ", "  KLKKLK ", " KKAAA K ",
-        "KBBKAL K ", "KBBKAAKKL", " KKAABK  ", "  KKKKK  "
-    },
-    [BAT] = {
-        "         ", "K       K", "KAK K KAK", "KAABKBBAK", " KBBGGBK ",
-        "  KKKKK  ", "    K    ", "         ", "         "
-    },
-    [GHOSTS] = {
-        " KK   KK ", "KMK  KAMK", "KALK KLMK", "KAMK KMAK", "KLMAKLMMK",
-        " KAKKAMK ", " KAMKAMK ", "  KAKAK  ", "   K K   "
-    },
-    [ROBOT] = {
-        "    G    ", "  KKMKK  ", "  KMLMK  ", "  KKKKK  ", "KMMAAMMMK",
-        "KAKLGKAMK", "K KAMAK K", "  KMKMK  ", " KKK KKK "
-    },
-    [DRAGON] = {
-        " K K     ", "KAAK  K  ", "KGA KAAK ", " KBAAAAK ", "KKAAABAAK",
-        "KLBAABBBA", " KAAAABK ", " KAKKAAK ", " KK  KK  "
-    },
-    [DRAGON_DOWN] = {
-        "         ", "         ", "         ", "         ", " K    K  ",
-        "KAK  KAAK", "KBAKABBAK", " KKBBBBKK", "  KKKKK  "
-    },
-    [CERBERUS] = {
-        "KK KK KK ", "KAKGAKGAK", "KLKLLKLAK", "KAAKBKAAK", " KABAABK ",
-        "  KAAAK K", "  KABAAK ", "  KAKAK  ", "  KK KK  "
-    },
-    [PRINCESS] = {
-        "    G    ", "   KBK   ", "   KLK   ", "  KBLAK  ", " KLAAALK ",
-        "  KAAAK  ", " KALAAAK ", " KAAMAAK ", "KKKKKKKKK"
-    },
-    [UNICORN] = {
-        "   G     ", " KKG     ", "KLMAK    ", " KLAKKKK ", "  KLLLAAK",
-        "  KLGLLAK", "  KLLAK K", "  KK KK  ", "  KK KK  "
-    },
-    [GNOME] = {
-        "         ", "         ", "  KKKK   ", "  KLMLK  ", "  KLALK  ",
-        " KALAKKK ", " KABAKAGK", "  KAAKKKK", "  KKKK   "
-    },
-    [SERPENT] = {
-        "   KKK   ", "  KGAAL  ", "  KABKK  ", "   KAK   ", "   KMK  K",
-        "   KAKKKM", "KAKKAAA K", " KAAAABK ", "  KKKKK  "
-    },
-    [OLD_MAN] = {
-        "         ", "         ", "   KKK   ", "  KMLMK  ", "  KLALK  ",
-        " KAMLAK  ", "KAAAMABK ", "KAABABBAK", " KKKKKKK "
-    },
-    [HOODED] = {
-        "    K    ", "   KAK   ", "  KAAAK L", "  KKMKK L", " KAABAAKL",
-        "KAAAABAAL", " KABAALKL", " KABAAK  ", "KKKKKKKK "
-    },
-    [CLIFF_MAN] = {
-        "   KKK   ", "  KBBAK  ", "  KLLLK  ", "   KBK  B", "  KAAK KB",
-        " KAAGKLKB", " KLAAKB K", "  KBBK  B", "  KK KK  "
-    },
-    [DUNGEON_MASTER] = {
-        "    K  G ", "   KAK B ", "  KAAK B ", "  KMLK B ", "  KLLKLB ",
-        " KAGAKBB ", " KAAAAMB ", " KAAAMKB ", "KKKKKKKB "
-    },
-    [AXE] = {
-        "      ML ", "     MMLK", "   BMMMK ", "  BKMMK  ", " BK KK   ",
-        " BK      ", "BK       ", "K        ", "         "
-    },
-    [HOOD] = {
-        "         ", "    K    ", "   KAK   ", "  KAMAK  ", "  KAKAK  ",
-        " KAAKAAK ", " KAKKKAK ", "  KKKKK  ", "         "
-    },
-    [CLOAK] = {
-        "   KKK   ", "  KAGAK  ", "  KAAMK  ", " KAKAAMK ", " KAKAAAK ",
-        "KAMKAAAAK", "KAAKAMAAK", " KKKKKKK ", "         "
-    },
-    [GARLIC_ICON] = {
-        "    B    ", "   KAK   ", "  KAAAK  ", " KALAAAK ", "KALAAAALK",
-        "KALAAAALK", " KALAAAK ", "  KAAAK  ", "   KKK   "
-    },
-};
-
-static void sprite(Icon kind, int x, int y, int scale, Color accent) {
-    const Color colors[] = {SCENE_SHADOW, SCENE_STEEL, SCENE_CREAM, SCENE_GOLD, SCENE_BROWN, accent};
-    const char keys[] = "KMLGBA";
-    for (int row = 0; row < STORY_ICON_SIZE; row++) {
-        for (int col = 0; col < STORY_ICON_SIZE; col++) {
-            char ch = icons[kind][row][col];
-            if (ch == ' ') continue;
-            for (unsigned i = 0; i < sizeof(colors) / sizeof(colors[0]); i++) {
-                if (keys[i] == ch) {
-                    fill(x + col * scale, y + row * scale, scale, scale, colors[i]);
-                    break;
-                }
-            }
-        }
-    }
-}
-
 // The figure's pose for the story's current state: asleep, wounded, seated.
 static const SceneSprite *encounter_pose(const RoomArt *art, const Encounter *figure, unsigned room) {
     const SceneSprite *pose = art->figure_pose ? art->figure_pose(figure->object, room) : NULL;
@@ -220,41 +19,6 @@ const SceneSprite *encounter_art(unsigned chapter, unsigned object) {
     for (unsigned i = 0; i < art->encounter_count; i++)
         if (art->encounters[i].object == object) return art->encounters[i].art;
     return NULL;
-}
-
-void draw_story_icon(unsigned chapter, unsigned object, int x, int y) {
-    const RoomArt *art = chapter_rules[chapter].art;
-    for (unsigned i = 0; i < art->encounter_count; i++) {
-        if (art->encounters[i].object != object) continue;
-        sprite(art->encounters[i].icon, x, y, 1, art->encounters[i].accent);
-        return;
-    }
-    for (unsigned i = 0; i < art->icon_count; i++) {
-        if (art->icons[i].object != object) continue;
-        sprite(art->icons[i].icon, x, y, 1, art->icons[i].accent);
-        return;
-    }
-    char name[Z_NAME_MAX];
-    story_noun(object, name);
-    Icon kind = MARK;
-    Color accent = SCENE_TEAL;
-    if (text_equal(name, "match")) {
-        kind = MATCHBOOK;
-        accent = SCENE_MATCH_RED;
-    }
-    else if (text_has(name, "lamp") || text_has(name, "lantern") || text_has(name, "torch") ||
-             z_attr(object, ATTR_LIGHT)) {
-        kind = LAMP;
-        accent = z_attr(object, ATTR_LIT) ? SCENE_CREAM : SCENE_BROWN;
-    } else if (z_attr(object, ATTR_ACTOR)) kind = PERSON;
-    else if (text_has(name, "key") && !text_has(name, "keyhole")) kind = KEY_ICON;
-    else if (text_has(name, "door") || text_has(name, "window")) kind = DOOR_ICON;
-    else if (z_attr(object, ATTR_WEAPON)) kind = SWORD;
-    else if (text_has(name, "ring") || text_has(name, "jewel") || text_has(name, "gem")) kind = GEM;
-    else if (z_attr(object, ATTR_CONTAINER)) kind = BOX_ICON;
-    else if (z_attr(object, ATTR_READABLE)) kind = PAPER_ICON;
-    else if (z_attr(object, ATTR_PORTABLE)) kind = ITEM;
-    sprite(kind, x, y, 1, accent);
 }
 
 // The first box queued wins, giving sprites and special cases priority over
@@ -766,17 +530,19 @@ void room_focus_order(unsigned chapter, unsigned room, const Color *background,
         focus_box_pending = false;
         if (map) draw_puzzle_map(map, targets, targets->id[i]);
         else if (background) draw_room_details(chapter, room, background, targets, targets->id[i]);
-        // Put broad scenery behind smaller, actionable props. Keep doors, people,
-        // and portable objects in the foreground group even when their box is
-        // large. Room concepts without a visible box remain last. Within each
+        // Characters come first, ahead of what they hold. Put broad scenery
+        // behind smaller, actionable props. Keep doors and portable objects in
+        // the foreground group even when their box is large. Room concepts
+        // without a visible box remain last. Within each
         // group, move left-to-right, then top-to-bottom, preserving story order
         // for exact ties.
         unsigned center_x = focus_box[0] + focus_box[2] / 2;
         unsigned center_y = focus_box[1] + focus_box[3] / 2;
-        if (!focus_box_pending) positions[i] = UINT16_MAX;
+        bool character = targets->id[i] <= z_object_count() && z_attr(targets->id[i], ATTR_ACTOR);
+        if (!focus_box_pending) positions[i] = character ? 32767 : UINT32_MAX;
         else {
-            unsigned layer = room_focus_is_background(chapter, targets->id[i],
-                                                      focus_box[2], focus_box[3]);
+            unsigned layer = character ? 0
+                : 1 + room_focus_is_background(chapter, targets->id[i], focus_box[2], focus_box[3]);
             positions[i] = layer * 32768 + center_x * 128 + center_y;
         }
         unsigned j = i;

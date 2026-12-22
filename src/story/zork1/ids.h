@@ -142,6 +142,7 @@ enum {
     ZORK1_ROPE = 58,                 // rope
     ZORK1_RAINBOW_59 = 59,           // rainbow
     ZORK1_COAL = 60,                 // small pile of coal
+    ZORK1_YELLOW_BUTTON = 63,        // yellow button
     ZORK1_WHITE_HOUSE = 65,          // white house
     ZORK1_PUNCTURED_BOAT = 68,       // punctured boat
     ZORK1_BAT = 70,                  // bat
@@ -186,6 +187,7 @@ enum {
     ZORK1_BRASS_LANTERN = 146,       // brass lantern
     ZORK1_BROKEN_CANARY = 149,       // broken clockwork canary
     ZORK1_TROLL = 150,               // troll
+    ZORK1_BROWN_BUTTON = 151,        // brown button
     ZORK1_POT_OF_GOLD = 154,         // pot of gold
     ZORK1_PILE_OF_LEAVES = 157,      // pile of leaves
     ZORK1_BROKEN_LANTERN = 163,      // broken lantern
@@ -215,6 +217,7 @@ enum {
     ZORK1_MAGIC_BOAT = 208,          // magic boat
     ZORK1_BOLT = 210,                // bolt
     ZORK1_GHOSTS = 211,              // number of ghosts
+    ZORK1_RED_BUTTON = 212,          // red button
     ZORK1_BOARDED_WINDOW = 213,      // boarded window
     ZORK1_BRACELET = 214,            // sapphire-encrusted bracelet
     ZORK1_TOUR_GUIDEBOOK = 215,      // tour guidebook
@@ -222,6 +225,7 @@ enum {
     ZORK1_PILE_OF_PLASTIC = 219,     // pile of plastic
     ZORK1_CRACK = 222,               // crack
     ZORK1_DAM_223 = 223,             // dam
+    ZORK1_BLUE_BUTTON = 225,         // blue button
     ZORK1_RIVER = 226,               // river
     ZORK1_SWORD = 227,               // sword
     ZORK1_TRUNK_OF_JEWELS = 229,     // trunk of jewels
@@ -249,6 +253,7 @@ enum {
     ZORK1_HADES_BELL_RUNG = 63,         // XB: the bell has rung at the Entrance to Hades
     ZORK1_SLUICES_OPEN = 56,
     ZORK1_LOAD_ALLOWED = 70,            // LOAD-ALLOWED: how much the player can carry
+    ZORK1_DIRECT_OBJECT = 72,           // PRSO: the last command's direct object
     ZORK1_MATCH_COUNT = 77,
     ZORK1_CYCLOPS_FLED = 87,            // MAGIC-FLAG opens both ends of the shortcut.
     ZORK1_DAM_BUTTON_ON = 88,           // the yellow button lights the green bubble
@@ -279,6 +284,7 @@ enum {
 enum {
     ZORK1_ATTR_TOUCHED = 3,      // TOUCHBIT: taken or handled at least once
     ZORK1_ATTR_INVISIBLE = 7,    // INVISIBLE
+    ZORK1_ATTR_SURFACE = 10,     // SURFACEBIT: a container that holds things on top
     ZORK1_ATTR_TRANSPARENT = 12, // TRANSBIT: contents show through
 };
 
