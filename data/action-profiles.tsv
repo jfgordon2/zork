@@ -2591,7 +2591,7 @@
 2	69	193	41	0	00004000	2	Examine	examine	-	0	More actions...	-	-	8
 2	73	31	41	0	00004000	2	Examine	examine	-	0	More actions...	-	-	8
 2	75	156	41	0	00000000	2	Examine	examine	-	0	More actions...	-	-	8
-2	75	154	41	0	00804000	4	Examine	examine	-	0	Go up	up	-	1	Go down	down	-	1	More actions...	-	-	8
+2	75	154	41	0	00804000	3	Examine	examine	-	0	Go up	up	-	1	More actions...	-	-	8
 2	78	14	41	0	00004000	3	Examine	examine	-	0	Climb	climb	-	0	More actions...	-	-	8
 2	81	50	81	0	00004000	2	Examine	examine	-	0	More actions...	-	-	8
 2	81	198	41	0	00000000	5	Examine	examine	-	0	Take	take	-	0	Pull	pull	-	0	Move	move	-	0	More actions...	-	-	8

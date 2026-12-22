@@ -1,4 +1,5 @@
 #include "transcript_replay.h"
+#include "interaction_internal.h"
 #include "story/zork3/ids.h"
 
 static bool action_reply_rejects(Action action, unsigned object);
@@ -114,6 +115,18 @@ static void qa_check_vertical_route_actions(unsigned object, bool carried,
     }
     assert(has_up == ((routes & 1u) != 0));
     assert(has_down == ((routes & 2u) != 0));
+
+    // Movement asks the story nothing, so its rows must be right as they stand:
+    // the ways that lead somewhere, and those kept for a refusal worth reading.
+    Action movement[MAX_ACTIONS];
+    unsigned movement_count = story_actions_fast(chapter, object, carried, MOVE, movement);
+    bool moves_up = action_list_has(movement, movement_count, "Go up");
+    bool moves_down = action_list_has(movement, movement_count, "Go down");
+    unsigned expected = routes | kept_vertical_exits(chapter, z_global(0));
+    if (moves_up != ((expected & 1u) != 0) || moves_down != ((expected & 2u) != 0))
+        fprintf(stderr, "Movement mismatch Z%u room %u object %u: up/down %u/%u, expected %u\n",
+                chapter + 1, z_global(0), object, moves_up, moves_down, expected);
+    assert(moves_up == ((expected & 1u) != 0) && moves_down == ((expected & 2u) != 0));
 
     Action enter = {"Enter", "enter", NULL, DO_OBJECT};
     char line[COMMAND_SIZE], reply[REPLAY_REPLY_SIZE] = {0};

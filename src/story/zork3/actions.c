@@ -123,7 +123,14 @@ static const OwnReply zork3_own_replies[] = {
     {ZORK3_CHEST, "tie", "to"},
 };
 
+static const KeptStairs zork3_kept_stairs[] = {
+    {ZORK3_AQUEDUCT_VIEW, "down"}, // The drop would be fatal.
+    {ZORK3_ENDLESS_STAIR, "up"},   // The stairs are endless.
+};
+
 const StoryActions zork3_actions = {
+    .kept_stairs = zork3_kept_stairs,
+    .kept_stair_count = sizeof(zork3_kept_stairs) / sizeof(*zork3_kept_stairs),
     .own_replies = zork3_own_replies,
     .own_reply_count = sizeof(zork3_own_replies) / sizeof(*zork3_own_replies),
     .surface_attribute = ZORK3_ATTR_SURFACE,

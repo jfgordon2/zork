@@ -169,6 +169,7 @@ int main(int argc, char **argv) {
     check_prepared_menus();
     check_filter_finishes_while_picker_open();
     check_vertical_route_capacity();
+    check_refused_stairs();
     check_dpad_repeat_across_screen();
     check_full_hint_guides();
     check_context_ship_visibility();

@@ -1,5 +1,6 @@
 #include "interaction_internal.h"
 #include "qa_hooks.h"
+#include "travel_rules.h"
 
 enum { ACTION_MENU_PROBE_LIMIT = 48, ACTION_MENU_EFFECT_PROBE_LIMIT = 24 };
 
@@ -497,21 +498,45 @@ bool is_stair_or_ladder(unsigned id) {
     return text_has(name, "stair") || text_has(name, "ladder") || text_has(name, "step");
 }
 
+// Whether the room's exit could lead somewhere as the story stands. Some exits
+// only ever refuse, such as the drop from Zork III's Aqueduct View, and others
+// wait for a flag or an open door. Only the story knows about a routine exit.
+static bool exit_open(unsigned room, unsigned direction) {
+    const uint8_t *exit;
+    size_t size = z_property(room, path_properties[direction], &exit);
+    if (size == EXIT_FLAG) return z_global(exit[1] - 16) != 0;  // A variable number: globals start at 16.
+    if (size == EXIT_DOOR) return z_attr(exit[1], ATTR_OPEN);
+    return size && size != EXIT_REFUSED;
+}
+
+// The ways up and down open now, for states no route audit covers.
+uint8_t room_vertical_exits(unsigned room) {
+    return (uint8_t)((exit_open(room, 8) ? VERTICAL_ROUTE_UP : 0) |
+                     (exit_open(room, 9) ? VERTICAL_ROUTE_DOWN : 0));
+}
+
+// The ways that lead nowhere from here but whose refusal is worth reading.
+uint8_t kept_vertical_exits(unsigned chapter, unsigned room) {
+    const StoryActions *rules = story_rules(chapter);
+    uint8_t directions = 0;
+    for (unsigned i = 0; i < rules->kept_stair_count; i++)
+        if (rules->kept_stairs[i].room == room)
+            directions |= text_equal(rules->kept_stairs[i].verb, "up") ? VERTICAL_ROUTE_UP : VERTICAL_ROUTE_DOWN;
+    return directions;
+}
+
 // Make only proven vertical routes available from a stair or ladder target.
 // Audited states use interpreter-derived masks; unprofiled states fall back to
 // explicit room exits, which are checked again by the action filter.
-static unsigned append_vertical_route_actions(unsigned chapter, unsigned id, bool carried,
+// Movement also lists the ways kept for their refusal.
+static unsigned append_vertical_route_actions(unsigned chapter, unsigned id, bool carried, ActionGroup group,
                                               Action list[MAX_ACTIONS], unsigned count) {
     if (carried || !is_stair_or_ladder(id)) return 0;
     unsigned added = 0;
     uint8_t directions = 0;
     bool profiled = find_action_vertical_route_mask(chapter, id, carried, &directions);
-    if (!profiled) {
-        const uint8_t *exit;
-        unsigned room = z_global(Z_GLOBAL_LOCATION);
-        if (z_property(room, path_properties[8], &exit)) directions |= VERTICAL_ROUTE_UP;
-        if (z_property(room, path_properties[9], &exit)) directions |= VERTICAL_ROUTE_DOWN;
-    }
+    if (!profiled) directions = room_vertical_exits(z_global(Z_GLOBAL_LOCATION));
+    if (group == MOVE) directions |= kept_vertical_exits(chapter, z_global(Z_GLOBAL_LOCATION));
     // Leave the final slot for "More actions..."; never write past it.
     unsigned capacity = MAX_ACTIONS - 1;
     if (count >= capacity) return 0;
@@ -526,7 +551,7 @@ static unsigned append_vertical_route_actions(unsigned chapter, unsigned id, boo
 unsigned visual_qa_vertical_routes(unsigned chapter, unsigned id, unsigned count) {
     Action list[MAX_ACTIONS + 2];
     for (unsigned i = 0; i < MAX_ACTIONS + 2; i++) list[i] = (Action){0};
-    return append_vertical_route_actions(chapter, id, false, list, count);
+    return append_vertical_route_actions(chapter, id, false, PRIMARY, list, count);
 }
 #endif
 
@@ -543,7 +568,7 @@ static unsigned story_actions_internal(unsigned chapter, unsigned id, bool carri
         case COMBINE: return APPLICABLE(COPY(with));
         case TOOLS: return APPLICABLE(COPY(tools));
         case MOVE: {
-            unsigned count = append_vertical_route_actions(chapter, id, carried, list, 0);
+            unsigned count = append_vertical_route_actions(chapter, id, carried, MOVE, list, 0);
             if (count) {
                 // The direct route is clearer than the generic "Climb" entry;
                 // keep the other movement verbs available after it.
@@ -573,7 +598,7 @@ static unsigned story_actions_internal(unsigned chapter, unsigned id, bool carri
     // Conditional actions stop one short of MAX_ACTIONS so "More actions..." always fits.
     #define ADD(action) do { if (count < MAX_ACTIONS - 1) list[count++] = (Action)action; } while (0)
     ADD(OBJECT("Examine", "examine"));
-    unsigned vertical_routes = append_vertical_route_actions(chapter, id, carried, list, count);
+    unsigned vertical_routes = append_vertical_route_actions(chapter, id, carried, PRIMARY, list, count);
     count += vertical_routes;
     count = story_rules(chapter)->actions(id, name, STORY_ACTIONS_EARLY, list, count);
     if (text_has(name, "basket")) {
@@ -633,7 +658,7 @@ bool story_actions_block(unsigned chapter, unsigned id, bool carried) {
     Action routes[MAX_ACTIONS];
     uint8_t directions = 0;
     return z_attr(id, ATTR_CLIMBABLE) &&
-           !append_vertical_route_actions(chapter, id, carried, routes, 0) &&
+           !append_vertical_route_actions(chapter, id, carried, PRIMARY, routes, 0) &&
            !(!carried && is_stair_or_ladder(id) &&
              find_action_vertical_route_mask(chapter, id, carried, &directions));
 }

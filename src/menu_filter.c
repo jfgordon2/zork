@@ -245,12 +245,7 @@ MENU_FILTER_INTERNAL ActionStateSnapshot capture_action_state(unsigned game, uns
             find_action_vertical_route_mask(game, id, carried, &state.vertical_directions);
         state.vertical_routes_known = state.vertical_routes_profiled;
         if (!state.vertical_routes_profiled) {
-            const uint8_t *exit;
-            unsigned room = z_global(Z_GLOBAL_LOCATION);
-            if (z_property(room, path_properties[8], &exit))
-                state.vertical_directions |= VERTICAL_ROUTE_UP;
-            if (z_property(room, path_properties[9], &exit))
-                state.vertical_directions |= VERTICAL_ROUTE_DOWN;
+            state.vertical_directions = room_vertical_exits(z_global(Z_GLOBAL_LOCATION));
             state.vertical_routes_known = state.vertical_directions != 0;
         }
     }
