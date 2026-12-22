@@ -568,6 +568,12 @@ static void opcode_test_attr(void)
 {
     const uint16 objid = GState->operands[0];
     const uint16 attrid = GState->operands[1];
+
+    if (objid == 0) {
+        doBranch(0);  // The stories ask this about a missing object: Zork 1's "fight" on the river.
+        return;
+    }
+
     uint8 *ptr = getObjectPtr(objid);
 
     if (GState->header.version <= 3) {
@@ -762,7 +768,7 @@ static void opcode_get_prop(void)
     const uint16 propid = GState->operands[1];
     uint16 result = 0;
     uint8 size = 0;
-    uint8 *ptr = getObjectProperty(objid, propid, &size);
+    uint8 *ptr = objid ? getObjectProperty(objid, propid, &size) : NULL;  // no object has only defaults.
 
     if (!ptr) {
         result = getDefaultObjectProperty(propid);
@@ -780,7 +786,7 @@ static void opcode_get_prop_addr(void)
     uint8 *store = varAddress(*(GState->pc++), 1, 0);
     const uint16 objid = GState->operands[0];
     const uint16 propid = GState->operands[1];
-    uint8 *ptr = getObjectProperty(objid, propid, NULL);
+    uint8 *ptr = objid ? getObjectProperty(objid, propid, NULL) : NULL;
     const uint16 result = ptr ? ((uint16) (ptr-GState->story)) : 0;
     WRITEUI16(store, result);
 }
@@ -842,6 +848,10 @@ static void opcode_jin(void)
 
 static uint16 getObjectRelationship(const uint16 objid, const uint8 relationship)
 {
+    if (objid == 0) {
+        return 0;  // no object has no relations.
+    }
+
     const uint8 *objptr = getObjectPtr(objid);
 
     if (GState->header.version <= 3) {

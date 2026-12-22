@@ -73,6 +73,8 @@ static const char *dead_end_save_detail(void);
 static const char *dead_end_reason;
 static unsigned saved_moves;
 static bool saved_moves_known;
+// Whether this run, and the one last saved or restored, are known to be lost.
+static bool run_lost, saved_run_lost;
 // Which chapter's achievement list is open, and whether the launcher opened it.
 static unsigned entropy_state;
 // Hint nudges: two bits per room count the attention it has had (see
@@ -266,7 +268,7 @@ TRILOGY_INTERNAL void reset_run_state(bool clear_text) {
     room_attention_turns = 0;
     status.hint_nudge = false;
     dead_end_seen = dead_end_alerted = 0;
-    saved_moves_known = false;
+    saved_moves_known = run_lost = saved_run_lost = false;
     visual_state_reset();
 }
 
@@ -275,8 +277,10 @@ static void accept_dead_ends(void) {
     const ChapterRules *rules = &chapter_rules[here.chapter];
     if (!rules->dead_end) return;
     uint64_t kind = 0;
-    for (unsigned i = 0; i < 64 && rules->dead_end(&dead_end_seen, dead_end_alerted, &kind); i++)
+    for (unsigned i = 0; i < 64 && rules->dead_end(&dead_end_seen, dead_end_alerted, &kind); i++) {
         dead_end_alerted |= kind;
+        run_lost = true;
+    }
 }
 
 static void open_dead_end(void) {
@@ -291,6 +295,7 @@ static bool show_dead_end(void) {
     const char *reason = rules->dead_end ? rules->dead_end(&dead_end_seen, dead_end_alerted, &kind) : NULL;
     if (!reason) return false;
     dead_end_reason = reason;
+    run_lost = true;
     // One command can make several; the first one shown covers them all.
     dead_end_alerted |= kind;
     accept_dead_ends();
@@ -381,20 +386,24 @@ TRILOGY_INTERNAL bool write_progress(void) {
         has_progress = true;
         saved_moves = z_global(Z_GLOBAL_MOVES);
         saved_moves_known = true;
+        saved_run_lost = run_lost;
     }
     return ok;
 }
 
-// Whether saving would lose another run: the chapter has a save that this run
-// neither made nor came from.
-static bool save_replaces_other_run(void) {
-    return save_exists(SRAM, here.chapter) && !saved_moves_known;
+// Whether saving would put a run that can't be won over one not known to be lost.
+static bool save_replaces_good_run(void) { return run_lost && saved_moves_known && !saved_run_lost; }
+
+// Whether saving would lose something: the chapter has a save that this run
+// neither made nor came from, or this run has since been lost.
+static bool save_needs_confirming(void) {
+    return save_exists(SRAM, here.chapter) && (!saved_moves_known || save_replaces_good_run());
 }
 
 // The story's own SAVE. A bare "save" asks before it gets here; one inside a
-// longer command cannot ask, so it fails rather than replace another run.
+// longer command cannot ask, so it fails rather than replace a save unasked.
 static bool story_save(void) {
-    return !save_replaces_other_run() && write_progress();
+    return !save_needs_confirming() && write_progress();
 }
 
 TRILOGY_INTERNAL bool restore_progress(void) {
@@ -420,6 +429,7 @@ TRILOGY_INTERNAL bool restore_progress(void) {
         saved_moves = z_global(Z_GLOBAL_MOVES);
         saved_moves_known = true;
         dead_end_seen = dead_end_alerted = 0;
+        run_lost = saved_run_lost;
     }
     restored_snapshot = ok;
     return ok;
@@ -526,7 +536,7 @@ TRILOGY_INTERNAL void start_chapter_story(const uint8_t *story, size_t size, con
     z_set_difficulty(save_read_difficulty(SRAM));
     drop_opening_banner = true;
     dead_end_seen = dead_end_alerted = 0;
-    saved_moves_known = false;
+    saved_moves_known = run_lost = saved_run_lost = false;
 }
 
 static void begin_story(bool restore) {
@@ -807,7 +817,10 @@ TRILOGY_INTERNAL void complete_turn(void) {
         nav.screen = FINISHED;
     }
     bool dead_end = false;
-    if (restore_completed || !came_from) accept_dead_ends();
+    if (restore_completed || !came_from) {
+        accept_dead_ends();
+        if (restore_completed) saved_run_lost = run_lost;
+    }
     else if (result == Z_PROMPT && nav.screen != FINISHED) dead_end = show_dead_end();
     uint8_t room_marker = 0;
     if (arrived || (looked && response_size && nav.screen != FINISHED))
@@ -1111,7 +1124,8 @@ static void draw_drawer(void) {
         case RETURN_CONFIRM: title_text = "Leave this game?"; break;
         case DEAD_END_CONFIRM: title_text = dead_end_choice == DEAD_END_RESTART ?
             "Restart and lose unsaved progress?" : "Restore and lose unsaved progress?"; break;
-        case SAVE_CONFIRM: title_text = "Replace your earlier save?"; break;
+        case SAVE_CONFIRM: title_text = save_replaces_good_run() ?
+            "Run can't be won. Replace your save?" : "Replace your earlier save?"; break;
         case RESTORE_CONFIRM: title_text = "Lose unsaved progress?"; break;
         default: break;
     }
@@ -1611,7 +1625,7 @@ static InputFeedback handle_pause(void) {
         case 0: resume_from_pause(); break;
         case 1: transcript_page = 0; nav.screen = STORY_LOG; break;
         case 2:
-            if (!save_replaces_other_run()) return save_game();
+            if (!save_needs_confirming()) return save_game();
             confirm_save();
             break;
         case 3:
@@ -2016,7 +2030,7 @@ static InputFeedback keyboard_feedback(uint16_t pressed) {
             keyboard_phrase(&keyboard, phrase);
             if (keyboard.speaking) {
                 if (speech_command(keyboard.mode, phrase, line)) send_command(line);
-            } else if (text_equal(phrase, "save") && save_replaces_other_run()) confirm_save();
+            } else if (text_equal(phrase, "save") && save_needs_confirming()) confirm_save();
             else send_command(keyboard.text);
             return INPUT_DEFAULT;
         }

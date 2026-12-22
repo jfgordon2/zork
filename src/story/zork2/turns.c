@@ -68,6 +68,14 @@ static const uint8_t demon_treasures[] = {
     ZORK2_PEARL_NECKLACE, ZORK2_VIOLIN, ZORK2_GAUDY_CROWN, ZORK2_BANK_BILLS, ZORK2_ZORKMID_COIN,
 };
 
+// Whether the candy still has to be fetched by someone small.
+static bool zork2_candy_unfetched(void) {
+    if (z_global(ZORK2_LIZARD_ASLEEP)) return false;
+    if (!z_attr(ZORK2_CANDY, ZORK2_ATTR_TOUCHED)) return true;
+    unsigned holder = z_parent(ZORK2_CANDY);
+    return holder == ZORK2_POOL_ROOM || holder == ZORK2_POSTS_ROOM;
+}
+
 // The candy is the only thing that puts the lizard on the Guarded Room's door
 // to sleep, and behind that door is the black sphere that summons the demon.
 // Both are treasures, so either gnome takes them for good. seen holds a bit
@@ -96,6 +104,21 @@ const char *zork2_dead_end(uint64_t *seen, uint64_t alerted, uint64_t *kind) {
         !z_attr(ZORK2_CANDY, ZORK2_ATTR_TOUCHED) && !z_global(ZORK2_LIZARD_ASLEEP)) {
         *kind = RED_CAKE;
         return lost_for_good(1, ZORK2_RED_CAKE);
+    }
+    // The green cake shrinks the player to reach the candy and the blue one
+    // brings them back. Eaten anywhere else, either is wasted.
+    enum { BLUE_CAKE = 1u << 25, GREEN_CAKE = 1u << 26 };
+    unsigned place = z_global(Z_GLOBAL_LOCATION);
+    bool small = place == ZORK2_POSTS_ROOM || place == ZORK2_POOL_ROOM;
+    if (!(alerted & BLUE_CAKE) && lost_since_seen(ZORK2_BLUE_CAKE, seen, BLUE_CAKE) &&
+        (small || zork2_candy_unfetched())) {
+        *kind = BLUE_CAKE;
+        return lost_for_good(1, ZORK2_BLUE_CAKE);
+    }
+    if (!(alerted & GREEN_CAKE) && lost_since_seen(ZORK2_GREEN_CAKE, seen, GREEN_CAKE) && !small &&
+        zork2_candy_unfetched()) {
+        *kind = GREEN_CAKE;
+        return lost_for_good(1, ZORK2_GREEN_CAKE);
     }
     if (!(alerted & IRON_KEY) && lost_since_seen(ZORK2_RUSTY_IRON_KEY, seen, IRON_KEY) &&
         !z_global(ZORK2_OAK_DOOR_UNLOCKED) && z_global(ZORK2_ON_PLACE_MAT) != ZORK2_RUSTY_IRON_KEY) {

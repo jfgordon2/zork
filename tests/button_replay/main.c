@@ -82,6 +82,8 @@ int main(int argc, char **argv) {
     check_place_mat_actions();
     check_bulk_story_commands();
     check_failed_story_turn_recovery();
+    check_missing_object_replies();
+    check_lost_run_saves();
     check_bat_routes();
     check_well_bucket();
     check_aquarium_sphere();

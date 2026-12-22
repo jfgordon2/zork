@@ -133,6 +133,73 @@ void check_failed_story_turn_recovery(void) {
     puts("Zork I recovered from nine failed story turns and continued at the prompt.");
 }
 
+// Commands whose routines ask about object 0. The stories' own replies show.
+void check_missing_object_replies(void) {
+    static const struct { unsigned chapter; const char *save, *command, *reply; } cases[] = {
+        {0, "zork-i-mine-audit/hades-ritual.sav", "rub bell", "The heat from the bell is too intense."},
+        {0, "zork-i-mine-audit/boat-afloat.sav", "fight", "Suicide is not the answer."},
+        {0, "zork-i-mine-audit/boat-afloat.sav", "swim", "Swimming isn't usually allowed in the dungeon."},
+        {0, "zork-i-mine-audit/route-5-lit.sav", "take it", "I don't see what you are referring to."},
+        {1, "zork-ii-finish/re-audit/route-53-lit.sav", "swim", "Swimming isn't usually allowed in the dungeon."},
+        {1, "zork-ii-finish/re-audit/route-53-lit.sav", "find water", "Beats me."},
+    };
+    fixture = "missing object replies";
+    for (unsigned i = 0; i < sizeof cases / sizeof *cases; i++) {
+        char save[160];
+        snprintf(save, sizeof save, "qa/mgba-room-gallery/route-data/%s", cases[i].save);
+        restore_checkpoint(cases[i].chapter, save);
+        send_command(cases[i].command);
+        finish_turn();
+        require(text_has(response, cases[i].reply), "a command about a missing object lost the story's reply");
+    }
+    puts("Commands about a missing object showed the stories' replies.");
+}
+
+// A run that can't be won asks before it replaces the save it came from.
+void check_lost_run_saves(void) {
+    fixture = "saving a lost run";
+    static uint8_t earlier[SRAM_SIZE];
+    replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "down", 1);
+    require(write_progress(), "could not save before the egg broke");
+    send_command("throw egg");
+    finish_turn();
+    expect_screen(DEAD_END);
+    continue_past_dead_end();
+    open_pause_row(2);
+    expect_screen(SAVE_CONFIRM);
+    // Tips and achievements are kept beside the save, so copy it only now.
+    memcpy(earlier, qa_sram, sizeof earlier);
+    require(!nav.selected, "saving a lost run did not default to keeping the save");
+    render();
+    tap_button('a');
+    expect_screen(PAUSE);
+    nav.screen = EXPLORE;
+    require(!io.save(), "the story's own save replaced a good save with a lost run");
+    require(!memcmp(earlier, qa_sram, sizeof earlier), "the good save changed without a yes");
+    open_pause_row(2);
+    select_row(1);
+    tap_button('a');
+    expect_screen(EXPLORE);
+    require(memcmp(earlier, qa_sram, sizeof earlier), "the confirmed lost run was not saved");
+    // The save is a lost run now, so neither saving nor restoring it asks again.
+    for (unsigned restored = 0; restored < 2; restored++) {
+        if (restored) restore_saved_game();
+        else send_command("wait");
+        finish_turn();
+        open_pause_row(2);
+        expect_screen(EXPLORE);
+    }
+    // Going back to the good save makes the run a good one.
+    memcpy(qa_sram, earlier, sizeof earlier);
+    start_story(0, 7);
+    memcpy(qa_sram, earlier, sizeof earlier);
+    restore_saved_game();
+    finish_turn();
+    open_pause_row(2);
+    expect_screen(EXPLORE);
+    puts("A lost run asked before it replaced a good save.");
+}
+
 void check_pause_restore_continues(void) {
     fixture = "pause restore";
     start_story(0, 7);

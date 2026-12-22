@@ -189,9 +189,10 @@ static unsigned zork2_balloon_goal(const NextStepList *list) {
     return BALLOON_FLOOR;
 }
 
-// The balloon trip: board with the newspaper and matches, burn the newspaper in
-// the receptacle, land west beside each ledge, tie the wire to the hook before
-// getting out, and close the receptacle to sink back to the floor.
+// The balloon trip: board with the newspaper and matches, burn the newspaper (or,
+// once that is gone, anything else that fits) in the receptacle, land west
+// beside each ledge, tie the wire to the hook before getting out, and close the
+// receptacle to sink back to the floor.
 static void zork2_balloon_steps(NextStepList *list, unsigned player) {
     static const char inflate[] = "Once I've determined what the basket and canvas are, how do I use them?";
     static const char fly[] = "How do I land the balloon and get back down?";
@@ -254,9 +255,13 @@ static void zork2_balloon_steps(NextStepList *list, unsigned player) {
             // Both start on the Gazebo's table.
             bool gazebo = (fuel || z_parent(ZORK2_NEWSPAPER) == ZORK2_TABLE_178) &&
                 (matches || z_parent(ZORK2_MATCHBOOK) == ZORK2_TABLE_178);
+            // With the newspaper burned or lost, anything that fits the receptacle will do.
+            bool newspaper = object_in_play(ZORK2_NEWSPAPER);
             const char *text = fuel && matches ? "Get in the basket at Volcano Bottom."
                 : fuel ? (gazebo ? "Bring the matchbook from the Gazebo to the basket."
                                  : "Bring the matchbook to the basket.")
+                : !newspaper ? (matches ? "Bring something else to burn to the basket."
+                                        : "Bring the matchbook and something else to burn to the basket.")
                 : matches ? (gazebo ? "Bring the newspaper from the Gazebo to the basket."
                                     : "Bring the newspaper to the basket.")
                 : gazebo ? "Bring the newspaper and matchbook from the Gazebo to the basket."
@@ -294,13 +299,20 @@ static void zork2_balloon_steps(NextStepList *list, unsigned player) {
                            : "Land west on the Wide Ledge now.";
     } else if (height < goal_height) {
         if (!rising && height == 0) topic = inflate;
+        bool open = z_attr(ZORK2_RECEPTACLE, ATTR_OPEN);
+        unsigned fuel = z_child(ZORK2_RECEPTACLE);
         if (rising) text = rise_to[goal];
-        else if (!z_child(ZORK2_RECEPTACLE))
-            text = z_attr(ZORK2_RECEPTACLE, ATTR_OPEN) ? "Put the newspaper in the receptacle."
-                                                        : "Open the receptacle and put the newspaper in it.";
-        else if (!z_attr(z_child(ZORK2_RECEPTACLE), ATTR_LIT))
-            text = z_attr(ZORK2_RECEPTACLE, ATTR_OPEN) ? "Light a match and burn the newspaper in the receptacle."
-                                                        : "Open the receptacle, then burn the newspaper with a match.";
+        else if (!fuel && object_in_play(ZORK2_NEWSPAPER))
+            text = open ? "Put the newspaper in the receptacle." : "Open the receptacle and put the newspaper in it.";
+        else if (!fuel)
+            text = open ? "Put something else to burn in the receptacle."
+                        : "Open the receptacle and put something else to burn in it.";
+        else if (!z_attr(fuel, ATTR_LIT) && fuel == ZORK2_NEWSPAPER)
+            text = open ? "Light a match and burn the newspaper in the receptacle."
+                        : "Open the receptacle, then burn the newspaper with a match.";
+        else if (!z_attr(fuel, ATTR_LIT))
+            text = open ? "Light a match and burn what you put in the receptacle."
+                        : "Open the receptacle, then burn what's in it with a match.";
         else text = reopen_to[goal];
     } else if (rising) {
         text = height == 4 ? "Close the receptacle now, or the balloon leaves the volcano." : close_to[goal];

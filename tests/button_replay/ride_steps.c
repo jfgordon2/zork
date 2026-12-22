@@ -58,6 +58,32 @@ static void check_balloon_stranded(void) {
             !ride_offers("Find a way up the volcano."), "the lost balloon was still suggested");
 }
 
+// A second flight once the newspaper has burned up: anything that fits the
+// receptacle will do, so the steps stop asking for the newspaper.
+static void check_balloon_other_fuel(void) {
+    replay_route_commands(1, "tests/fixtures/zork2-button-route.tsv", 4372, "untie braided wire", 1);
+    fixture = "Zork II balloon next steps (other fuel)";
+    ride_commands((const char *const[]){"close receptacle", "untie braided wire"}, 2);
+    while (here.room_object != ZORK2_VOLCANO_BOTTOM) {
+        require(z_parent(ZORK2_BALLOON), "the balloon left the volcano");
+        award_command("wait");
+    }
+    stage_object(ZORK2_NEWSPAPER, 0);
+    stage_object(ZORK2_LETTER_OPENER, chapters[1].player);
+    ride_step(NULL, "Open the receptacle and put something else to burn in it.");
+    ride_step("stand", "Bring something else to burn to the basket.");
+    stage_object(ZORK2_MATCHBOOK, ZORK2_GAZEBO_16);
+    ride_step(NULL, "Bring the matchbook and something else to burn to the basket.");
+    stage_object(ZORK2_MATCHBOOK, chapters[1].player);
+    award_command("enter basket");
+    ride_step("open receptacle", "Put something else to burn in the receptacle.");
+    ride_step("put letter opener in receptacle", "Light a match and burn what you put in the receptacle.");
+    ride_step("close receptacle", "Open the receptacle, then burn what's in it with a match.");
+    award_command("open receptacle");
+    award_command("light match");
+    ride_step("burn letter opener with match", "Wait for the balloon to rise beside the Wide Ledge.");
+}
+
 // The whole balloon trip: both ledges, tied up at each, and back down to the floor.
 static void check_balloon_next_steps(void) {
     replay_route_commands(1, "tests/fixtures/zork2-button-route.tsv", 4372, "enter basket", 1);
@@ -169,6 +195,7 @@ static void check_time_machine_next_steps(void) {
 void check_ride_next_steps(void) {
     check_balloon_next_steps();
     check_balloon_stranded();
+    check_balloon_other_fuel();
     check_bucket_next_steps();
     check_time_machine_next_steps();
     puts("Next steps guided the balloon, the well bucket and the time machine from start to finish.");

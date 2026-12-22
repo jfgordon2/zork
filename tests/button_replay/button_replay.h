@@ -227,6 +227,8 @@ void check_keep_belongings(void);
 
 // saves.c
 void check_failed_story_turn_recovery(void);
+void check_missing_object_replies(void);
+void check_lost_run_saves(void);
 void check_pause_restore_continues(void);
 void check_saved_route_destination(void);
 void check_save_replacement_confirm(void);
