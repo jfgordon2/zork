@@ -134,6 +134,7 @@ int main(int argc, char **argv) {
     check_carousel_map_spokes();
     check_path_labels();
     check_path_blockers();
+    check_path_refusals();
     check_window_map_routes();
     check_map_areas_stay_apart();
     check_shared_layer_routes();

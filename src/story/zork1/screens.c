@@ -148,7 +148,19 @@ static const PathBlocker zork1_path_blockers[] = {
     {ZORK1_RESERVOIR_SOUTH, ZORK1_WATER_6, PATH_BIT(GRAPH_DIR_NORTH), "Deep water"},
 };
 
+// The Studio's chimney takes the lantern and at most one other item. Going up
+// with nothing at all is refused too, but not for being bulky.
+static const char *zork1_path_refusal(unsigned room, unsigned direction) {
+    if (room != ZORK1_STUDIO || direction != GRAPH_DIR_UP) return NULL;
+    unsigned first = z_child(ZORK1_PLAYER);
+    if (!first) return NULL;
+    unsigned second = z_sibling(first);
+    bool fits = (!second || !z_sibling(second)) && z_parent(ZORK1_BRASS_LANTERN) == ZORK1_PLAYER;
+    return fits ? NULL : "Too bulky";
+}
+
 const StoryScreens zork1_screens = {
+    .path_refusal = zork1_path_refusal,
     .path_blockers = zork1_path_blockers,
     .path_blocker_count = sizeof zork1_path_blockers / sizeof *zork1_path_blockers,
     .won_title = "Zork I complete",
