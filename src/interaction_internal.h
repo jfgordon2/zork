@@ -14,7 +14,6 @@ enum {
     MAX_NOUN_WORDS = 8,
     ACTION_REFERENCE_PROBE_BUDGET = 20000
 };
-enum { VERTICAL_ROUTE_UP = 1, VERTICAL_ROUTE_DOWN = 2 };
 // The verbs in action_probe_verbs.def.
 enum { MENU_FILTER_PROBES = 32 };
 
@@ -77,6 +76,10 @@ bool reply_says_climb_direction_fails(const char *reply, bool upward);
 
 // Climbing.
 bool is_stair_or_ladder(unsigned id);
+// The up and down exits the room lists that are open as the story stands.
+uint8_t room_vertical_exits(unsigned room);
+// The ways that lead nowhere but are kept for their refusal.
+uint8_t kept_vertical_exits(unsigned chapter, unsigned room);
 // The profiled up and down exits for an object in its current state, if known.
 bool find_action_vertical_route_mask(unsigned game, unsigned id, bool carried, uint8_t *directions);
 

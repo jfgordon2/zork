@@ -226,6 +226,8 @@ enum {
     ZORK3_ACTIVE_CELL = 88,            // the cell the Parapet's button last brought up
     ZORK3_DIRECT_OBJECT = 92,          // PRSO: the last command's direct object
     ZORK3_CLIFF_ROPE_LOWERED = 85,
+    ZORK3_PUZZLE_BLOCKS = 94,          // CPUVEC: the Royal Puzzle's squares, a table of words
+    ZORK3_PUZZLE_SQUARE = 106,         // CPHERE: the player's square there
     ZORK3_MIRROR_PANEL_OPEN = 107,     // the Hallway 169 panel
     ZORK3_MIRROR_HALLWAY = 139,        // the Hallway the mirror stands in
     ZORK3_OLD_MAN_AWAKE = 116,

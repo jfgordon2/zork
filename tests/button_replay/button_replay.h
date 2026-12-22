@@ -156,6 +156,8 @@ void check_compass_aliases(void);
 void check_lake_return_paths(void);
 void check_default_route_guidance(void);
 void check_vertical_route_capacity(void);
+void check_refused_stairs(void);
+void check_puzzle_ladder(void);
 void run_golden_trace(const char *path);
 #ifdef Z_MEMORY_AUDIT
 void run_memory_audit(void);
