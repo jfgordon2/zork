@@ -637,15 +637,52 @@ void check_prepared_menus(void) {
     finish_turn();
 }
 
+// A menu the route audit recorded opens whole, and settling changes nothing.
+static void expect_preview(unsigned object) {
+    Action first[MAX_ACTIONS];
+    pick_object(object);
+    require(nav.screen == VERBS && menu_filter_running && story_menu_filter_previewed(),
+            "a recorded menu was not previewed");
+    unsigned count = action_count;
+    for (unsigned i = 0; i < count; i++) first[i] = action_list[i];
+    render();
+    static Color opened[SCREEN_H][SCREEN_W];
+    for (int y = 0; y < SCREEN_H; y++)
+        for (int x = 0; x < SCREEN_W; x++) opened[y][x] = visual_qa_pixel(x, y);
+    for (unsigned n = 0; menu_filter_running && n < 2048; n++) step_primary_menu_filter();
+    require(!menu_filter_running && action_count == count, "settling a previewed menu changed its length");
+    for (unsigned i = 0; i < count; i++)
+        require(action_equal(first[i], action_list[i]), "settling a previewed menu changed a row");
+    render();
+    for (int y = 0; y < SCREEN_H; y++)
+        for (int x = 0; x < SCREEN_W; x++)
+            require(opened[y][x] == visual_qa_pixel(x, y), "settling a previewed menu redrew it differently");
+}
+
+void check_menu_previews(void) {
+    fixture = "menu previews";
+    restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/route-5-lit.sav");
+    expect_preview(120); // The gold machine's button.
+    // Whether the closed door offers Open depends on a hidden flag, so it may not guess.
+    back_out();
+    pick_object(ZORK3_WOODEN_DOOR_82);
+    require(menu_filter_running && !story_menu_filter_previewed(), "an uncertain menu was previewed");
+    start_story(0, 7);
+    send_command("open mailbox"); finish_turn();
+    send_command("take leaflet"); finish_turn();
+    expect_preview(76);
+    puts("Menu previews passed.");
+}
+
 void check_filter_finishes_while_picker_open(void) {
     fixture = "filter under picker";
     start_story(0, 7);
-    send_command("open mailbox");
-    finish_turn();
-    send_command("take leaflet");
-    finish_turn();
-    pick_object(76);
-    require(nav.screen == VERBS && menu_filter_running, "leaflet menu did not start filtering");
+    // The nest alone, in hand, is not a recorded menu, so its rows arrive in turn.
+    static const char *const walk[] = {"north", "north", "up", "take nest"};
+    for (unsigned i = 0; i < sizeof walk / sizeof *walk; i++) { send_command(walk[i]); finish_turn(); }
+    pick_object(135);
+    require(nav.screen == VERBS && menu_filter_running && !story_menu_filter_previewed(),
+            "nest menu did not start filtering");
     unsigned early_count = action_count, put_in = action_count;
     for (unsigned i = 0; i < action_count; i++)
         if (action_list[i].name && text_equal(action_list[i].name, "Put in...")) put_in = i;
@@ -665,8 +702,8 @@ void check_filter_finishes_while_picker_open(void) {
     unsigned frames = 0;
     for (; menu_filter_running && story_menu_filter_active() && frames < 2048; frames++) {
         step_primary_menu_filter();
-        require(!z_probe_menu_is_live(), "leaflet filter left live probe state");
-        require(z_probe_menu_state_is_base(), "leaflet filter left speculative story state");
+        require(!z_probe_menu_is_live(), "nest filter left live probe state");
+        require(z_probe_menu_state_is_base(), "nest filter left speculative story state");
         render();
         require(z_probe_menu_state_is_base(), "render exposed speculative story state");
     }
@@ -675,7 +712,7 @@ void check_filter_finishes_while_picker_open(void) {
     back_out();
     require(nav.screen == VERBS, "picker did not return to the action menu");
     require(action_count > early_count, "returned menu kept the early progressive list");
-    require(action_count == 6, "returned menu is not the full filtered list");
+    require(action_count == 7, "returned menu is not the full filtered list");
     bool light = false;
     unsigned put_in_final = action_count;
     for (unsigned i = 0; i < action_count; i++) {

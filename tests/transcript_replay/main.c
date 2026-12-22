@@ -214,16 +214,19 @@ int main(int argc, char **argv) {
     }
     run_game(0, 244, 350);
     audit_gallery_profile_gaps(0);
+    audit_gallery_save_profiles(0);
     audit_gallery_action_variants(0);
     audit_zork1_profile_branches();
     audit_damaged_equipment_profiles(0);
     run_game(1, 230, 400);
     audit_gallery_profile_gaps(1);
+    audit_gallery_save_profiles(1);
     audit_gallery_action_variants(1);
     audit_damaged_equipment_profiles(1);
     audit_balloon_wreck_profile();
     run_game(2, 46, 7);
     audit_gallery_profile_gaps(2);
+    audit_gallery_save_profiles(2);
     audit_gallery_action_variants(2);
     audit_damaged_equipment_profiles(2);
     audit_submerged_equipment_profiles();

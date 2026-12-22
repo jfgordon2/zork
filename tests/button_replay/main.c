@@ -167,6 +167,7 @@ int main(int argc, char **argv) {
     check_jewel_cage_pixels();
     check_verified_primary_menu();
     check_prepared_menus();
+    check_menu_previews();
     check_filter_finishes_while_picker_open();
     check_vertical_route_capacity();
     check_refused_stairs();

@@ -38,6 +38,7 @@ void story_menu_filter_batch_end(void);
 unsigned story_menu_filter_display(Action list[MAX_ACTIONS], unsigned capacity);
 void story_menu_filter_cancel(void);
 bool story_menu_filter_active(void);
+bool story_menu_filter_previewed(void);
 void story_menu_probe_begin(void);
 void story_menu_probe_end(void);
 void story_menu_probe_set_budget(unsigned budget);

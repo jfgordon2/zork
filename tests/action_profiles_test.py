@@ -39,6 +39,28 @@ def test_verified_vroutes_intersect():
     assert "{2, 194, 257, 0, 0, 1, 0x00000000u}," in text, text
 
 
+def test_previews_need_full_agreement():
+    key = "0\t10\t20\t10\t0\t00000000"
+    examine, take = "\tExamine\texamine\t-\t0", "\tTake\ttake\t-\t0"
+    more = "\tMore actions...\t-\t-\t8"
+    agreed = generate([key + "\t3" + examine + take + more] * 2)
+    assert "{0, 10, 20, 1, 10, 0," in agreed, agreed
+    assert "    {3, {0, 1, 2}}," in agreed, agreed
+    mixed = generate([key + "\t3" + examine + take + more, key + "\t2" + examine + more])
+    assert "{0, 10, 20, 0, 10, 0," in mixed, mixed
+    nothing = generate([key + "\t0"])
+    assert "{0, 10, 20, 0, 10, 0," in nothing, nothing
+
+
+def test_carried_previews_reach_other_rooms():
+    def row(room, *names):
+        return (f"0\t{room}\t20\t4\t1\t00000000\t{len(names)}" +
+                "".join(f"\t{name}\t{name.lower()}\t-\t0" for name in names))
+    assert "{0, 0, 20, 1, 4, 1," in generate([row(10, "Drop"), row(11, "Drop")])
+    assert "{0, 0, 20," not in generate([row(10, "Drop")])
+    assert "{0, 0, 20," not in generate([row(10, "Drop"), row(11, "Drop", "Shake")])
+
+
 def test_negative_fields_rejected():
     rows = [
         "-1\t0\t0\t0\t0\t00000000\t0",
@@ -110,6 +132,8 @@ def test_carried_lookup_requires_agreement_across_rooms():
 if __name__ == "__main__":
     test_mixed_vroute_drops_the_mask()
     test_verified_vroutes_intersect()
+    test_previews_need_full_agreement()
+    test_carried_previews_reach_other_rooms()
     test_negative_fields_rejected()
     test_verified_menu_requires_full_agreement()
     test_gazebo_table_only_probes_the_optional_take()

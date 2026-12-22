@@ -26,6 +26,7 @@ def main(source, destination, verb_def):
     object_masks = {}
     state_masks = {}
     state_row_masks = {}
+    state_menus = {}
     conflicting_states = set()
     vertical_route_masks = {}
     unverified_vertical_routes = set()
@@ -66,8 +67,9 @@ def main(source, destination, verb_def):
             object_key = (game, obj)
             object_masks[object_key] = object_masks.get(object_key, 0) | verb_mask
             state_key = (game, room, obj, parent, carried, attributes)
+            menu = tuple(tuple(row[at:at + 4]) for at in range(7, action_end, 4))
+            state_menus.setdefault(state_key, set()).add(menu)
             if (game, room, obj) in lookup_objects or carried:
-                menu = tuple(tuple(row[at:at + 4]) for at in range(7, action_end, 4))
                 if (game, room, obj) in lookup_objects:
                     verified_menus.setdefault(state_key, set()).add(menu)
                 if carried:
@@ -110,11 +112,34 @@ def main(source, destination, verb_def):
                 menus == {ordinary_bag_menu} for menus in states.values()):
             verified_menus.update(states)
 
+    # What to show while the filter is still working. A situation whose menu
+    # was recorded differently depends on hidden story flags, and gets menu 0:
+    # nothing to preview.
+    # A carried item whose menu was the same in every room it was recorded in is
+    # also listed under room 0, which no story uses, for the rooms it was not.
+    anywhere = {}
+    for (game, room, obj, parent, carried, attributes), variants in state_menus.items():
+        if carried:
+            anywhere.setdefault((game, 0, obj, parent, carried, attributes), []).append(variants)
+    for key, rooms in anywhere.items():
+        if len(rooms) >= 2 and len(set().union(*rooms)) == 1:
+            state_menus[key] = rooms[0]
+            state_masks[key] = object_masks[(key[0], key[2])]
+    preview_rows, preview_menus, state_previews = {}, {(): 0}, {}
+    for key, variants in sorted(state_menus.items()):
+        menu = min(variants) if len(variants) == 1 else ()
+        if len(menu) > 18:
+            menu = ()
+        rows = tuple(preview_rows.setdefault(row, len(preview_rows)) for row in menu)
+        state_previews[key] = preview_menus.setdefault(rows, len(preview_menus))
+    if len(preview_rows) > 256 or len(preview_menus) > 65535:
+        raise ValueError("too many preview rows or menus for their index types")
+
     lines = [
         "/* Generated from data/action-profiles.tsv by tools/action_profiles.py. */",
         "typedef struct { uint16_t game, object; uint32_t verbs; } ActionCandidateMask;",
         "typedef struct {",
-        "    uint16_t game, room, object;",
+        "    uint16_t game, room, object, preview;",
         "    uint8_t parent, carried;",
         "    uint32_t attributes, verbs;",
         "} ActionCandidateStateMask;",
@@ -136,7 +161,7 @@ def main(source, destination, verb_def):
         if key in conflicting_states:
             verbs = object_masks[(game, obj)]
         lines.append(
-            f"    {{{game}, {room}, {obj}, {parent}, {carried}, "
+            f"    {{{game}, {room}, {obj}, {state_previews[key]}, {parent}, {carried}, "
             f"0x{attributes:08x}u, 0x{verbs:08x}u}},"
         )
     lines.extend(["};", "static const ActionVerticalRouteMask action_vertical_route_masks[] = {"])
@@ -153,6 +178,17 @@ def main(source, destination, verb_def):
         f"#define ACTION_VERTICAL_ROUTE_MASK_COUNT {len(vertical_route_masks)}u",
         "",
     ])
+    def action_fields(row):
+        *names, kind = row
+        return ", ".join(["NULL" if value == "-" else json.dumps(value) for value in names] + [str(int(kind))])
+
+    lines.append("static const Action preview_menu_rows[] = {")
+    lines.extend(f"    {{{action_fields(row)}}}," for row in preview_rows)
+    if not preview_rows:
+        lines.append("    {0},")
+    lines.extend(["};", "static const struct { uint8_t count, rows[18]; } preview_menus[] = {"])
+    lines.extend(f"    {{{len(rows)}, {{{', '.join(map(str, rows)) or 0}}}}}," for rows in preview_menus)
+    lines.extend(["};", ""])
     lines.extend([
         "typedef struct {",
         "    uint16_t game, room, object;",
@@ -193,8 +229,7 @@ def main(source, destination, verb_def):
         lines.append(f"    {{{game}, {room}, {obj}, {parent}, {carried}, {len(menu)}, "
                      f"0x{attributes:08x}u, 0x{probe_rows:08x}u, (const Action[]){{")
         for name, verb, argument, kind in menu:
-            fields = ["NULL" if value == "-" else json.dumps(value) for value in (name, verb, argument)]
-            lines.append("        {" + ", ".join([*fields, str(int(kind))]) + "},")
+            lines.append("        {" + action_fields((name, verb, argument, kind)) + "},")
         lines.append("    }},")
     lines.extend(["    {0, 0, 0, 0, 0, 0, 0, 0, NULL},", "};", ""])
     pathlib.Path(destination).write_text("\n".join(lines), encoding="utf-8")

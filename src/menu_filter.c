@@ -170,8 +170,7 @@ bool find_action_vertical_route_mask(unsigned game, unsigned id, bool carried,
 // A missed key retains the broader per-object superset; a wholly unprofiled
 // object falls back to all candidate verbs. Route evidence must cover hidden
 // story-flag branches that can change actions without changing this key.
-MENU_FILTER_INTERNAL uint32_t find_action_candidate_mask(unsigned game, unsigned id, bool carried) {
-    unsigned room = z_global(Z_GLOBAL_LOCATION);
+static const ActionCandidateStateMask *find_action_state(unsigned game, unsigned room, unsigned id, bool carried) {
     unsigned parent = z_parent(id);
     uint32_t attributes = z_attr_mask(id);
     unsigned low = 0, high = sizeof(action_candidate_state_masks) /
@@ -195,9 +194,14 @@ MENU_FILTER_INTERNAL uint32_t find_action_candidate_mask(unsigned game, unsigned
         if (entry->game == game && entry->room == room && entry->object == id &&
             entry->parent == parent && entry->carried == (unsigned)carried &&
             entry->attributes == attributes)
-            return entry->verbs;
+            return entry;
     }
-    return find_action_object_candidate_mask(game, id);
+    return NULL;
+}
+
+MENU_FILTER_INTERNAL uint32_t find_action_candidate_mask(unsigned game, unsigned id, bool carried) {
+    const ActionCandidateStateMask *state = find_action_state(game, z_global(Z_GLOBAL_LOCATION), id, carried);
+    return state ? state->verbs : find_action_object_candidate_mask(game, id);
 }
 
 // Single-noun verbs probed for every object, in menu priority order. The
@@ -353,6 +357,7 @@ typedef struct {
     ActionStateSnapshot state;
     unsigned static_count, probe_count, candidate_count, cursor;
     uint32_t profiled_probe_rows;
+    unsigned preview; // preview_menus entry to show until the filter is done, or 0
     unsigned accepted_count, result_count;
     unsigned collapse_cursor, collapse_j, collapse_out;
     Action static_actions[MAX_ACTIONS];
@@ -884,6 +889,15 @@ bool story_menu_filter_begin(unsigned chapter, unsigned id, bool carried,
         count = copy_actions(list, profile->actions, profile->count);
         menu_filter.profiled_probe_rows = profile->probe_rows;
     }
+    const ActionCandidateStateMask *recorded = NULL;
+    if (!profile) recorded = find_action_state(chapter, z_global(Z_GLOBAL_LOCATION), id, carried);
+    // Room 0 holds the menus that were the same in every room.
+    if (!profile && !recorded && carried) recorded = find_action_state(chapter, 0, id, true);
+    // Nor may a recording stand in where the story reads a ladder's ways itself.
+    uint8_t ways;
+    bool story_ways = !carried && is_stair_or_ladder(id) && story_rules(chapter)->vertical_exits &&
+                      story_rules(chapter)->vertical_exits(z_global(Z_GLOBAL_LOCATION), &ways);
+    if (recorded && !story_ways) menu_filter.preview = recorded->preview;
     menu_filter.has_menu = count && list[count - 1].kind == SHOW_CATEGORIES;
     if (menu_filter.has_menu) count--;
     if (count > MAX_ACTIONS) count = MAX_ACTIONS;
@@ -906,6 +920,10 @@ bool story_menu_filter_begin(unsigned chapter, unsigned id, bool carried,
 }
 
 bool story_menu_filter_active(void) { return menu_filter.active; }
+
+// The menu audit always found the same menu in this situation, so it is shown
+// whole at once. A hidden story flag may still differ: the filter has the last word.
+bool story_menu_filter_previewed(void) { return menu_filter.active && menu_filter.preview; }
 
 void story_menu_filter_batch_begin(void) { z_probe_menu_set_hot(true); }
 void story_menu_filter_batch_end(void) {
@@ -944,6 +962,11 @@ unsigned story_menu_filter_display(Action list[MAX_ACTIONS], unsigned capacity) 
         return n;
     }
     unsigned n = 0;
+    if (menu_filter.preview) {
+        for (; n < preview_menus[menu_filter.preview].count && n < capacity; n++)
+            list[n] = preview_menu_rows[preview_menus[menu_filter.preview].rows[n]];
+        return n;
+    }
     unsigned limit = menu_filter.has_menu && capacity ? capacity - 1 : capacity;
     // Unprocessed static candidates stay visible until their probe returns.
     for (unsigned i = 0; i < menu_filter.static_count && n < limit; i++) {

@@ -155,22 +155,28 @@ static const PathBlocker zork3_path_blockers[] = {
     {ZORK3_SIDE_ROOM_ALT, ZORK3_STEEL_DOOR, PATH_BIT(GRAPH_DIR_EAST), "Closed"},
 };
 
-// The mirror box stands in the hallway between these two. Lengthwise it shows
-// its wooden end and leaves room to pass; turned, its mirrors fill the hallway.
+// The mirror box stands in one of the hallways that run north from the Beam
+// Room. Lengthwise it shows its wooden end and leaves room to pass; turned, its
+// mirrors fill the hallway.
 static const char *mirror_refusal(unsigned room, unsigned direction) {
-    if (z_global(ZORK3_MIRROR_HALLWAY) != ZORK3_HALLWAY_113) return NULL;
-    unsigned angle = z_global(ZORK3_MIRROR_ANGLE);
-    bool turned = angle % 180 != 0;
-    bool ahead = room == ZORK3_HALLWAY_169 ? direction == GRAPH_DIR_NORTH
-                                           : room == ZORK3_GUARDIANS_SOUTH && direction == GRAPH_DIR_SOUTH;
-    if (ahead) {
-        if (!turned) return "Wall";
-        bool panel_side = room == ZORK3_HALLWAY_169 ? angle > 180 : angle < 180;
-        return panel_side && z_global(ZORK3_MIRROR_PANEL_OPEN) ? NULL : "Mirror";
+    static const uint8_t hallways[] = {
+        ZORK3_BEAM_ROOM, ZORK3_HALLWAY_169, ZORK3_HALLWAY_113, ZORK3_GUARDIANS_SOUTH,
+        ZORK3_GUARDIANS_HALL, ZORK3_GUARDIANS_NORTH, ZORK3_DUNGEON_ENTRANCE};
+    bool north = direction == GRAPH_DIR_NORTH || direction == GRAPH_DIR_NORTHEAST || direction == GRAPH_DIR_NORTHWEST;
+    bool south = direction == GRAPH_DIR_SOUTH || direction == GRAPH_DIR_SOUTHEAST || direction == GRAPH_DIR_SOUTHWEST;
+    // Some exits at either end go around the mirror's hallways instead.
+    if ((!north && !south) || fixed_exit_destination(room, direction)) return NULL;
+    unsigned next = 0;
+    for (unsigned i = 1; i < sizeof hallways; i++) {
+        if (north && hallways[i - 1] == room) next = hallways[i];
+        if (south && hallways[i] == room) next = hallways[i - 1];
     }
-    bool past = room == ZORK3_HALLWAY_169 &&
-                (direction == GRAPH_DIR_NORTHEAST || direction == GRAPH_DIR_NORTHWEST);
-    return past && turned ? "Mirror" : NULL;
+    if (!next || z_global(ZORK3_MIRROR_HALLWAY) != next) return NULL;
+    unsigned angle = z_global(ZORK3_MIRROR_ANGLE);
+    bool ahead = direction == GRAPH_DIR_NORTH || direction == GRAPH_DIR_SOUTH;
+    if (angle % 180 == 0) return ahead ? "Wall" : NULL;
+    bool panel_side = north ? angle > 180 : angle < 180;
+    return ahead && panel_side && z_global(ZORK3_MIRROR_PANEL_OPEN) ? NULL : "Mirror";
 }
 
 static const char *zork3_path_refusal(unsigned room, unsigned direction) {
