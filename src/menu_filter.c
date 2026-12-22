@@ -131,10 +131,12 @@ unsigned story_verified_primary_menu(unsigned game, unsigned id, bool carried,
 }
 
 // Route masks are generated from interpreter probes over the full route audit.
-// Unknown states retain the existing explicit-exit fallback.
+// A story that can read the exit from its own state answers first. Unknown
+// states retain the existing explicit-exit fallback.
 bool find_action_vertical_route_mask(unsigned game, unsigned id, bool carried,
                                      uint8_t *directions) {
     unsigned room = z_global(Z_GLOBAL_LOCATION);
+    if (!carried && story_rules(game)->vertical_exits && story_rules(game)->vertical_exits(room, directions)) return true;
     unsigned parent = z_parent(id);
     uint32_t attributes = z_attr_mask(id);
     unsigned low = 0, high = ACTION_VERTICAL_ROUTE_MASK_COUNT;

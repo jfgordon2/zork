@@ -1577,6 +1577,39 @@ void check_refused_stairs(void) {
     expect_stairs(ZORK1_STAIRS, false, false, "up", "doesn't look like he'll let you past");
 }
 
+// The Royal Puzzle's ladder leads up only once its block stands beside the opening.
+void check_puzzle_ladder(void) {
+    static const char *const moves[] = {
+        "push east wall", "south", "southwest", "push south wall", "east", "east", "push south wall", "north",
+        "north", "east", "push south wall", "take book", "push south wall", "east", "northeast",
+        "push west wall", "push west wall", "push west wall", "push west wall", "northeast", "northeast",
+        "north", "push east wall", "southwest", "south", "southeast", "northeast", "north", "push west wall",
+        "northwest", "push south wall", "push south wall", "west", "northwest", "northwest", "push south wall",
+        "southeast", "southeast", "southeast", "northeast", "push west wall", "push west wall", "southwest",
+        "push north wall", "push north wall", "push north wall", "northwest",
+    };
+    fixture = "puzzle ladder";
+    restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/puzzle-initial.sav");
+    unsigned useless = 0;
+    for (unsigned i = 0; i < sizeof moves / sizeof *moves; i++) {
+        for (unsigned t = 0; t < here.nearby.count; t++) {
+            if (here.nearby.id[t] != ZORK3_LADDER) continue;
+            expect_stairs(ZORK3_LADDER, false, false, NULL, NULL);
+            useless++;
+        }
+        send_command(moves[i]);
+        finish_turn();
+        require(here.room_object == ZORK3_ROYAL_PUZZLE_ROOM, "the walk left the puzzle early");
+    }
+    require(useless, "the walk never passed the ladder");
+    expect_stairs(ZORK3_LADDER, true, false, NULL, NULL);
+    pick_object(ZORK3_LADDER);
+    choose_verb("up");
+    finish_command("up");
+    require(here.room_object == ZORK3_PUZZLE_ENTRANCE_ALT && text_has(response, "With the help of the ladder"),
+            "the ladder did not lead out of the puzzle");
+}
+
 void check_characters_focus_first(void) {
     static const char *const way[] = {
         "north", "east", "open window", "enter house", "west", "take lamp", "move rug",

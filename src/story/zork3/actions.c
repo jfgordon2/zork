@@ -123,12 +123,24 @@ static const OwnReply zork3_own_replies[] = {
     {ZORK3_CHEST, "tie", "to"},
 };
 
+// The Royal Puzzle's ladder leads out only from the square under the opening,
+// with the block that carries it alongside. Both are hidden from the profile.
+static bool zork3_vertical_exits(unsigned room, uint8_t *directions) {
+    enum { UNDER_OPENING = 1, BESIDE_OPENING = 2, LADDER_BLOCK = 0xFFFE };
+    if (room != ZORK3_ROYAL_PUZZLE_ROOM) return false;
+    const uint8_t *beside = z_dynamic() + z_global(ZORK3_PUZZLE_BLOCKS) + 2 * BESIDE_OPENING;
+    bool out = z_global(ZORK3_PUZZLE_SQUARE) == UNDER_OPENING && (beside[0] << 8 | beside[1]) == LADDER_BLOCK;
+    *directions = out ? VERTICAL_ROUTE_UP : 0;
+    return true;
+}
+
 static const KeptStairs zork3_kept_stairs[] = {
     {ZORK3_AQUEDUCT_VIEW, "down"}, // The drop would be fatal.
     {ZORK3_ENDLESS_STAIR, "up"},   // The stairs are endless.
 };
 
 const StoryActions zork3_actions = {
+    .vertical_exits = zork3_vertical_exits,
     .kept_stairs = zork3_kept_stairs,
     .kept_stair_count = sizeof(zork3_kept_stairs) / sizeof(*zork3_kept_stairs),
     .own_replies = zork3_own_replies,

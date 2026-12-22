@@ -14,7 +14,6 @@ enum {
     MAX_NOUN_WORDS = 8,
     ACTION_REFERENCE_PROBE_BUDGET = 20000
 };
-enum { VERTICAL_ROUTE_UP = 1, VERTICAL_ROUTE_DOWN = 2 };
 // The verbs in action_probe_verbs.def.
 enum { MENU_FILTER_PROBES = 32 };
 
