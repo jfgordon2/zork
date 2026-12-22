@@ -15,9 +15,11 @@ static void zork1_reset(void) {
 
 static bool zork1_watches(unsigned room) { return room == ZORK1_TROLL_ROOM; }
 
+static const SightPhrase phrases[] = {SIGHT_PHRASE("carcass has disappeared.")};
+
 static void zork1_observe(unsigned room, const char *line) {
     (void)room;
-    if (text_has(line, "carcass has disappeared.")) troll_disappeared = true;
+    if (text_has(line, phrases[0].text)) troll_disappeared = true;
 }
 
 enum { TROLL_GONE = 1, CLUE_READ = 2 };
@@ -32,6 +34,7 @@ static void zork1_restore(uint32_t bits) {
 }
 
 const StorySights zork1_sights = {
+    .phrases = phrases, .phrase_count = sizeof(phrases) / sizeof(*phrases),
     .reset = zork1_reset, .watches = zork1_watches, .observe = zork1_observe,
     .save = zork1_save, .restore = zork1_restore,
 };
