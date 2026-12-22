@@ -126,6 +126,7 @@ const StoryScreens zork2_screens = {
     .path_blockers = zork2_path_blockers,
     .path_blocker_count = sizeof zork2_path_blockers / sizeof *zork2_path_blockers,
     .won_title = "Zork II complete",
+    .lost_title = "Zork II ended",
     .dark_scene = zork2_dark_scene,
     .animation_stage = zork2_animation_stage,
     .room_label = zork2_room_label,

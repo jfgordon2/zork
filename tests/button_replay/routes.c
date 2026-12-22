@@ -190,8 +190,8 @@ void run_route(unsigned game, const char *route, unsigned seed,
     require(!story_next_steps(leftover), "a Next steps suggestion outlasted the puzzle it describes");
     require(suggested_turns * 3 >= turns, "Next steps had suggestions on too few turns of the route");
     if (game == 0) require(checked_thief_hit && checked_thief_defeat, "replay did not verify thief combat cues");
+    require(status.successful_ending, "the ending was not a win");
     if (game == 2) {
-        require(status.successful_ending, "Zork III successful ending did not appear");
         require(read_plaque, "Zork III route did not read the plaque");
     }
     fprintf(summary, "Zork %u %sbutton replay passed (%u commands, score %u).\n",
@@ -693,6 +693,7 @@ void check_safe_blast(void) {
             "waiting by the fuse did not cause the expected death");
     require(audio_take_story_cue() == AUDIO_CUE_DEATH, "the fatal blast did not play the death cue");
     // Blown up beside it, the brick leaves the safe shut on the crown.
+    read_death_reply();
     require(nav.screen == DEAD_END && !z_attr(ZORK2_BOX, ATTR_OPEN), "the blast that left the safe shut showed no alert");
     continue_past_dead_end();
 
@@ -1213,6 +1214,7 @@ void check_ghost_altar_guidance(void) {
             !here.dark && !z_child(chapters[0].player) && !z_global(ZORK1_DOME_ROPE_TIED),
             "jumping from the Dome Room did not make the player a ghost");
     // Without Forgiving deaths, the death's 10 points leave 350 out of reach.
+    read_death_reply();
     continue_past_dead_end();
     for (unsigned i = 0; i < before_death.count; i++) {
         unsigned item = before_death.id[i];

@@ -164,6 +164,7 @@ const StoryScreens zork1_screens = {
     .path_blockers = zork1_path_blockers,
     .path_blocker_count = sizeof zork1_path_blockers / sizeof *zork1_path_blockers,
     .won_title = "Zork I complete",
+    .lost_title = "Zork I ended",
     .ending_scene = zork1_barrow_finished,
     .ending_title = "Inside the Barrow",
     .room_label = zork1_room_label,

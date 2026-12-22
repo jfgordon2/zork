@@ -30,8 +30,7 @@ typedef struct {
 } MapPassage;
 
 typedef struct StoryScreens {
-    // The story screen's title when the game is over: won, or else lost
-    // (lost_title NULL: the story only ends by winning).
+    // The story screen's title when the game is over: won, or else lost.
     const char *won_title, *lost_title;
     // A closing scene drawn without the room's details or exits (Zork I's barrow),
     // and the title it shows.

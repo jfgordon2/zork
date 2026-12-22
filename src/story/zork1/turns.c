@@ -88,7 +88,8 @@ const char *zork1_dead_end(uint64_t *seen, uint64_t alerted, uint64_t *kind) {
     // ringing the bell drops the candles and puts them out, so they are lit
     // again from a match during the ceremony. A count of 1 is already empty.
     // Bits: 1 the death penalty, 2 << i treasure i, 1 << 20 to 1 << 25 the
-    // exorcism, 1 << 26 to 1 << 31 the tools, 1 << 32 the troll, 1 << 33 the egg, 1 << 34 light for the torch, 1 << 35 the boat's patch.
+    // exorcism, 1 << 26 to 1 << 31 the tools, 1 << 32 the troll, 1 << 33 the egg, 1 << 34 light for the torch, 1 << 35 the boat's patch,
+    // 1 << 36 the boat, 1 << 37 the garlic.
     enum { EXORCISM_LOST = 1u << 20, CANDLES_BURNED = 1u << 24, MATCHES_GONE = 1u << 25 };
     static const uint8_t supplies[] = {ZORK1_BRASS_BELL, ZORK1_BLACK_BOOK, ZORK1_CANDLES, ZORK1_MATCHBOOK};
     bool exorcism_due = !z_global(ZORK1_HADES_CLEARED);
@@ -143,6 +144,22 @@ const char *zork1_dead_end(uint64_t *seen, uint64_t alerted, uint64_t *kind) {
         object_in_play(ZORK1_PUNCTURED_BOAT) && !z_attr(ZORK1_RED_BUOY, ZORK1_ATTR_TOUCHED)) {
         *kind = BOAT_UNPATCHED;
         return "Nothing left to patch the boat";
+    }
+    // Only the boat reaches the buoy on the river, whether folded, inflated or
+    // punctured. It burns.
+    enum { BOAT_LOST = 1ull << 36, GARLIC_LOST = 1ull << 37 };
+    if (object_in_play(ZORK1_MAGIC_BOAT) || object_in_play(ZORK1_PILE_OF_PLASTIC) || object_in_play(ZORK1_PUNCTURED_BOAT))
+        *seen |= BOAT_LOST;
+    else if ((*seen & BOAT_LOST) && !(alerted & BOAT_LOST) && !z_attr(ZORK1_RED_BUOY, ZORK1_ATTR_TOUCHED)) {
+        *kind = BOAT_LOST;
+        return lost_for_good(0, ZORK1_MAGIC_BOAT);
+    }
+    // The bat carries off anyone without garlic, and the thief leaves its room
+    // alone, so nothing else brings out the jade.
+    if (!(alerted & GARLIC_LOST) && lost_since_seen(ZORK1_GARLIC, seen, GARLIC_LOST) &&
+        room_of(ZORK1_JADE_FIGURINE) == ZORK1_BAT_ROOM && z_global(Z_GLOBAL_LOCATION) != ZORK1_BAT_ROOM) {
+        *kind = GARLIC_LOST;
+        return lost_for_good(0, ZORK1_GARLIC);
     }
     static const uint8_t tools[] = {ZORK1_SCREWDRIVER, ZORK1_COAL, ZORK1_SHOVEL, ZORK1_AIR_PUMP, ZORK1_WRENCH, ZORK1_ROPE};
     for (unsigned i = 0; i < sizeof tools; i++) {

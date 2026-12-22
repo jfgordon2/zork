@@ -276,6 +276,13 @@ void continue_past_dead_end(void) {
     expect_screen(EXPLORE);
 }
 
+// Reads a death the last command caused, through to the alert that follows it.
+void read_death_reply(void) {
+    expect_screen(DEATH_REPLY);
+    for (unsigned i = 0; i < page_count && nav.screen == DEATH_REPLY; i++) tap_button('a');
+    expect_screen(DEAD_END);
+}
+
 void expect_screen(Screen expected) {
     require(nav.screen == expected, "unexpected screen after button press");
 }
