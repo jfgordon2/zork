@@ -245,10 +245,34 @@ static void normalize_full_action_reply(const char *reply, char *out, unsigned c
     out[used] = 0;
 }
 
+static bool qa_record_new_menus_only;
+
+static uint32_t qa_attributes(unsigned object) {
+    uint32_t attributes = 0;
+    for (unsigned i = 0; i < 32; i++) if (z_attr(object, i)) attributes |= 1u << i;
+    return attributes;
+}
+
+// A recording of the object as it stands: any one, or the one with these actions.
+static QAActionProfile *qa_recorded_profile(unsigned room_id, unsigned object, bool carried,
+                                            const uint32_t *actions) {
+    uint32_t attributes = qa_attributes(object);
+    for (unsigned i = 0; i < qa_action_profile_count; i++) {
+        QAActionProfile *old = &qa_action_profiles[i];
+        if (old->game == chapter && old->room == room_id && old->object == object &&
+            old->parent == z_parent(object) && old->carried == carried &&
+            old->attributes == attributes && (!actions || old->actions == *actions)) return old;
+    }
+    return NULL;
+}
+
+// Once for each room an object is met in, and again in each new state there:
+// a door that is now open, or a lamp that is now lit.
 void audit_default_action_menu(unsigned room_id, unsigned object, bool carried) {
     bool *checked = carried ? &qa_carried_action_menu_checked[chapter][room_id][object]
                             : &qa_action_menu_checked[chapter][room_id][object];
-    if (*checked) return;
+    bool recorded = qa_recorded_profile(room_id, object, carried, NULL);
+    if (*checked && recorded) return;
     *checked = true;
 
     Action actions[MAX_ACTIONS], proposed[MAX_ACTIONS];
@@ -283,28 +307,17 @@ void audit_default_action_menu(unsigned room_id, unsigned object, bool carried) 
         if (!action_list_has(proposed, before, actions[i].name)) qa_fast_discovered_actions++;
     }
 
-    uint32_t attributes = 0;
-    for (unsigned i = 0; i < 32; i++) if (z_attr(object, i)) attributes |= 1u << i;
     QAActionProfile profile = {
         (uint16_t)room_id, (uint16_t)object, z_parent(object), (uint8_t)chapter,
-        (uint8_t)carried, attributes, qa_profile_actions_hash(actions, count)
+        (uint8_t)carried, qa_attributes(object), qa_profile_actions_hash(actions, count)
     };
-    bool profile_found = false;
-    for (unsigned i = 0; i < qa_action_profile_count; i++) {
-        QAActionProfile old = qa_action_profiles[i];
-        if (old.game == profile.game && old.room == profile.room && old.object == profile.object &&
-            old.parent == profile.parent && old.carried == profile.carried &&
-            old.attributes == profile.attributes) {
-            profile_found = true;
-            if (old.actions != profile.actions) qa_action_profile_conflicts++;
-            break;
-        }
-    }
-    if (!profile_found) {
+    bool repeated = qa_recorded_profile(room_id, object, carried, &profile.actions);
+    if (!repeated) {
+        if (recorded) qa_action_profile_conflicts++;
         assert(qa_action_profile_count < sizeof(qa_action_profiles) / sizeof(qa_action_profiles[0]));
         qa_action_profiles[qa_action_profile_count++] = profile;
     }
-    qa_dump_action_profile(room_id, object, carried, actions, count);
+    if (!repeated || !qa_record_new_menus_only) qa_dump_action_profile(room_id, object, carried, actions, count);
 
     bool has_menu = count && actions[count - 1].kind == SHOW_CATEGORIES;
     if (has_menu)
@@ -361,6 +374,18 @@ void audit_default_action_menu(unsigned room_id, unsigned object, bool carried) 
         qa_action_command_checks++;
     }
     assert(has_examine);
+}
+
+// Audits the menu even in a state already recorded, since a hidden story flag can
+// change it, but records it only if it is new. Stairs are left to the routes:
+// the way they lead can change with the same hidden flags.
+void audit_saved_action_menu(unsigned room_id, unsigned object, bool carried) {
+    if (qa_is_vertical_target(object)) return;
+    if (carried) qa_carried_action_menu_checked[chapter][room_id][object] = false;
+    else qa_action_menu_checked[chapter][room_id][object] = false;
+    qa_record_new_menus_only = true;
+    audit_default_action_menu(room_id, object, carried);
+    qa_record_new_menus_only = false;
 }
 
 void audit_enter_exit_menu(unsigned object) {

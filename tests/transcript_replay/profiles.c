@@ -1,5 +1,7 @@
 #include "transcript_replay.h"
 
+#include <glob.h>
+
 static void restore_profile_checkpoint(unsigned game, const char *path) {
     static uint8_t sram[SRAM_SIZE];
     FILE *save = fopen(path, "rb");
@@ -289,4 +291,32 @@ void audit_gallery_profile_gaps(unsigned game) {
         checked++;
     }
     printf("Zork %u gallery profile gaps: %u saved target states checked.\n", game + 1, checked);
+}
+
+// Every target in every gallery save, for the states the routes pass by: a
+// museum door still closed, or a room before its treasure is taken.
+void audit_gallery_save_profiles(unsigned game) {
+    static const struct { unsigned game; const char *saves; } folders[] = {
+        {0, "route-data/zork-i-mine-audit/*.sav"}, {1, "route-data/zork-ii-art/re-audit/*.sav"},
+        {1, "route-data/zork-ii-finish/re-audit/*.sav"}, {2, "route-data/zork-iii-audit/*.sav"},
+    };
+    unsigned checked = 0;
+    for (unsigned i = 0; i < sizeof folders / sizeof *folders; i++) {
+        if (folders[i].game != game) continue;
+        char pattern[160];
+        snprintf(pattern, sizeof pattern, "qa/mgba-room-gallery/%s", folders[i].saves);
+        glob_t saves; // Sorted, so the audit's order never depends on the disk.
+        assert(!glob(pattern, 0, NULL, &saves) && saves.gl_pathc);
+        for (size_t save = 0; save < saves.gl_pathc; save++) {
+            restore_profile_checkpoint(game, saves.gl_pathv[save]);
+            Targets nearby, bag;
+            story_targets(game, &nearby, &bag);
+            unsigned room = z_global(0);
+            for (unsigned t = 0; t < nearby.count; t++) audit_saved_action_menu(room, nearby.id[t], false);
+            for (unsigned t = 0; t < bag.count; t++) audit_saved_action_menu(room, bag.id[t], true);
+            checked++;
+        }
+        globfree(&saves);
+    }
+    printf("Zork %u gallery saves: every menu in %u saves checked.\n", game + 1, checked);
 }

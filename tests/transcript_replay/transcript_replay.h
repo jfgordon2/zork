@@ -62,6 +62,7 @@ extern bool qa_carried_action_menu_checked[QA_CHAPTERS][256][512];
 extern FILE *qa_action_profile_output;
 extern bool qa_profile_vertical_routes;
 void audit_default_action_menu(unsigned room_id, unsigned object, bool carried);
+void audit_saved_action_menu(unsigned room_id, unsigned object, bool carried);
 void audit_enter_exit_menu(unsigned object);
 void audit_inout_object(unsigned room_id, unsigned object);
 void audit_room_inout(unsigned room_id, const Targets *targets);
@@ -78,6 +79,7 @@ void report_scene_audits(void);
 
 // profiles.c: audits that restore saved checkpoints.
 void audit_gallery_profile_gaps(unsigned game);
+void audit_gallery_save_profiles(unsigned game);
 void audit_gallery_action_variants(unsigned game);
 void audit_zork1_profile_branches(void);
 void audit_damaged_equipment_profiles(unsigned game);

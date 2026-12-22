@@ -282,6 +282,7 @@ void check_layout_pixels(void);
 void check_jewel_cage_pixels(void);
 void check_verified_primary_menu(void);
 void check_prepared_menus(void);
+void check_menu_previews(void);
 void check_filter_finishes_while_picker_open(void);
 void check_dpad_repeat_across_screen(void);
 

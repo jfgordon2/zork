@@ -1026,12 +1026,15 @@ static bool finish_sentence(void) {
     return true;
 }
 
+// The open menu is still being worked out, with rows that may yet come or go.
+static bool menu_unsettled(void) { return menu_filter_running && !story_menu_filter_previewed(); }
+
 static bool build_menu_sentence(void) {
     char noun[Z_NAME_MAX], line[COMMAND_SIZE];
     Action action = pending_action;
     sentence.before[0] = sentence.live[0] = sentence.after[0] = 0;
     sentence.open = false;
-    if (menu_filter_running) return false;
+    if (menu_unsettled()) return false;
     story_parser_noun(action_object, noun);
     switch (nav.screen) {
         case VERBS:
@@ -1084,7 +1087,7 @@ static void draw_drawer(void) {
         case NEARBY: title_text = "Nearby objects"; break;
         case VERBS:
             story_name(here.chapter, action_object, object);
-            if (menu_filter_running) append_text(object, sizeof(object), " ...");
+            if (menu_unsettled()) append_text(object, sizeof(object), " ...");
             title_text = object;
             break;
         case GROUP: story_name(here.chapter, action_object, object); title_text = object; break;

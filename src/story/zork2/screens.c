@@ -113,10 +113,11 @@ static const PathBlocker zork2_path_blockers[] = {
     {ZORK2_MENHIR_ROOM, ZORK2_MENHIR_84, PATH_BIT(GRAPH_DIR_SOUTHWEST), "Menhir"},
 };
 
-// The story only mentions the mooring to a player sitting in the basket.
+// A moored balloon keeps a player sitting in its basket from going anywhere.
 static const char *zork2_path_refusal(unsigned room, unsigned direction) {
+    (void)direction;
     bool ledge = room == ZORK2_NARROW_LEDGE || room == ZORK2_WIDE_LEDGE;
-    return ledge && direction == GRAPH_DIR_WEST && z_global(ZORK2_BALLOON_TIED) &&
+    return ledge && z_global(ZORK2_BALLOON_TIED) &&
            z_parent(chapters[1].player) == ZORK2_BALLOON ? "Tied" : NULL;
 }
 

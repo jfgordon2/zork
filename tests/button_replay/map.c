@@ -893,6 +893,15 @@ void check_path_refusals(void) {
         restore_checkpoint(2, save);
         expect_refusal(refused[i].direction, refused[i].label, refused[i].command, refused[i].reply);
     }
+    // The box can be pushed along the hallways, and blocks whichever it stands in.
+    restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/route-160-lit.sav");
+    static const char *const push[] = {"lift short pole", "push black panel", "push black panel", "lower short pole",
+                                       "push mahogany panel", "push pine panel", "out"};
+    for (unsigned i = 0; i < sizeof push / sizeof *push; i++) { send_command(push[i]); finish_turn(); }
+    require(here.room_object == ZORK3_HALLWAY_113, "the mirror box did not let the player out behind it");
+    expect_no_refusal(GRAPH_DIR_NORTH, "Wall");
+    expect_no_refusal(GRAPH_DIR_SOUTHEAST, "Mirror");
+    expect_refusal(GRAPH_DIR_SOUTH, "Wall", "south", "wooden wall blocking your way");
     // The hole is clear in the present, until the puzzle's blocks are moved.
     restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/route-143-lit.sav");
     expect_no_refusal(GRAPH_DIR_DOWN, "Sandstone");
@@ -904,6 +913,7 @@ void check_path_refusals(void) {
         expect_no_refusal(GRAPH_DIR_WEST, "Tied");
         send_command("tie braided wire to hook"); finish_turn();
         expect_refusal(GRAPH_DIR_WEST, "Tied", "west", "tied to the ledge");
+        if (i == 1) expect_refusal(GRAPH_DIR_SOUTH, "Tied", "south", "tied to the ledge");
         send_command("leave basket"); finish_turn();
         expect_no_refusal(GRAPH_DIR_WEST, "Tied");
     }

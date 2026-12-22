@@ -167,12 +167,15 @@ static bool in_view(unsigned object) {
     return false;
 }
 
+// Why the story turns the player back before the exit's own dangers matter.
+static const char *path_refusal(unsigned direction) {
+    return direction < GRAPH_DIR_OTHER && !here.dark && screens()->path_refusal
+        ? screens()->path_refusal(here.room_object, direction) : NULL;
+}
+
 // What the player can see stopping them at an exit the story refuses for now.
 // NULL when it is open, or when only the story knows why it is not.
 static const char *path_blocker(unsigned direction) {
-    const char *refusal = !here.dark && screens()->path_refusal
-        ? screens()->path_refusal(here.room_object, direction) : NULL;
-    if (refusal) return refusal;
     const uint8_t *exit;
     size_t size = z_property(here.room_object, path_properties[direction], &exit);
     if (size == EXIT_DOOR) return !z_attr(exit[1], ATTR_OPEN) && in_view(exit[1]) ? "Closed" : NULL;
@@ -218,7 +221,8 @@ void draw_path_marks(unsigned direction, int y, unsigned route_direction, unsign
     else if (direction == back_direction) label(110, y, "Way back", UI_BACK);
     unsigned fixed = direction == PATH_COMMAND ? command_exit(here.chapter, here.room_object, NULL, NULL)
                                                : fixed_exit_destination(here.room_object, direction);
-    const char *restriction = path_restriction(here.chapter, here.room_object, direction, fixed);
+    const char *restriction = path_refusal(direction);
+    if (!restriction) restriction = path_restriction(here.chapter, here.room_object, direction, fixed);
     if (restriction) label(165, y, restriction, UI_WARNING);
     // A command exit has no exit property to warn about or to be unsure of.
     if (restriction || direction >= GRAPH_DIR_OTHER) return;
