@@ -17,13 +17,30 @@ unsigned zork3_turn_events(unsigned before, unsigned after, const char *response
 
 static bool strange_key_stranded(void);
 
+// The Royal Puzzle's only way out is up the ladder block once it is beside the
+// opening. A search of every position the player can reach found no way out of
+// any with that block on one of these squares, numbered from 1 by rows of six.
+// Other positions are lost too, but telling which takes the whole search.
+static bool puzzle_ladder_stuck(void) {
+    enum { SQUARES = 36, LADDER_BLOCK = 0xfffe };
+#define SQUARE(n) (1ull << (n))
+    static const uint64_t stuck = SQUARE(1) | SQUARE(4) | SQUARE(5) | SQUARE(6) | SQUARE(7) | SQUARE(12) | SQUARE(13) |
+        SQUARE(18) | SQUARE(19) | SQUARE(24) | SQUARE(25) | SQUARE(26) | SQUARE(30) | SQUARE(33) | SQUARE(34) | SQUARE(35);
+#undef SQUARE
+    if (z_global(Z_GLOBAL_LOCATION) != ZORK3_ROYAL_PUZZLE_ROOM) return false;
+    const uint8_t *blocks = z_dynamic() + z_global(ZORK3_PUZZLE_BLOCKS);
+    for (unsigned square = 1; square <= SQUARES; square++)
+        if ((blocks[2 * square] << 8 | blocks[2 * square + 1]) == LADDER_BLOCK) return (stuck >> square) & 1;
+    return false;
+}
+
 // To become the Dungeon Master the player needs his costume: the hood and
 // cloak, the amulet and ring, the key, the wooden staff and the lore book.
 // The flaming pit takes whatever is thrown in for good, and attacking the man
 // at the cliff with the sword breaks the staff. seen holds a bit for each piece
 // found in play since the game started or was restored.
 // Bits: 1 stranded key, 2 broken staff, 4 << i costume piece i, 1 << 12 and
-// 1 << 13 the light, 1 << 14 the waybread, 1 << 15 the cell.
+// 1 << 13 the light, 1 << 14 the waybread, 1 << 15 the cell, 1 << 16 the puzzle.
 const char *zork3_dead_end(uint64_t *seen, uint64_t alerted, uint64_t *kind) {
     static const uint8_t costume[] = {ZORK3_HOOD, ZORK3_CLOAK, ZORK3_GOLDEN_AMULET, ZORK3_GOLDEN_RING,
                                       ZORK3_STRANGE_KEY, ZORK3_WOODEN_STAFF, ZORK3_ANCIENT_BOOK};
@@ -53,10 +70,11 @@ const char *zork3_dead_end(uint64_t *seen, uint64_t alerted, uint64_t *kind) {
         *kind = NO_LIGHT;
         return "No light source left";
     }
-    // The old man opens the secret door only for the waybread, and leaves
-    // once he has it.
+    // The old man opens the secret door only for the waybread. The door is
+    // hidden until he does, whether or not he has come to the room yet.
     enum { WAYBREAD = 1u << 14, SEALED_CELL = 1u << 15 };
-    if (!(alerted & WAYBREAD) && lost_since_seen(ZORK3_WAYBREAD, seen, WAYBREAD) && object_in_play(ZORK3_OLD_MAN)) {
+    if (!(alerted & WAYBREAD) && lost_since_seen(ZORK3_WAYBREAD, seen, WAYBREAD) &&
+        z_attr(ZORK3_ENGRAVINGS_SECRET_DOOR, ZORK3_ATTR_INVISIBLE)) {
         *kind = WAYBREAD;
         return lost_for_good(2, ZORK3_WAYBREAD);
     }
@@ -65,6 +83,11 @@ const char *zork3_dead_end(uint64_t *seen, uint64_t alerted, uint64_t *kind) {
     if (!(alerted & SEALED_CELL) && z_global(Z_GLOBAL_LOCATION) == ZORK3_PRISON_CELL_ISOLATED) {
         *kind = SEALED_CELL;
         return "Sealed in the wrong cell";
+    }
+    enum { PUZZLE_STUCK = 1u << 16 };
+    if (!(alerted & PUZZLE_STUCK) && puzzle_ladder_stuck()) {
+        *kind = PUZZLE_STUCK;
+        return "No way out of the puzzle is left";
     }
     if (!(alerted & STRANDED_KEY) && strange_key_stranded()) {
         *kind = STRANDED_KEY;

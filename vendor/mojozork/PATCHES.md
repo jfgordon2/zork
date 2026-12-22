@@ -45,6 +45,12 @@ uses a small linear congruential generator seeded by `port_entropy()`, with
 player picks a command. The tokenizer is rewritten to use the story's sorted
 dictionary with a binary search, plus a 16-entry cache of recent words.
 
+**Questions about no object.** The stories sometimes ask about object 0, such as
+Zork I's "fight" on the river. `test_attr`, `get_prop`, `get_prop_addr`,
+`get_parent`, `get_sibling` and `get_child` answer as if it had no attributes,
+properties or relations, where upstream stops with an error. Changing object 0
+is still an error, except in `clear_attr`.
+
 **Screen, save and restore belong to the port.** The status bar code is
 removed (the GBA interface reads the status variables itself, and the header
 flag for it is cleared). `save`, `restore`, `restart`, output streams 1 and 3,

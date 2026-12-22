@@ -1356,6 +1356,56 @@ void check_dead_ends(void) {
                                              : "the earthquake stranding the key showed no alert");
     }
 
+    // Zork II's cakes: eaten too soon or in the wrong place the candy can't be
+    // fetched, while eating them in turn is how it is.
+    static const char *const cakes[][3] = {
+        {"eat blue cake"}, {"take green cake", "west", "eat green cake"}, {"eat green cake", "eat blue cake"},
+    };
+    for (unsigned i = 0; i < sizeof cakes / sizeof *cakes; i++) {
+        replay_route_commands(1, "tests/fixtures/zork2-button-route.tsv", 4372, "eat green cake", 1);
+        for (unsigned c = 0; c < 3 && cakes[i][c]; c++) {
+            require(nav.screen != DEAD_END && nav.screen != DEATH_REPLY, "a cake alerted before it was wasted");
+            award_command(cakes[i][c]);
+        }
+        require(nav.screen == DEAD_END || nav.screen == DEATH_REPLY, "wasting a cake before the candy showed no alert");
+    }
+    replay_route_commands(1, "tests/fixtures/zork2-button-route.tsv", 4372, "eat blue cake", 1);
+    award_command("eat blue cake");
+    require(here.room_object == ZORK2_TEA_ROOM && nav.screen != DEAD_END, "eating the cakes in turn alerted");
+
+    // Losing every paper is no dead end: the balloon's receptacle burns
+    // anything that fits, and the letter opener lasts the whole trip.
+    replay_route_commands(1, "tests/fixtures/zork2-button-route.tsv", 4372, "put newspaper in receptacle", 1);
+    static const uint8_t papers[] = {ZORK2_NEWSPAPER, ZORK2_BANK_BROCHURE, ZORK2_GREEN_PIECE_OF_PAPER};
+    for (unsigned i = 0; i < sizeof papers; i++) stage_object(papers[i], 0);
+    stage_object(ZORK2_LETTER_OPENER, chapters[1].player);
+    static const char *const fly[] = {"put letter opener in receptacle", "light match", "burn letter opener with match",
+                                      "wait", "wait", "land"};
+    for (unsigned i = 0; i < sizeof fly / sizeof *fly; i++) {
+        award_command(fly[i]);
+        require(nav.screen != DEAD_END, "losing the balloon's papers alerted though other things burn");
+    }
+    require(here.room_object == ZORK2_NARROW_LEDGE, "the letter opener did not fly the balloon to the Narrow Ledge");
+
+    // Zork III: the waybread matters before the old man comes, not once he has it.
+    replay_route_commands(2, "tests/fixtures/zork3-button-route.tsv", 9, "wake man", 1);
+    award_command("eat waybread");
+    require(nav.screen == DEAD_END, "eating the waybread beside the old man showed no alert");
+    restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/route-109-lit.sav");
+    award_command("take waybread");
+    award_command("eat waybread");
+    require(!object_in_play(ZORK3_WAYBREAD) && !z_parent(ZORK3_OLD_MAN) && nav.screen == DEAD_END,
+            "eating the waybread before the old man came showed no alert");
+
+    // The Royal Puzzle's ladder block pushed against the far wall.
+    replay_route_commands(2, "tests/fixtures/zork3-button-route.tsv", 9, "push east wall", 1);
+    static const char *const shove[] = {"push east wall", "south", "south", "east", "east", "north", "push east wall"};
+    for (unsigned i = 0; i < sizeof shove / sizeof *shove; i++) {
+        require(nav.screen != DEAD_END, "the Royal Puzzle alerted before its ladder was stuck");
+        award_command(shove[i]);
+    }
+    require(nav.screen == DEAD_END, "sticking the Royal Puzzle's ladder showed no alert");
+
     // Zork II: the bank gnome boxes up the candy before the lizard has it.
     enter_small_room();
     for (unsigned i = 0; i < 8 && z_parent(ZORK2_GNOME_OF_ZURICH) != ZORK2_BANK_SMALL_ROOM; i++) award_command("wait");
@@ -1584,7 +1634,7 @@ void check_dead_ends(void) {
     require(z_parent(ZORK3_TORCH) == chapters[2].player, "the torch was not taken");
     award_command("enter lake");
     require(nav.screen == DEAD_END && !object_in_play(ZORK3_TORCH), "losing the last light showed no alert");
-    printf("Dead ends: the bank walls in Paths, the lamp handed back, and thirty-five alerts.\n");
+    printf("Dead ends: the bank walls in Paths, the lamp handed back, and forty-one alerts.\n");
 }
 
 static bool lists_action(const char *name) {

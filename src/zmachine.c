@@ -268,13 +268,19 @@ static bool port_probe_discards_screen_text(void) {
 }
 
 static bool port_print_missing_object(unsigned address) {
-    // Release 119's bare SWIM can print the absent direct object in its refusal.
-    static const char serial[] = "880429";
-    if (read_word(original + 2) != 119 || address != 0x8f88) return false;
-    for (unsigned i = 0; i < sizeof(serial) - 1; i++)
-        if (original[18 + i] != serial[i]) return false;
-    output("dungeon", 7);
-    return true;
+    // A bare SWIM can print the absent direct object in its refusal: Zork I's
+    // on the river, and Zork II's at the fords.
+    static const struct { uint16_t release, address; char serial[7]; } refusals[] = {
+        {119, 0x8f88, "880429"}, {63, 0x911a, "860811"},
+    };
+    for (unsigned i = 0; i < sizeof refusals / sizeof *refusals; i++) {
+        if (read_word(original + 2) != refusals[i].release || address != refusals[i].address) continue;
+        for (unsigned c = 0; refusals[i].serial[c]; c++)
+            if (original[18 + c] != refusals[i].serial[c]) return false;
+        output("dungeon", 7);
+        return true;
+    }
+    return false;
 }
 
 static void port_print_number(int value) {
