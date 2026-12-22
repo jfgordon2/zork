@@ -256,14 +256,16 @@ void check_map_static_vertical_return(void) {
     expect_screen(PAUSE);
 }
 
-static bool path_labeled(unsigned direction, const char *text) {
+static bool path_labeled_in(unsigned direction, const char *text, Color color) {
     unsigned row = 0;
     while (row < path_count && path_options[row] != direction) row++;
     require(row < path_count, "a labeled exit was missing from Paths");
     select_row(row);
     render();
-    return frame_has_label(165, TEXT_Y + 15 + (int)(row - view_start(path_count)) * 10, text, UI_DIM);
+    return frame_has_label(165, TEXT_Y + 15 + (int)(row - view_start(path_count)) * 10, text, color);
 }
+
+static bool path_labeled(unsigned direction, const char *text) { return path_labeled_in(direction, text, UI_DIM); }
 
 void check_cliff_climb_and_map(void) {
     fixture = "Zork III one-way cliff descent and rope lift";
@@ -798,14 +800,14 @@ void check_path_labels(void) {
     tap_button('u');
     expect_screen(PATHS);
     require(path_labeled(1, "No way"), "the boarded front door was not marked No way");
-    require(path_labeled(6, "Conditional") && !path_labeled(4, "Conditional"),
-            "only the sealed barrow path should be Conditional");
+    require(path_labeled(6, "Uncertain") && !path_labeled(4, "Uncertain"),
+            "only the sealed barrow path should be Uncertain");
     tap_button('b');
     static const char *const walk[] = {"south", "east", "east", "east", "down", "down", "north"};
     for (unsigned i = 0; i < sizeof walk / sizeof *walk; i++) { send_command(walk[i]); finish_turn(); }
     require(here.room_object == ZORK1_RAINBOW_END && !z_global(FLAG_RAINBOW), "did not reach the rainbow");
     tap_button('u');
-    require(path_labeled(8, "Conditional"), "the insubstantial rainbow was not Conditional");
+    require(path_labeled(8, "Uncertain"), "the insubstantial rainbow was not Uncertain");
     tap_button('b');
     replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "move carpet", 1);
     send_command("move carpet");
@@ -819,9 +821,41 @@ void check_path_labels(void) {
     tap_button('b');
     replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "sw", 10);
     tap_button('u');
-    require(here.room_object == 64 && !path_labeled(6, "Conditional"), "the open barrow path stayed Conditional");
+    require(here.room_object == 64 && !path_labeled(6, "Uncertain"), "the open barrow path stayed Uncertain");
     tap_button('b');
     puts("Paths labels passed.");
+}
+
+// Paths names what blocks an exit only when the player can see it, and drops
+// the name once the way is open.
+void check_path_blockers(void) {
+    static const struct { unsigned game; const char *save; unsigned direction; const char *label; } blocked[] = {
+        {0, "zork-i-mine-audit/troll-armed.sav", GRAPH_DIR_EAST, "Troll"},
+        {0, "zork-i-mine-audit/troll-armed.sav", GRAPH_DIR_WEST, "Troll"},
+        {0, "zork-i-mine-audit/troll-defeated.sav", GRAPH_DIR_EAST, NULL},
+        {1, "zork-ii-art/re-audit/dragon-resting.sav", GRAPH_DIR_NORTH, "Dragon"},
+        {2, "zork-iii-audit/route-5-lit.sav", GRAPH_DIR_SOUTH, "Closed"},
+        // A door the story has not shown yet is not given away.
+        {2, "zork-iii-audit/route-172-lit.sav", GRAPH_DIR_NORTH, "Uncertain"},
+    };
+    fixture = "named path blockers";
+    for (unsigned i = 0; i < sizeof blocked / sizeof *blocked; i++) {
+        char save[160];
+        snprintf(save, sizeof save, "qa/mgba-room-gallery/route-data/%s", blocked[i].save);
+        restore_checkpoint(blocked[i].game, save);
+        tap_button('u');
+        expect_screen(PATHS);
+        unsigned direction = blocked[i].direction;
+        if (!blocked[i].label)
+            require(!path_labeled_in(direction, "Troll", UI_WARNING) && !path_labeled(direction, "Uncertain"),
+                    "an open path still named a blocker");
+        else if (!strcmp(blocked[i].label, "Uncertain"))
+            require(path_labeled(direction, "Uncertain") && !path_labeled_in(direction, "Closed", UI_WARNING),
+                    "Paths gave away a hidden door");
+        else require(path_labeled_in(direction, blocked[i].label, UI_WARNING), "a path did not name what blocks it");
+        tap_button('b');
+    }
+    puts("Path blockers passed.");
 }
 
 void check_window_map_routes(void) {

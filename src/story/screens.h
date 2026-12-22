@@ -13,6 +13,17 @@
 // and cues, and the warnings about the player's room. The screens in ui/ ask
 // these hooks through chapter_rules[chapter].screens; any hook may be NULL
 // when the story has nothing of its kind.
+
+// Something in plain sight that stops the player taking an exit: a troll in
+// the doorway. Paths names it only while the player can focus on the object,
+// so an exit the story keeps secret is never explained.
+typedef struct {
+    uint8_t room, object;
+    uint16_t directions; // PATH_BIT of each exit it stops
+    const char *label;
+} PathBlocker;
+#define PATH_BIT(direction) (1u << (direction))
+
 // A passage the map draws in a fixed direction, whichever way it was walked.
 typedef struct {
     uint8_t from, to, direction;
@@ -74,6 +85,8 @@ typedef struct StoryScreens {
     bool (*path_hidden)(unsigned room, unsigned direction);
     const char *(*path_hint)(unsigned room);
     const char *(*movement_cue)(unsigned room, unsigned direction, bool dark);
+    const PathBlocker *path_blockers;
+    unsigned path_blocker_count;
 
     // A danger in the player's room, with the direction out when escape is not
     // NULL (left as GRAPH_DIR_OTHER when there is none), and a danger with no

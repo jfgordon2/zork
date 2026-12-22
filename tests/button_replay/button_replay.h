@@ -177,6 +177,7 @@ void check_maze_map_labels_and_exits(void);
 void check_carousel_map_spokes(void);
 void check_map_areas_stay_apart(void);
 void check_path_labels(void);
+void check_path_blockers(void);
 void check_window_map_routes(void);
 void check_shared_layer_routes(void);
 void check_world_graph_capture(void);
