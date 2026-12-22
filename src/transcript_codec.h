@@ -17,6 +17,7 @@ static inline bool transcript_room_marker(uint8_t byte) {
 }
 
 unsigned transcript_codec_encoded_size(const char *text, unsigned length);
+// False when the encoding does not fit capacity, leaving part of it in out.
 bool transcript_codec_encode(const char *text, unsigned length, uint8_t *out, unsigned capacity,
                              unsigned *encoded_size);
 bool transcript_codec_expand(const uint8_t *encoded, unsigned length, char *out, unsigned capacity,

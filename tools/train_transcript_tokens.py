@@ -106,6 +106,13 @@ def c_string(value: str) -> str:
     return f'"{value}"'
 
 
+def index_tables(tokens: list[str]) -> tuple[list[int], list[int]]:
+    """token_order and token_starts: the tokens by first character, longest first."""
+    order = sorted(range(len(tokens)), key=lambda i: (tokens[i][0], -len(tokens[i]), i))
+    starts = [sum(ord(token[0]) < first for token in tokens) for first in range(129)]
+    return order, starts
+
+
 def report(label: str, corpora: dict[str, list[bytes]], sizes: dict[str, int]) -> None:
     raw = {game: sum(map(len, entries)) + len(entries) for game, entries in corpora.items()}
     for game in corpora:
@@ -136,6 +143,10 @@ def main() -> None:
     print("C initializer:")
     for token in learned:
         print(f"    {c_string(token)},")
+    for name, table in zip(("token_order", "token_starts"), index_tables(learned)):
+        print(f"{name}:")
+        for row in range(0, len(table), 16):
+            print("    " + ", ".join(map(str, table[row:row + 16])) + ",")
 
 
 if __name__ == "__main__":

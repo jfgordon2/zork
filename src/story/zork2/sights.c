@@ -21,21 +21,39 @@ static bool zork2_watches(unsigned room) {
     return room == ZORK2_WIZARDS_QUARTERS || room == ZORK2_ROOM_OF_RED_MIST;
 }
 
+// The quarters' phrases come last, in the order they are tried.
+enum { MIST_DARK_PHRASE, MIST_SIGN_PHRASE, QUARTERS_PHRASES };
+static const SightPhrase phrases[] = {
+    [MIST_DARK_PHRASE] = SIGHT_PHRASE("You see only darkness."),
+    [MIST_SIGN_PHRASE] = SIGHT_PHRASE("You see a small room with a sign"),
+    [QUARTERS_PHRASES] = SIGHT_PHRASE("furs and old bones"),
+    SIGHT_PHRASE("Louis XIV"),
+    SIGHT_PHRASE("bunk beds"),
+    SIGHT_PHRASE("hammock"),
+    SIGHT_PHRASE("monkish"),
+    SIGHT_PHRASE("seraglio"),
+    SIGHT_PHRASE("control deck of a spaceship"),
+    SIGHT_PHRASE("delicate and wispy cloud-stuffs"),
+    SIGHT_PHRASE("The room is "),
+};
+// The look each of those phrases names.
+static const uint8_t looks[] = {
+    QUARTERS_CAVE, QUARTERS_LOUIS, QUARTERS_BUNKS, QUARTERS_HAMMOCK, QUARTERS_AUSTERE,
+    QUARTERS_ARABIAN, QUARTERS_SPACESHIP, QUARTERS_CLOUDS, QUARTERS_CAVE,
+};
+_Static_assert(sizeof(phrases) / sizeof(*phrases) == QUARTERS_PHRASES + sizeof(looks), "a phrase has no look");
+
 static void zork2_observe(unsigned room, const char *line) {
     if (room == ZORK2_ROOM_OF_RED_MIST) {
-        if (text_has(line, "You see only darkness.")) mist_view_dark = true;
-        else if (text_has(line, "You see a small room with a sign")) mist_view_dark = false;
+        if (text_has(line, phrases[MIST_DARK_PHRASE].text)) mist_view_dark = true;
+        else if (text_has(line, phrases[MIST_SIGN_PHRASE].text)) mist_view_dark = false;
         return;
     }
-    if (text_has(line, "furs and old bones")) quarters = QUARTERS_CAVE;
-    else if (text_has(line, "Louis XIV")) quarters = QUARTERS_LOUIS;
-    else if (text_has(line, "bunk beds")) quarters = QUARTERS_BUNKS;
-    else if (text_has(line, "hammock")) quarters = QUARTERS_HAMMOCK;
-    else if (text_has(line, "monkish")) quarters = QUARTERS_AUSTERE;
-    else if (text_has(line, "seraglio")) quarters = QUARTERS_ARABIAN;
-    else if (text_has(line, "control deck of a spaceship")) quarters = QUARTERS_SPACESHIP;
-    else if (text_has(line, "delicate and wispy cloud-stuffs")) quarters = QUARTERS_CLOUDS;
-    else if (text_has(line, "The room is ")) quarters = QUARTERS_CAVE;
+    for (unsigned i = 0; i < sizeof(looks); i++) {
+        if (!text_has(line, phrases[QUARTERS_PHRASES + i].text)) continue;
+        quarters = looks[i];
+        return;
+    }
 }
 
 // The look takes bits 0-3, the mist bit 4 and the spells bits 8-23.
@@ -53,6 +71,7 @@ static void zork2_restore(uint32_t bits) {
 }
 
 const StorySights zork2_sights = {
+    .phrases = phrases, .phrase_count = sizeof(phrases) / sizeof(*phrases),
     .reset = zork2_reset, .watches = zork2_watches, .observe = zork2_observe,
     .save = zork2_save, .restore = zork2_restore,
 };
