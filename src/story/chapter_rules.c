@@ -78,7 +78,6 @@ const ChapterRules chapter_rules[CHAPTERS] = {
         .direct_object = ZORK3_DIRECT_OBJECT,
         .puzzle_room = ZORK3_ROYAL_PUZZLE_ROOM,
         .lantern = ZORK3_LAMP_126, .lantern_turns = 650,
-        .trilogy_finale = true,
     },
 };
 

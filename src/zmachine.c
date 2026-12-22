@@ -502,11 +502,23 @@ static void difficulty_death_call(void) {
     opcode_call();
 }
 
+// Zork I lets a player sitting in the magic boat pick it up to wave, eat or read
+// it, which puts the boat inside itself. The story would then follow that loop
+// forever, so fail the command instead; the player gets the last prompt back.
+static void port_insert_obj(void) {
+    unsigned object = vm.operands[0], holder = vm.operands[1];
+    for (unsigned depth = 0; holder && depth < 256; depth++, holder = z_parent(holder))
+        if (holder == object) fatal("An object was put inside itself");
+    opcode_insert_obj();
+}
+
 static void difficulty_death_insert_obj(void) {
-    if (vm.logical_pc != difficulty_story->death_lamp_return) opcode_insert_obj();
+    if (vm.logical_pc != difficulty_story->death_lamp_return) port_insert_obj();
 }
 
 static void install_difficulty_hooks(void) {
+    for (unsigned i = 0; i < sizeof vm.opcodes / sizeof *vm.opcodes; i++)
+        if (vm.opcodes[i].fn == opcode_insert_obj) vm.opcodes[i].fn = port_insert_obj;
     unsigned options = difficulty_story ? difficulty_options : 0;
     unsigned release = difficulty_story ? difficulty_story->release : 0;
     bool combat = (options & DIFFICULTY_COMBAT) != 0;
@@ -523,7 +535,7 @@ static void install_difficulty_hooks(void) {
     vm.opcodes[CALL_VARIABLE].fn = belongings || death_score || release == 63 ? difficulty_death_call : opcode_call;
     vm.opcodes[PRINT_INLINE].fn = release == 63 ? zork2_gnome_print : opcode_print;
     vm.opcodes[INSERT_OBJ_VARIABLE_SMALL].fn = belongings && difficulty_story->death_lamp_return ?
-                                               difficulty_death_insert_obj : opcode_insert_obj;
+                                               difficulty_death_insert_obj : port_insert_obj;
 }
 
 void z_set_difficulty(unsigned options) {

@@ -145,8 +145,6 @@ typedef struct {
     // story's victory, a bat carry, a wreck, a revival or a dungeon admission.
     // The sounds, the map and the achievements all read the same bits.
     unsigned (*turn_events)(unsigned before, unsigned after, const char *response);
-    // This story's victory wins the whole trilogy (Zork III).
-    bool trilogy_finale;
     // Why the chapter can no longer be won, for the first dead end not in
     // alerted, or NULL. kind is its bit. seen is the story's own record of
     // the run so far, cleared when a game starts or is restored. May be NULL.

@@ -279,6 +279,11 @@ static void accept_dead_ends(void) {
         dead_end_alerted |= kind;
 }
 
+static void open_dead_end(void) {
+    nav.screen = DEAD_END;
+    nav.selected = save_exists(SRAM, here.chapter) ? DEAD_END_RESTORE : DEAD_END_RESTART;
+}
+
 // Shows a dead end the last command made, if there is one.
 static bool show_dead_end(void) {
     const ChapterRules *rules = &chapter_rules[here.chapter];
@@ -289,8 +294,9 @@ static bool show_dead_end(void) {
     // One command can make several; the first one shown covers them all.
     dead_end_alerted |= kind;
     accept_dead_ends();
-    nav.screen = DEAD_END;
-    nav.selected = save_exists(SRAM, here.chapter) ? DEAD_END_RESTORE : DEAD_END_RESTART;
+    // The alert covers the reply, so a death is read first.
+    if (text_has(response, "You have died")) nav.screen = DEATH_REPLY;
+    else open_dead_end();
     return true;
 }
 
@@ -795,7 +801,7 @@ TRILOGY_INTERNAL void complete_turn(void) {
     text_pages();
     if (result == Z_ENDED) nav.screen = FINISHED;
     status.finished_prompt = text_has(response, "Would you like to restart the game from the beginning");
-    status.successful_ending = rules->trilogy_finale && status.finished_prompt && (events & TURN_VICTORY);
+    status.successful_ending = status.finished_prompt && (events & TURN_VICTORY);
     if (status.finished_prompt) {
         remove_finished_parser_prompt();
         nav.screen = FINISHED;
@@ -831,7 +837,7 @@ TRILOGY_INTERNAL void complete_turn(void) {
     if (cue != AUDIO_CUE_NONE) {
         audio_set_track(current_audio_track());
         audio_play_story_cue(cue);
-    } else if (dead_end) {
+    } else if (dead_end && nav.screen == DEAD_END) {
         audio_set_track(current_audio_track());
         audio_play_ui_cue(AUDIO_CUE_ERROR);
     } else if (restore_completed || restore_failed) {
@@ -1312,7 +1318,8 @@ TRILOGY_INTERNAL void render(void) {
     else if (nav.screen == DEAD_END) draw_dead_end(dead_end_reason, dead_end_save_detail(), nav.selected);
     else {
         draw_explore(nav.screen == TEXT_REVIEW);
-        if (nav.screen != EXPLORE && nav.screen != TEXT_REVIEW && nav.screen != FINISHED) draw_drawer();
+        if (nav.screen != EXPLORE && nav.screen != TEXT_REVIEW && nav.screen != FINISHED &&
+            nav.screen != DEATH_REPLY) draw_drawer();
     }
     if (nav.screen == EXPLORE && !status.busy && !award_notice_frames && !save_notice_frames)
         draw_control_tip(carried.count != 0);
@@ -1804,6 +1811,22 @@ static InputFeedback dead_end_press(uint16_t pressed) {
     return INPUT_HANDLED;
 }
 
+// Reading how a death happened, before the alert that the run can't be won.
+static InputFeedback death_reply_press(uint16_t pressed) {
+    unsigned previous = page;
+    if (pressed) award_notice_frames = 0;
+    if (pressed & (KEY_R | KEY_RIGHT) && page + 1 < page_count) page++;
+    else if (pressed & (KEY_L | KEY_LEFT) && page) page--;
+    else if (pressed & KEY_A && page + 1 < page_count) page++;
+    else if (pressed & KEY_B && page + 1 < page_count) page = page_count - 1;
+    else if (pressed & (KEY_A | KEY_B)) {
+        open_dead_end();
+        audio_play_ui_cue(AUDIO_CUE_ERROR);
+        return INPUT_ACTION_CUE;
+    }
+    return previous != page ? INPUT_PAGE : INPUT_DEFAULT;
+}
+
 static InputFeedback finished_menu_press(uint16_t pressed) {
     bool can_restore = save_exists(SRAM, here.chapter);
     if (pressed & (KEY_UP | KEY_DOWN)) {
@@ -2064,6 +2087,7 @@ static InputFeedback handle_input(uint16_t pressed) {
         }
         case FINISHED_MENU: return finished_menu_press(pressed);
         case DEAD_END: return dead_end_press(pressed);
+        case DEATH_REPLY: return death_reply_press(pressed);
         case FINISHED: {
             unsigned previous = page;
             finished_press(pressed);
@@ -2157,8 +2181,8 @@ TRILOGY_INTERNAL uint16_t repeat_dpad(uint16_t held) {
     }
     if (!countdown || !direction || (direction & (direction - 1))) return 0;
     unsigned shown_pages = nav.screen == EXPLORE && show_room_text ? room_text_pages : page_count;
-    bool paging = (nav.screen == EXPLORE || nav.screen == TEXT_REVIEW || nav.screen == FINISHED) &&
-                  shown_pages > 1 && (direction & (KEY_LEFT | KEY_RIGHT));
+    bool paging = (nav.screen == EXPLORE || nav.screen == TEXT_REVIEW || nav.screen == FINISHED ||
+                   nav.screen == DEATH_REPLY) && shown_pages > 1 && (direction & (KEY_LEFT | KEY_RIGHT));
     if (nav.screen == STORY_LOG && transcript_page_count() > 1 &&
         (direction & (KEY_LEFT | KEY_RIGHT))) paging = true;
     if (nav.screen == HINTS && (direction & (KEY_LEFT | KEY_RIGHT)) &&
@@ -2332,7 +2356,7 @@ int main(void) {
         previous = held_keys;
         uint16_t repeated = repeat_dpad(held_keys);
         if (!pressed) pressed = repeated;
-        bool animated = !status.busy && (nav.screen == EXPLORE || nav.screen == FINISHED) &&
+        bool animated = !status.busy && (nav.screen == EXPLORE || nav.screen == FINISHED || nav.screen == DEATH_REPLY) &&
                         room_visuals_animate(here.chapter, here.room_object, scene_animation_stage());
         bool filtering = story_menu_filter_active() && !menu_prefill;
         if (!status.busy && !pressed && !animated && !filtering && !notice_expired) {

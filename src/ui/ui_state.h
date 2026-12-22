@@ -20,7 +20,7 @@ typedef enum {
     FINISHED_MENU, RESTORE_CONFIRM, LEARNED_SPELLS, HINTS, HINT_BROWSER, OBJECTIVES, AUDIO_SETTINGS,
     HINT_HOME, ACHIEVEMENTS, ACHIEVEMENT_DETAIL, DESCRIPTION_SETTINGS, DIFFICULTY_SETTINGS,
     TRILOGY_ACHIEVEMENTS, ACHIEVEMENT_RESET_CONFIRM, HOW_TO_PLAY, OBJECTIVE_NOTES, DEAD_END, DEAD_END_CONFIRM,
-    SAVE_CONFIRM
+    SAVE_CONFIRM, DEATH_REPLY
 } Screen;
 
 // Navigation: the screen showing and the row selected on it.
@@ -60,7 +60,7 @@ extern WorldKnowledge world;
 extern WorldGraph graph;
 
 // How the last turn left things: whether the story is still working on a
-// command, whether the chapter has ended (and, for Zork III, ended well), and
+// command, whether the chapter has ended (and been won), and
 // whether the room has had full attention and has an open, hinted goal.
 typedef struct {
     bool busy, finished_prompt, successful_ending, hint_nudge;

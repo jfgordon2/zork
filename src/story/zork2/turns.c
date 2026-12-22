@@ -106,6 +106,49 @@ const char *zork2_dead_end(uint64_t *seen, uint64_t alerted, uint64_t *kind) {
         *kind = BRICK;
         return "The brick blew up away from the safe";
     }
+    // Only a match lights the brick's fuse. A count of 1 is already empty, but
+    // the last match may still be burning.
+    enum { MATCHES_GONE = 1u << 21, LAMP_GONE = 1u << 22 };
+    bool match = object_in_play(ZORK2_MATCHBOOK) &&
+                 (z_global(ZORK2_MATCH_COUNT) > 1 || z_attr(ZORK2_MATCHBOOK, ATTR_LIT));
+    bool safe_shut = !z_attr(ZORK2_BOX, ATTR_OPEN);
+    if (!(alerted & MATCHES_GONE) && !match && safe_shut && !zork2_fuse_burning()) {
+        *kind = MATCHES_GONE;
+        return "No matches left for the fuse";
+    }
+    // Nothing else makes a fuse: other papers put in the brick just burn up.
+    enum { FUSE_GONE = 1u << 23, BALLOON_GONE = 1u << 24 };
+    if (!(alerted & FUSE_GONE) && lost_since_seen(ZORK2_BLACK_STRING, seen, FUSE_GONE) && safe_shut) {
+        *kind = FUSE_GONE;
+        return lost_for_good(1, ZORK2_BLACK_STRING);
+    }
+    // Only the balloon reaches the volcano's ledges. The coin and stamp are at
+    // the narrow one and the crown at the wide one; what is beside the player
+    // can still be taken. Its fuel is no worry: several papers will do.
+    unsigned ledge = z_global(Z_GLOBAL_LOCATION);
+    bool narrow = ledge == ZORK2_NARROW_LEDGE || ledge == ZORK2_LIBRARY;
+    bool wide = ledge == ZORK2_WIDE_LEDGE || ledge == ZORK2_DUSTY_ROOM;
+    bool ledge_treasure = (!wide && !z_attr(ZORK2_GAUDY_CROWN, ZORK2_ATTR_TOUCHED)) ||
+        (!narrow && (!z_attr(ZORK2_ZORKMID_COIN, ZORK2_ATTR_TOUCHED) || !z_attr(ZORK2_FLATHEAD_STAMP, ZORK2_ATTR_TOUCHED)));
+    if (!(alerted & BALLOON_GONE) && lost_since_seen(ZORK2_BALLOON, seen, BALLOON_GONE) && ledge_treasure) {
+        *kind = BALLOON_GONE;
+        return "The balloon is gone";
+    }
+    // Matches are too few to replace the lamp while the safe is still to do.
+    // The Crypt needs no light: its way out only shows in the dark. The
+    // Wizard's Fluoresce spell replaces the lamp for good.
+    unsigned room = z_global(Z_GLOBAL_LOCATION);
+    if (!(alerted & LAMP_GONE) && !zork2_player_always_lit() && (!match || safe_shut) && room != ZORK2_CRYPT_ANTEROOM &&
+        room != ZORK2_CRYPT && room != ZORK2_LANDING) {
+        if (!object_in_play(ZORK2_LAMP)) {
+            *kind = LAMP_GONE;
+            return lost_for_good(1, ZORK2_LAMP);
+        }
+        if (!z_lantern_has_fuel()) {
+            *kind = LAMP_GONE;
+            return "The lamp has burned out";
+        }
+    }
     if (!(alerted & COLLAR) && lost_since_seen(ZORK2_DOG_COLLAR, seen, COLLAR)) {
         *kind = COLLAR;
         return lost_for_good(1, ZORK2_DOG_COLLAR);

@@ -1210,6 +1210,54 @@ static void enter_small_room(void) {
     require(blocked && !strcmp(blocked, "Pay gnome"), "the closed door's path did not say to pay the gnome");
 }
 
+static bool lists_action(const char *name);
+
+// Waving, eating or reading the boat from inside it once put it inside itself
+// and left the story running forever.
+void check_boat_inside_itself(void) {
+    static const char *const commands[] = {"wave magic boat", "eat magic boat", "read magic boat"};
+    fixture = "boat inside itself";
+    for (unsigned i = 0; i < sizeof commands / sizeof *commands; i++) {
+        restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/boat-with-lantern.sav");
+        unsigned room = here.room_object, moves = z_global(Z_GLOBAL_MOVES);
+        award_command(commands[i]);
+        require(text_has(response, "Your progress is unchanged") && here.room_object == room &&
+                z_global(Z_GLOBAL_MOVES) == moves && z_parent(chapters[0].player) == ZORK1_MAGIC_BOAT &&
+                z_parent(ZORK1_MAGIC_BOAT) == room, "putting the boat inside itself was not undone");
+        award_command("get out of magic boat");
+        require(!text_has(response, "Your progress is unchanged"), "the story did not go on after the boat");
+    }
+    restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/boat-with-lantern.sav");
+    pick_object(ZORK1_MAGIC_BOAT);
+    while (menu_filter_running) step_primary_menu_filter();
+    choose_group(USE);
+    require(!lists_action("Wave"), "the menu offered to wave the boat from inside it");
+    puts("The boat cannot be put inside itself.");
+}
+
+// A chapter that ends with a last death has not been completed.
+void check_lost_titles(void) {
+    static const struct { const char *route, *stop, *title; unsigned seed; } chapters_lost[] = {
+        {"tests/fixtures/zork1-button-route.tsv", "attack troll with sword", "Zork I ended", 7},
+        {"tests/fixtures/zork2-button-route.tsv", "take pearl necklace", "Zork II ended", 4372},
+    };
+    static const char *const ways[] = {"turn off lamp", "north", "east", "south", "west", "down", "jump", "up"};
+    fixture = "lost titles";
+    for (unsigned game = 0; game < 2; game++) {
+        replay_route_commands(game, chapters_lost[game].route, chapters_lost[game].seed, chapters_lost[game].stop, 1);
+        unsigned random = 1;
+        for (unsigned turn = 0; turn < 1000 && nav.screen != FINISHED; turn++) {
+            random = random * 1103515245u + 12345u;
+            award_command(ways[(random >> 16) % (sizeof ways / sizeof *ways)]);
+            if (nav.screen == DEAD_END || nav.screen == DEATH_REPLY) nav.screen = EXPLORE;
+        }
+        require(nav.screen == FINISHED && status.finished_prompt, "dying again and again did not end the chapter");
+        require(!status.successful_ending && !strcmp(finished_title(), chapters_lost[game].title),
+                "a lost chapter was titled as complete");
+    }
+    puts("Lost chapters have their own titles.");
+}
+
 void check_dead_ends(void) {
     fixture = "dead ends";
     fixture_line = 0;
@@ -1277,7 +1325,19 @@ void check_dead_ends(void) {
     replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "read black book", 1);
     static const char *const die[] = {"down", "turn off brass lantern", "north", "north", "north"};
     for (unsigned i = 0; i < sizeof die / sizeof *die; i++) award_command(die[i]);
+    // How the player died comes first, and the alert once it has been read.
+    expect_screen(DEATH_REPLY);
+    require(!page && page_count > 1 && text_has(response, "You have died"), "the death was not shown from its start");
+    tap_button('a');
+    require(page == 1 && nav.screen == DEATH_REPLY, "A did not turn the death's page");
+    tap_button('b');
+    require(page + 1 == page_count && nav.screen == DEATH_REPLY, "B did not skip to the death's last page");
+    tap_button('<');
+    tap_button('>');
+    require(page + 1 == page_count && nav.screen == DEATH_REPLY, "paging left the death early");
+    tap_button('a');
     require(nav.screen == DEAD_END, "the death penalty showed no alert");
+    continue_past_dead_end();
 
     // Zork III: the earthquake strands a strange key left short of the break,
     // and not one carried across the aqueduct first.
@@ -1351,6 +1411,29 @@ void check_dead_ends(void) {
         award_command("wait");
         require(nav.screen == DEAD_END, "losing a tool before its job showed no alert");
     }
+    // The boat burns, folded or inflated, and matters until the buoy is taken.
+    static const struct { const char *stop, *burn; bool alert; } boats[] = {
+        {"inflate plastic with pump", "burn plastic with torch", true},
+        {"get out of magic boat", "burn magic boat with torch", false},
+    };
+    for (unsigned i = 0; i < sizeof boats / sizeof *boats; i++) {
+        replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, boats[i].stop, 1);
+        if (!boats[i].alert) award_command("get out of magic boat");
+        require(nav.screen != DEAD_END, "the boat's checkpoint was already a dead end");
+        award_command(boats[i].burn);
+        require(!object_in_play(ZORK1_MAGIC_BOAT) && !object_in_play(ZORK1_PILE_OF_PLASTIC), "the boat did not burn");
+        require((nav.screen == DEAD_END) == boats[i].alert, "burning the boat alerted wrongly");
+    }
+    // The garlic matters while the jade is still with the bat.
+    for (unsigned taken = 0; taken < 2; taken++) {
+        replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7,
+                              taken ? "put jade figurine in trophy case" : "open brown sack", 1);
+        if (!taken) award_command("open brown sack");
+        else stage_object(ZORK1_GARLIC, chapters[0].player);
+        award_command("eat clove of garlic");
+        require(!object_in_play(ZORK1_GARLIC), "the garlic was not eaten");
+        require((nav.screen == DEAD_END) == !taken, "eating the garlic alerted wrongly");
+    }
     // The troll: the nasty knife does instead of the sword, but not nothing.
     replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "north", 3);
     require(here.room_object == ZORK1_CELLAR && object_in_play(ZORK1_TROLL), "the troll checkpoint moved");
@@ -1394,10 +1477,70 @@ void check_dead_ends(void) {
     award_command("wait");
     require(nav.screen == DEAD_END, "a punctured boat with no gunk showed no alert");
 
+    // Zork II: the matches light the brick's fuse, so the last one matters
+    // only if it goes out before that.
+    replay_route_commands(1, "tests/fixtures/zork2-button-route.tsv", 4372, "put newspaper in receptacle", 1);
+    for (unsigned i = 0; i < 5; i++) {
+        require(nav.screen != DEAD_END, "a match alerted before the last had gone out");
+        award_command("light match");
+        require(nav.screen != DEAD_END, "a burning match alerted");
+        award_command("extinguish match");
+    }
+    require(nav.screen == DEAD_END, "using up the matches showed no alert");
+    replay_route_commands(1, "tests/fixtures/zork2-button-route.tsv", 4372, "burn black string with match", 1);
+    stage_global(ZORK2_MATCH_COUNT, 1); // The match burning now is the last.
+    require(z_attr(ZORK2_MATCHBOOK, ATTR_LIT), "the fuse's match was not burning");
+    static const char *const blast[] = {"burn black string with match", "north", "wait", "wait", "wait", "wait"};
+    for (unsigned i = 0; i < sizeof blast / sizeof *blast && !z_attr(ZORK2_BOX, ATTR_OPEN); i++) {
+        award_command(blast[i]);
+        require(nav.screen != DEAD_END, "the last match alerted though it lit the fuse");
+    }
+    require(z_attr(ZORK2_BOX, ATTR_OPEN), "the last match's fuse did not open the safe");
+    // The string burned away from the brick, though not while it still burns.
+    replay_route_commands(1, "tests/fixtures/zork2-button-route.tsv", 4372, "put brick in hole", 1);
+    award_command("light match");
+    award_command("burn black string with match");
+    require(object_in_play(ZORK2_BLACK_STRING) && nav.screen != DEAD_END, "the string alerted before it had burned");
+    award_command("wait");
+    require(!object_in_play(ZORK2_BLACK_STRING) && nav.screen == DEAD_END, "burning the string showed no alert");
+    // The newspaper is only one of the papers that lift the balloon.
+    replay_route_commands(1, "tests/fixtures/zork2-button-route.tsv", 4372, "put newspaper in receptacle", 1);
+    award_command("drop newspaper");
+    award_command("light match");
+    award_command("burn newspaper with match");
+    require(!object_in_play(ZORK2_NEWSPAPER) && nav.screen != DEAD_END, "burning the newspaper alerted");
+    // The balloon drifting off from the narrow ledge strands the crown, and
+    // carried out over the mountains it takes the player along.
+    replay_route_commands(1, "tests/fixtures/zork2-button-route.tsv", 4372, "stand", 3);
+    award_command("stand");
+    award_command("untie braided wire");
+    for (unsigned i = 0; i < 6 && object_in_play(ZORK2_BALLOON); i++) {
+        require(nav.screen != DEAD_END, "the balloon alerted while still in sight");
+        award_command("wait");
+    }
+    require(!object_in_play(ZORK2_BALLOON) && nav.screen == DEAD_END, "the balloon drifting off showed no alert");
+    replay_route_commands(1, "tests/fixtures/zork2-button-route.tsv", 4372, "land", 1);
+    for (unsigned i = 0; i < 6 && object_in_play(ZORK2_BALLOON); i++) award_command("wait");
+    read_death_reply();
+    // The lamp burns out with the safe still shut.
+    replay_route_commands(1, "tests/fixtures/zork2-button-route.tsv", 4372, "answer \"well\"", 1);
+    for (unsigned i = 0; i < 1000 && z_lantern_has_fuel(); i++) {
+        require(nav.screen != DEAD_END, "the lamp alerted while it still had fuel");
+        award_command("wait");
+    }
+    require(!z_lantern_has_fuel() && nav.screen == DEAD_END, "the lamp burning out showed no alert");
+    // The Wizard's Fluoresce spell lights the player for good instead.
+    replay_route_commands(1, "tests/fixtures/zork2-button-route.tsv", 4372, "answer \"well\"", 1);
+    enum { ALWAYS_LIT = 26 };
+    stage_global(ALWAYS_LIT, 1);
+    for (unsigned i = 0; i < 1000 && z_lantern_has_fuel(); i++) award_command("wait");
+    require(!z_lantern_has_fuel() && nav.screen != DEAD_END, "a lamp nobody needs alerted as it burned out");
+
     // Zork II: the red cake eaten, the iron key pushed out with no mat to
     // catch it, and the collar and wand lost.
     replay_route_commands(1, "tests/fixtures/zork2-button-route.tsv", 4372, "throw red cake in pool", 1);
     award_command("eat red cake");
+    read_death_reply();
     require(nav.screen == DEAD_END && !object_in_play(ZORK2_RED_CAKE), "eating the red cake showed no alert");
     replay_route_commands(1, "tests/fixtures/zork2-button-route.tsv", 4372, "put place mat under door", 1);
     award_command("open metal lid");
@@ -1441,7 +1584,7 @@ void check_dead_ends(void) {
     require(z_parent(ZORK3_TORCH) == chapters[2].player, "the torch was not taken");
     award_command("enter lake");
     require(nav.screen == DEAD_END && !object_in_play(ZORK3_TORCH), "losing the last light showed no alert");
-    printf("Dead ends: the bank walls in Paths, the lamp handed back, and twenty-eight alerts.\n");
+    printf("Dead ends: the bank walls in Paths, the lamp handed back, and thirty-five alerts.\n");
 }
 
 static bool lists_action(const char *name) {

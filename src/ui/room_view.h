@@ -47,6 +47,8 @@ void draw_room_scene(unsigned focused);
 // reviewing shows the last response in place of the room text.
 void draw_explore(bool reviewing);
 void draw_finished_menu(bool can_restore);
+// The title of a chapter that is over, won or lost.
+const char *finished_title(void);
 // The room with why the chapter can no longer be won where an achievement
 // notice shows, and the choices below. save describes the save to restore,
 // or is NULL when there is none.

@@ -407,7 +407,7 @@ static bool group_action_applies(unsigned chapter, unsigned id, bool carried, co
     VERB("drink") liquid;
     VERB("drink from") container && NAMED("bottle bucket teapot vial chalice");
     VERB("fill") container && NAMED("bottle bucket teapot vial chalice");
-    VERB("wave") portable;
+    VERB("wave") portable && id != rider_in; // Not the boat the player sits in.
     VERB("climb") fixture;
     VERB("enter") fixture || NAMED("boat");
     VERB("walk through") door || NAMED("wall curtain light mirror");

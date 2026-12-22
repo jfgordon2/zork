@@ -166,9 +166,9 @@ static const char *const finished_options[FINISHED_OPTION_COUNT] = {
     "Restore saved game", "Restart chapter", "Return to trilogy"
 };
 
-static const char *finished_title(void) {
+const char *finished_title(void) {
     const StoryScreens *story = screens();
-    return status.successful_ending || !story->lost_title ? story->won_title : story->lost_title;
+    return status.successful_ending ? story->won_title : story->lost_title;
 }
 
 const char *room_entry_text(void) {
@@ -332,19 +332,21 @@ static void draw_more_marker(int y, int last_width) {
 }
 
 void draw_explore(bool reviewing) {
-    bool room_text = show_room_text && !reviewing && nav.screen != FINISHED;
+    // Only the reply matters now: the chapter is over, or an alert follows a death.
+    bool closing = nav.screen == FINISHED || nav.screen == DEATH_REPLY;
+    bool room_text = show_room_text && !reviewing && !closing;
     unsigned shown_page = room_text ? room_text_page : page;
     unsigned shown_pages = room_text ? room_text_pages : page_count;
     bool ending = ending_scene();
     char location[Z_NAME_MAX];
     const char *title = status.finished_prompt ? finished_title() :
                         (ending ? screens()->ending_title : current_room_label(location));
-    bool show_exits = !ending && nav.screen != FINISHED;
+    bool show_exits = !ending && !closing;
     if (show_exits) collect_paths();
     draw_header(here.dark ? "Darkness" : title, NULL, show_exits, true);
 
     unsigned focused = 0;
-    if (!reviewing && !ending) {
+    if (!reviewing && !ending && nav.screen != DEATH_REPLY) {
         unsigned index = nav.screen == NEARBY ? nav.selected : focus;
         if (index < here.nearby.count) focused = here.nearby.id[index];
     }
@@ -352,7 +354,7 @@ void draw_explore(bool reviewing) {
     draw_room_scene(focused);
     if (nav.screen == FINISHED && screens()->ending_art)
         screens()->ending_art(here.room_object, status.successful_ending, scene_animation_stage());
-    if (!reviewing && !status.busy && award_notice_frames && (nav.screen == EXPLORE || nav.screen == FINISHED)) {
+    if (!reviewing && !status.busy && award_notice_frames && (nav.screen == EXPLORE || closing)) {
         box(8, 51, 224, 31, UI_INK, UI_GOLD);
         draw_award_star(16, 62);
         label(29, 55, "Achievement unlocked", UI_GOLD);
@@ -361,9 +363,9 @@ void draw_explore(bool reviewing) {
 
     fill(0, TEXT_Y, SCREEN_W, FOOT_Y - TEXT_Y, UI_PANEL);
     fill(0, TEXT_Y, SCREEN_W, 1, UI_LINE);
-    bool room_strip = reviewing || (!ending && nav.screen != FINISHED);
+    bool room_strip = reviewing || (!ending && !closing);
     bool page_control = !status.busy && shown_pages > 1;
-    bool response_strip = room_strip || (nav.screen == FINISHED && page_control);
+    bool response_strip = room_strip || (closing && page_control);
     if (response_strip) {
         int text_right = 232;
         fill(0, TEXT_Y + 1, SCREEN_W, 11, UI_INK);
@@ -433,6 +435,9 @@ void draw_explore(bool reviewing) {
     }
     if (reviewing) {
         FOOTER({KEY_B, "Back", 0});
+    } else if (nav.screen == DEATH_REPLY) {
+        if (page + 1 < page_count) FOOTER({KEY_A, "Read more", 0}, {KEY_B, "Skip to end", 0});
+        else FOOTER({KEY_A, "Continue", 0});
     } else if (nav.screen == FINISHED) {
         if (page + 1 < page_count && status.finished_prompt) {
             FOOTER({KEY_A, "Read more", 0}, {KEY_B, "Skip to end", 0});
