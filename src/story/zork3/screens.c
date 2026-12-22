@@ -155,7 +155,35 @@ static const PathBlocker zork3_path_blockers[] = {
     {ZORK3_SIDE_ROOM_ALT, ZORK3_STEEL_DOOR, PATH_BIT(GRAPH_DIR_EAST), "Closed"},
 };
 
+// The mirror box stands in the hallway between these two. Lengthwise it shows
+// its wooden end and leaves room to pass; turned, its mirrors fill the hallway.
+static const char *mirror_refusal(unsigned room, unsigned direction) {
+    if (z_global(ZORK3_MIRROR_HALLWAY) != ZORK3_HALLWAY_113) return NULL;
+    unsigned angle = z_global(ZORK3_MIRROR_ANGLE);
+    bool turned = angle % 180 != 0;
+    bool ahead = room == ZORK3_HALLWAY_169 ? direction == GRAPH_DIR_NORTH
+                                           : room == ZORK3_GUARDIANS_SOUTH && direction == GRAPH_DIR_SOUTH;
+    if (ahead) {
+        if (!turned) return "Wall";
+        bool panel_side = room == ZORK3_HALLWAY_169 ? angle > 180 : angle < 180;
+        return panel_side && z_global(ZORK3_MIRROR_PANEL_OPEN) ? NULL : "Mirror";
+    }
+    bool past = room == ZORK3_HALLWAY_169 &&
+                (direction == GRAPH_DIR_NORTHEAST || direction == GRAPH_DIR_NORTHWEST);
+    return past && turned ? "Mirror" : NULL;
+}
+
+static const char *zork3_path_refusal(unsigned room, unsigned direction) {
+    if (room == ZORK3_TIMBER_ROOM && direction == GRAPH_DIR_WEST)
+        return z_global(ZORK3_EMPTY_HANDED) ? NULL : "Too bulky";
+    if ((room == ZORK3_PUZZLE_ENTRANCE || room == ZORK3_PUZZLE_ENTRANCE_ALT) && direction == GRAPH_DIR_DOWN)
+        return z_global(ZORK3_ACTIVE_MUSEUM_YEAR) != 948 || z_global(ZORK3_PUZZLE_HOLE_BLOCKED)
+            ? "Sandstone" : NULL;
+    return mirror_refusal(room, direction);
+}
+
 const StoryScreens zork3_screens = {
+    .path_refusal = zork3_path_refusal,
     .path_blockers = zork3_path_blockers,
     .path_blocker_count = sizeof zork3_path_blockers / sizeof *zork3_path_blockers,
     .won_title = "Zork III complete",

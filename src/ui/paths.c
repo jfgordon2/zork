@@ -170,6 +170,9 @@ static bool in_view(unsigned object) {
 // What the player can see stopping them at an exit the story refuses for now.
 // NULL when it is open, or when only the story knows why it is not.
 static const char *path_blocker(unsigned direction) {
+    const char *refusal = !here.dark && screens()->path_refusal
+        ? screens()->path_refusal(here.room_object, direction) : NULL;
+    if (refusal) return refusal;
     const uint8_t *exit;
     size_t size = z_property(here.room_object, path_properties[direction], &exit);
     if (size == EXIT_DOOR) return !z_attr(exit[1], ATTR_OPEN) && in_view(exit[1]) ? "Closed" : NULL;

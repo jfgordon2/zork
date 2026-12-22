@@ -222,6 +222,7 @@ enum {
     ZORK3_AQUEDUCT_LINK_OPEN = 66,
     ZORK3_CLIFF_MAN_HERE = 79,         // MAN-FLAG
     ZORK3_LOAD_ALLOWED = 83,           // LOAD-ALLOWED: how much the player can carry
+    ZORK3_PUZZLE_HOLE_BLOCKED = 87,    // a sandstone block stands under the entrance
     ZORK3_ACTIVE_CELL = 88,            // the cell the Parapet's button last brought up
     ZORK3_DIRECT_OBJECT = 92,          // PRSO: the last command's direct object
     ZORK3_CLIFF_ROPE_LOWERED = 85,
@@ -230,6 +231,8 @@ enum {
     ZORK3_OLD_MAN_AWAKE = 116,
     ZORK3_REPELLENT_USED = 134,        // the grue repellent's one spray is gone
     ZORK3_HOOD_BLOCKED_PROPERTY = 128,
+    ZORK3_MIRROR_ANGLE = 191,          // degrees; 0 or 180 is lengthwise in the hallway
+    ZORK3_EMPTY_HANDED = 212,          // lets the player through the Timber Room's passage
     ZORK3_SAILOR_DONE = 164,           // set once the sailor is hailed or his ship sails away
 };
 

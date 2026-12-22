@@ -858,6 +858,74 @@ void check_path_blockers(void) {
     puts("Path blockers passed.");
 }
 
+// Takes the labeled exit too: the story has to refuse it for the reason given.
+static void expect_refusal(unsigned direction, const char *text, const char *command, const char *reply) {
+    tap_button('u');
+    expect_screen(PATHS);
+    require(path_labeled_in(direction, text, UI_WARNING), "a path did not say why the story refuses it");
+    tap_button('b');
+    send_command(command); finish_turn();
+    require(text_has(response, reply), "the story did not refuse the exit as labeled");
+}
+
+static void expect_no_refusal(unsigned direction, const char *text) {
+    tap_button('u');
+    expect_screen(PATHS);
+    require(!path_labeled_in(direction, text, UI_WARNING), "a path named a refusal the story would not give");
+    tap_button('b');
+}
+
+// Refusals that depend on the player's load, the balloon's mooring, the mirror
+// box or the puzzle's blocks rather than on one object being in the way.
+void check_path_refusals(void) {
+    static const struct { const char *save; unsigned direction; const char *label, *command, *reply; } refused[] = {
+        {"route-54-lit.sav", GRAPH_DIR_SOUTH, "Wall", "south", "wooden wall blocking your way"},
+        {"route-169-lit.sav", GRAPH_DIR_NORTH, "Mirror", "north", "large mirror blocking your way"},
+        {"route-169-lit.sav", GRAPH_DIR_NORTHEAST, "Mirror", "ne", "large mirror blocking your way"},
+        {"route-169-lit.sav", GRAPH_DIR_NORTHWEST, "Mirror", "nw", "large mirror blocking your way"},
+        {"route-84-lit.sav", GRAPH_DIR_DOWN, "Sandstone", "down", "blocked by sandstone"},
+        {"route-15-lit.sav", GRAPH_DIR_WEST, "Too bulky", "west", "with that load"},
+    };
+    fixture = "path refusals";
+    char save[160];
+    for (unsigned i = 0; i < sizeof refused / sizeof *refused; i++) {
+        snprintf(save, sizeof save, "qa/mgba-room-gallery/route-data/zork-iii-audit/%s", refused[i].save);
+        restore_checkpoint(2, save);
+        expect_refusal(refused[i].direction, refused[i].label, refused[i].command, refused[i].reply);
+    }
+    // The hole is clear in the present, until the puzzle's blocks are moved.
+    restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/route-143-lit.sav");
+    expect_no_refusal(GRAPH_DIR_DOWN, "Sandstone");
+
+    static const char *const ledges[] = {"route-13-lit.sav", "route-143-lit.sav"};
+    for (unsigned i = 0; i < 2; i++) {
+        snprintf(save, sizeof save, "qa/mgba-room-gallery/route-data/zork-ii-finish/re-audit/%s", ledges[i]);
+        restore_checkpoint(1, save);
+        expect_no_refusal(GRAPH_DIR_WEST, "Tied");
+        send_command("tie braided wire to hook"); finish_turn();
+        expect_refusal(GRAPH_DIR_WEST, "Tied", "west", "tied to the ledge");
+        send_command("leave basket"); finish_turn();
+        expect_no_refusal(GRAPH_DIR_WEST, "Tied");
+    }
+
+    restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/troll-defeated.sav");
+    static const char *const walk[] = {"south", "south", "east", "north"};
+    for (unsigned i = 0; i < sizeof walk / sizeof *walk; i++) { send_command(walk[i]); finish_turn(); }
+    require(here.room_object == ZORK1_STUDIO, "did not reach the Studio");
+    expect_refusal(GRAPH_DIR_UP, "Too bulky", "up", "what you're carrying");
+    send_command("drop all except lantern"); finish_turn();
+    expect_no_refusal(GRAPH_DIR_UP, "Too bulky");
+    send_command("drop lantern"); finish_turn();
+    expect_no_refusal(GRAPH_DIR_UP, "Too bulky"); // Refused, but for being empty-handed.
+    send_command("take manual"); finish_turn();
+    expect_refusal(GRAPH_DIR_UP, "Too bulky", "up", "what you're carrying");
+    send_command("take lantern"); finish_turn();
+    expect_no_refusal(GRAPH_DIR_UP, "Too bulky");
+    send_command("up"); finish_turn();
+    require(here.room_object == ZORK1_KITCHEN, "the chimney refused a light load");
+    puts("Path refusals passed.");
+}
+
 void check_window_map_routes(void) {
     fixture = "map routes through the kitchen window";
     start_story(0, 7);

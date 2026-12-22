@@ -87,6 +87,10 @@ typedef struct StoryScreens {
     const char *(*movement_cue)(unsigned room, unsigned direction, bool dark);
     const PathBlocker *path_blockers;
     unsigned path_blocker_count;
+    // The same for a refusal that depends on more than an object being there:
+    // what the player carries, or how the mirror is turned. NULL when the story
+    // would let them through, or gives no reason. Not asked in the dark.
+    const char *(*path_refusal)(unsigned room, unsigned direction);
 
     // A danger in the player's room, with the direction out when escape is not
     // NULL (left as GRAPH_DIR_OTHER when there is none), and a danger with no
