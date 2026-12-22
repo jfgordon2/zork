@@ -893,7 +893,11 @@ bool story_menu_filter_begin(unsigned chapter, unsigned id, bool carried,
     if (!profile) recorded = find_action_state(chapter, z_global(Z_GLOBAL_LOCATION), id, carried);
     // Room 0 holds the menus that were the same in every room.
     if (!profile && !recorded && carried) recorded = find_action_state(chapter, 0, id, true);
-    if (recorded) menu_filter.preview = recorded->preview;
+    // Nor may a recording stand in where the story reads a ladder's ways itself.
+    uint8_t ways;
+    bool story_ways = !carried && is_stair_or_ladder(id) && story_rules(chapter)->vertical_exits &&
+                      story_rules(chapter)->vertical_exits(z_global(Z_GLOBAL_LOCATION), &ways);
+    if (recorded && !story_ways) menu_filter.preview = recorded->preview;
     menu_filter.has_menu = count && list[count - 1].kind == SHOW_CATEGORIES;
     if (menu_filter.has_menu) count--;
     if (count > MAX_ACTIONS) count = MAX_ACTIONS;
