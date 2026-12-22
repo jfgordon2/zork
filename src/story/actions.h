@@ -37,6 +37,16 @@ typedef struct {
     const char *verb, *argument; // argument: the second noun's preposition, or NULL
 } OwnReply;
 
+// The ways a staircase or ladder leads, as a bit set.
+enum { VERTICAL_ROUTE_UP = 1, VERTICAL_ROUTE_DOWN = 2 };
+
+// A way up or down a room's stairs or ladder that leads nowhere, but whose
+// refusal is worth reading: a joke, a clue, or a piece of the story.
+typedef struct {
+    uint8_t room;
+    const char *verb; // "up" or "down"
+} KeptStairs;
+
 typedef struct {
     // Whether a reply that reads like a result is the story declining the action.
     bool (*refusal)(unsigned id, const char *verb, const char *reply);
@@ -63,6 +73,12 @@ typedef struct {
     // Actions More actions lists, last in their group, only to be answered.
     const OwnReply *own_replies;
     unsigned own_reply_count;
+    // Whether the story's own state says which ways lead out of room, and those
+    // ways. For an exit whose condition the room's profile cannot see.
+    bool (*vertical_exits)(unsigned room, uint8_t *directions);
+    // Ways Movement lists for the reply, while the main menu leaves them out.
+    const KeptStairs *kept_stairs;
+    unsigned kept_stair_count;
     // The attribute of a container that is a surface, like a table.
     uint8_t surface_attribute;
 } StoryActions;

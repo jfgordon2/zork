@@ -131,10 +131,12 @@ unsigned story_verified_primary_menu(unsigned game, unsigned id, bool carried,
 }
 
 // Route masks are generated from interpreter probes over the full route audit.
-// Unknown states retain the existing explicit-exit fallback.
+// A story that can read the exit from its own state answers first. Unknown
+// states retain the existing explicit-exit fallback.
 bool find_action_vertical_route_mask(unsigned game, unsigned id, bool carried,
                                      uint8_t *directions) {
     unsigned room = z_global(Z_GLOBAL_LOCATION);
+    if (!carried && story_rules(game)->vertical_exits && story_rules(game)->vertical_exits(room, directions)) return true;
     unsigned parent = z_parent(id);
     uint32_t attributes = z_attr_mask(id);
     unsigned low = 0, high = ACTION_VERTICAL_ROUTE_MASK_COUNT;
@@ -245,12 +247,7 @@ MENU_FILTER_INTERNAL ActionStateSnapshot capture_action_state(unsigned game, uns
             find_action_vertical_route_mask(game, id, carried, &state.vertical_directions);
         state.vertical_routes_known = state.vertical_routes_profiled;
         if (!state.vertical_routes_profiled) {
-            const uint8_t *exit;
-            unsigned room = z_global(Z_GLOBAL_LOCATION);
-            if (z_property(room, path_properties[8], &exit))
-                state.vertical_directions |= VERTICAL_ROUTE_UP;
-            if (z_property(room, path_properties[9], &exit))
-                state.vertical_directions |= VERTICAL_ROUTE_DOWN;
+            state.vertical_directions = room_vertical_exits(z_global(Z_GLOBAL_LOCATION));
             state.vertical_routes_known = state.vertical_directions != 0;
         }
     }

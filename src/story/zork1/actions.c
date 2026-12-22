@@ -86,7 +86,15 @@ static const OwnReply zork1_own_replies[] = {
     {ZORK1_DAM_223, "plug", "with"},
 };
 
+static const KeptStairs zork1_kept_stairs[] = {
+    {ZORK1_KITCHEN, "down"},    // Only Santa Claus climbs down chimneys.
+    {ZORK1_CYCLOPS_ROOM, "up"}, // The cyclops won't let you past.
+    {ZORK1_TORCH_ROOM, "up"},   // The rope is out of reach.
+};
+
 const StoryActions zork1_actions = {
+    .kept_stairs = zork1_kept_stairs,
+    .kept_stair_count = sizeof(zork1_kept_stairs) / sizeof(*zork1_kept_stairs),
     .own_replies = zork1_own_replies,
     .own_reply_count = sizeof(zork1_own_replies) / sizeof(*zork1_own_replies),
     .surface_attribute = ZORK1_ATTR_SURFACE,

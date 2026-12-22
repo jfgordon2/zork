@@ -1530,6 +1530,86 @@ void check_more_actions_fit(void) {
     action_count = 0;
 }
 
+// The main menu offers only ways that lead somewhere, both at once and after the
+// story has been asked. Movement may add one kept for its refusal.
+static void expect_stairs(unsigned stairs, bool up, bool down, const char *kept, const char *refusal) {
+    pick_object(stairs);
+    require(lists_action("Go up") == up && lists_action("Go down") == down, "the stairs' first menu is wrong");
+    while (menu_filter_running) step_primary_menu_filter();
+    require(lists_action("Go up") == up && lists_action("Go down") == down, "the stairs' settled menu is wrong");
+    choose_group(MOVE);
+    require(lists_action("Go up") == (up || (kept && !strcmp(kept, "up"))) &&
+            lists_action("Go down") == (down || (kept && !strcmp(kept, "down"))), "the stairs' Movement menu is wrong");
+    if (kept) {
+        unsigned room = here.room_object;
+        choose_verb(kept);
+        finish_command(kept);
+        require(here.room_object == room && text_has(response, refusal), "the stairs lost their refusal");
+    }
+    while (nav.screen != EXPLORE) tap_button('b');
+}
+
+static void walk_way(const char *const *way, unsigned count, unsigned room) {
+    for (unsigned i = 0; i < count; i++) { send_command(way[i]); finish_turn(); }
+    require(here.room_object == room, "the walk to the stairs went astray");
+}
+
+void check_refused_stairs(void) {
+    static const char *const shore[] = {"take lamp", "turn on lamp", "south", "south", "south", "south"};
+    static const char *const kitchen[] = {"south", "east", "open window", "enter window"};
+    static const char *const cellar[] = {"west", "take lamp", "turn on lamp", "move rug", "open trap door", "down"};
+    fixture = "refused stairs";
+    start_story(2, 15);
+    expect_stairs(ZORK3_STAIRS, false, false, "up", "The stairs are endless.");
+    walk_way(shore, sizeof shore / sizeof *shore, ZORK3_LAKE_SHORE);
+    expect_stairs(ZORK3_STAIRS, false, true, NULL, NULL);
+    walk_way((const char *const[]){"down"}, 1, ZORK3_AQUEDUCT_VIEW);
+    expect_stairs(ZORK3_STAIRS, true, false, "down", "The drop would be fatal.");
+
+    start_story(0, 7);
+    walk_way(kitchen, sizeof kitchen / sizeof *kitchen, ZORK1_KITCHEN);
+    expect_stairs(ZORK1_STAIRS, true, false, "down", "Only Santa Claus climbs down chimneys.");
+    // The Cellar's trap door slams shut behind the player.
+    walk_way(cellar, sizeof cellar / sizeof *cellar, ZORK1_CELLAR);
+    expect_stairs(ZORK1_STAIRS, false, false, NULL, NULL);
+    restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/cyclops-awake.sav");
+    require(here.room_object == ZORK1_CYCLOPS_ROOM, "the checkpoint is not in the Cyclops Room");
+    expect_stairs(ZORK1_STAIRS, false, false, "up", "doesn't look like he'll let you past");
+}
+
+// The Royal Puzzle's ladder leads up only once its block stands beside the opening.
+void check_puzzle_ladder(void) {
+    static const char *const moves[] = {
+        "push east wall", "south", "southwest", "push south wall", "east", "east", "push south wall", "north",
+        "north", "east", "push south wall", "take book", "push south wall", "east", "northeast",
+        "push west wall", "push west wall", "push west wall", "push west wall", "northeast", "northeast",
+        "north", "push east wall", "southwest", "south", "southeast", "northeast", "north", "push west wall",
+        "northwest", "push south wall", "push south wall", "west", "northwest", "northwest", "push south wall",
+        "southeast", "southeast", "southeast", "northeast", "push west wall", "push west wall", "southwest",
+        "push north wall", "push north wall", "push north wall", "northwest",
+    };
+    fixture = "puzzle ladder";
+    restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/puzzle-initial.sav");
+    unsigned useless = 0;
+    for (unsigned i = 0; i < sizeof moves / sizeof *moves; i++) {
+        for (unsigned t = 0; t < here.nearby.count; t++) {
+            if (here.nearby.id[t] != ZORK3_LADDER) continue;
+            expect_stairs(ZORK3_LADDER, false, false, NULL, NULL);
+            useless++;
+        }
+        send_command(moves[i]);
+        finish_turn();
+        require(here.room_object == ZORK3_ROYAL_PUZZLE_ROOM, "the walk left the puzzle early");
+    }
+    require(useless, "the walk never passed the ladder");
+    expect_stairs(ZORK3_LADDER, true, false, NULL, NULL);
+    pick_object(ZORK3_LADDER);
+    choose_verb("up");
+    finish_command("up");
+    require(here.room_object == ZORK3_PUZZLE_ENTRANCE_ALT && text_has(response, "With the help of the ladder"),
+            "the ladder did not lead out of the puzzle");
+}
+
 void check_characters_focus_first(void) {
     static const char *const way[] = {
         "north", "east", "open window", "enter house", "west", "take lamp", "move rug",
