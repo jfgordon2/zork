@@ -59,13 +59,30 @@ static uint8_t direction_after(const char *text, const char *marker) {
     return mirror_arrow;
 }
 
+enum {
+    VISTA_READS, VISTA_CHANGES, DIAL_POINTS, INDICATOR_POINTS, ROSE_INDICATES, T_BAR_POINTS,
+    POLE_RAISED_PHRASE, POLE_LOWERED_PHRASE, PINE_OPENS, PINE_SHUTS
+};
+static const SightPhrase phrases[] = {
+    [VISTA_READS] = SIGHT_PHRASE("reads \""),
+    [VISTA_CHANGES] = SIGHT_PHRASE("changes to \""),
+    [DIAL_POINTS] = SIGHT_PHRASE("dial now points to "),
+    [INDICATOR_POINTS] = SIGHT_PHRASE("indicator points to the number "),
+    [ROSE_INDICATES] = SIGHT_PHRASE("arrow on the compass rose now indicates "),
+    [T_BAR_POINTS] = SIGHT_PHRASE("arrow and T-bar are pointing "),
+    [POLE_RAISED_PHRASE] = SIGHT_PHRASE("pole is now slightly above the floor"),
+    [POLE_LOWERED_PHRASE] = SIGHT_PHRASE("pole is lowered into the channel"),
+    [PINE_OPENS] = SIGHT_PHRASE("pine wall swings open"),
+    [PINE_SHUTS] = SIGHT_PHRASE("as you leave, the door swings shut"),
+};
+
 static void zork3_observe(unsigned room, const char *line) {
     if (room == ZORK3_SCENIC_VISTA) {
-        uint8_t state = roman_after(line, "reads \"");
-        if (state == VISTA_UNKNOWN) state = roman_after(line, "changes to \"");
+        uint8_t state = roman_after(line, phrases[VISTA_READS].text);
+        if (state == VISTA_UNKNOWN) state = roman_after(line, phrases[VISTA_CHANGES].text);
         if (state != VISTA_UNKNOWN) vista = state;
     } else if (room == ZORK3_PARAPET) {
-        const char *markers[] = {"dial now points to ", "indicator points to the number "};
+        const char *markers[] = {phrases[DIAL_POINTS].text, phrases[INDICATOR_POINTS].text};
         for (unsigned m = 0; m < sizeof(markers) / sizeof(markers[0]); m++) {
             for (const char *p = line; *p; p++) {
                 unsigned i = 0;
@@ -74,12 +91,12 @@ static void zork3_observe(unsigned room, const char *line) {
             }
         }
     } else {
-        mirror_arrow = direction_after(line, "arrow on the compass rose now indicates ");
-        mirror_arrow = direction_after(line, "arrow and T-bar are pointing ");
-        if (text_has(line, "pole is now slightly above the floor")) mirror_pole_raised = true;
-        if (text_has(line, "pole is lowered into the channel")) mirror_pole_raised = false;
-        if (text_has(line, "pine wall swings open")) mirror_pine_open = true;
-        if (text_has(line, "as you leave, the door swings shut")) mirror_pine_open = false;
+        mirror_arrow = direction_after(line, phrases[ROSE_INDICATES].text);
+        mirror_arrow = direction_after(line, phrases[T_BAR_POINTS].text);
+        if (text_has(line, phrases[POLE_RAISED_PHRASE].text)) mirror_pole_raised = true;
+        if (text_has(line, phrases[POLE_LOWERED_PHRASE].text)) mirror_pole_raised = false;
+        if (text_has(line, phrases[PINE_OPENS].text)) mirror_pine_open = true;
+        if (text_has(line, phrases[PINE_SHUTS].text)) mirror_pine_open = false;
     }
 }
 
@@ -102,6 +119,7 @@ static void zork3_restore(uint32_t bits) {
 }
 
 const StorySights zork3_sights = {
+    .phrases = phrases, .phrase_count = sizeof(phrases) / sizeof(*phrases),
     .reset = zork3_reset, .watches = zork3_watches, .observe = zork3_observe,
     .save = zork3_save, .restore = zork3_restore,
 };

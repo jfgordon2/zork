@@ -50,12 +50,14 @@ STORY_DUMP_STAMP := build/story-dump/.stamp
 .PHONY: all test check-cartridge memory-audit test-tools test-transcripts test-buttons test-golden golden-update menu-routes test-button-screens test-action-profiles regen-action-profiles test-roms rom-budget FORCE clean distclean
 all: zork-trilogy.gba
 
-test: test-tools test-golden build/world-graph-test build/world-map-test build/story-test build/transcript-replay-test build/button-replay-test build/route-saves check-cartridge
+test: test-tools test-golden build/world-graph-test build/world-map-test build/visual-state-test build/transcript-codec-test build/story-test build/transcript-replay-test build/button-replay-test build/route-saves check-cartridge
 	build/story-test
 	build/transcript-replay-test
 	build/button-replay-test
 	build/world-graph-test
 	build/world-map-test
+	build/visual-state-test
+	build/transcript-codec-test
 
 test-tools:
 	$(PYTHON) tests/action_profiles_test.py
@@ -148,7 +150,8 @@ host_deps = $(HOST_CC) $(1) -MM -MP -MT $@ $(filter %.c,$(2)) | \
 	awk -v sources="$(filter %.c,$(2))" '\
 	BEGIN { n = split(sources, names); for (i = 1; i <= n; i++) input[names[i]] = 1 } \
 	{ out = ""; for (i = 1; i <= NF; i++) if (!($$i in input)) out = out (out == "" ? "" : " ") $$i; print out }' > $@.deps
-HOST_DEPS = build/world-graph-test build/world-map-test build/route-saves build/story-test \
+HOST_DEPS = build/world-graph-test build/world-map-test build/visual-state-test \
+            build/transcript-codec-test build/route-saves build/story-test \
             build/transcript-replay-test build/trilogy-qa.o build/button-replay-test build/memory-audit
 -include $(HOST_DEPS:=.deps)
 # A build with no list yet is rebuilt once, so its list exists from then on.
@@ -177,6 +180,17 @@ WORLD_MAP_TEST_SOURCES = tests/world_map_test.c src/world_map.c src/world_graph.
 build/world-map-test: $(WORLD_MAP_TEST_SOURCES) | build
 	$(HOST_CC) -O2 -std=c11 -Wall -Wextra -Werror -Isrc $(WORLD_MAP_TEST_SOURCES) -o $@
 	$(call host_deps,-Isrc,$(WORLD_MAP_TEST_SOURCES))
+
+VISUAL_STATE_TEST_SOURCES = tests/visual_state_test.c tests/route_text.c src/visual_state.c src/zmachine.c src/text.c \
+                            $(foreach n,1 2 3,src/story/zork$(n)/sights.c)
+build/visual-state-test: $(VISUAL_STATE_TEST_SOURCES) | build
+	$(HOST_CC) -O2 -std=c11 -Wall -Wextra -Werror -Isrc $(VISUAL_STATE_TEST_SOURCES) -o $@
+	$(call host_deps,-Isrc,$(VISUAL_STATE_TEST_SOURCES))
+
+TRANSCRIPT_CODEC_TEST_SOURCES = tests/transcript_codec_test.c tests/route_text.c src/transcript_codec.c src/zmachine.c
+build/transcript-codec-test: $(TRANSCRIPT_CODEC_TEST_SOURCES) | build
+	$(HOST_CC) -O2 -std=c11 -Wall -Wextra -Werror -Isrc $(TRANSCRIPT_CODEC_TEST_SOURCES) -o $@
+	$(call host_deps,-Isrc,$(TRANSCRIPT_CODEC_TEST_SOURCES))
 
 # Builds the gallery's checkpoint saves (qa/mgba-room-gallery/checkpoints). make test
 # only builds it, so a save change that breaks it shows up here.

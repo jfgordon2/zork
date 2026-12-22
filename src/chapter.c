@@ -294,15 +294,20 @@ static bool parser_cannot_find_target(const char *reply) {
 
 // A display name can contain words that the story parser doesn't accept as a
 // noun phrase. Check the full name, then its individual words, so focus only
-// lands on a target the player's action menus can actually address.
-static bool target_noun_resolves(const char *noun) {
+// lands on a target the player's action menus can actually address. Sets
+// *full_name when the story was asked about the full name and took it.
+static bool target_noun_resolves(const char *noun, bool *full_name) {
+    *full_name = false;
     bool multiword = false;
     for (const char *p = noun; *p; p++) if (*p == ' ') multiword = true;
     if (!multiword) return true;
     char line[Z_NAME_MAX + 8] = "examine ", reply[96];
     if (!append_text(line, sizeof(line), noun)) return false;
     if (!z_probe_menu(line, reply, sizeof(reply), 20000)) return false;
-    if (!story_parser_rejected(reply) && !parser_cannot_find_target(reply)) return true;
+    if (!story_parser_rejected(reply) && !parser_cannot_find_target(reply)) {
+        *full_name = true;
+        return true;
+    }
 
     const char *word = noun;
     while (*word) {
@@ -324,7 +329,10 @@ static bool target_noun_resolves(const char *noun) {
     return false;
 }
 
-static bool add_object(Targets *list, unsigned id, unsigned chapter) {
+// Whether the object is there to be seen, listed or not. *full_name is set when
+// the story took its full name (target_noun_resolves).
+static bool add_object(Targets *list, unsigned id, unsigned chapter, bool *full_name) {
+    *full_name = false;
     unsigned player = chapters[chapter].player;
     if (list->count == TARGET_LIMIT || !id || id > z_object_count() || id == player) return false;
     const StoryTargetRules *rules = story_core[chapter].targets;
@@ -342,7 +350,7 @@ static bool add_object(Targets *list, unsigned id, unsigned chapter) {
     char noun[Z_NAME_MAX];
     story_parser_noun(id, noun);
     if (!*noun) return true; // Don't focus it, but still allow visible contents through it.
-    if (!target_noun_resolves(noun)) return false;
+    if (!target_noun_resolves(noun, full_name)) return false;
     list->id[list->count++] = id;
     return true;
 }
@@ -351,7 +359,7 @@ static void add_contents(Targets *list, unsigned parent, unsigned chapter, unsig
     unsigned vessel = z_parent(chapters[chapter].player);
     unsigned item = z_child(parent);
     for (unsigned i = 0; item && i < z_object_count(); i++, item = z_sibling(item)) {
-        bool visible = add_object(list, item, chapter);
+        bool full_name, visible = add_object(list, item, chapter, &full_name);
         if (visible && depth &&
             (z_attr(item, ATTR_OPEN) || story_transparent(chapter, item) || item == vessel))
             add_contents(list, item, chapter, depth - 1);
@@ -373,10 +381,11 @@ static bool story_rejects(unsigned id) {
 void story_targets(unsigned chapter, Targets *room, Targets *bag) {
     unsigned here = z_global(Z_GLOBAL_LOCATION), player = chapters[chapter].player;
     const StoryTargetRules *rules = story_core[chapter].targets;
+    bool full_name;
     room->count = bag->count = 0;
     add_contents(bag, player, chapter, 4);
     if (story_dark(chapter)) {
-        if (rules->dark_glow && here == rules->dark_room) add_object(room, rules->dark_glow, chapter);
+        if (rules->dark_glow && here == rules->dark_room) add_object(room, rules->dark_glow, chapter, &full_name);
         return;
     }
     add_contents(room, here, chapter, 4);
@@ -388,8 +397,9 @@ void story_targets(unsigned chapter, Targets *room, Targets *bag) {
         if (walls && (id == rules->walls[0] || id == rules->walls[1] || id == rules->walls[2] || id == rules->walls[3]))
             continue;
         unsigned before = room->count;
-        add_object(room, id, chapter);
-        if (room->count != before && story_rejects(id)) room->count--;
+        add_object(room, id, chapter, &full_name);
+        // Asking about the full name again would get the same reply.
+        if (room->count != before && !full_name && story_rejects(id)) room->count--;
     }
     if (walls) {
         for (unsigned id = TARGET_NORTH_WALL; id <= TARGET_WEST_WALL && room->count < TARGET_LIMIT; id++)
