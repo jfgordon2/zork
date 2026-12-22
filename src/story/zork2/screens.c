@@ -106,7 +106,16 @@ static const char *zork2_transfer_label(const GraphEdge *edge) {
     return NULL;
 }
 
+static const PathBlocker zork2_path_blockers[] = {
+    {ZORK2_DRAGON_ROOM, ZORK2_DRAGON, PATH_BIT(GRAPH_DIR_NORTH) | PATH_BIT(GRAPH_DIR_IN), "Dragon"},
+    {ZORK2_CERBERUS_ROOM, ZORK2_CERBERUS, PATH_BIT(GRAPH_DIR_EAST) | PATH_BIT(GRAPH_DIR_IN), "Huge dog"},
+    {ZORK2_ICE_ROOM, ZORK2_GLACIER, PATH_BIT(GRAPH_DIR_WEST), "Ice"},
+    {ZORK2_MENHIR_ROOM, ZORK2_MENHIR_84, PATH_BIT(GRAPH_DIR_SOUTHWEST), "Menhir"},
+};
+
 const StoryScreens zork2_screens = {
+    .path_blockers = zork2_path_blockers,
+    .path_blocker_count = sizeof zork2_path_blockers / sizeof *zork2_path_blockers,
     .won_title = "Zork II complete",
     .dark_scene = zork2_dark_scene,
     .animation_stage = zork2_animation_stage,

@@ -133,6 +133,7 @@ int main(int argc, char **argv) {
     check_zork1_maze_descents();
     check_carousel_map_spokes();
     check_path_labels();
+    check_path_blockers();
     check_window_map_routes();
     check_map_areas_stay_apart();
     check_shared_layer_routes();

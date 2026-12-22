@@ -161,6 +161,28 @@ void draw_path_destination(void) {
     label(NAME_X, TEXT_Y + 3, name, UI_PAPER);
 }
 
+static bool in_view(unsigned object) {
+    for (unsigned i = 0; i < here.nearby.count; i++)
+        if (here.nearby.id[i] == object) return true;
+    return false;
+}
+
+// What the player can see stopping them at an exit the story refuses for now.
+// NULL when it is open, or when only the story knows why it is not.
+static const char *path_blocker(unsigned direction) {
+    const uint8_t *exit;
+    size_t size = z_property(here.room_object, path_properties[direction], &exit);
+    if (size == EXIT_DOOR) return !z_attr(exit[1], ATTR_OPEN) && in_view(exit[1]) ? "Closed" : NULL;
+    // Flags are stored as variable numbers, which start at 16 for globals.
+    if (size != EXIT_FLAG || z_global(exit[1] - 16)) return NULL;
+    for (unsigned i = 0; i < screens()->path_blocker_count; i++) {
+        const PathBlocker *blocker = &screens()->path_blockers[i];
+        if (blocker->room == here.room_object && blocker->directions & PATH_BIT(direction) &&
+            in_view(blocker->object)) return blocker->label;
+    }
+    return NULL;
+}
+
 // What to warn about an exit that might not go where it seems to right now.
 static const char *path_uncertainty(unsigned direction) {
     // A spinning room picks a passage, as its In and Out always do.
@@ -177,7 +199,7 @@ static const char *path_uncertainty(unsigned direction) {
     // Flags are stored as variable numbers, which start at 16 for globals.
     if (size == EXIT_FLAG && z_global(exit[1] - 16)) return NULL;
     if (size == EXIT_DOOR && z_attr(exit[1], ATTR_OPEN)) return NULL;
-    return "Conditional";
+    return "Uncertain";
 }
 
 const char *path_movement_cue(unsigned direction) {
@@ -199,8 +221,10 @@ void draw_path_marks(unsigned direction, int y, unsigned route_direction, unsign
     if (restriction || direction >= GRAPH_DIR_OTHER) return;
     const char *warning = path_entry_warning(here.room_object, direction);
     const char *movement = path_movement_cue(direction);
+    const char *blocker = path_blocker(direction);
     if (warning) label(165, y, warning, UI_WARNING);
     else if (movement) label(165, y, movement, UI_DIM);
+    else if (blocker) label(165, y, blocker, UI_WARNING);
     else {
         const char *uncertainty = path_uncertainty(direction);
         if (uncertainty) label(165, y, uncertainty, UI_DIM);

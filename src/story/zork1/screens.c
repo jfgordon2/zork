@@ -139,7 +139,18 @@ static const char *zork1_transfer_label(const GraphEdge *edge) {
     return river_drift(0, edge->from, edge->to) ? "Past drift" : NULL;
 }
 
+static const PathBlocker zork1_path_blockers[] = {
+    {ZORK1_TROLL_ROOM, ZORK1_TROLL, PATH_BIT(GRAPH_DIR_EAST) | PATH_BIT(GRAPH_DIR_WEST), "Troll"},
+    {ZORK1_CYCLOPS_ROOM, ZORK1_CYCLOPS, PATH_BIT(GRAPH_DIR_UP), "Cyclops"},
+    {ZORK1_HADES_GATE, ZORK1_GHOSTS, PATH_BIT(GRAPH_DIR_SOUTH) | PATH_BIT(GRAPH_DIR_IN), "Spirits"},
+    {ZORK1_LIVING_ROOM, ZORK1_WOODEN_DOOR, PATH_BIT(GRAPH_DIR_WEST), "Nailed shut"},
+    {ZORK1_KITCHEN, ZORK1_CHIMNEY, PATH_BIT(GRAPH_DIR_DOWN), "Chimney"},
+    {ZORK1_RESERVOIR_SOUTH, ZORK1_WATER_6, PATH_BIT(GRAPH_DIR_NORTH), "Deep water"},
+};
+
 const StoryScreens zork1_screens = {
+    .path_blockers = zork1_path_blockers,
+    .path_blocker_count = sizeof zork1_path_blockers / sizeof *zork1_path_blockers,
     .won_title = "Zork I complete",
     .ending_scene = zork1_barrow_finished,
     .ending_title = "Inside the Barrow",

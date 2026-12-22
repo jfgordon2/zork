@@ -150,7 +150,14 @@ static const char *zork3_transfer_label(const GraphEdge *edge) {
     return dungeon_admission(2, edge->from, edge->to) ? "Past admission" : NULL;
 }
 
+static const PathBlocker zork3_path_blockers[] = {
+    {ZORK3_GREAT_DOOR, ZORK3_IRON_DOOR, PATH_BIT(GRAPH_DIR_EAST), "Rusted shut"},
+    {ZORK3_SIDE_ROOM_ALT, ZORK3_STEEL_DOOR, PATH_BIT(GRAPH_DIR_EAST), "Closed"},
+};
+
 const StoryScreens zork3_screens = {
+    .path_blockers = zork3_path_blockers,
+    .path_blocker_count = sizeof zork3_path_blockers / sizeof *zork3_path_blockers,
     .won_title = "Zork III complete",
     .lost_title = "Timeline ended",
     .scene_overlay = zork3_scene_overlay,
