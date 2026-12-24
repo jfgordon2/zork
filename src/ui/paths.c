@@ -106,8 +106,9 @@ void collect_paths(void) {
         if (path_alias[direction] == direction)
             path_options[path_count++] = direction;
     }
-    // A shore where the story launches a boat, or an altar where prayer moves
-    // the player, lists that command after the exits.
+    // A shore where the story launches a boat, an altar where prayer moves the
+    // player, or a door only the room's own routine opens, such as Zork I's
+    // barrow, lists that command after the exits.
     if (command_exit(here.chapter, here.room_object, NULL, NULL)) path_options[path_count++] = PATH_COMMAND;
 }
 
