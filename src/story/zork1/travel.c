@@ -62,6 +62,13 @@ bool boat_launch(unsigned chapter, unsigned from, unsigned to) {
 }
 
 static unsigned zork1_command_exit(unsigned room, const char **name, const char **command) {
+    // The barrow's routine takes West and In with no exit property, and the
+    // story ends inside, so the row leads nowhere on the map.
+    if (room == ZORK1_STONE_BARROW_244) {
+        *name = "Enter barrow";
+        *command = "enter barrow";
+        return ZORK1_STONE_BARROW_244;
+    }
     if (room == ZORK1_ALTAR) {
         *name = "Pray";
         *command = "pray";

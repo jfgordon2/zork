@@ -37,6 +37,51 @@ static bool zork2_refusal(unsigned id, const char *verb, const char *reply) {
     return false;
 }
 
+static bool zork2_cake(unsigned id) {
+    return id == ZORK2_GREEN_CAKE || id == ZORK2_BLUE_CAKE || id == ZORK2_ORANGE_CAKE || id == ZORK2_RED_CAKE;
+}
+
+static bool zork2_sphere(unsigned id) {
+    return id == ZORK2_RUBY_SPHERE || id == ZORK2_DIAMOND_SPHERE || id == ZORK2_SAPPHIRE_SPHERE ||
+           id == ZORK2_OBSIDIAN_SPHERE;
+}
+
+// Puzzle actions that would otherwise wait under More actions. Those that ask
+// for a second object show only where the puzzle is, and those that put,
+// pour, throw, wave or spray only while the player holds the thing; the rest
+// are probed.
+static unsigned zork2_puzzle_actions(unsigned id, Action list[MAX_ACTIONS], unsigned count) {
+    unsigned room = z_global(Z_GLOBAL_LOCATION);
+    bool held = z_parent(id) == chapters[1].player;
+    if (id == ZORK2_PRINCESS) STORY_ADD(OBJECT("Kiss", "kiss"));
+    if (id == ZORK2_LIZARD) STORY_ADD(OFFER("Give item...", "give", "to"));
+    if (id == ZORK2_NEWSPAPER || id == ZORK2_BLACK_STRING) STORY_ADD(TARGET("Burn with...", "burn", "with"));
+    if (id == ZORK2_NORTH_WALL_50 || id == ZORK2_SOUTH_WALL_199 || id == ZORK2_EAST_WALL_145 ||
+        id == ZORK2_WEST_WALL_211)
+        STORY_ADD(OBJECT("Walk through", "walk through"));
+    // The balloon's wire ties to the hooks at the volcano's two ledges.
+    if (id == ZORK2_BRAIDED_WIRE) {
+        if (room == ZORK2_NARROW_LEDGE || room == ZORK2_WIDE_LEDGE) STORY_ADD(TARGET("Tie to...", "tie", "to"));
+        STORY_ADD(OBJECT("Untie", "untie"));
+    }
+    if (id == ZORK2_BALLOON && z_parent(chapters[1].player) == id) STORY_ADD(SENTENCE("Land", "land"));
+    if (((id == ZORK2_OAK_DOOR && !z_global(ZORK2_OAK_DOOR_UNLOCKED)) || id == ZORK2_COBWEB_DOOR) &&
+        !z_attr(id, ATTR_OPEN))
+        STORY_ADD(TARGET("Unlock with...", "unlock", "with"));
+    // Water is held in the teapot or another vessel.
+    if (id == ZORK2_WATER_186 && (held || z_parent(z_parent(id)) == chapters[1].player))
+        STORY_ADD(TARGET("Pour in...", "pour", "in"));
+    if (!held) return count;
+    if (id == ZORK2_WAND) STORY_ADD(TARGET("Wave at...", "wave", "at"));
+    if (id == ZORK2_GRUE_REPELLENT) STORY_ADD(SELF("Spray on...", "spray", "on"));
+    if (id == ZORK2_PLACE_MAT && room == ZORK2_TINY_ROOM) STORY_ADD(TARGET("Put under...", "put", "under"));
+    if (id == ZORK2_DOG_COLLAR && room == ZORK2_CERBERUS_ROOM) STORY_ADD(TARGET("Put on...", "put", "on"));
+    if (zork2_cake(id) && room == ZORK2_POOL_ROOM) STORY_ADD(TARGET("Throw in...", "throw", "in"));
+    if (zork2_sphere(id) && room == ZORK2_WORKROOM) STORY_ADD(TARGET("Put on...", "put", "on"));
+    if (id == ZORK2_SWORD && room == ZORK2_AQUARIUM_ROOM) STORY_ADD(TARGET("Throw at...", "throw", "at"));
+    return count;
+}
+
 static unsigned zork2_menu(unsigned id, const char *name, StoryActionSlot slot, Action list[MAX_ACTIONS],
                            unsigned count) {
     if (slot == STORY_ACTIONS_EARLY && (text_equal(name, "robot") || text_equal(name, "demon")))
@@ -47,6 +92,7 @@ static unsigned zork2_menu(unsigned id, const char *name, StoryActionSlot slot, 
     }
     if (slot == STORY_ACTIONS_EARLY && id == ZORK2_TEAPOT) STORY_ADD(OBJECT("Fill", "fill"));
     if (slot == STORY_ACTIONS_LATE && id == ZORK2_DRAGON) STORY_ADD(OBJECT("Kick", "kick"));
+    if (slot == STORY_ACTIONS_LATE) count = zork2_puzzle_actions(id, list, count);
     return count;
 }
 

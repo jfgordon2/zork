@@ -215,7 +215,9 @@ static void qa_check_masked_menu(unsigned room_id, unsigned object, bool carried
             fprintf(stderr, " increm %u %s / %s\n", i, incremental[i].name,
                     incremental[i].verb ? incremental[i].verb : "-");
     }
-    assert(incremental_equal);
+    // A dump rewrites the profiles the shipping filter starts from, so a menu
+    // whose candidates changed can only match once they are written.
+    if (!qa_action_profile_output) assert(incremental_equal);
 
     if (count != reference_count) {
         fprintf(stderr, "masked menu count mismatch game %u room %u object %u: %u vs %u\n",

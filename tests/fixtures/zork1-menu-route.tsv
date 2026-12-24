@@ -45,7 +45,7 @@
 15	45	ua	e
 69	45	udda	se
 11	45	ua	e
-11	45	saddabdaabdabdaaa	tie rope to wooden railing
+11	45	sadaa	tie rope to wooden railing
 18	45	buda	down
 2	45	uda	down
 129	45	ua	s
@@ -204,7 +204,7 @@
 224	85	badadddddadda	press yellow button
 120	85	bua	s
 178	85	uda	s
-178	85	saddabddaabdabdaabdabdabdabdabdabbdaabdabbdabbbbbadadddadddaabdaaa	turn bolt with wrench
+178	85	saddabddaabdabdaabdabdabdabdabdabbdaabdabbdabbbbbadadddadaa	turn bolt with wrench
 178	85	sada	drop wrench
 123	85	budda	w
 123	85	baddddda	wait
@@ -313,7 +313,7 @@
 2	166	badadada	take brass bell
 241	166	budda	down
 241	166	badaada	open gold coffin
-241	170	badadadabda	take sceptre
+241	170	badadaddabda	take sceptre
 2	170	bua	up
 129	170	ua	s
 129	170	badddddda	look
@@ -358,7 +358,7 @@
 123	200	ua	ne
 178	200	uda	e
 178	200	badaada	take wrench
-178	200	saddabddaabdabdaabdabdabdabdabdabbdaabdabbdabbbbbadadddadddaabdaaa	turn bolt with wrench
+178	200	saddabddaabdabdaabdabdabdabdabdabbdaabdabbdabbbbbadadddadaa	turn bolt with wrench
 123	200	budda	w
 106	200	uddda	sw
 175	200	uda	s
@@ -370,7 +370,7 @@
 106	210	ua	n
 123	210	ua	ne
 178	210	uda	e
-178	210	sdaddabddaabdabdaabdabdabdabdabdabbdaabdabbdabbbbbadadddadddaabdaada	turn bolt with wrench
+178	210	sdaddabddaabdabdaabdabdabdabdabdabbdaabdabbdabbbbbadadddadada	turn bolt with wrench
 178	210	sdada	drop wrench
 123	210	budda	w
 106	210	uddda	sw
@@ -388,7 +388,7 @@
 21	215	udda	down
 74	215	uda	down
 125	215	ua	n
-125	215	sadabddabdddaabdaa	wave sceptre
+125	215	sada	wave sceptre
 125	225	badaada	take pot of gold
 74	225	bua	sw
 21	225	uda	up
@@ -398,7 +398,7 @@
 27	225	uddda	in
 75	225	ua	w
 75	235	saddaa	put pot of gold in trophy case
-75	241	sadabddaa	put sceptre in trophy case
+75	241	saddabddaa	put sceptre in trophy case
 75	241	sdada	drop pump
 33	241	budda	down
 127	241	ua	n
@@ -497,7 +497,7 @@
 89	289	badadada	open machine
 89	289	sdaddaa	put small pile of coal in machine
 89	289	badadada	close machine
-89	289	saddabdaabdabdaabdabdabdabdabdabbdaabdabbdabbbbbadaadaabdaaa	turn switch with screwdriver
+89	289	saddabdaabdabdaabdabdabdabdabdabbdaabdabbdabbbbbadaadaa	turn switch with screwdriver
 89	289	badadada	open machine
 89	299	badaddada	take huge diamond
 249	299	bua	n
@@ -540,7 +540,7 @@
 123	319	ua	ne
 178	319	uda	e
 111	319	uddda	down
-111	319	saddabddaabdabdaabdabdabdabdabdabbdaabdabbdabbbbbadaaddddaabdabdaabdabdabdabdabdabbdaaa	inflate plastic with pump
+111	319	saddabddaabdabdaabdabdabdabdabdabbdaabdabbdabbbbbadaadaa	inflate plastic with pump
 111	319	sada	drop pump
 111	319	badadada	enter magic boat
 37	319	badddddddddda	launch
@@ -562,10 +562,10 @@
 30	324	sdadda	drop red buoy
 30	324	badadddada	take shovel
 155	324	bua	ne
-155	324	saddabdaabdabdaabdabdabdabdabdabbdaabdabbdabbbbbadaadaabdaabdaa	dig sand with shovel
-155	324	saddabdaabdabdaabdabdabdabdabdabbdaabdabbdabbbbbadaadaabdaabdaa	dig sand with shovel
-155	324	saddabdaabdabdaabdabdabdabdabdabbdaabdabbdabbbbbadaadaabdaabdaa	dig sand with shovel
-155	324	saddabdaabdabdaabdabdabdabdabdabbdaabdabbdabbbbbadaadaabdaabdaa	dig sand with shovel
+155	324	saddabdaabdabdaabdabdabdabdabdabbdaabdabbdabbbbbadaadaa	dig sand with shovel
+155	324	saddabdaabdabdaabdabdabdabdabdabbdaabdabbdabbbbbadaadaa	dig sand with shovel
+155	324	saddabdaabdabdaabdabdabdabdabdabbdaabdabbdabbbbbadaadaa	dig sand with shovel
+155	324	saddabdaabdabdaabdabdabdabdabdabbdaabdabbdabbbbbadaadaa	dig sand with shovel
 155	329	badaada	take beautiful jeweled scarab
 155	329	sdada	drop shovel
 30	329	bua	sw
@@ -590,4 +590,4 @@
 209	350	uda	sw
 64	350	udda	nw
 244	350	uddda	sw
-244	350	badaada	enter stone barrow
+244	350	uda	enter barrow
