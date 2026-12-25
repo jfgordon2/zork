@@ -98,7 +98,7 @@ static void check_hint_section(unsigned *topics, unsigned *clues, unsigned *long
 
 void check_full_hint_guides(void) {
     static const unsigned expected_topics[] = {96, 104, 91};
-    static const unsigned expected_clues[] = {261, 284, 253};
+    static const unsigned expected_clues[] = {261, 285, 253};
     fixture = "Trilogy InvisiClues guide";
     fixture_line = 0;
     for (unsigned game = 0; game < CHAPTERS; game++) {
@@ -571,6 +571,38 @@ void check_one_time_steps(void) {
     award_command("take rope");
     require(here.room_object == ZORK3_CLIFF_TOP && objective_row(rope) < 0, "the rope was offered from the cliff top");
     puts("One-time steps: the princess and the rope are tagged Now, and the demon's one wish is not spent on the menhir.");
+}
+
+// The guide's list of moves must carry the book out of the Royal Puzzle. The
+// original booklet leaves one out.
+void check_guide_puzzle_solution(void) {
+    NextStep step = {.topic = "I'm lost in the puzzle. How do I get out?"};
+    const HintEntry *topic = next_step_hint(2, &step);
+    require(topic != NULL, "the guide lost its Royal Puzzle question");
+    static const char intro[] = "will solve the puzzle.\nD. ";
+    const char *moves = NULL;
+    for (unsigned i = 0; i < topic->count && !moves; i++) moves = strstr(topic->clues[i], intro);
+    require(moves != NULL, "the guide lost its Royal Puzzle solution");
+    moves += sizeof intro - 1;
+
+    replay_route_commands(2, "tests/fixtures/zork3-button-route.tsv", 15, "push east wall", 1);
+    fixture = "The guide's Royal Puzzle solution";
+    while (here.room_object == ZORK3_ROYAL_PUZZLE_ROOM) {
+        const char *end = strchr(moves, '.');
+        char command[COMMAND_SIZE];
+        require(end && (size_t)(end - moves) < sizeof command, "the solution ended inside the puzzle");
+        unsigned length = (unsigned)(end - moves);
+        for (unsigned i = 0; i < length; i++)
+            command[i] = moves[i] >= 'A' && moves[i] <= 'Z' ? (char)(moves[i] + 32) : moves[i];
+        command[length] = 0;
+        award_command(command);
+        require(nav.screen != DEAD_END, "a move in the guide's solution lost the puzzle");
+        moves = end + 1;
+        while (*moves == ' ') moves++;
+    }
+    require(!strncmp(moves, "YELL", 4) && z_parent(ZORK3_ANCIENT_BOOK) == chapters[2].player,
+            "the guide's solution did not carry the book out");
+    puts("The guide's Royal Puzzle solution carries the book out.");
 }
 
 // Next steps keeps guiding the boat trip in Zork I: a sharp knife punctures

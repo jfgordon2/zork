@@ -226,7 +226,7 @@ static void zork2_balloon_steps(NextStepList *list, unsigned player) {
     track(list, Z2_LEDGE, false, !on_ledge);
     if (!aboard && on_ledge && balloon != list->room) {
         const char *text = z_global(ZORK2_VOLCANO_ESCAPE_OPEN) ? "Follow the gnome west through his door."
-            : z_parent(ZORK2_VOLCANO_GNOME) == list->room ? "Give the gnome a treasure, and he will show you a way out."
+            : z_parent(ZORK2_VOLCANO_GNOME) == list->room ? "The gnome wants a treasure, but you need them all."
             : "Wait on the ledge. A gnome comes to help stranded travelers.";
         suggest(list, true, list->room, text, gnome);
         return;

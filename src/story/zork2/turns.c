@@ -179,7 +179,7 @@ const char *zork2_dead_end(uint64_t *seen, uint64_t alerted, uint64_t *kind) {
     }
     if (!(alerted & BRICK) && lost_since_seen(ZORK2_BRICK, seen, BRICK) && !z_attr(ZORK2_BOX, ATTR_OPEN)) {
         *kind = BRICK;
-        return "The brick blew up away from the safe";
+        return "No brick left for the safe";
     }
     // Only a match lights the brick's fuse. A count of 1 is already empty, but
     // the last match may still be burning.
@@ -212,9 +212,14 @@ const char *zork2_dead_end(uint64_t *seen, uint64_t alerted, uint64_t *kind) {
         return "The balloon is gone";
     }
     // Matches are too few to replace the lamp while the safe is still to do.
-    // The Crypt needs no light: its way out only shows in the dark. The
-    // Wizard's Fluoresce spell replaces the lamp for good.
+    // The Crypt needs no light: its way out only shows in the dark. So the glow
+    // of the Wizard's Fluoresce spell, which never fades, hides that way out.
     unsigned room = z_global(Z_GLOBAL_LOCATION);
+    enum { GLOWING = 1ull << 33 };
+    if (!(alerted & (GLOWING | LAMP_GONE)) && zork2_player_always_lit() && !z_attr(ZORK2_CRYPT_SECRET_DOOR, ATTR_OPEN)) {
+        *kind = GLOWING;
+        return "You glow, and the last door needs the dark";
+    }
     if (!(alerted & LAMP_GONE) && !zork2_player_always_lit() && (!match || safe_shut) && room != ZORK2_CRYPT_ANTEROOM &&
         room != ZORK2_CRYPT && room != ZORK2_LANDING) {
         if (!object_in_play(ZORK2_LAMP)) {

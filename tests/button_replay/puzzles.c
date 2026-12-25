@@ -1603,12 +1603,21 @@ void check_dead_ends(void) {
         award_command("wait");
     }
     require(!z_lantern_has_fuel() && nav.screen == DEAD_END, "the lamp burning out showed no alert");
-    // The Wizard's Fluoresce spell lights the player for good instead.
+    // The Wizard's Fluoresce spell lights the player for good, but the way out
+    // of the Crypt shows only in the dark.
     replay_route_commands(1, "tests/fixtures/zork2-button-route.tsv", 4372, "answer \"well\"", 1);
     enum { ALWAYS_LIT = 26 };
     stage_global(ALWAYS_LIT, 1);
+    award_command("wait");
+    require(nav.screen == DEAD_END, "glowing for good showed no alert");
+    continue_past_dead_end();
     for (unsigned i = 0; i < 1000 && z_lantern_has_fuel(); i++) award_command("wait");
     require(!z_lantern_has_fuel() && nav.screen != DEAD_END, "a lamp nobody needs alerted as it burned out");
+    replay_route_commands(1, "tests/fixtures/zork2-button-route.tsv", 4372, "open secret door", 1);
+    award_command("open secret door");
+    stage_global(ALWAYS_LIT, 1);
+    award_command("wait");
+    require(nav.screen != DEAD_END, "glowing alerted with the last door already open");
 
     // Zork II: the red cake eaten, the iron key pushed out with no mat to
     // catch it, and the collar and wand lost.

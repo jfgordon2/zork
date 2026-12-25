@@ -410,7 +410,9 @@ void check_fluoresce_route_guidance(void) {
 
     send_command("wait"); finish_turn();
     render();
-    require(text_has(response, "Fluoresce") && !here.dark && !route_light_hint() &&
+    require(text_has(response, "Fluoresce"), "the Wizard did not cast Fluoresce");
+    continue_past_dead_end(); // the glow hides the way out of the Crypt
+    require(!here.dark && !route_light_hint() &&
             displayed_route_direction() == 1,
             "guidance still required portable light after Fluoresce");
     walk_to(1, 248);

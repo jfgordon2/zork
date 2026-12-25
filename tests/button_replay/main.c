@@ -184,6 +184,7 @@ int main(int argc, char **argv) {
     check_next_steps_room_first();
     check_river_next_steps();
     check_one_time_steps();
+    check_guide_puzzle_solution();
     check_light_meters();
     check_longer_light_sources();
     check_gentler_thief();

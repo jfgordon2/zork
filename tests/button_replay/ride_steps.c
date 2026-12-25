@@ -49,7 +49,7 @@ static void check_balloon_stranded(void) {
         require(turn < 10, "the volcano gnome never came");
         award_command("wait");
     }
-    ride_step(NULL, "Give the gnome a treasure, and he will show you a way out.");
+    ride_step(NULL, "The gnome wants a treasure, but you need them all.");
     award_command("take zorkmid");
     ride_step("give zorkmid to gnome", "Follow the gnome west through his door.");
     award_command("west");

@@ -293,6 +293,13 @@
         "clue": 2,
         "shows": "garlic",
         "text": "Carry the clove of garlic when you go in. It's in the brown sack on the Kitchen table."
+      },
+      {
+        "question": "How do I carry a pointy object onto the boat?",
+        "clue": 0,
+        "shows": "brown sack",
+        "text": "Pointy objects can puncture a plastic boat, so don't carry them on. Put them in the boat before you board. The brown sack is safe too, but the sword is too big for it.",
+        "replaces": true
       }
     ],
     [
@@ -407,6 +414,33 @@
         "clue": 0,
         "shows": "attached",
         "text": "Bring the newspaper and the matchbook from the Gazebo. Get in the basket, put the newspaper in the open receptacle and burn it with a match. The balloon rises. If the newspaper is gone, burn something else that fits."
+      },
+      {
+        "question": "What do I do with the clay brick?",
+        "clue": 1,
+        "shows": "Burning it",
+        "text": "Burning it in your hands would show you what it's for, but it kills you and uses up the only brick.",
+        "replaces": true
+      },
+      {
+        "question": "How do I get out of the Small Room?",
+        "clue": 4,
+        "shows": "the Gnome",
+        "text": "Once the curtain door has closed, the only way out is to give the Gnome of Zurich a treasure. You need every treasure he takes, so load an earlier save if you can, and leave through the south wall before the door closes.",
+        "replaces": true
+      },
+      {
+        "question": "What do I do about the gnome?",
+        "clue": 0,
+        "shows": "for a fee",
+        "text": "His fee is a treasure, and he crushes anything else. You need every treasure, so load an earlier save if you can. Next time, tie the braided wire to the hook before you leave the basket."
+      },
+      {
+        "question": "What do I do for light when my lamp runs out?",
+        "clue": 0,
+        "shows": "FLUORESCE",
+        "text": "If you have over 200 points and your lamp burns out in the dark, the Wizard comes and casts FLUORESCE. Don't count on it: you then glow for the rest of the game, and the way out at the very end shows only in the dark. Load an earlier save, and turn the lamp off wherever there is daylight.",
+        "replaces": true
       }
     ],
     [
@@ -532,6 +566,48 @@
         "shows": "Try to take it",
         "before": true,
         "text": "Swim out onto the lake and dive down. Leave your lamp on the shore first, because water ruins it."
+      },
+      {
+        "question": "I have the treasure, but how do I mend the staff?",
+        "clue": 1,
+        "shows": "throwing it off the cliff",
+        "text": "Throwing it off the cliff breaks it too, and so does attacking the man. Load an earlier save if you can.",
+        "replaces": true
+      },
+      {
+        "question": "I have the treasure, but how do I mend the staff?",
+        "clue": 2,
+        "shows": "which you prefer",
+        "text": "You can't have both. Choose the staff, because you can't finish without it.",
+        "replaces": true
+      },
+      {
+        "question": "I have the staff; how do I get the treasure?",
+        "clue": 0,
+        "shows": "killing the man",
+        "text": "You could attack the man before he walks away with it, but the staff breaks in the struggle.",
+        "replaces": true
+      },
+      {
+        "question": "I have the staff; how do I get the treasure?",
+        "clue": 1,
+        "shows": "which you prefer",
+        "text": "You can't have both. Keep the staff, because you can't finish without it.",
+        "replaces": true
+      },
+      {
+        "question": "What is the slot for?",
+        "clue": 1,
+        "shows": "lore book",
+        "text": "The lore book opens the door, but the slot keeps it, and you can't finish without the book. Climb out by the ladder instead.",
+        "replaces": true
+      },
+      {
+        "question": "I'm lost in the puzzle. How do I get out?",
+        "clue": 4,
+        "shows": "PUSH EAST WALL",
+        "text": "Starting from the Royal Puzzle entrance, the following moves will solve the puzzle.<div>D. PUSH EAST WALL. S. S. SE. PUSH SOUTH WALL. N. NE. PUSH SOUTH WALL. TAKE BOOK. PUSH SOUTH WALL. E. NE. PUSH WEST WALL. SW. NW. NE. PUSH SOUTH WALL. SW. PUSH EAST WALL. NE. PUSH SOUTH WALL. NW. N. N. N. PUSH EAST WALL. SW. S. SE. NE. N. PUSH WEST WALL. NW. PUSH SOUTH WALL. AGAIN. W. NW. NW. PUSH SOUTH WALL. SE. SE. SE. NE. PUSH WEST WALL. AGAIN. SW. PUSH NORTH WALL. AGAIN. AGAIN. NW. UP. YELL. (Note: Innumerable other sequences will reach the same result.)</div>",
+        "replaces": true
       }
     ]
   ]
