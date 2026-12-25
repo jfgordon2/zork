@@ -39,6 +39,18 @@ static unsigned zork1_menu(unsigned id, const char *name, StoryActionSlot slot, 
         STORY_ADD(OBJECT("Look under", "look under"));
         STORY_ADD(OBJECT("Move", "move"));
     }
+    // Puzzle actions that would otherwise wait under More actions. Touch is a
+    // whole sentence because the shared Touch probe is kept to light sources.
+    if (id == ZORK1_MIRROR_183 || id == ZORK1_MIRROR_234) STORY_ADD(SENTENCE("Touch", "touch mirror"));
+    // Ahead of the Lift probe, which the sceptre answers the same way.
+    if (id == ZORK1_SCEPTRE) STORY_ADD(OBJECT("Wave", "wave"));
+    unsigned room = z_global(Z_GLOBAL_LOCATION);
+    if (id == ZORK1_ROPE && room == ZORK1_DOME_ROOM && z_parent(id) == chapters[0].player &&
+        !z_global(ZORK1_DOME_ROPE_TIED))
+        STORY_ADD(TARGET("Tie to...", "tie", "to"));
+    if (id == ZORK1_BOLT || id == ZORK1_SWITCH) STORY_ADD(TARGET("Turn with...", "turn", "with"));
+    if (id == ZORK1_PILE_OF_PLASTIC) STORY_ADD(TARGET("Inflate with...", "inflate", "with"));
+    if (id == ZORK1_SAND) STORY_ADD(TARGET("Dig with...", "dig", "with"));
     return count;
 }
 

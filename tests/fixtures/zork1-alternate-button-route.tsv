@@ -40,7 +40,7 @@
 15	45	addda>>>>sdat	east
 69	45	udda	se
 11	45	addda>>>>sdat	east
-11	45	sadddaddaaa	tie rope to wooden railing
+11	45	saddddaddaaa	tie rope to wooden railing
 18	45	uda	down
 2	45	adddadd>>>>srrrrrrrddddddat	south
 129	45	adddadd>>>>srrrrrrrddddddat	south
@@ -130,7 +130,7 @@
 224	85	rrrrradda	press yellow button
 120	85	badddadd>>>>srrrrrrrddddddat	south
 178	85	adddadd>>>>srrrrrrrddddddat	south
-178	85	adadddadddadaaa	turn bolt with wrench
+178	85	adadddaddddadaaa	turn bolt with wrench
 178	85	sada	drop wrench
 123	85	badddaddd>srdddat	west
 123	85	baddddda	wait
@@ -214,7 +214,7 @@
 2	166	adadada	take brass bell
 241	166	baddda>>>>sdat	east
 241	166	adaada	open gold coffin
-241	170	adda	take sceptre
+241	170	addda	take sceptre
 2	170	badddaddd>srdddat	west
 129	170	adddadd>>>>srrrrrrrddddddat	south
 129	170	badddadd>>>>>sdauu<<<<<>sddddddddddddddddddddda<>sdddddddddddddddddddddddddddddddddddddat	take black book
@@ -278,7 +278,7 @@
 27	225	adddaddd>srdddat	west
 75	225	adddaddd>srdddat	west
 75	235	saddaa	put pot of gold in trophy case
-75	241	sadddaa	put sceptre in trophy case
+75	241	saddddaa	put sceptre in trophy case
 75	241	sdada	drop pump
 33	241	udda	down
 127	241	adddad>>>>>>>rdat	north
@@ -377,7 +377,7 @@
 89	289	adadada	open machine
 89	289	sdaddaa	put small pile of coal in machine
 89	289	rrada	close machine
-89	289	badaadadaaa	turn switch with screwdriver
+89	289	badaauadaaa	turn switch with screwdriver
 89	289	lada	open machine
 89	299	ada	take huge diamond
 249	299	badddad>>>>>>>rdat	north
@@ -420,7 +420,7 @@
 123	319	rua	ne
 178	319	addda>>>>sdat	east
 111	319	rrrrrruddda	down
-111	319	adaaddddadddaaa	inflate plastic with pump
+111	319	adaadddddadddaaa	inflate plastic with pump
 111	319	sada	drop pump
 111	319	rrada	enter magic boat
 37	319	badddddddddda	launch
@@ -436,10 +436,10 @@
 30	324	sdadda	drop red buoy
 30	324	rrrada	take shovel
 155	324	ua	ne
-155	324	adaadadadaa	dig sand with shovel
-155	324	adadadaa	dig sand with shovel
-155	324	adadadaa	dig sand with shovel
-155	324	adadadaa	dig sand with shovel
+155	324	adaauadadaa	dig sand with shovel
+155	324	auadadaa	dig sand with shovel
+155	324	auadadaa	dig sand with shovel
+155	324	auadadaa	dig sand with shovel
 155	329	ada	take beautiful jeweled scarab
 155	329	sdada	drop shovel
 30	329	ua	sw
@@ -464,4 +464,4 @@
 209	350	adddadd>>>>srrrrrrrddddddat	south
 64	350	adddaddd>srdddat	west
 244	350	rruddda	sw
-244	350	adaada	enter stone barrow
+244	350	uda	enter barrow

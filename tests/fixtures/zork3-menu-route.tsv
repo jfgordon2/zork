@@ -18,12 +18,12 @@
 124	1	baddddda	wait
 124	1	baddddda	wait
 124	1	baddddda	wait
-192	2	adadaddaaddddda	touch viewing table
+192	2	adadadddaaddddda	touch viewing table
 192	2	adaadda	take repellent
 124	2	baddddda	wait
 124	2	baddddda	wait
 124	2	baddddda	wait
-93	2	adadaddaaddddda	touch viewing table
+93	2	adadadddaaddddda	touch viewing table
 93	2	rrrsdadda	drop torch
 124	2	baddddda	wait
 124	2	baddddda	wait
@@ -35,7 +35,7 @@
 184	2	badddddda	look
 216	2	uda	s
 177	2	uda	up
-177	2	saddddaddaaa	spray repellent on me
+177	2	sadddddaddaaa	spray repellent on me
 155	2	ua	s
 39	2	ua	e
 39	2	adaada	take strange key
@@ -65,11 +65,11 @@
 218	3	udda	down
 218	3	baddddda	wait
 218	3	baddddda	wait
-218	3	badaddaddddadaaa	tie rope to chest
+218	3	badaddadddddadaaa	tie rope to chest
 218	3	baddddda	wait
 218	3	baddddda	wait
 218	3	baddddda	wait
-109	3	badadada	take rope
+109	3	badadadda	take rope
 112	3	ua	e
 217	3	ua	e
 55	3	udda	s
@@ -115,7 +115,7 @@
 28	4	bua	w
 28	4	adaada	open wooden door
 66	4	bua	n
-66	4	sadddaddadddaddddda	put golden ring under seat
+66	4	saddddaddadddaddddda	put golden ring under seat
 66	4	adadddada	enter gold machine
 66	4	ladauuuuuuuuu>uuuu>uuuuuuuua	set dial to 948
 176	4	lada	push button
@@ -215,7 +215,7 @@
 172	7	ada	open secret door
 98	7	udda	down
 6	7	ua	n
-6	7	adaaddddadadddadda	break red beam of light with sword
+6	7	adaadddddadadddadda	break red beam of light with sword
 98	7	buda	s
 98	7	adaadda	press red button
 6	7	ua	n
@@ -251,6 +251,6 @@
 45	7	adaaa	master, go North
 45	7	adaddddddauuuuua	master, turn dial to 6
 204	7	adaddddda	master, push button
-204	7	adaddadadaaddddda	unlock bronze door with strange key
+204	7	adaddauadaaddddda	unlock bronze door with strange key
 204	7	rrrrrada	open bronze door
 46	7	bua	s

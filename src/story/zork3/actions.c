@@ -55,6 +55,22 @@ static unsigned zork3_early_actions(unsigned id, const char *name, Action list[M
     return count;
 }
 
+// Puzzle actions that would otherwise wait under More actions. Those that ask
+// for a second object show only where the puzzle is, and those that put or
+// spray only while the player holds the thing; the rest are probed.
+static unsigned zork3_puzzle_actions(unsigned id, unsigned room, Action list[MAX_ACTIONS], unsigned count) {
+    // A whole sentence, because the shared Touch probe is kept to light sources.
+    if (id == ZORK3_VIEWING_TABLE) STORY_ADD(SENTENCE("Touch", "touch table"));
+    bool held = z_parent(id) == chapters[2].player;
+    if (id == ZORK3_GRUE_REPELLENT && held) STORY_ADD(SELF("Spray on...", "spray", "on"));
+    if (id == ZORK3_ROPE_137 && room == ZORK3_CLIFF_LEDGE) STORY_ADD(TARGET("Tie to...", "tie", "to"));
+    if (id == ZORK3_RED_BEAM_OF_LIGHT) STORY_ADD(TARGET("Break with...", "break", "with"));
+    if (id == ZORK3_GOLDEN_RING && held && z_parent(ZORK3_GOLD_MACHINE) == room)
+        STORY_ADD(TARGET("Put under...", "put", "under"));
+    if (id == ZORK3_BRONZE_DOOR && !z_attr(id, ATTR_OPEN)) STORY_ADD(TARGET("Unlock with...", "unlock", "with"));
+    return count;
+}
+
 static unsigned zork3_menu(unsigned id, const char *name, StoryActionSlot slot, Action list[MAX_ACTIONS],
                            unsigned count) {
     unsigned room = z_global(Z_GLOBAL_LOCATION);
@@ -75,7 +91,7 @@ static unsigned zork3_menu(unsigned id, const char *name, StoryActionSlot slot, 
                 STORY_ADD(OBJECT("Lift", "lift"));
                 STORY_ADD(OBJECT("Lower", "lower"));
             }
-            return count;
+            return zork3_puzzle_actions(id, room, list, count);
     }
     return count;
 }

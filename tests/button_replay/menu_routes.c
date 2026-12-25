@@ -209,6 +209,12 @@ static void travel_to(unsigned room) {
     }
 }
 
+// Whether Paths lists command as the room's command exit, such as entering Zork I's barrow.
+static bool paths_command_row(const char *command) {
+    const char *exit_command = NULL;
+    return command_exit(here.chapter, here.room_object, NULL, &exit_command) && !strcmp(exit_command, command);
+}
+
 static bool room_option_row(const char *command) {
     for (unsigned option = 0; option < ROOM_OPTION_COUNT; option++)
         if (room_options[option].command && !strcmp(room_options[option].command, command)) return true;
@@ -411,6 +417,8 @@ void write_menu_route(unsigned game, unsigned seed, const char *source, const ch
                 room_option(room_options[option].name);
                 end_row();
             } while (!strcmp(command, "wait") && z_global(Z_GLOBAL_MOVES) < target);
+        } else if (game == 0 && paths_command_row(command)) {
+            walk_direction(PATH_COMMAND);
         } else if (game == 0 && strncmp(command, "say ", 4) && strncmp(command, "answer ", 7) &&
                    strncmp(command, "hello ", 6) && !strchr(command, ',')) {
             // Zork I carries the lunch and the bottle for a while, which moves
