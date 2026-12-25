@@ -87,7 +87,7 @@ static void require_offered(const RouteStep *steps, unsigned count) {
 #define STEPS(list) list, sizeof list / sizeof *list
 
 static const RouteStep zork1_route_steps[] = {
-    {"Find someone skilled enough to open the jeweled egg.", "Give the egg to the thief"},
+    {"Find someone skilled enough to open the jeweled egg.", "Take the egg out of its nest"},
     {"Find a way to open the gates of the dam.", "Push the yellow button"},
     {"See what draining the reservoir uncovers.", NULL},
     {"Find a way past the spirits at the Entrance to Hades.", "Bring the bell, candles"},
