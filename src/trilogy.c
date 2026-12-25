@@ -70,7 +70,7 @@ static bool restored_snapshot;
 // showing, and the move count when the chapter was last saved or restored.
 static uint64_t dead_end_seen, dead_end_alerted;
 static const char *dead_end_save_detail(void);
-static const char *dead_end_reason;
+TRILOGY_INTERNAL const char *dead_end_reason;
 static unsigned saved_moves;
 static bool saved_moves_known;
 // Whether this run, and the one last saved or restored, are known to be lost.
@@ -294,9 +294,13 @@ static bool show_dead_end(void) {
     uint64_t kind = 0;
     const char *reason = rules->dead_end ? rules->dead_end(&dead_end_seen, dead_end_alerted, &kind) : NULL;
     if (!reason) return false;
-    dead_end_reason = reason;
+    // One command can make several; the first one shown covers them all. The
+    // rest may be named in the same buffer, so the first is copied.
+    static char first[48];
+    first[0] = 0;
+    append_text(first, sizeof first, reason);
+    dead_end_reason = first;
     run_lost = true;
-    // One command can make several; the first one shown covers them all.
     dead_end_alerted |= kind;
     accept_dead_ends();
     // The alert covers the reply, so a death is read first.

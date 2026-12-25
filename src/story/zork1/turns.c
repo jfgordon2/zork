@@ -71,8 +71,20 @@ static bool thief_has(unsigned object) {
     return false;
 }
 
+// A treasure inside something plain in his bag, as the egg in its nest or the
+// emerald in the buoy, is lost with it. One inside another treasure comes back.
+static bool thief_hides_treasure(void) {
+    for (unsigned id = 1; id <= z_object_count(); id++) {
+        if (!award_zork1_treasure(id) || !thief_has(id)) continue;
+        unsigned held = id;
+        while (z_parent(held) != ZORK1_THIEF) held = z_parent(held);
+        if (!award_zork1_treasure(held)) return true;
+    }
+    return false;
+}
+
 // Whether killing the thief now would lose something still needed. His death
-// returns only the treasures; left alone, he drops the rest again.
+// returns only the treasures he holds outright; left alone, he drops the rest.
 bool zork1_thief_has_needed(void) {
     static const uint8_t tools[] = {ZORK1_SCREWDRIVER, ZORK1_COAL, ZORK1_SHOVEL, ZORK1_AIR_PUMP, ZORK1_WRENCH, ZORK1_ROPE};
     static const uint8_t supplies[] = {ZORK1_BRASS_BELL, ZORK1_BLACK_BOOK, ZORK1_CANDLES, ZORK1_MATCHBOOK};
@@ -84,6 +96,7 @@ bool zork1_thief_has_needed(void) {
         if (!z_global(ZORK1_HADES_CLEARED) && thief_has(supplies[i])) return true;
     for (unsigned i = 0; i < sizeof boats; i++)
         if (!z_attr(ZORK1_RED_BUOY, ZORK1_ATTR_TOUCHED) && thief_has(boats[i])) return true;
+    if (thief_hides_treasure()) return true;
     return (thief_has(ZORK1_GARLIC) && object_room(ZORK1_JADE_FIGURINE) == ZORK1_BAT_ROOM) ||
            (thief_has(ZORK1_BRASS_LANTERN) && in_temple(object_room(ZORK1_TORCH)));
 }
@@ -209,8 +222,10 @@ const char *zork1_dead_end(uint64_t *seen, uint64_t alerted, uint64_t *kind) {
         if (object_in_play(treasures[i])) *seen |= bit;
         else if ((*seen & bit) && !(alerted & bit)) {
             *kind = bit;
-            if (treasures[i] == ZORK1_EGG || treasures[i] == ZORK1_CANARY) return "The egg and canary are broken";
-            return lost_for_good(0, treasures[i]);
+            bool egg = treasures[i] == ZORK1_EGG || treasures[i] == ZORK1_CANARY;
+            if (egg && z_parent(ZORK1_BROKEN_EGG)) return "The egg and canary are broken";
+            // An egg lost whole takes the canary inside with it.
+            return lost_for_good(0, z_parent(treasures[i]) == ZORK1_EGG ? ZORK1_EGG : treasures[i]);
         }
     }
     return NULL;

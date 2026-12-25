@@ -1483,6 +1483,19 @@ void check_dead_ends(void) {
     award_command("throw red buoy in river");
     require(nav.screen == DEAD_END && !object_in_play(ZORK1_LARGE_EMERALD),
             "the emerald lost inside the buoy showed no alert");
+    require(!strcmp(dead_end_reason, "Lost for good: Large emerald"), "the lost emerald was not named");
+
+    // The egg lost whole, with the canary in it, is gone and not broken. The
+    // emerald goes in the same throw, but the alert keeps the first name.
+    replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "get out of magic boat", 1);
+    stage_object(ZORK1_CANARY, ZORK1_EGG);
+    stage_object(ZORK1_EGG, ZORK1_BIRDS_NEST);
+    stage_object(ZORK1_LARGE_EMERALD, ZORK1_BIRDS_NEST);
+    stage_object(ZORK1_BIRDS_NEST, chapters[0].player);
+    award_command("throw nest in river");
+    require(nav.screen == DEAD_END && !object_in_play(ZORK1_EGG) &&
+                !strcmp(dead_end_reason, "Lost for good: Jewel-encrusted egg"),
+            "the egg lost whole was not named");
 
     // Zork I's tools, each lost (as the river takes them) before its job is
     // done, and the screwdriver once the diamond is made.

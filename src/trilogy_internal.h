@@ -86,6 +86,7 @@ enum { SPEECH_OPTION_COUNT = 5 };
 
 // State.
 extern bool has_progress;
+extern const char *dead_end_reason;
 extern uint8_t room_attention[ROOM_ATTENTION_BYTES];
 extern uint8_t travel_room, travel_direction;
 extern Targets carried, second;
