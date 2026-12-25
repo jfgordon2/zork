@@ -182,6 +182,7 @@ int main(int argc, char **argv) {
     check_context_ship_visibility();
     check_cross_room_next_steps();
     check_next_steps_room_first();
+    check_thief_steps();
     check_river_next_steps();
     check_one_time_steps();
     check_guide_puzzle_solution();

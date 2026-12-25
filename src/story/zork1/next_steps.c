@@ -317,7 +317,11 @@ void zork1_next_steps(NextStepList *list, unsigned player) {
     suggest(list, z_parent(ZORK1_EGG) == player && !z_attr(ZORK1_EGG, ATTR_OPEN) && z_parent(ZORK1_THIEF), 0,
             "Find someone skilled enough to open the jeweled egg.", "How do I open the egg without damaging it?");
     track(list, Z1_THIEF, seen(list, ZORK1_TREASURE_ROOM), !z_parent(ZORK1_THIEF));
-    suggest(list, seen(list, ZORK1_TREASURE_ROOM) && z_parent(ZORK1_THIEF), ZORK1_TREASURE_ROOM,
+    // The step doesn't say who has the missing thing. The Cyclops Room leads to his lair.
+    bool thief_too_soon = zork1_thief_has_needed();
+    suggest(list, thief_too_soon && (seen(list, ZORK1_CYCLOPS_ROOM) || seen(list, ZORK1_TREASURE_ROOM)), 0,
+            "Find what's gone missing before you fight the thief.", "The thief keeps taking my things. What can I do?");
+    suggest(list, seen(list, ZORK1_TREASURE_ROOM) && z_parent(ZORK1_THIEF) && !thief_too_soon, ZORK1_TREASURE_ROOM,
             "Defeat the thief in the Treasure Room when you're ready.", "How do I kill the Thief?");
     bool grating_open = z_attr(ZORK1_GRATING, ATTR_OPEN) || z_global(ZORK1_GRATE_UNLOCKED);
     track(list, Z1_GRATING, seen(list, ZORK1_GRATING_ROOM), grating_open);

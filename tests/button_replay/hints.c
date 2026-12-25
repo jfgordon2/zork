@@ -608,6 +608,34 @@ void check_guide_puzzle_solution(void) {
 // Next steps keeps guiding the boat trip in Zork I: a sharp knife punctures
 // the boat, the tube patches it, and the river runs from launch past the red
 // buoy to Sandy Beach, including a landing that misses the buoy.
+// Killing the thief loses any tool he holds, so while he has one still needed
+// the step is to find it, not to fight him.
+void check_thief_steps(void) {
+    static const char find[] = "Find what's gone missing before you fight the thief.";
+    static const char fight[] = "Defeat the thief in the Treasure Room when you're ready.";
+    replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "attack thief with nasty knife", 1);
+    fixture = "Thief next steps";
+    require(objective_row(fight) >= 0 && objective_row(find) < 0, "the thief's step was not to fight him");
+    static const uint8_t needed[] = {ZORK1_SCREWDRIVER, ZORK1_BRASS_BELL};
+    for (unsigned i = 0; i < sizeof needed; i++) {
+        unsigned holder = z_parent(needed[i]);
+        stage_object(needed[i], ZORK1_THIEF);
+        require(objective_row(find) >= 0 && objective_row(fight) < 0, "the thief could be fought with a needed thing in his bag");
+        check_next_step_candidates();
+        stage_object(needed[i], holder);
+        require(objective_row(fight) >= 0 && objective_row(find) < 0, "a returned thing still counted as missing");
+    }
+    // A treasure comes back when he dies, and a finished tool isn't missed.
+    unsigned holder = z_parent(ZORK1_PAINTING);
+    stage_object(ZORK1_PAINTING, ZORK1_THIEF);
+    require(objective_row(find) < 0, "a stolen treasure put off the fight");
+    stage_object(ZORK1_PAINTING, holder);
+    stage_attribute(ZORK1_DIAMOND, ZORK1_ATTR_TOUCHED, true);
+    stage_object(ZORK1_SCREWDRIVER, ZORK1_THIEF);
+    require(objective_row(find) < 0, "a screwdriver no longer needed put off the fight");
+    puts("The thief's next step waits for a needed tool he has taken.");
+}
+
 void check_river_next_steps(void) {
     replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "take pump", 3);
     fixture = "Zork I river next steps";

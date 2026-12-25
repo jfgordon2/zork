@@ -63,6 +63,31 @@ static bool tool_needed(unsigned tool) {
     }
 }
 
+static bool thief_has(unsigned object) {
+    for (unsigned depth = 0; object && depth < 16; depth++) {
+        object = z_parent(object);
+        if (object == ZORK1_THIEF) return true;
+    }
+    return false;
+}
+
+// Whether killing the thief now would lose something still needed. His death
+// returns only the treasures; left alone, he drops the rest again.
+bool zork1_thief_has_needed(void) {
+    static const uint8_t tools[] = {ZORK1_SCREWDRIVER, ZORK1_COAL, ZORK1_SHOVEL, ZORK1_AIR_PUMP, ZORK1_WRENCH, ZORK1_ROPE};
+    static const uint8_t supplies[] = {ZORK1_BRASS_BELL, ZORK1_BLACK_BOOK, ZORK1_CANDLES, ZORK1_MATCHBOOK};
+    static const uint8_t boats[] = {ZORK1_MAGIC_BOAT, ZORK1_PILE_OF_PLASTIC, ZORK1_PUNCTURED_BOAT};
+    if (!z_parent(ZORK1_THIEF)) return false;
+    for (unsigned i = 0; i < sizeof tools; i++)
+        if (thief_has(tools[i]) && tool_needed(tools[i])) return true;
+    for (unsigned i = 0; i < sizeof supplies; i++)
+        if (!z_global(ZORK1_HADES_CLEARED) && thief_has(supplies[i])) return true;
+    for (unsigned i = 0; i < sizeof boats; i++)
+        if (!z_attr(ZORK1_RED_BUOY, ZORK1_ATTR_TOUCHED) && thief_has(boats[i])) return true;
+    return (thief_has(ZORK1_GARLIC) && object_room(ZORK1_JADE_FIGURINE) == ZORK1_BAT_ROOM) ||
+           (thief_has(ZORK1_BRASS_LANTERN) && in_temple(object_room(ZORK1_TORCH)));
+}
+
 static bool on_east_bank(unsigned room) {
     return room == ZORK1_SANDY_BEACH || room == ZORK1_SANDY_CAVE || room == ZORK1_SHORE || room == ZORK1_FALLS;
 }

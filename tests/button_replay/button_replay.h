@@ -245,6 +245,7 @@ void check_replay_hint(const ReplayHintCheckpoint *checkpoint, bool before);
 void check_cross_room_next_steps(void);
 void check_hint_word_fingerprints(void);
 void check_next_steps_room_first(void);
+void check_thief_steps(void);
 void check_river_next_steps(void);
 void check_one_time_steps(void);
 void check_guide_puzzle_solution(void);
