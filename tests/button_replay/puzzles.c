@@ -1405,6 +1405,30 @@ void check_dead_ends(void) {
         award_command(shove[i]);
     }
     require(nav.screen == DEAD_END, "sticking the Royal Puzzle's ladder showed no alert");
+    // Two pushes lose it with the ladder still free, but not with the sword in
+    // hand, which is a way out until the last revival is used up.
+    for (unsigned deaths = 0; deaths < 5; deaths++) {
+        replay_route_commands(2, "tests/fixtures/zork3-button-route.tsv", 9, "push east wall", 1);
+        if (deaths) stage_object(ZORK3_SWORD, chapters[2].player);
+        stage_global(ZORK3_DEATHS, deaths ? deaths - 1 : 0);
+        award_command("push east wall");
+        require(nav.screen != DEAD_END, "the Royal Puzzle's first push alerted");
+        award_command("push east wall");
+        require((nav.screen == DEAD_END) == (!deaths || deaths == 4), "losing the Royal Puzzle alerted wrongly");
+    }
+    // What is set down there leaves the object tree until the player is back.
+    static const char *const belongings[] = {"wooden staff", "strange key", "golden ring", "waybread", "torch"};
+    replay_route_commands(2, "tests/fixtures/zork3-button-route.tsv", 9, "push east wall", 1);
+    for (unsigned i = 0; i < sizeof belongings / sizeof *belongings; i++) {
+        char drop[32];
+        snprintf(drop, sizeof drop, "drop %s", belongings[i]);
+        award_command(drop);
+    }
+    award_command("push east wall");
+    require(!z_parent(ZORK3_WOODEN_STAFF) && nav.screen != DEAD_END, "what was set down in the puzzle was called lost");
+    award_command("west");
+    award_command("take wooden staff");
+    require(z_parent(ZORK3_WOODEN_STAFF) == chapters[2].player, "the staff was not where it was set down");
 
     // Zork II: the bank gnome boxes up the candy before the lizard has it.
     enter_small_room();
@@ -1770,6 +1794,142 @@ void check_refused_stairs(void) {
     expect_stairs(ZORK1_STAIRS, false, false, "up", "doesn't look like he'll let you past");
 }
 
+static bool alerts_within(const char *command, unsigned turns) {
+    for (unsigned i = 0; i < turns; i++) {
+        award_command(command);
+        // A death is read before the alert.
+        if (nav.screen == DEAD_END || nav.screen == DEATH_REPLY) return true;
+    }
+    return false;
+}
+
+// Things still in the story but out of reach for good, each beside a case that
+// can still be saved and so must stay quiet.
+void check_out_of_reach(void) {
+    static const char *const routes[] = {"tests/fixtures/zork1-button-route.tsv", "tests/fixtures/zork2-button-route.tsv",
+                                         "tests/fixtures/zork3-button-route.tsv"};
+    enum { ZORK1_SEED = 7, ZORK2_SEED = 4372, ZORK3_SEED = 9 };
+    fixture = "out of reach";
+
+    // Zork I: the leak fills the Maintenance Room, with or without its tools.
+    for (unsigned saved = 0; saved < 2; saved++) {
+        replay_route_commands(0, routes[0], ZORK1_SEED, "take wrench", 1);
+        if (saved) award_command("take wrench"), award_command("take screwdriver");
+        award_command("press blue button");
+        award_command("south");
+        require(alerts_within("wait", 20) == !saved && z_attr(ZORK1_MAINTENANCE_ROOM, ATTR_RUINED),
+                "the flooded Maintenance Room alerted wrongly");
+    }
+    // The boat popped on the far bank. The sceptre, a solid rainbow or a pump
+    // and gunk leave a way back.
+    for (unsigned way = 0; way < 4; way++) {
+        replay_route_commands(0, routes[0], ZORK1_SEED, "take shovel", 1);
+        stage_global(ZORK1_RAINBOW_SOLID, way == 1);
+        stage_object(ZORK1_SCEPTRE, way == 2 ? ZORK1_SANDY_BEACH : ZORK1_LIVING_ROOM);
+        if (way == 3) {
+            stage_object(ZORK1_AIR_PUMP, chapters[0].player);
+            stage_object(ZORK1_VISCOUS_MATERIAL, chapters[0].player);
+        }
+        award_command("wait");
+        require(nav.screen != DEAD_END, "the boat on the far bank alerted");
+        stage_object(ZORK1_NASTY_KNIFE, chapters[0].player);
+        award_command("enter magic boat");
+        require(object_in_play(ZORK1_PUNCTURED_BOAT) && (nav.screen == DEAD_END) == !way,
+                "the popped boat on the far bank alerted wrongly");
+    }
+
+    // Zork II: a crystal sphere paid to the bank gnome, and the red one left in
+    // its cage without the robot to lift it.
+    replay_route_commands(1, routes[1], ZORK2_SEED, "put clear sphere on diamond stand", 1);
+    stage_object(ZORK2_GNOME_OF_ZURICH, here.room_object);
+    award_command("give red sphere to gnome");
+    require(nav.screen == DEAD_END, "a crystal sphere paid to the gnome showed no alert");
+    replay_route_commands(1, routes[1], ZORK2_SEED, "take red sphere", 1);
+    award_command("robot, go north");
+    award_command("take red sphere");
+    require(alerts_within("wait", 5), "the red sphere lost in its cage showed no alert");
+    // The princess leaves the gazebo soon after she reaches it.
+    replay_route_commands(1, routes[1], ZORK2_SEED, "kiss beautiful princess", 1);
+    award_command("kiss beautiful princess");
+    award_command("south");
+    award_command("east");
+    require(alerts_within("wait", 70) && !z_parent(ZORK2_PRINCESS), "missing the princess showed no alert");
+    // The demon's wish has to get the wand.
+    static const struct { const char *wish; bool lost; } wishes[] = {
+        {"demon, move menhir", true}, {"demon, take wand", true}, {"demon, kill wizard", false}, {"demon, give me wand", false},
+        {"demon, kill cerberus", false},
+    };
+    for (unsigned i = 0; i < sizeof wishes / sizeof *wishes; i++) {
+        replay_route_commands(1, routes[1], ZORK2_SEED, "demon, give me wand", 1);
+        award_command(wishes[i].wish);
+        require((nav.screen == DEAD_END) == wishes[i].lost, "a wish to the demon alerted wrongly");
+    }
+    // The Dusty Room falls in soon after the safe blows open.
+    replay_route_commands(1, routes[1], ZORK2_SEED, "take gaudy crown", 1);
+    award_command("north");
+    require(alerts_within("wait", 4) && z_attr(ZORK2_DUSTY_ROOM, ATTR_RUINED) && object_buried(ZORK2_GAUDY_CROWN),
+            "the crown left in the falling room showed no alert");
+    // A treasure put back on a ledge needs the balloon as much as before.
+    replay_route_commands(1, routes[1], ZORK2_SEED, "drop gaudy crown", 1);
+    stage_object(ZORK2_ZORKMID_COIN, ZORK2_NARROW_LEDGE);
+    stage_object(ZORK2_BALLOON, 0);
+    award_command("wait");
+    require(nav.screen == DEAD_END, "a treasure left on a ledge without the balloon showed no alert");
+
+    // The letter opener burns as balloon fuel, but matters only while the oak
+    // door's key is still in the lock.
+    for (unsigned unlocked = 0; unlocked < 2; unlocked++) {
+        replay_route_commands(1, routes[1], ZORK2_SEED,
+                              unlocked ? "unlock door with rusty iron key" : "put place mat under door", 1);
+        stage_object(ZORK2_LETTER_OPENER, 0);
+        award_command("wait");
+        require((nav.screen == DEAD_END) == !unlocked, "the burned letter opener alerted wrongly");
+    }
+    // The stamp burns with its book, but the Wizard still has what he is given.
+    replay_route_commands(1, routes[1], ZORK2_SEED, "open purple book", 1);
+    award_command("light match");
+    award_command("burn purple book with match");
+    require(!z_parent(ZORK2_PURPLE_BOOK) && nav.screen == DEAD_END, "burning the stamp's book showed no alert");
+    replay_route_commands(1, routes[1], ZORK2_SEED, "drop gaudy crown", 1);
+    stage_object(ZORK2_GAUDY_CROWN, ZORK2_WIZARD);
+    award_command("wait");
+    require(nav.screen != DEAD_END, "a treasure the Wizard has was called lost");
+
+    // Zork III: the man wants the chest, and the ocean keeps it.
+    replay_route_commands(2, routes[2], ZORK3_SEED, "tie rope to chest", 1);
+    stage_object(ZORK3_CHEST, chapters[2].player);
+    stage_object(chapters[2].player, ZORK3_FLATHEAD_OCEAN_181);
+    stage_global(Z_GLOBAL_LOCATION, ZORK3_FLATHEAD_OCEAN_181);
+    stage_global(ZORK3_CLIFF_MAN_CAME, 0);
+    stage_global(ZORK3_CLIFF_MAN_HERE, 0);
+    award_command("throw chest in ocean");
+    require(!z_parent(ZORK3_CHEST) && nav.screen == DEAD_END, "the chest lost at sea showed no alert");
+    // The repellent's one spray has to last from the lake to the Key Room.
+    replay_route_commands(2, routes[2], ZORK3_SEED, "spray repellent on me", 1);
+    award_command("north");
+    award_command("spray repellent on me");
+    require(nav.screen != DEAD_END, "spraying the repellent alerted while it still worked");
+    require(alerts_within("wait", 12), "wasting the repellent before the key showed no alert");
+    // The man at the cliff comes once.
+    replay_route_commands(2, routes[2], ZORK3_SEED, "tie rope to chest", 1);
+    require(z_global(ZORK3_CLIFF_MAN_HERE), "the man was not at the cliff");
+    require(alerts_within("down", 1), "leaving the man at the cliff showed no alert");
+    // Coming back before he drops the rope again still earns the staff.
+    replay_route_commands(2, routes[2], ZORK3_SEED, "tie rope to chest", 1);
+    award_command("tie rope to chest");
+    require(nav.screen != DEAD_END && !z_global(ZORK3_CLIFF_ROPE_LOWERED), "tying on the chest alerted");
+    for (unsigned i = 0; i < 12 && !z_global(ZORK3_CLIFF_ROPE_LOWERED); i++)
+        require(!alerts_within("wait", 1), "waiting for the rope alerted");
+    award_command("take rope");
+    require(nav.screen != DEAD_END && z_parent(ZORK3_WOODEN_STAFF) == chapters[2].player, "the rope didn't earn the staff");
+    replay_route_commands(2, routes[2], ZORK3_SEED, "tie rope to chest", 1);
+    award_command("tie rope to chest");
+    award_command("down");
+    require(nav.screen != DEAD_END, "stepping off the ledge alerted while the man had the chest");
+    require(alerts_within("wait", 14), "missing the rope at the cliff showed no alert");
+    puts("Out of reach: what is still in the story but can't be got back alerts, and what can stays quiet.");
+}
+
 // The Royal Puzzle's ladder leads up only once its block stands beside the opening.
 void check_puzzle_ladder(void) {
     static const char *const moves[] = {
@@ -1793,6 +1953,7 @@ void check_puzzle_ladder(void) {
         send_command(moves[i]);
         finish_turn();
         require(here.room_object == ZORK3_ROYAL_PUZZLE_ROOM, "the walk left the puzzle early");
+        require(nav.screen != DEAD_END, "the way out of the puzzle was called lost");
     }
     require(useless, "the walk never passed the ladder");
     expect_stairs(ZORK3_LADDER, true, false, NULL, NULL);

@@ -270,7 +270,6 @@ enum {
     ZORK2_ATTR_TRANSPARENT = 7,     // TRANSBIT: contents show through
     ZORK2_ATTR_INVISIBLE = 9,       // INVISIBLE
     ZORK2_ATTR_SURFACE = 8,      // SURFACEBIT: a container that holds things on top
-    ZORK2_ATTR_ROOM_COLLAPSED = 24,
 };
 
 // Notes saved with the game (WorldKnowledge.notes).

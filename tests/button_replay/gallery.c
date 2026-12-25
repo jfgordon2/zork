@@ -438,6 +438,13 @@ static void browse_zork3_ending(void) {
     expect_screen(LAUNCHER);
 }
 
+// Some saves are staged where the walk in loses the run, such as one whose
+// repellent wears off before the strange key is fetched.
+static void enter_state(unsigned game, const char *save, unsigned start_room, unsigned room, const char *step) {
+    enter_gallery_room(game, save, start_room, room, step);
+    if (nav.screen == DEAD_END) continue_past_dead_end();
+}
+
 void run_gallery(const char *plan, const char *examine_path, const char *action_path) {
     browse_zork3_ending();
     fixture = plan;
@@ -476,7 +483,7 @@ void run_gallery(const char *plan, const char *examine_path, const char *action_
             ending_screens++;
             continue;
         }
-        enter_gallery_room(game, save, start_room, room, step);
+        enter_state(game, save, start_room, room, step);
         if (!strcmp(screenshot, "zork-iii/states/puzzle-restored.png")) check_puzzle_restore();
         unsigned paths, targets;
         browse_room(&paths, &targets);
@@ -484,12 +491,12 @@ void run_gallery(const char *plan, const char *examine_path, const char *action_
         unsigned look_room = here.room_object;
         bool look_response = response_size != 0;
         unsigned examined = 0, explored = 0;
-        enter_gallery_room(game, save, start_room, room, step);
+        enter_state(game, save, start_room, room, step);
         Targets room_items = here.nearby;
         for (unsigned i = 0; i < room_items.count; i++) {
-            if (i) enter_gallery_room(game, save, start_room, room, step);
+            if (i) enter_state(game, save, start_room, room, step);
             examined += examine_target(room_items.id[i], screenshot, examine_report);
-            enter_gallery_room(game, save, start_room, room, step);
+            enter_state(game, save, start_room, room, step);
             explored += explore_target(room_items.id[i], screenshot, action_report);
         }
         total_examined += examined;

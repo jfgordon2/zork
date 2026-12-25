@@ -743,11 +743,12 @@ void check_collapse_guidance_and_banker_escort(void) {
     send_command("look"); finish_turn();
     send_command("look"); finish_turn();
     require(zork2_dusty_room_collapse_turns_remaining() == 1 &&
-            !z_attr(ZORK2_DUSTY_ROOM, ZORK2_ATTR_ROOM_COLLAPSED) &&
+            !z_attr(ZORK2_DUSTY_ROOM, ATTR_RUINED) &&
             route_destination == ZORK2_DUSTY_ROOM && !world_route_len,
             "guidance led into the Dusty Room on the fatal tick");
     send_command("look"); finish_turn();
-    require(z_attr(ZORK2_DUSTY_ROOM, ZORK2_ATTR_ROOM_COLLAPSED) &&
+    continue_past_dead_end(); // the crown is still in the safe
+    require(z_attr(ZORK2_DUSTY_ROOM, ATTR_RUINED) &&
             zork2_wide_ledge_collapse_pending() && !world_route_len,
             "guidance retained the route once rubble blocked it");
     walk_to(2, ZORK2_WIDE_LEDGE);

@@ -137,7 +137,7 @@ STORY_RULES = src/story/chapter_rules.c $(foreach n,1 2 3,src/story/zork$(n)/nex
               src/story/zork$(n)/music.c src/story/zork$(n)/travel.c \
               src/story/zork$(n)/room_art.c src/story/zork$(n)/sounds.c src/story/zork$(n)/screens.c \
               src/story/zork$(n)/clocks.c) \
-              $(foreach n,1 2 3,src/story/zork$(n)/turns.c) src/story/zork3/puzzle_art.c $(STORY_CORE)
+              $(foreach n,1 2 3,src/story/zork$(n)/turns.c) src/story/zork3/puzzle_art.c src/story/zork3/royal_puzzle.c $(STORY_CORE)
 
 # Each host build also writes build/<name>.deps, the headers and other files its C
 # sources include, so a change to any of them rebuilds it with no list kept here.
@@ -168,7 +168,7 @@ HOST_APP_SOURCES = tests/story_stubs.c src/audio.c src/zmachine.c src/chapter.c 
                    src/font.c src/timers.c src/transcript_codec.c
 # What those host tests link or include that a build generates.
 HOST_APP_INPUTS = build/trilogy-qa.o build/trilogy-scenes-host.o build/action_profiles.inc build/invisiclues.inc \
-                  build/encounter_art.h build/item_art.h $(SCENE_LIST)
+                  build/royal_puzzle.inc build/encounter_art.h build/item_art.h $(SCENE_LIST)
 HOST_APP_FLAGS = -O2 -std=c11 -Wall -Wextra -Werror -fno-builtin -DVISUAL_QA -Isrc -Ibuild
 
 WORLD_GRAPH_TEST_SOURCES = tests/world_graph_test.c src/world_graph.c
@@ -290,7 +290,7 @@ FORCE:
 # source leaves a stamp and a header list, so only changed files compile again.
 CARTRIDGE_SOURCES = $(wildcard $(patsubst build/%.o,src/%.c,$(TRILOGY)))
 CARTRIDGE_GENERATED = build/action_profiles.inc build/encounter_art.h build/item_art.h \
-                      build/audio_samples.def build/invisiclues.inc $(SCENE_LIST)
+                      build/audio_samples.def build/invisiclues.inc build/royal_puzzle.inc $(SCENE_LIST)
 CARTRIDGE_CHECK_FLAGS = -std=c11 -O2 -Wall -Wextra -Werror -ffreestanding -fno-builtin -Ibuild
 CARTRIDGE_CHECKS = $(foreach setting,plain profile trace,$(CARTRIDGE_SOURCES:src/%.c=build/cartridge-check/$(setting)/%.ok))
 check-cartridge: $(CARTRIDGE_CHECKS)
@@ -322,8 +322,16 @@ build/story/zork%/scene.o: $(SCENE_LIST)
 build/story/zork%/room_art.o: build/encounter_art.h build/item_art.h $(SCENE_LIST)
 build/story/zork3/puzzle_art.o: CFLAGS += -Ibuild
 build/story/zork3/puzzle_art.o: build/encounter_art.h build/item_art.h
+build/story/zork3/royal_puzzle.o: CFLAGS += -Ibuild
+build/story/zork3/royal_puzzle.o: build/royal_puzzle.inc
 build/chapter.o: CFLAGS += -Ibuild
 build/chapter.o: $(SCENE_LIST)
+
+# The Royal Puzzle positions that can still be won, found by searching them all.
+build/royal-puzzle: tools/royal_puzzle.c src/story/zork3/royal_puzzle.h | build
+	$(HOST_CC) -O2 -std=c11 -Wall -Wextra -Werror $< -o $@
+build/royal_puzzle.inc: build/royal-puzzle
+	$< $@
 
 build/encounter_art.h: $(ENCOUNTER_ART)/frames.json $(wildcard $(ENCOUNTER_ART)/*.png) tools/encounters.py | build
 	$(PYTHON) tools/encounters.py $< $@

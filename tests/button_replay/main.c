@@ -49,6 +49,7 @@ int main(int argc, char **argv) {
     check_state_refusals_hidden();
     check_earthquake_hazard();
     check_dead_ends();
+    check_out_of_reach();
     check_boat_inside_itself();
     check_lost_titles();
     check_grating_route();
