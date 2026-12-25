@@ -39,7 +39,8 @@
         "title": "The thief keeps taking my things. What can I do?",
         "clues": [
           "The thief mostly goes after treasures, and anything in the trophy case is safe from him. Bring treasures home often instead of carrying them all.",
-          "What he takes ends up in his Treasure Room. Defeat him there and you get it all back. He gets easier to beat as your score rises.",
+          "The treasures he takes end up in his Treasure Room. Defeat him there and you get them all back. He gets easier to beat as your score rises.",
+          "He picks up tools too, such as the screwdriver or wrench, and drops them somewhere else later. If one goes missing, find it before you fight him. Any tool still in his bag when he dies is gone for good.",
           "If he keeps taking your light, press Start, choose Game, then Adjust difficulty, and turn on Gentler thief. He will leave your lantern, torch, candles, and matchbook alone."
         ]
       },
