@@ -265,6 +265,11 @@ void cycle_room_focus(bool forward) {
     }
 }
 
+static bool award_notice_shown(void) {
+    return !status.busy && award_notice_frames &&
+           (nav.screen == EXPLORE || nav.screen == FINISHED || nav.screen == DEATH_REPLY);
+}
+
 void draw_room_scene(unsigned focused) {
     if (here.dark) {
         fill(0, ART_Y, SCREEN_W, ART_HEIGHT, UI_BLACK);
@@ -273,7 +278,8 @@ void draw_room_scene(unsigned focused) {
                               &here.nearby, focused);
     }
     else if (puzzle_room())
-        draw_puzzle_map(&world.puzzle_map, &here.nearby, focused);
+        draw_puzzle_map(&world.puzzle_map, &here.nearby, focused,
+                        nav.screen != DEAD_END && !award_notice_shown());
     else {
         const Color *art = story_scene(here.chapter, here.room_name);
         scene_rows(ART_Y, art + 10 * SCREEN_W, ART_HEIGHT);
@@ -354,7 +360,7 @@ void draw_explore(bool reviewing) {
     draw_room_scene(focused);
     if (nav.screen == FINISHED && screens()->ending_art)
         screens()->ending_art(here.room_object, status.successful_ending, scene_animation_stage());
-    if (!reviewing && !status.busy && award_notice_frames && (nav.screen == EXPLORE || closing)) {
+    if (!reviewing && award_notice_shown()) {
         box(8, 51, 224, 31, UI_INK, UI_GOLD);
         draw_award_star(16, 62);
         label(29, 55, "Achievement unlocked", UI_GOLD);

@@ -49,13 +49,65 @@ static void check_balloon_stranded(void) {
         require(turn < 10, "the volcano gnome never came");
         award_command("wait");
     }
-    ride_step(NULL, "Give the gnome a treasure, and he will show you a way out.");
+    ride_step(NULL, "The gnome wants a treasure, but you need them all.");
     award_command("take zorkmid");
     ride_step("give zorkmid to gnome", "Follow the gnome west through his door.");
     award_command("west");
     require(here.room_object == ZORK2_VOLCANO_BOTTOM, "the gnome's door did not lead to Volcano Bottom");
     require(!ride_offers("Follow the gnome west through his door.") &&
             !ride_offers("Find a way up the volcano."), "the lost balloon was still suggested");
+}
+
+// With nothing burning the balloon falls and breaks, so a fire that has gone out
+// at a ledge has to be lit again, for the way up and the way down.
+static void check_balloon_burnt_out(void) {
+    for (unsigned relight = 0; relight < 2; relight++) {
+        replay_route_commands(1, "tests/fixtures/zork2-button-route.tsv", 4372, "enter basket", 2);
+        fixture = "Zork II balloon next steps (burnt out)";
+        require(here.room_object == ZORK2_NARROW_LEDGE, "the route did not reach the Narrow Ledge");
+        for (unsigned turn = 0; z_child(ZORK2_RECEPTACLE); turn++) {
+            require(turn < 40, "the newspaper never burned out");
+            award_command("wait");
+        }
+        ride_step(NULL, "Bring something to burn back to the basket.");
+        stage_object(ZORK2_LETTER_OPENER, chapters[1].player);
+        ride_step("enter basket", "Put something else to burn in the receptacle.");
+        if (relight) {
+            ride_step("put letter opener in receptacle", "Light a match and burn what you put in the receptacle.");
+            award_command("light match");
+            ride_step("burn letter opener with match", "Untie the wire to rise to the Wide Ledge.");
+            award_command("close receptacle");
+        }
+        award_command("untie braided wire");
+        if (!relight) ride_step(NULL, "Put something else to burn in the receptacle.");
+        for (unsigned turn = 0; turn < 6 && here.room_object != ZORK2_VOLCANO_BOTTOM; turn++) award_command("wait");
+        require(object_in_play(ZORK2_BALLOON) == (relight != 0), "the fire did not decide whether the balloon survived");
+    }
+}
+
+// Stranded with every treasure from both ledges, jumping keeps the run alive,
+// because the demon counts what the Wizard's case holds. The black sphere in
+// hand loses it.
+static void check_balloon_stranded_jump(void) {
+    static const char jump[] = "Use Enter command to jump. You'll die, but your treasures still count.";
+    for (unsigned sphere = 0; sphere < 2; sphere++) {
+        replay_route_commands(1, "tests/fixtures/zork2-button-route.tsv", 4372, "enter basket", 3);
+        fixture = "Zork II balloon next steps (stranded for good)";
+        require(here.room_object == ZORK2_WIDE_LEDGE && z_parent(ZORK2_GAUDY_CROWN) == chapters[1].player,
+                "the route did not bring the crown to the Wide Ledge");
+        if (!sphere) stage_object(ZORK2_OBSIDIAN_SPHERE, ZORK2_WORKROOM);
+        award_command("untie braided wire");
+        for (unsigned turn = 0; turn < 3 && object_in_play(ZORK2_BALLOON); turn++) award_command("wait");
+        require(!object_in_play(ZORK2_BALLOON) && here.room_object == ZORK2_WIDE_LEDGE, "the balloon did not leave");
+        require((nav.screen == DEAD_END) == (sphere != 0), "only the black sphere should lose a stranded run");
+        require(ride_offers(jump) == !sphere, "jumping was suggested wrongly");
+        if (sphere) continue_past_dead_end();
+        award_command("jump");
+        if (sphere) read_death_reply();
+        require(z_parent(ZORK2_GAUDY_CROWN) == ZORK2_TROPHY_CABINET &&
+                z_parent(ZORK2_ZORKMID_COIN) == ZORK2_TROPHY_CABINET, "the case did not take the treasures");
+        require((nav.screen == DEAD_END) == (sphere != 0), "only the black sphere should be lost to the case");
+    }
 }
 
 // A second flight once the newspaper has burned up: anything that fits the
@@ -102,8 +154,12 @@ static void check_balloon_next_steps(void) {
     ride_step("land", "Tie the braided wire to the hook before you get out.");
     ride_step("tie braided wire to hook", "Stand up to leave the basket, then explore south.");
     award_command("stand");
-    ride_step("south", "Get back in the basket to fly to the Wide Ledge.");
+    static const char search[] = "Look for treasure here and in the Library before you fly on.";
+    ride_step("south", search);
+    award_command("open purple book");
+    ride_step("take Flathead stamp", search);
     award_command("north");
+    ride_step("take zorkmid", "Get back in the basket to fly to the Wide Ledge.");
     ride_step("enter basket", "Untie the wire to rise to the Wide Ledge.");
     ride_step("untie braided wire", "Wait for the balloon to rise beside the Wide Ledge.");
     while (here.room_object != ZORK2_VOLCANO_NEAR_WIDE_LEDGE) {
@@ -114,7 +170,12 @@ static void check_balloon_next_steps(void) {
     ride_step("land", "Tie the braided wire to the hook before you get out.");
     award_command("tie braided wire to hook");
     award_command("stand");
-    ride_step("south", "Get back in the basket to fly down to the volcano floor.");
+    // The crown's box needs the brick, so without it the next stop is the floor.
+    static const char down[] = "Get back in the basket to fly down to the volcano floor.";
+    ride_step("south", "Find a way to open the box in the Dusty Room.");
+    require(!ride_offers(down), "leaving was suggested with the brick in hand");
+    stage_object(ZORK2_BRICK, ZORK2_GAZEBO_16);
+    ride_step(NULL, down);
     award_command("north");
     ride_step("enter basket", "Close the receptacle and untie the wire to sink to the floor.");
     ride_step("untie braided wire", "Close the receptacle now, or the balloon leaves the volcano.");
@@ -196,6 +257,8 @@ void check_ride_next_steps(void) {
     check_balloon_next_steps();
     check_balloon_stranded();
     check_balloon_other_fuel();
+    check_balloon_burnt_out();
+    check_balloon_stranded_jump();
     check_bucket_next_steps();
     check_time_machine_next_steps();
     puts("Next steps guided the balloon, the well bucket and the time machine from start to finish.");

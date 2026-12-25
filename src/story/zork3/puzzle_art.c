@@ -152,7 +152,7 @@ static void draw_puzzle_special_targets(const Targets *targets, unsigned focused
     }
 }
 
-void draw_puzzle_map(const PuzzleMap *map, const Targets *targets, unsigned focused) {
+void draw_puzzle_map(const PuzzleMap *map, const Targets *targets, unsigned focused, bool floor_strip) {
     begin_scene_focus(focused);
     fill(0, 15, SCREEN_W, 76, RGB(32, 45, 41));
     if (!map->valid) {
@@ -160,7 +160,7 @@ void draw_puzzle_map(const PuzzleMap *map, const Targets *targets, unsigned focu
         label(99, 35, "Press B to", SCENE_CREAM);
         label(99, 45, "survey puzzle.", SCENE_CREAM);
         draw_puzzle_special_targets(targets, focused);
-        draw_puzzle_floor_items(targets, focused);
+        if (floor_strip) draw_puzzle_floor_items(targets, focused);
         draw_scene_focus_box();
         return;
     }
@@ -193,6 +193,6 @@ void draw_puzzle_map(const PuzzleMap *map, const Targets *targets, unsigned focu
         label(legend_x + 14, y + 1, names[i], SCENE_CREAM);
     }
     draw_puzzle_special_targets(targets, focused);
-    draw_puzzle_floor_items(targets, focused);
+    if (floor_strip) draw_puzzle_floor_items(targets, focused);
     draw_scene_focus_box();
 }

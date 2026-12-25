@@ -95,8 +95,8 @@ static const char *zork2_path_restriction(unsigned room, unsigned direction, uns
         return room == ZORK2_BANK_SMALL_ROOM && !zork2_curtain_turns_remaining() ? "Pay gnome" : NULL;
     if ((room == ZORK2_WIDE_LEDGE && direction == GRAPH_DIR_SOUTH) ||
         (room == ZORK2_DUSTY_ROOM && direction == GRAPH_DIR_NORTH)) {
-        if (z_attr(ZORK2_DUSTY_ROOM, ZORK2_ATTR_ROOM_COLLAPSED) ||
-            z_attr(ZORK2_WIDE_LEDGE, ZORK2_ATTR_ROOM_COLLAPSED))
+        if (z_attr(ZORK2_DUSTY_ROOM, ATTR_RUINED) ||
+            z_attr(ZORK2_WIDE_LEDGE, ATTR_RUINED))
             return "Debris";
         if (room == ZORK2_WIDE_LEDGE && zork2_dusty_room_collapse_turns_remaining() == 1)
             return "Collapse due";

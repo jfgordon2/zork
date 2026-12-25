@@ -29,17 +29,6 @@ unsigned zork1_turn_events(unsigned before, unsigned after, const char *response
 // penalty, or a treasure gone from play (the egg and canary broken, the
 // painting burned, a treasure lost in the river). seen holds a bit for each
 // treasure found in play since the game started or was restored.
-// The room an object is in, through whatever holds it.
-static unsigned room_of(unsigned object) {
-    unsigned rooms = z_parent(z_global(Z_GLOBAL_LOCATION));
-    for (unsigned depth = 0; object && depth < 16; depth++) {
-        unsigned parent = z_parent(object);
-        if (parent == rooms) return object;
-        object = parent;
-    }
-    return 0;
-}
-
 static bool in_temple(unsigned room) {
     return room == ZORK1_TORCH_ROOM || room == ZORK1_TEMPLE || room == ZORK1_ALTAR || room == ZORK1_EGYPTIAN_ROOM;
 }
@@ -50,7 +39,7 @@ static bool temple_holds_something(void) {
     static const uint8_t needed[] = {ZORK1_TORCH,     ZORK1_COFFIN,      ZORK1_SCEPTRE,
                                      ZORK1_BRASS_BELL, ZORK1_BLACK_BOOK, ZORK1_CANDLES};
     for (unsigned i = 0; i < sizeof needed; i++) {
-        if (in_temple(room_of(needed[i]))) return true;
+        if (in_temple(object_room(needed[i]))) return true;
     }
     return false;
 }
@@ -74,6 +63,45 @@ static bool tool_needed(unsigned tool) {
     }
 }
 
+static bool thief_has(unsigned object) {
+    for (unsigned depth = 0; object && depth < 16; depth++) {
+        object = z_parent(object);
+        if (object == ZORK1_THIEF) return true;
+    }
+    return false;
+}
+
+// Whether killing the thief now would lose something still needed. His death
+// returns only the treasures; left alone, he drops the rest again.
+bool zork1_thief_has_needed(void) {
+    static const uint8_t tools[] = {ZORK1_SCREWDRIVER, ZORK1_COAL, ZORK1_SHOVEL, ZORK1_AIR_PUMP, ZORK1_WRENCH, ZORK1_ROPE};
+    static const uint8_t supplies[] = {ZORK1_BRASS_BELL, ZORK1_BLACK_BOOK, ZORK1_CANDLES, ZORK1_MATCHBOOK};
+    static const uint8_t boats[] = {ZORK1_MAGIC_BOAT, ZORK1_PILE_OF_PLASTIC, ZORK1_PUNCTURED_BOAT};
+    if (!z_parent(ZORK1_THIEF)) return false;
+    for (unsigned i = 0; i < sizeof tools; i++)
+        if (thief_has(tools[i]) && tool_needed(tools[i])) return true;
+    for (unsigned i = 0; i < sizeof supplies; i++)
+        if (!z_global(ZORK1_HADES_CLEARED) && thief_has(supplies[i])) return true;
+    for (unsigned i = 0; i < sizeof boats; i++)
+        if (!z_attr(ZORK1_RED_BUOY, ZORK1_ATTR_TOUCHED) && thief_has(boats[i])) return true;
+    return (thief_has(ZORK1_GARLIC) && object_room(ZORK1_JADE_FIGURINE) == ZORK1_BAT_ROOM) ||
+           (thief_has(ZORK1_BRASS_LANTERN) && in_temple(object_room(ZORK1_TORCH)));
+}
+
+static bool on_east_bank(unsigned room) {
+    return room == ZORK1_SANDY_BEACH || room == ZORK1_SANDY_CAVE || room == ZORK1_SHORE || room == ZORK1_FALLS;
+}
+
+// Only the boat or the solid rainbow leaves the river's east bank. The boat
+// needs its pump if folded, and the tube's gunk and the pump if punctured.
+static bool stranded_east(void) {
+    if (!on_east_bank(z_global(Z_GLOBAL_LOCATION)) || z_global(ZORK1_RAINBOW_SOLID)) return false;
+    bool pump = on_east_bank(object_room(ZORK1_AIR_PUMP));
+    return !on_east_bank(object_room(ZORK1_SCEPTRE)) && !on_east_bank(object_room(ZORK1_MAGIC_BOAT)) &&
+           !(pump && on_east_bank(object_room(ZORK1_PILE_OF_PLASTIC))) &&
+           !(pump && on_east_bank(object_room(ZORK1_PUNCTURED_BOAT)) && on_east_bank(object_room(ZORK1_VISCOUS_MATERIAL)));
+}
+
 const char *zork1_dead_end(uint64_t *seen, uint64_t alerted, uint64_t *kind) {
     static uint8_t treasures[ZORK1_TREASURE_COUNT];
     static unsigned treasure_count;
@@ -89,7 +117,8 @@ const char *zork1_dead_end(uint64_t *seen, uint64_t alerted, uint64_t *kind) {
     // again from a match during the ceremony. A count of 1 is already empty.
     // Bits: 1 the death penalty, 2 << i treasure i, 1 << 20 to 1 << 25 the
     // exorcism, 1 << 26 to 1 << 31 the tools, 1 << 32 the troll, 1 << 33 the egg, 1 << 34 light for the torch, 1 << 35 the boat's patch,
-    // 1 << 36 the boat, 1 << 37 the garlic.
+    // 1 << 36 the boat, 1 << 37 the garlic,
+    // 1 << 38 the river's east bank.
     enum { EXORCISM_LOST = 1u << 20, CANDLES_BURNED = 1u << 24, MATCHES_GONE = 1u << 25 };
     static const uint8_t supplies[] = {ZORK1_BRASS_BELL, ZORK1_BLACK_BOOK, ZORK1_CANDLES, ZORK1_MATCHBOOK};
     bool exorcism_due = !z_global(ZORK1_HADES_CLEARED);
@@ -133,9 +162,9 @@ const char *zork1_dead_end(uint64_t *seen, uint64_t alerted, uint64_t *kind) {
     // rope can't be tied without light; a match is enough to get it.
     enum { NO_LIGHT = 1ull << 34, BOAT_UNPATCHED = 1ull << 35 };
     if (!(alerted & NO_LIGHT) && !(object_in_play(ZORK1_BRASS_LANTERN) && z_lantern_has_fuel()) &&
-        in_temple(room_of(ZORK1_TORCH)) && !in_temple(z_global(Z_GLOBAL_LOCATION)) &&
+        in_temple(object_room(ZORK1_TORCH)) && !in_temple(z_global(Z_GLOBAL_LOCATION)) &&
         !(object_in_play(ZORK1_MATCHBOOK) && (z_global(ZORK1_MATCH_COUNT) > 1 || z_attr(ZORK1_MATCHBOOK, ATTR_LIT))) &&
-        !(z_attr(ZORK1_CANDLES, ATTR_LIT) && object_in_play(ZORK1_CANDLES) && !in_temple(room_of(ZORK1_CANDLES)))) {
+        !(z_attr(ZORK1_CANDLES, ATTR_LIT) && object_in_play(ZORK1_CANDLES) && !in_temple(object_room(ZORK1_CANDLES)))) {
         *kind = NO_LIGHT;
         return "No light left to reach the torch";
     }
@@ -157,9 +186,14 @@ const char *zork1_dead_end(uint64_t *seen, uint64_t alerted, uint64_t *kind) {
     // The bat carries off anyone without garlic, and the thief leaves its room
     // alone, so nothing else brings out the jade.
     if (!(alerted & GARLIC_LOST) && lost_since_seen(ZORK1_GARLIC, seen, GARLIC_LOST) &&
-        room_of(ZORK1_JADE_FIGURINE) == ZORK1_BAT_ROOM && z_global(Z_GLOBAL_LOCATION) != ZORK1_BAT_ROOM) {
+        object_room(ZORK1_JADE_FIGURINE) == ZORK1_BAT_ROOM && z_global(Z_GLOBAL_LOCATION) != ZORK1_BAT_ROOM) {
         *kind = GARLIC_LOST;
         return lost_for_good(0, ZORK1_GARLIC);
+    }
+    enum { STRANDED = 1ull << 38 };
+    if (!(alerted & STRANDED) && stranded_east()) {
+        *kind = STRANDED;
+        return "No way back across the river";
     }
     static const uint8_t tools[] = {ZORK1_SCREWDRIVER, ZORK1_COAL, ZORK1_SHOVEL, ZORK1_AIR_PUMP, ZORK1_WRENCH, ZORK1_ROPE};
     for (unsigned i = 0; i < sizeof tools; i++) {

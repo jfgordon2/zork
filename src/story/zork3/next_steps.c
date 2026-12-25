@@ -148,7 +148,7 @@ static void zork3_hidden_goals(NextStepList *list) {
     // The table can also carry the torch to the Damp Passage, ahead of the dark beyond the lake.
     suggest(list, seen(list, ZORK3_SCENIC_VISTA) && repellent != ZORK3_ROOM_8 &&
         z_parent(ZORK3_TORCH) != ZORK3_DAMP_PASSAGE && !key_room, ZORK3_SCENIC_VISTA,
-            "See where else the Scenic Vista's table can take you.", vista_topic);
+            "Save, then see where else the Scenic Vista's table leads.", vista_topic);
     track(list, Z3_DARK, seen(list, ZORK3_SOUTH_SHORE), key_room);
     suggest(list, seen(list, ZORK3_SOUTH_SHORE) && !key_room, ZORK3_SOUTH_SHORE,
             "Find a way past the darkness south of the lake.", light_topic);
@@ -161,8 +161,11 @@ static void zork3_hidden_goals(NextStepList *list) {
             "Find the way on from the Key Room, and don't take too long.", "I'm trapped on the Aqueduct. What do I do?");
     // The man at the cliff takes the chest up first and comes back for you.
     track(list, Z3_CLIFF_UP, false, list->room == ZORK3_CLIFF_TOP);
-    suggest(list, z_parent(ZORK3_CHEST) == ZORK3_CLIFF_TOP_MAN && list->room == ZORK3_CLIFF_LEDGE, ZORK3_CLIFF_LEDGE,
-            "Find a way up from the Cliff Ledge.", "Can the man at the cliff be trusted?");
+    // He waits only a few turns with the rope.
+    bool rope_back = z_global(ZORK3_CLIFF_MAN_HERE);
+    (rope_back ? warn : suggest)(
+        list, z_parent(ZORK3_CHEST) == ZORK3_CLIFF_TOP_MAN && list->room == ZORK3_CLIFF_LEDGE, ZORK3_CLIFF_LEDGE,
+            rope_back ? "Grab the rope before the man leaves." : "Find a way up from the Cliff Ledge.", "Can the man at the cliff be trusted?");
     // The Viking ship passes once, a while after the player arrives, and is in sight only briefly.
     // The sailor's gift is the vial.
     track(list, Z3_SAILOR, seen(list, ZORK3_FLATHEAD_OCEAN_181), z_parent(ZORK3_VIAL) != 0);

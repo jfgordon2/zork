@@ -12,7 +12,8 @@ void draw_room_details(unsigned chapter, unsigned room, const Color *background,
 void draw_target_focus_box(bool visible);
 void draw_z3_ending_cue(unsigned stage);
 void draw_puzzle_exit_ladder(void);
-void draw_puzzle_map(const PuzzleMap *map, const Targets *targets, unsigned focused);
+// A box over the picture covers half of the Floor strip, so it can be left out.
+void draw_puzzle_map(const PuzzleMap *map, const Targets *targets, unsigned focused, bool floor_strip);
 void room_focus_order(unsigned chapter, unsigned room, const Color *background,
                       const PuzzleMap *map, const Targets *targets, uint8_t order[TARGET_LIMIT]);
 bool room_focus_is_background(unsigned chapter, unsigned object, unsigned width, unsigned height);

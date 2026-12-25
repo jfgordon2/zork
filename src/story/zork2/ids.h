@@ -248,6 +248,8 @@ enum {
     ZORK2_MATCH_COUNT = 79,
     ZORK2_PRINCESS_AWAKE = 82,
     ZORK2_GLACIER_MELTED = 90,
+    ZORK2_DEATHS = 106,               // the fourth is final
+    ZORK2_DEMON_PAID = 81,            // he grants one wish now
     ZORK2_DEMON_GIFTS = 92,           // treasures given to the demon
     ZORK2_CERBERUS_COLLARED = 118,
     ZORK2_DRAGON_ANGER = 121,         // 2 or more: the dragon stands
@@ -270,7 +272,6 @@ enum {
     ZORK2_ATTR_TRANSPARENT = 7,     // TRANSBIT: contents show through
     ZORK2_ATTR_INVISIBLE = 9,       // INVISIBLE
     ZORK2_ATTR_SURFACE = 8,      // SURFACEBIT: a container that holds things on top
-    ZORK2_ATTR_ROOM_COLLAPSED = 24,
 };
 
 // Notes saved with the game (WorldKnowledge.notes).

@@ -410,7 +410,9 @@ void check_fluoresce_route_guidance(void) {
 
     send_command("wait"); finish_turn();
     render();
-    require(text_has(response, "Fluoresce") && !here.dark && !route_light_hint() &&
+    require(text_has(response, "Fluoresce"), "the Wizard did not cast Fluoresce");
+    continue_past_dead_end(); // the glow hides the way out of the Crypt
+    require(!here.dark && !route_light_hint() &&
             displayed_route_direction() == 1,
             "guidance still required portable light after Fluoresce");
     walk_to(1, 248);
@@ -743,11 +745,12 @@ void check_collapse_guidance_and_banker_escort(void) {
     send_command("look"); finish_turn();
     send_command("look"); finish_turn();
     require(zork2_dusty_room_collapse_turns_remaining() == 1 &&
-            !z_attr(ZORK2_DUSTY_ROOM, ZORK2_ATTR_ROOM_COLLAPSED) &&
+            !z_attr(ZORK2_DUSTY_ROOM, ATTR_RUINED) &&
             route_destination == ZORK2_DUSTY_ROOM && !world_route_len,
             "guidance led into the Dusty Room on the fatal tick");
     send_command("look"); finish_turn();
-    require(z_attr(ZORK2_DUSTY_ROOM, ZORK2_ATTR_ROOM_COLLAPSED) &&
+    continue_past_dead_end(); // the crown is still in the safe
+    require(z_attr(ZORK2_DUSTY_ROOM, ATTR_RUINED) &&
             zork2_wide_ledge_collapse_pending() && !world_route_len,
             "guidance retained the route once rubble blocked it");
     walk_to(2, ZORK2_WIDE_LEDGE);

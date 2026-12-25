@@ -237,8 +237,24 @@ void story_parser_noun(unsigned id, char buffer[Z_NAME_MAX]) {
     if (used) append_text(buffer, Z_NAME_MAX, kept);
 }
 
+unsigned object_room(unsigned object) {
+    unsigned rooms = z_parent(z_global(Z_GLOBAL_LOCATION));
+    for (unsigned depth = 0; object && depth < 16; depth++) {
+        unsigned parent = z_parent(object);
+        if (parent == rooms) return object;
+        object = parent;
+    }
+    return 0;
+}
+
+bool object_buried(unsigned object) {
+    unsigned room = object_room(object);
+    return room && z_attr(room, ATTR_RUINED);
+}
+
 bool object_in_play(unsigned object) {
     unsigned room = z_global(Z_GLOBAL_LOCATION), rooms = z_parent(room);
+    if (object_buried(object)) return false;
     for (unsigned depth = 0; object && depth < 16; depth++) {
         unsigned parent = z_parent(object);
         if (!parent) return object == rooms && rooms;

@@ -69,9 +69,13 @@ extern const StoryTargetRules zork1_targets, zork2_targets, zork3_targets;
 void story_targets(unsigned chapter, Targets *room, Targets *bag);
 unsigned story_focus_dropped_item(const Targets *previous_bag, unsigned room, const Targets *current_room);
 void story_name(unsigned chapter, unsigned object, char buffer[Z_NAME_MAX]);
+// The room an object is in, through whatever holds it, or 0.
+unsigned object_room(unsigned object);
+// Whether object is in a room the story has closed for good.
+bool object_buried(unsigned object);
 // Whether object is somewhere the player could still reach: its outermost
-// container hangs from the object the rooms do. A story removes an object by
-// detaching it, and anything inside goes with it.
+// container hangs from the object the rooms do, and its room isn't ruined. A
+// story removes an object by detaching it, and anything inside goes with it.
 bool object_in_play(unsigned object);
 // Whether object has left play since it was last seen in it: notes it in seen
 // (under bit) while it is in play.

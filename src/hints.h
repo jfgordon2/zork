@@ -121,8 +121,8 @@ typedef struct {
 // Every suggestion that applies now, in story order.
 void next_steps_collect(NextStepList *list, unsigned chapter, unsigned room,
                         const uint8_t visited[VISITED_BYTES]);
-// Fills steps with up to NEXT_STEP_LIMIT suggestions, those for the current
-// room first and the rest in story order.
+// Fills steps with up to NEXT_STEP_LIMIT suggestions: warnings first, then
+// those for the current room, then the rest in story order.
 unsigned next_steps_ranked(unsigned chapter, unsigned room, const uint8_t visited[VISITED_BYTES],
                            NextStep steps[NEXT_STEP_LIMIT]);
 // The guide question a suggestion links to, or NULL when it has none.

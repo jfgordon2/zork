@@ -62,9 +62,11 @@ unsigned next_steps_ranked(unsigned chapter, unsigned room, const uint8_t visite
     NextStepList list;
     next_steps_collect(&list, chapter, room, visited);
     unsigned count = 0;
-    for (unsigned pass = 0; pass < 2; pass++)
+    // Warnings, then this room's, then the rest.
+    for (unsigned pass = 0; pass < 3; pass++)
         for (unsigned i = 0; i < list.count && count < NEXT_STEP_LIMIT; i++)
-            if ((list.items[i].room == room) == (pass == 0)) steps[count++] = list.items[i];
+            if ((list.items[i].urgent ? 0u : list.items[i].room == room ? 1u : 2u) == pass)
+                steps[count++] = list.items[i];
     return count;
 }
 

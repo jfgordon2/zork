@@ -1,5 +1,6 @@
 #include "rules.h"
 #include "ids.h"
+#include "../next_steps.h"
 #include "../../zmachine.h"
 #include "../turn_events.h"
 #include "../../chapter.h"
@@ -61,12 +62,49 @@ unsigned zork2_turn_events(unsigned before, unsigned after, const char *response
 
 // The demon grants the wish only for all ten of his treasures. Each starts
 // in play, and leaves it when he takes one; a treasure that leaves any other
-// way (the gnome of Zurich's fee) can't be replaced. A death sends carried
-// treasures home, and the Filch spell keeps the one it takes.
+// way (the gnome of Zurich's fee, or left where the explosion brings the roof
+// down) can't be replaced. A death sends carried treasures to the Wizard's
+// case, where the demon counts them too.
 static const uint8_t demon_treasures[] = {
     ZORK2_DRAGON_STATUETTE, ZORK2_BANK_PORTRAIT, ZORK2_FLATHEAD_STAMP, ZORK2_RUBY, ZORK2_GOLD_KEY,
     ZORK2_PEARL_NECKLACE, ZORK2_VIOLIN, ZORK2_GAUDY_CROWN, ZORK2_BANK_BILLS, ZORK2_ZORKMID_COIN,
 };
+
+// Whether a treasure was destroyed, alone or in something that held it. What
+// the Wizard is given stays with him, and he comes and goes.
+static bool treasure_destroyed(unsigned treasure) {
+    if (object_buried(treasure)) return true;
+    if (object_room(treasure)) return false;
+    unsigned outermost = treasure;
+    for (unsigned depth = 0; z_parent(outermost) && depth < 16; depth++) outermost = z_parent(outermost);
+    return outermost != ZORK2_WIZARD && (outermost == treasure || z_attr(outermost, ATTR_PORTABLE));
+}
+
+// The ledge that a room of the volcano opens from, or 0.
+static unsigned volcano_ledge(unsigned room) {
+    if (room == ZORK2_NARROW_LEDGE || room == ZORK2_LIBRARY) return ZORK2_NARROW_LEDGE;
+    if (room == ZORK2_WIDE_LEDGE || room == ZORK2_DUSTY_ROOM) return ZORK2_WIDE_LEDGE;
+    return 0;
+}
+
+bool zork2_treasure_waits(unsigned ledge, unsigned player) {
+    for (unsigned i = 0; i < sizeof demon_treasures; i++) {
+        unsigned treasure = demon_treasures[i];
+        if (volcano_ledge(object_room(treasure)) == ledge && !carried_by(treasure, player) &&
+            !carried_by(treasure, ZORK2_BALLOON)) return true;
+    }
+    return false;
+}
+
+// Dying is the way off a ledge without the balloon: carried treasures go to the
+// Wizard's case, where the demon counts them. So do the black sphere and the
+// wand, which are no use there.
+bool zork2_can_win_stranded(unsigned ledge, unsigned player) {
+    enum { REVIVALS = 3 };
+    unsigned other = ledge == ZORK2_NARROW_LEDGE ? ZORK2_WIDE_LEDGE : ZORK2_NARROW_LEDGE;
+    return z_global(ZORK2_DEATHS) < REVIVALS && !zork2_treasure_waits(other, player) &&
+           !volcano_ledge(object_room(ZORK2_OBSIDIAN_SPHERE)) && !carried_by(ZORK2_WAND, player);
+}
 
 // Whether the candy still has to be fetched by someone small.
 static bool zork2_candy_unfetched(void) {
@@ -93,6 +131,44 @@ const char *zork2_dead_end(uint64_t *seen, uint64_t alerted, uint64_t *kind) {
     if (!(alerted & 8) && (*seen & SPHERE_SEEN) && !(*seen & DEMON_SEEN) && !object_in_play(ZORK2_OBSIDIAN_SPHERE)) {
         *kind = 8;
         return lost_for_good(1, ZORK2_OBSIDIAN_SPHERE);
+    }
+    // A death sends the black sphere or the wand to the Wizard's case. Only the
+    // wand opens that, and only the sphere's demon can win the wand.
+    enum { SPHERE_IN_CASE = 1ull << 34, WAND_IN_CASE = 1ull << 35 };
+    if (!(alerted & SPHERE_IN_CASE) && !(*seen & DEMON_SEEN) &&
+        z_parent(ZORK2_OBSIDIAN_SPHERE) == ZORK2_TROPHY_CABINET) {
+        *kind = SPHERE_IN_CASE;
+        return "The Wizard's case holds the black sphere";
+    }
+    if (!(alerted & WAND_IN_CASE) && z_parent(ZORK2_WAND) == ZORK2_TROPHY_CABINET) {
+        *kind = WAND_IN_CASE;
+        return "The Wizard's case holds his wand";
+    }
+    // The black sphere comes only from the red, blue and clear ones, put on
+    // their stands together. Either gnome takes one as his fee, and the gas in
+    // the cage over the red one ruins its room.
+    static const uint8_t crystals[] = {ZORK2_RUBY_SPHERE, ZORK2_SAPPHIRE_SPHERE, ZORK2_DIAMOND_SPHERE};
+    enum { CRYSTAL = 1u << 29 }; // and the next two bits
+    for (unsigned i = 0; i < sizeof crystals; i++) {
+        uint32_t bit = (uint32_t)CRYSTAL << i;
+        if (!(alerted & bit) && lost_since_seen(crystals[i], seen, bit) && !(*seen & SPHERE_SEEN)) {
+            *kind = bit;
+            return lost_for_good(1, crystals[i]);
+        }
+    }
+    // The princess wakes, walks to the gazebo and soon leaves. The unicorn
+    // gives up its key then, but only to someone who is there.
+    enum { PRINCESS_GONE = 1u << 27, WISH_WASTED = 1u << 28 };
+    if (!(alerted & PRINCESS_GONE) && !z_parent(ZORK2_PRINCESS) && z_parent(ZORK2_GOLD_KEY) == ZORK2_UNICORN_26) {
+        *kind = PRINCESS_GONE;
+        return "The princess left without you";
+    }
+    // The demon grants one wish, and only he can part the Wizard from his wand.
+    unsigned wand_holder = z_parent(ZORK2_WAND);
+    if (!(alerted & WISH_WASTED) && z_parent(ZORK2_DEMON) && z_attr(ZORK2_DEMON, ZORK2_ATTR_INVISIBLE) &&
+        !z_attr(ZORK2_WAND, ZORK2_ATTR_TOUCHED) && (!wand_holder || wand_holder == ZORK2_WIZARD)) {
+        *kind = WISH_WASTED;
+        return "The demon's one wish is spent";
     }
     // The red cake is the only thing that dries the pool over the candy. The
     // Tiny Room's key falls out of reach unless the place mat is under the
@@ -125,9 +201,17 @@ const char *zork2_dead_end(uint64_t *seen, uint64_t alerted, uint64_t *kind) {
         *kind = IRON_KEY;
         return lost_for_good(1, ZORK2_RUSTY_IRON_KEY);
     }
+    // The key starts in the lock's far side, and only the letter opener fits to
+    // push it out. It burns, and the balloon's receptacle takes it as fuel.
+    enum { LETTER_OPENER = 1ull << 32 };
+    if (!(alerted & LETTER_OPENER) && lost_since_seen(ZORK2_LETTER_OPENER, seen, LETTER_OPENER) &&
+        z_parent(ZORK2_RUSTY_IRON_KEY) == ZORK2_KEYHOLE_108 && !z_global(ZORK2_OAK_DOOR_UNLOCKED)) {
+        *kind = LETTER_OPENER;
+        return lost_for_good(1, ZORK2_LETTER_OPENER);
+    }
     if (!(alerted & BRICK) && lost_since_seen(ZORK2_BRICK, seen, BRICK) && !z_attr(ZORK2_BOX, ATTR_OPEN)) {
         *kind = BRICK;
-        return "The brick blew up away from the safe";
+        return "No brick left for the safe";
     }
     // Only a match lights the brick's fuse. A count of 1 is already empty, but
     // the last match may still be burning.
@@ -145,22 +229,30 @@ const char *zork2_dead_end(uint64_t *seen, uint64_t alerted, uint64_t *kind) {
         *kind = FUSE_GONE;
         return lost_for_good(1, ZORK2_BLACK_STRING);
     }
-    // Only the balloon reaches the volcano's ledges. The coin and stamp are at
-    // the narrow one and the crown at the wide one; what is beside the player
-    // can still be taken. Its fuel is no worry: several papers will do.
-    unsigned ledge = z_global(Z_GLOBAL_LOCATION);
-    bool narrow = ledge == ZORK2_NARROW_LEDGE || ledge == ZORK2_LIBRARY;
-    bool wide = ledge == ZORK2_WIDE_LEDGE || ledge == ZORK2_DUSTY_ROOM;
-    bool ledge_treasure = (!wide && !z_attr(ZORK2_GAUDY_CROWN, ZORK2_ATTR_TOUCHED)) ||
-        (!narrow && (!z_attr(ZORK2_ZORKMID_COIN, ZORK2_ATTR_TOUCHED) || !z_attr(ZORK2_FLATHEAD_STAMP, ZORK2_ATTR_TOUCHED)));
+    // Only the balloon reaches the volcano's ledges. The coin and stamp start at
+    // the narrow one and the crown at the wide one, and others may be left
+    // there; what is beside the player can still be taken. The black sphere is
+    // lost even in hand, because dying is the only other way down. The balloon's
+    // fuel is no worry: several papers will do.
+    unsigned ledge = volcano_ledge(z_global(Z_GLOBAL_LOCATION));
+    bool ledge_treasure = !(*seen & DEMON_SEEN) && volcano_ledge(object_room(ZORK2_OBSIDIAN_SPHERE));
+    for (unsigned i = 0; i < sizeof demon_treasures; i++) {
+        unsigned left_on = volcano_ledge(object_room(demon_treasures[i]));
+        ledge_treasure |= left_on && left_on != ledge;
+    }
     if (!(alerted & BALLOON_GONE) && lost_since_seen(ZORK2_BALLOON, seen, BALLOON_GONE) && ledge_treasure) {
         *kind = BALLOON_GONE;
         return "The balloon is gone";
     }
     // Matches are too few to replace the lamp while the safe is still to do.
-    // The Crypt needs no light: its way out only shows in the dark. The
-    // Wizard's Fluoresce spell replaces the lamp for good.
+    // The Crypt needs no light: its way out only shows in the dark. So the glow
+    // of the Wizard's Fluoresce spell, which never fades, hides that way out.
     unsigned room = z_global(Z_GLOBAL_LOCATION);
+    enum { GLOWING = 1ull << 33 };
+    if (!(alerted & (GLOWING | LAMP_GONE)) && zork2_player_always_lit() && !z_attr(ZORK2_CRYPT_SECRET_DOOR, ATTR_OPEN)) {
+        *kind = GLOWING;
+        return "You glow, and the last door needs the dark";
+    }
     if (!(alerted & LAMP_GONE) && !zork2_player_always_lit() && (!match || safe_shut) && room != ZORK2_CRYPT_ANTEROOM &&
         room != ZORK2_CRYPT && room != ZORK2_LANDING) {
         if (!object_in_play(ZORK2_LAMP)) {
@@ -188,7 +280,7 @@ const char *zork2_dead_end(uint64_t *seen, uint64_t alerted, uint64_t *kind) {
         return "Trapped in the Small Room";
     }
     unsigned gone = 0;
-    for (unsigned i = 0; i < sizeof demon_treasures; i++) gone += !z_parent(demon_treasures[i]);
+    for (unsigned i = 0; i < sizeof demon_treasures; i++) gone += treasure_destroyed(demon_treasures[i]);
     if (!(alerted & 2) && gone > z_global(ZORK2_DEMON_GIFTS)) {
         *kind = 2;
         return "The demon's fee can't be paid";

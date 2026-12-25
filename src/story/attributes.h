@@ -7,7 +7,9 @@
 enum {
     ATTR_OPEN = 11, ATTR_NO_DESCRIPTION = 14, ATTR_READABLE = 16, ATTR_PORTABLE = 17,
     ATTR_CONTAINER = 18, ATTR_LIT = 19, ATTR_EDIBLE = 20, ATTR_DOOR = 22,
-    ATTR_CLIMBABLE = 23, ATTR_WEAPON = 29, ATTR_ACTOR = 30, ATTR_LIGHT = 31
+    ATTR_CLIMBABLE = 23,
+    ATTR_RUINED = 24, // on a room: flooded, collapsed or blown up, and closed for good
+    ATTR_WEAPON = 29, ATTR_ACTOR = 30, ATTR_LIGHT = 31
 };
 
 // Exit properties, the same in all three stories.
