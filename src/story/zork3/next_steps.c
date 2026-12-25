@@ -161,8 +161,11 @@ static void zork3_hidden_goals(NextStepList *list) {
             "Find the way on from the Key Room, and don't take too long.", "I'm trapped on the Aqueduct. What do I do?");
     // The man at the cliff takes the chest up first and comes back for you.
     track(list, Z3_CLIFF_UP, false, list->room == ZORK3_CLIFF_TOP);
-    suggest(list, z_parent(ZORK3_CHEST) == ZORK3_CLIFF_TOP_MAN && list->room == ZORK3_CLIFF_LEDGE, ZORK3_CLIFF_LEDGE,
-            "Find a way up from the Cliff Ledge.", "Can the man at the cliff be trusted?");
+    // He waits only a few turns with the rope.
+    bool rope_back = z_global(ZORK3_CLIFF_MAN_HERE);
+    (rope_back ? warn : suggest)(
+        list, z_parent(ZORK3_CHEST) == ZORK3_CLIFF_TOP_MAN && list->room == ZORK3_CLIFF_LEDGE, ZORK3_CLIFF_LEDGE,
+            rope_back ? "Grab the rope before the man leaves." : "Find a way up from the Cliff Ledge.", "Can the man at the cliff be trusted?");
     // The Viking ship passes once, a while after the player arrives, and is in sight only briefly.
     // The sailor's gift is the vial.
     track(list, Z3_SAILOR, seen(list, ZORK3_FLATHEAD_OCEAN_181), z_parent(ZORK3_VIAL) != 0);

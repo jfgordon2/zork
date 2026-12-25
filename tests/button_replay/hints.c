@@ -502,6 +502,77 @@ static void river_step(const char *command, const char *expected) {
     }
 }
 
+// The Objectives row for a step that can't wait comes first, tagged Now, both
+// there and in the room's own suggestions.
+static void check_urgent_step(const char *step) {
+    const ObjectiveList *list = story_objectives_list();
+    NextStep steps[NEXT_STEP_LIMIT];
+    require(objective_row(step) == 0 && list->items[0].now, "a step that can't wait was not first and tagged Now");
+    require(story_next_steps(steps) && !strcmp(steps[0].text, step), "a step that can't wait was not suggested first");
+}
+
+// Whether the chapter's guide still suggests something in answer to a question.
+static bool guide_says(unsigned chapter, const char *title, const char *text) {
+    NextStep step = {.topic = title};
+    const HintEntry *topic = next_step_hint(chapter, &step);
+    require(topic != NULL, "the guide lost a question");
+    for (unsigned i = 0; i < topic->count; i++)
+        if (text_has(topic->clues[i], text)) return true;
+    return false;
+}
+
+// Chances that come only once: the princess leaves, the demon grants a single
+// wish, and the man at the cliff doesn't wait long with his rope.
+void check_one_time_steps(void) {
+    static const char follow[] = "Follow the princess before she gets away.";
+    static const char wish[] = "Choose the demon's one task carefully.";
+    static const char rope[] = "Grab the rope before the man leaves.";
+    static const char *const zork2 = "tests/fixtures/zork2-button-route.tsv";
+    replay_route_commands(1, zork2, 4372, "kiss beautiful princess", 1);
+    fixture = "Steps that come only once";
+    award_command("kiss beautiful princess");
+    check_urgent_step(follow);
+    for (unsigned i = 0; i < 3; i++) award_command("wait");
+    check_urgent_step(follow);
+    for (unsigned i = 0; i < 20 && z_parent(ZORK2_PRINCESS); i++) award_command("wait");
+    require(!z_parent(ZORK2_PRINCESS), "the princess never left");
+    if (nav.screen == DEAD_END) continue_past_dead_end();
+    require(objective_row(follow) < 0, "a princess who has gone could still be followed");
+    const ObjectiveList *list = story_objectives_list();
+    bool found = false;
+    for (unsigned i = 0; i < list->count; i++) {
+        if (list->items[i].step.text && !strcmp(list->items[i].step.text, "Follow the princess.")) {
+            found = true;
+            require(!list->items[i].done, "missing the princess counted as following her");
+        }
+    }
+    require(found, "the princess's objective disappeared");
+
+    replay_route_commands(1, zork2, 4372, "give coin to demon", 1);
+    fixture = "Steps that come only once";
+    require(objective_row(wish) < 0, "the demon's task was offered before his fee was paid");
+    award_command("give coin to demon");
+    require(objective_row(wish) >= 0, "Objectives did not say that the demon grants one task");
+    award_command("demon, give me wand");
+    require(objective_row(wish) < 0, "the demon's task was offered after he had gone");
+    require(!guide_says(1, "Can the demon help me?", "or to move the menhir") &&
+                guide_says(1, "Can the demon help me?", "only one wish") &&
+                !guide_says(1, "How do I move the menhir?", "Another way is to ask") &&
+                guide_says(1, "How do I move the menhir?", "only one wish"),
+            "the guide still spends the demon's wish on the menhir");
+
+    replay_route_commands(2, "tests/fixtures/zork3-button-route.tsv", 15, "tie rope to chest", 1);
+    fixture = "Steps that come only once";
+    award_command("tie rope to chest");
+    require(objective_row("Find a way up from the Cliff Ledge.") >= 0 && objective_row(rope) < 0,
+            "the rope was offered before the man came back");
+    for (unsigned i = 0; i < 6 && !z_global(ZORK3_CLIFF_MAN_HERE); i++) award_command("wait");
+    check_urgent_step(rope);
+    award_command("take rope");
+    require(here.room_object == ZORK3_CLIFF_TOP && objective_row(rope) < 0, "the rope was offered from the cliff top");
+    puts("One-time steps: the princess and the rope are tagged Now, and the demon's one wish is not spent on the menhir.");
+}
+
 // Next steps keeps guiding the boat trip in Zork I: a sharp knife punctures
 // the boat, the tube patches it, and the river runs from launch past the red
 // buoy to Sandy Beach, including a landing that misses the buoy.

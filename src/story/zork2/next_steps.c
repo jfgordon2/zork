@@ -412,9 +412,12 @@ void zork2_next_steps(NextStepList *list, unsigned player) {
     track(list, Z2_PRINCESS, seen(list, ZORK2_DRAGONS_LAIR), awake);
     suggest(list, seen(list, ZORK2_DRAGONS_LAIR) && princess == ZORK2_DRAGONS_LAIR && !awake, ZORK2_DRAGONS_LAIR,
             "Help the princess in the Dragon's Lair.", "How do I wake the princess?");
-    track(list, Z2_FOLLOW, awake, !princess);
-    suggest(list, awake && princess, princess,
-            "Follow the princess.", "How do I catch the unicorn and get the golden key?");
+    // She leaves for good a few turns after reaching the Gazebo, and the unicorn
+    // gives up its key only to someone who is there with her.
+    bool key_waits = z_parent(ZORK2_GOLD_KEY) == ZORK2_UNICORN_26;
+    track(list, Z2_FOLLOW, awake, awake && !key_waits);
+    warn(list, awake && princess && key_waits, princess,
+            "Follow the princess before she gets away.", "How do I catch the unicorn and get the golden key?");
     bool statuette = z_parent(ZORK2_DRAGON_STATUETTE) == ZORK2_WOODEN_CHEST;
     track(list, Z2_LAIR, seen(list, ZORK2_DRAGONS_LAIR), !statuette);
     suggest(list, seen(list, ZORK2_DRAGONS_LAIR) && statuette, ZORK2_DRAGONS_LAIR,
@@ -447,8 +450,10 @@ void zork2_next_steps(NextStepList *list, unsigned player) {
             ZORK2_PENTAGRAM_ROOM, "Try the black sphere in the Pentagram Room.", "What do I do with the black sphere?");
     // The demon's help is the Wizard's wand: done once it has left the Wizard.
     track(list, Z2_DEMON, demon == ZORK2_PENTAGRAM_ROOM, wand && wand != ZORK2_WIZARD);
+    bool paid = z_global(ZORK2_DEMON_PAID);
     suggest(list, demon == ZORK2_PENTAGRAM_ROOM && wand == ZORK2_WIZARD, ZORK2_PENTAGRAM_ROOM,
-            "Win the demon's help in the Pentagram Room.", "How do I satisfy the demon?");
+            paid ? "Choose the demon's one task carefully." : "Win the demon's help in the Pentagram Room.",
+            paid ? "What do I do once I've satisfied the demon?" : "How do I satisfy the demon?");
     track(list, Z2_WAND, false, false);
     suggest(list, wand == player && !seen(list, ZORK2_MENHIR_ROOM), 0,
             "Find a use for the Wizard's wand.", "What is the Wizard's wand for?");

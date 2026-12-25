@@ -248,6 +248,7 @@ enum {
     ZORK2_MATCH_COUNT = 79,
     ZORK2_PRINCESS_AWAKE = 82,
     ZORK2_GLACIER_MELTED = 90,
+    ZORK2_DEMON_PAID = 81,            // he grants one wish now
     ZORK2_DEMON_GIFTS = 92,           // treasures given to the demon
     ZORK2_CERBERUS_COLLARED = 118,
     ZORK2_DRAGON_ANGER = 121,         // 2 or more: the dragon stands

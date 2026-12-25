@@ -329,6 +329,20 @@
         "text": "Focus the demon with L or R, press A, then choose Give orders, Give me, and the wand."
       },
       {
+        "question": "Can the demon help me?",
+        "clue": 3,
+        "shows": "move the menhir",
+        "text": "He grants only one wish, so make it the wand. You can't finish without it, and it can move the menhir too.",
+        "replaces": true
+      },
+      {
+        "question": "How do I move the menhir?",
+        "clue": 3,
+        "shows": "ask the demon",
+        "text": "The demon could move it for you, but he grants only one wish, and you need that wish to get the wand.",
+        "replaces": true
+      },
+      {
         "question": "I have all the points but somehow don't feel finished.  What do I do?",
         "clue": 0,
         "shows": "SCORE",
