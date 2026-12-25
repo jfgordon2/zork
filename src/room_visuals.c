@@ -528,7 +528,7 @@ void room_focus_order(unsigned chapter, unsigned room, const Color *background,
     video_suppress_drawing(true);
     for (unsigned i = 0; i < targets->count; i++) {
         focus_box_pending = false;
-        if (map) draw_puzzle_map(map, targets, targets->id[i]);
+        if (map) draw_puzzle_map(map, targets, targets->id[i], true);
         else if (background) draw_room_details(chapter, room, background, targets, targets->id[i]);
         // Characters come first, ahead of what they hold. Put broad scenery
         // behind smaller, actionable props. Keep doors and portable objects in

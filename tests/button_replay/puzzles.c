@@ -1258,6 +1258,15 @@ void check_lost_titles(void) {
     puts("Lost chapters have their own titles.");
 }
 
+// Whether the picture has anything drawn below an alert or achievement box.
+static bool below_notice_box(void) {
+    render();
+    for (int y = 82; y < TEXT_Y; y++)
+        for (int x = 0; x < SCREEN_W; x++)
+            if (visual_qa_pixel(x, y) != visual_qa_pixel(0, 82)) return true;
+    return false;
+}
+
 void check_dead_ends(void) {
     fixture = "dead ends";
     fixture_line = 0;
@@ -1405,6 +1414,13 @@ void check_dead_ends(void) {
         award_command(shove[i]);
     }
     require(nav.screen == DEAD_END, "sticking the Royal Puzzle's ladder showed no alert");
+    // A box over the picture hides half of the Floor strip, so the rest goes too.
+    require(!below_notice_box(), "the Royal Puzzle's Floor strip showed under the alert");
+    continue_past_dead_end();
+    require(below_notice_box(), "the Royal Puzzle's Floor strip did not come back after the alert");
+    award_notice_frames = 1;
+    require(!below_notice_box(), "the Royal Puzzle's Floor strip showed under an achievement");
+    award_notice_frames = 0;
     // Two pushes lose it with the ladder still free, but not with the sword in
     // hand, which is a way out until the last revival is used up.
     for (unsigned deaths = 0; deaths < 5; deaths++) {
