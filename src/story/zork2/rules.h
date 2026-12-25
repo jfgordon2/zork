@@ -53,6 +53,12 @@ bool zork2_player_always_lit(void);
 unsigned zork2_dusty_room_collapse_turns_remaining(void);
 bool zork2_wide_ledge_collapse_pending(void);
 
+// The volcano's ledges (turns.c), which only the balloon reaches: whether a
+// treasure the demon needs waits on a ledge or in the room behind it, and
+// whether a player there without the balloon can still win.
+bool zork2_treasure_waits(unsigned ledge, unsigned player);
+bool zork2_can_win_stranded(unsigned ledge, unsigned player);
+
 // Zork II's travel helpers (travel.c), for its own rules and the tests.
 bool carousel_stopped(unsigned chapter);
 bool balloon_flight_room(unsigned room);

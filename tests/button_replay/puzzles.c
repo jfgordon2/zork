@@ -1618,6 +1618,12 @@ void check_dead_ends(void) {
     stage_global(ALWAYS_LIT, 1);
     award_command("wait");
     require(nav.screen != DEAD_END, "glowing alerted with the last door already open");
+    // Dying with the wand in hand sends it to the Wizard's sealed case.
+    replay_route_commands(1, "tests/fixtures/zork2-button-route.tsv", 4372, "wave wand at menhir", 1);
+    require(z_parent(ZORK2_WAND) == chapters[1].player, "the route did not hold the wand");
+    stage_object(ZORK2_WAND, ZORK2_TROPHY_CABINET);
+    award_command("wait");
+    require(nav.screen == DEAD_END, "the wand in the Wizard's case showed no alert");
 
     // Zork II: the red cake eaten, the iron key pushed out with no mat to
     // catch it, and the collar and wand lost.

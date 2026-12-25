@@ -1,5 +1,6 @@
 #include "rules.h"
 #include "ids.h"
+#include "../next_steps.h"
 #include "../../zmachine.h"
 #include "../turn_events.h"
 #include "../../chapter.h"
@@ -86,6 +87,25 @@ static unsigned volcano_ledge(unsigned room) {
     return 0;
 }
 
+bool zork2_treasure_waits(unsigned ledge, unsigned player) {
+    for (unsigned i = 0; i < sizeof demon_treasures; i++) {
+        unsigned treasure = demon_treasures[i];
+        if (volcano_ledge(object_room(treasure)) == ledge && !carried_by(treasure, player) &&
+            !carried_by(treasure, ZORK2_BALLOON)) return true;
+    }
+    return false;
+}
+
+// Dying is the way off a ledge without the balloon: carried treasures go to the
+// Wizard's case, where the demon counts them. So do the black sphere and the
+// wand, which are no use there.
+bool zork2_can_win_stranded(unsigned ledge, unsigned player) {
+    enum { REVIVALS = 3 };
+    unsigned other = ledge == ZORK2_NARROW_LEDGE ? ZORK2_WIDE_LEDGE : ZORK2_NARROW_LEDGE;
+    return z_global(ZORK2_DEATHS) < REVIVALS && !zork2_treasure_waits(other, player) &&
+           !volcano_ledge(object_room(ZORK2_OBSIDIAN_SPHERE)) && !carried_by(ZORK2_WAND, player);
+}
+
 // Whether the candy still has to be fetched by someone small.
 static bool zork2_candy_unfetched(void) {
     if (z_global(ZORK2_LIZARD_ASLEEP)) return false;
@@ -111,6 +131,18 @@ const char *zork2_dead_end(uint64_t *seen, uint64_t alerted, uint64_t *kind) {
     if (!(alerted & 8) && (*seen & SPHERE_SEEN) && !(*seen & DEMON_SEEN) && !object_in_play(ZORK2_OBSIDIAN_SPHERE)) {
         *kind = 8;
         return lost_for_good(1, ZORK2_OBSIDIAN_SPHERE);
+    }
+    // A death sends the black sphere or the wand to the Wizard's case. Only the
+    // wand opens that, and only the sphere's demon can win the wand.
+    enum { SPHERE_IN_CASE = 1ull << 34, WAND_IN_CASE = 1ull << 35 };
+    if (!(alerted & SPHERE_IN_CASE) && !(*seen & DEMON_SEEN) &&
+        z_parent(ZORK2_OBSIDIAN_SPHERE) == ZORK2_TROPHY_CABINET) {
+        *kind = SPHERE_IN_CASE;
+        return "The Wizard's case holds the black sphere";
+    }
+    if (!(alerted & WAND_IN_CASE) && z_parent(ZORK2_WAND) == ZORK2_TROPHY_CABINET) {
+        *kind = WAND_IN_CASE;
+        return "The Wizard's case holds his wand";
     }
     // The black sphere comes only from the red, blue and clear ones, put on
     // their stands together. Either gnome takes one as his fee, and the gas in
@@ -199,10 +231,11 @@ const char *zork2_dead_end(uint64_t *seen, uint64_t alerted, uint64_t *kind) {
     }
     // Only the balloon reaches the volcano's ledges. The coin and stamp start at
     // the narrow one and the crown at the wide one, and others may be left
-    // there; what is beside the player can still be taken. Its fuel is no
-    // worry: several papers will do.
+    // there; what is beside the player can still be taken. The black sphere is
+    // lost even in hand, because dying is the only other way down. The balloon's
+    // fuel is no worry: several papers will do.
     unsigned ledge = volcano_ledge(z_global(Z_GLOBAL_LOCATION));
-    bool ledge_treasure = false;
+    bool ledge_treasure = !(*seen & DEMON_SEEN) && volcano_ledge(object_room(ZORK2_OBSIDIAN_SPHERE));
     for (unsigned i = 0; i < sizeof demon_treasures; i++) {
         unsigned left_on = volcano_ledge(object_room(demon_treasures[i]));
         ledge_treasure |= left_on && left_on != ledge;

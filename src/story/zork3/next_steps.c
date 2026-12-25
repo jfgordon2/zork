@@ -148,7 +148,7 @@ static void zork3_hidden_goals(NextStepList *list) {
     // The table can also carry the torch to the Damp Passage, ahead of the dark beyond the lake.
     suggest(list, seen(list, ZORK3_SCENIC_VISTA) && repellent != ZORK3_ROOM_8 &&
         z_parent(ZORK3_TORCH) != ZORK3_DAMP_PASSAGE && !key_room, ZORK3_SCENIC_VISTA,
-            "See where else the Scenic Vista's table can take you.", vista_topic);
+            "Save, then see where else the Scenic Vista's table leads.", vista_topic);
     track(list, Z3_DARK, seen(list, ZORK3_SOUTH_SHORE), key_room);
     suggest(list, seen(list, ZORK3_SOUTH_SHORE) && !key_room, ZORK3_SOUTH_SHORE,
             "Find a way past the darkness south of the lake.", light_topic);
