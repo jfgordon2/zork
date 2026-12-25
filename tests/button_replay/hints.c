@@ -625,6 +625,18 @@ void check_thief_steps(void) {
         stage_object(needed[i], holder);
         require(objective_row(fight) >= 0 && objective_row(find) < 0, "a returned thing still counted as missing");
     }
+    // A treasure inside something plain is lost with it when he dies.
+    static const uint8_t hiding[][2] = {{ZORK1_BIRDS_NEST, ZORK1_EGG}, {ZORK1_RED_BUOY, ZORK1_LARGE_EMERALD}};
+    for (unsigned i = 0; i < sizeof hiding / sizeof *hiding; i++) {
+        unsigned container = z_parent(hiding[i][0]), treasure = z_parent(hiding[i][1]);
+        stage_object(hiding[i][1], hiding[i][0]);
+        stage_object(hiding[i][0], ZORK1_THIEF);
+        require(objective_row(find) >= 0 && objective_row(fight) < 0, "the thief could be fought with a treasure hidden in his bag");
+        stage_object(hiding[i][1], here.room_object);
+        require(objective_row(find) < 0, "an empty container put off the fight");
+        stage_object(hiding[i][0], container);
+        stage_object(hiding[i][1], treasure);
+    }
     // A treasure comes back when he dies, and a finished tool isn't missed.
     unsigned holder = z_parent(ZORK1_PAINTING);
     stage_object(ZORK1_PAINTING, ZORK1_THIEF);
