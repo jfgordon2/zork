@@ -1,4 +1,4 @@
-# Drawn overlay art review — 2026-12-25
+# Drawn overlay art review — 2026-12-25 and 2026-12-26
 
 Several scenes used shapes drawn by code, or pasted patches, on top of the pixel-art
 backgrounds. This pass replaces them with native-size pixel art and checks each screen's
@@ -39,6 +39,15 @@ prompts exist for them. Layers that belong to one spot are screen layers in
 | Zork III Treasury | The second figure fades in as mist. | First figure, both figures |
 | Zork III Jewel Room, 776 | The jewels lie on the pedestal instead of floating beside it. | All three, ring taken; door shut, open |
 | Zork III Jewel Room, 948 | After the ring is stolen the story hides the cage, so the room is unfinished, with a bare pedestal and a wall plaque. | Before and after the theft |
+
+## Second pass — 2026-12-26
+
+| Screen | Change | States checked |
+| --- | --- | --- |
+| Zork III Key Room | The open manhole has a worn iron rim, and its stone shaft falls away into the dark. | Cover on, cover moved |
+| Zork II Top and Bottom of Well | The water is a pool in the bottom of the bucket. | Outside and aboard, with and without cargo |
+| Zork II Narrow Ledge | The coin lies on the floor by the archway, clear of the gnome, the balloon and the basket rim. | Gnome present; balloon away, deflated, inflated, moored, aboard |
+| Zork II Tiny Room | The letter opener's handle comes out of the keyhole toward the viewer. | Door shut, open |
 
 ## Beam blockers
 

@@ -6,16 +6,19 @@ local gallery = root .. '/qa/mgba-room-gallery/'
 local routeRoot = gallery .. 'route-data/zork-iii-audit/'
 local build = root .. '/build/mgba-room-captures/'
 local vm = dofile(build .. 'read-state.lua')
+-- From the Screen enum in src/ui/ui_state.h; update these if the enum changes.
+local PAUSE, COMMAND, FINISHED, FINISHED_MENU = 16, 20, 23, 24
 local reportPath = build .. 'z3-ui-refresh-results.csv'
 local report = assert(io.open(reportPath, 'w'))
 report:write('screenshot,status,label,chapter,expected_room,actual_room\n')
 report:flush()
 
 local key = {A=1, B=2, START=8, RIGHT=16, LEFT=32, UP=64, DOWN=128, R=256, L=512}
-local keyChars = "abcdefghijklmnopqrstuvwxyz0123456789.,'\"-!?:/()&"
+-- The command keyboard: letters in rows of seven, with Space after Z.
+local KEY_COLUMNS, SPACE_KEY = 7, 26
 local steps, cursor = {}, 1
 local activeKey, held, released, injected = 0, 0, 0, 0
-local waitFrames, polls, done = 0, 0, false
+local waitFrames, passes, lastPass, done = 0, 0, nil, false
 
 local function press(value)
   assert(value ~= nil, 'missing mGBA button mapping')
@@ -44,31 +47,36 @@ local function continueAt(room)
 end
 
 local function typeCommand(command)
-  pressUntil(key.START, 'pause menu for ' .. command, function() return vm.screen() == 17 end)
+  pressUntil(key.START, 'pause menu for ' .. command, function() return vm.screen() == PAUSE end)
   press(key.L) -- Tools
   press(key.DOWN) -- Enter command...
   press(key.A)
-  waitFor('command keyboard', function() return vm.screen() == 21 end)
-  local position = 0
+  waitFor('command keyboard', function() return vm.screen() == COMMAND end)
+  local row, column = 0, 0
+  local function moveRow(target)
+    for _ = row + 1, target do press(key.DOWN) end
+    for _ = target + 1, row do press(key.UP) end
+    row = target
+  end
+  local function moveColumn(target)
+    for _ = column + 1, target do press(key.RIGHT) end
+    for _ = target + 1, column do press(key.LEFT) end
+    column = target
+  end
   for i = 1, #command do
     local char = command:sub(i, i)
-    if char == ' ' then
-      press(key.R)
-    else
-      local target = string.find(keyChars, char, 1, true)
-      assert(target, 'No on-screen key for ' .. char)
-      target = target - 1
-      while position + 10 <= target do press(key.DOWN); position = position + 10 end
-      while position - 10 >= target do press(key.UP); position = position - 10 end
-      while position < target do press(key.RIGHT); position = position + 1 end
-      while position > target do press(key.LEFT); position = position - 1 end
-      press(key.A)
-    end
+    local target = char == ' ' and SPACE_KEY or char:byte() - string.byte('a')
+    assert(target >= 0 and target <= SPACE_KEY, 'No on-screen key for ' .. char)
+    local targetRow, targetColumn = target // KEY_COLUMNS, target % KEY_COLUMNS
+    -- The last row is short, so change columns on a full row.
+    if targetRow == 3 then moveColumn(targetColumn); moveRow(targetRow)
+    else moveRow(targetRow); moveColumn(targetColumn) end
+    press(key.A)
   end
   -- Start submits from the keyboard but opens Pause after returning to Explore.
   press(key.START)
   waitFor('command result: ' .. command, function()
-    return (vm.screen() == 2 or vm.screen() == 24) and vm.busy() == 0
+    return (vm.screen() == 2 or vm.screen() == FINISHED) and vm.busy() == 0
   end)
 end
 
@@ -89,12 +97,16 @@ end
 -- Open the Royal Puzzle save in Continue, invoke the game's Restore action,
 -- and verify it returns to the same puzzle room without advancing the story.
 resetFrom(routeRoot .. 'puzzle-initial.sav', 194)
-pressUntil(key.START, 'pause before restore', function() return vm.screen() == 17 end)
-press(key.DOWN) -- Restore game
+pressUntil(key.START, 'pause before restore', function() return vm.screen() == PAUSE end)
+press(key.DOWN) -- Save game
+press(key.DOWN) -- Restore saved game
+-- Saving returns to this room too, so check the row before choosing it.
+waitFor('Restore saved game selected', function() return vm.screen() == PAUSE and vm.selected() == 3 end)
 press(key.A)
 waitFor('Royal Puzzle restored', function()
   return vm.screen() == 2 and vm.room() == 194 and vm.busy() == 0
 end)
+waitFor('restore notice cleared', function() return vm.notice() == 0 end)
 capture(gallery .. 'zork-iii/states/puzzle-restored.png', 'Royal Puzzle after in-game Restore', 194, 2)
 
 -- Follow the real last-stage route from the prison checkpoint through the
@@ -104,15 +116,15 @@ typeCommand('unlock bronze door with key')
 typeCommand('open bronze door')
 typeCommand('south')
 waitFor('successful ending text', function()
-  return vm.screen() == 24 and vm.room() == 46 and vm.busy() == 0
+  return vm.screen() == FINISHED and vm.room() == 46 and vm.busy() == 0
 end, 3600)
-capture(gallery .. 'zork-iii/states/ending-story.png', 'Zork III successful ending', 46, 24)
+capture(gallery .. 'zork-iii/states/ending-story.png', 'Zork III successful ending', 46, FINISHED)
 
 -- Continue the narrated ending until the GBA Restart / Restore / Quit choices
 -- appear. Stop before accepting a choice.
 steps[#steps + 1] = {advanceEnding=true}
-waitFor('ending choice menu', function() return vm.screen() == 25 and vm.room() == 46 end, 2400)
-capture(gallery .. 'zork-iii/states/ending-options.png', 'Zork III ending options', 46, 25)
+waitFor('ending choice menu', function() return vm.screen() == FINISHED_MENU and vm.room() == 46 end, 2400)
+capture(gallery .. 'zork-iii/states/ending-options.png', 'Zork III ending options', 46, FINISHED_MENU)
 
 local function writeResult(step, status, actualRoom)
   local relative = step.capture:sub(#gallery + 1)
@@ -135,12 +147,15 @@ local function fail(message)
 end
 
 keysReadCallbackId = callbacks:add('keysRead', function()
-  polls = polls + 1
   if not done then emu:setKeys(injected) end
 end)
 
 frameCallbackId = callbacks:add('frame', function()
   if done then return end
+  -- Tips off and one main-loop pass; see capture-gallery.lua.
+  vm.hide_tips()
+  local pass = vm.passes()
+  if pass ~= lastPass then passes, lastPass = passes + 1, pass end
   if held > 0 then
     injected = activeKey
     held = held - 1
@@ -222,9 +237,9 @@ frameCallbackId = callbacks:add('frame', function()
     return
   end
   if step.advanceEnding then
-    if vm.screen() == 25 then
+    if vm.screen() == FINISHED_MENU then
       cursor = cursor + 1
-    elseif vm.screen() == 24 then
+    elseif vm.screen() == FINISHED then
       activeKey, held, released = key.A, 14, 22
       injected = activeKey
       held = held - 1
@@ -237,16 +252,18 @@ frameCallbackId = callbacks:add('frame', function()
     return
   end
   if step.capture then
-    if not step.settlePolls then
+    if not step.settlePasses then
       step.settleFrames = 24
-      step.settlePolls = polls + 2
+      step.settlePasses = passes + 3
       return
     end
     if step.settleFrames > 0 then
       step.settleFrames = step.settleFrames - 1
       return
     end
-    if polls < step.settlePolls then return end
+    -- An award or restore notice covers the art for a moment.
+    if vm.notice() > 0 then step.settlePasses = passes + 3 end
+    if passes < step.settlePasses then return end
     if vm.room() ~= step.room or vm.screen() ~= step.screen or vm.busy() ~= 0 then
       writeResult(step, 'capture-state-mismatch', vm.room())
       fail(step.label .. ' expected screen=' .. step.screen .. ' room=' .. step.room ..

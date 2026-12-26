@@ -150,4 +150,4 @@ The host focus export uses `ZORK_FOCUS_REVIEW_DIR` with `build/transcript-replay
 | Story match, art and focus boxes for the rooms in the [drawn overlay art review](../docs/audits/drawn-overlay-art-review.md) | Pass |
 | Restored states on the rebuilt cartridge in mGBA | Pass |
 | Endings, dark crypt, cage and ladder exit played in mGBA | Pass |
-| Gallery screenshots of these rooms | Unchecked; they still show the earlier art |
+| Gallery screenshots of these rooms | Recaptured in mGBA with the current art; the connected passage review still shows the earlier art |
