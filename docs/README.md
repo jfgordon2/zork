@@ -7,6 +7,7 @@
 - [Trilogy achievements plan](superpowers/plans/2026-12-01-trilogy-achievements.md) proposes 19 optional achievements for each chapter.
 - [UI mockup tool](../tools/README.md) renders 240×160 previews with the game's current bitmap font and palette.
 - [audits/](audits/): the visual, story-consistency, and code reviews, newest findings last within each chapter.
+- [Drawn overlay art review](audits/drawn-overlay-art-review.md): the scenes in all three chapters whose code-drawn shapes became pixel art, with the states checked.
 - [images/](images/): the preview screenshots and contact sheets those reports and the main README show.
 - [art-history/](art-history/): retired backgrounds and sprites, concept sheets, and encounter design notes. None of it is a build input.
 

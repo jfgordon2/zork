@@ -14,6 +14,13 @@ typedef struct {
     const Color *pixels; // The high bit marks an opaque pixel.
 } SceneSprite;
 
+// A layer drawn at one fixed place in a scene: a rope, a chain, a light.
+typedef struct {
+    uint8_t x, y, width, height;
+    const Color *pixels;     // The high bit marks a pixel the layer covers.
+    const uint8_t *strength; // How strongly each pixel covers the scene, 0 to 16; NULL for solid.
+} SceneFilm;
+
 typedef struct {
     uint8_t x, y;
 } ScenePoint;
@@ -213,15 +220,19 @@ void draw_contents_marker(unsigned object, const SceneSprite *art, ScenePoint at
                           unsigned max_width, unsigned max_height);
 void draw_boat_cargo(unsigned focused_object, const SceneSprite *art, ScenePoint at, bool selected);
 void draw_scaled_scene_sprite(const SceneSprite *art, int x, int y, int width, int height);
-void draw_hanging_rope(int x, int top, int end);
-void draw_fuse_spark(int x, int y);
-void scene_segment(ScenePoint a, ScenePoint b, Color color);
+// Draws a layer; strength 16 is its full strength.
+void draw_scene_film(const SceneFilm *film, unsigned strength);
+// The layer moved by dx, dy to follow the item it belongs to, cut off at the art band's last row.
+SceneFilm film_beside(const SceneFilm *film, int dx, int dy);
+// Draws a layer in front of the scene's items, which still show dimly through it.
+void draw_scene_film_over(const SceneFilm *film, const Color *background, unsigned strength);
 
 // Focus boxes: report where the focused object is drawn, and frame it.
 void report_focused(unsigned object, int x, int y, int width, int height);
 void report_focused_feature(unsigned object, int x, int y, int width, int height);
 void corners(unsigned object, int x, int y, int width, int height, int length);
 void focus_feature_box(unsigned object, int x, int y, int width, int height, int length);
+void focus_scene_film(unsigned object, const SceneFilm *film, int length);
 // Starts a scene whose focus box is drawn by draw_scene_focus_box once the
 // scene is done.
 void begin_scene_focus(unsigned focused);

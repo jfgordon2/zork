@@ -29,3 +29,5 @@ Create the wooden table from the original Zork II Dreary Room reference as a sin
 
 Use case: isolated transparent game sprite
 Create the glowing red crack in the stone wall from the original Zork II Dreary Room reference. Show a narrow jagged vertical fissure in rough charcoal gray-brown rock, with a restrained deep red glow spilling onto the immediately surrounding stone. Match the original crack's shape, scale relative to the room, lighting and late-16-bit clustered pixel-art style. The irregular patch of surrounding stone fades into transparent edges. No door, furniture, floor, room, text or UI. Avoid orange flames, lava, bright neon or broad red color casts. Center the complete fissure on a transparent canvas with clear margins.
+
+The finished Dreary Room no longer uses this sprite's glow alone. `tools/build_oak_door.py` adds `crack_glow.png`, a pixel-placed layer that joins the crack to the wall and lights the rock around it.

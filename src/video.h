@@ -21,6 +21,12 @@ enum {
 void scene_rows(int y, const Color *pixels, int rows);
 void video_suppress_drawing(bool suppress);
 void draw_masked_pixels(int x, int y, int width, int height, const Color *pixels, bool mirrored);
+// Blends a layer into the scene. `strengths` (0 to 16 a pixel) may be NULL for a
+// solid layer, and `strength` scales the whole of it. Where `background` is
+// given, a pixel that no longer shows it belongs to something the layer covers,
+// and shows through at `covered` strength.
+void draw_layer(int x, int y, int width, int height, const Color *pixels, const uint8_t *strengths,
+                unsigned strength, const Color *background, unsigned covered);
 void ground_shadow(int x, int y, int width);
 void tint_rect(int x, int y, int width, int height, Color color, unsigned opacity);
 void fill(int x, int y, int w, int h, Color color);

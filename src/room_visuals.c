@@ -89,6 +89,12 @@ void focus_feature_box(unsigned object, int x, int y, int width, int height, int
     corners(object, x, y, width, height, length);
 }
 
+void focus_scene_film(unsigned object, const SceneFilm *film, int length) {
+    int top = film->y > 15 ? film->y - 1 : 15, bottom = film->y + film->height + 1;
+    if (bottom > 91) bottom = 91;
+    focus_feature_box(object, film->x - 1, top, film->width + 2, bottom - top, length);
+}
+
 void draw_target_focus_box(bool visible) {
     if (!visible) return;
     const int x = 2, y = 92, width = 236, height = 11, length = 4;
@@ -121,13 +127,6 @@ bool room_visuals_animate(unsigned chapter, unsigned room, unsigned story_stage)
     const RoomArt *art = chapter_rules[chapter].art;
     if (!art->animates) return false;
     return changed || art->animates(room, story_stage, previous_age);
-}
-
-void draw_fuse_spark(int x, int y) {
-    unsigned phase = (visual_frame >> 2) & 3;
-    fill(x, y - 3, 2, 4, SCENE_SPARK_ORANGE);
-    fill(x, y - 2, 1, 3, SCENE_SPARK_YELLOW);
-    pixel(x + (phase & 1), y - 4 - (int)(phase >> 1), SCENE_CREAM);
 }
 
 bool in_scene(const Targets *targets, unsigned object) {
@@ -420,7 +419,9 @@ static void draw_room_items(unsigned chapter, unsigned room, const Color *backgr
             continue;
         }
         draw_room_item(object, art, bounds, true, object == focused);
-        if (story_art->item_contents) story_art->item_contents(object, bounds, targets, focused);
+        // The selected item is drawn again below, and its contents with it.
+        bool again = object == focused && story_art->focused_contents;
+        if (story_art->item_contents && !again) story_art->item_contents(object, bounds, targets, focused);
         if (focus_measured()) return;
         occupied[count++] = bounds;
         if (object == focused) {
@@ -436,26 +437,23 @@ static void draw_room_items(unsigned chapter, unsigned room, const Color *backgr
     if (focused_compact) draw_contents_sprite(focused, focused_compact, focused_compact_at, 20, 18, true);
 }
 
-void draw_hanging_rope(int x, int top, int end) {
-    for (int y = top; y <= end; y++) {
-        pixel(x - 1, y, SCENE_ROPE_SHADOW);
-        pixel(x, y, y % 5 == 0 ? SCENE_ROPE_KNOT : SCENE_ROPE);
-    }
+void draw_scene_film(const SceneFilm *film, unsigned strength) {
+    draw_layer(film->x, film->y, film->width, film->height, film->pixels, film->strength, strength, NULL, 0);
 }
 
-void scene_segment(ScenePoint a, ScenePoint b, Color color) {
-    if (measuring_focus) return;
-    int dx = b.x > a.x ? b.x - a.x : a.x - b.x;
-    int dy = b.y > a.y ? a.y - b.y : b.y - a.y;
-    int sx = a.x < b.x ? 1 : -1, sy = a.y < b.y ? 1 : -1;
-    int error = dx + dy;
-    for (;;) {
-        pixel(a.x, a.y, color);
-        if (a.x == b.x && a.y == b.y) break;
-        int twice = error * 2;
-        if (twice >= dy) { error += dy; a.x += sx; }
-        if (twice <= dx) { error += dx; a.y += sy; }
-    }
+SceneFilm film_beside(const SceneFilm *film, int dx, int dy) {
+    enum { ART_BOTTOM = 91 };
+    SceneFilm moved = *film;
+    moved.x = (uint8_t)(film->x + dx);
+    moved.y = (uint8_t)(film->y + dy);
+    if (moved.y + moved.height > ART_BOTTOM) moved.height = (uint8_t)(ART_BOTTOM - moved.y);
+    return moved;
+}
+
+void draw_scene_film_over(const SceneFilm *film, const Color *background, unsigned strength) {
+    // The background's first row is the screen's row 5.
+    draw_layer(film->x, film->y, film->width, film->height, film->pixels, film->strength, strength,
+               background + (film->y - 5) * SCREEN_W + film->x, 10);
 }
 
 void draw_scaled_scene_sprite(const SceneSprite *art, int x, int y, int width, int height) {

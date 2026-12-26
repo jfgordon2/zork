@@ -396,31 +396,13 @@
   },
   "bolt": {
     "cells": [
-      {
-        "pose": "Mounted",
-        "x": 0,
-        "y": 0,
-        "width": 9,
-        "height": 8
-      }
+      {"pose": "Mounted", "x": 0, "y": 0, "width": 15, "height": 11}
     ]
   },
   "menhir": {
     "cells": [
-      {
-        "pose": "Upright",
-        "x": 0,
-        "y": 0,
-        "width": 25,
-        "height": 46
-      },
-      {
-        "pose": "Fallen",
-        "x": 27,
-        "y": 28,
-        "width": 44,
-        "height": 18
-      }
+      {"pose": "Upright", "x": 0, "y": 0, "width": 25, "height": 46},
+      {"pose": "Fallen", "x": 27, "y": 0, "width": 44, "height": 18}
     ]
   },
   "staff": {
@@ -563,20 +545,7 @@
   },
   "rope": {
     "cells": [
-      {
-        "pose": "Coiled",
-        "x": 0,
-        "y": 16,
-        "width": 23,
-        "height": 14
-      },
-      {
-        "pose": "Hanging",
-        "x": 25,
-        "y": 0,
-        "width": 5,
-        "height": 30
-      }
+      {"pose": "Coiled", "x": 0, "y": 16, "width": 23, "height": 14}
     ]
   },
   "knife": {
@@ -1536,5 +1505,226 @@
   },
   "oil_lamp": {
     "cells": [{"pose": "Floor", "x": 0, "y": 0, "width": 16, "height": 8, "trim": false}]
+  },
+  "balloon_flame": {
+    "cells": [
+      {"pose": "Pov", "x": 0, "y": 0, "width": 36, "height": 35, "screen": [156, 42], "soft": true},
+      {"pose": "Vehicle", "x": 38, "y": 0, "width": 18, "height": 19, "screen": [101, 63], "soft": true}
+    ]
+  },
+  "balloon_shrouds": {
+    "cells": [
+      {"pose": "Pov", "x": 0, "y": 0, "width": 102, "height": 58, "screen": [69, 16], "soft": true}
+    ]
+  },
+  "basket_hung": {
+    "cells": [
+      {"pose": "Wicker", "x": 0, "y": 0, "width": 21, "height": 24}
+    ]
+  },
+  "beam_glint": {
+    "cells": [
+      {"pose": "Hit", "x": 0, "y": 0, "width": 8, "height": 8, "screen": [116, 56], "soft": true}
+    ]
+  },
+  "box_fuse": {
+    "cells": [
+      {"pose": "String", "x": 0, "y": 0, "width": 10, "height": 8, "screen": [181, 47], "soft": true},
+      {"pose": "SparkA", "x": 12, "y": 0, "width": 18, "height": 18, "screen": [181, 43], "soft": true},
+      {"pose": "SparkB", "x": 32, "y": 0, "width": 18, "height": 18, "screen": [181, 43], "soft": true}
+    ]
+  },
+  "bucket_hung": {
+    "cells": [
+      {"pose": "Wooden", "x": 0, "y": 0, "width": 29, "height": 40}
+    ]
+  },
+  "cliff_rope": {
+    "cells": [
+      {"pose": "Cliff", "x": 0, "y": 0, "width": 46, "height": 43, "screen": [33, 48]},
+      {"pose": "Lowered", "x": 48, "y": 0, "width": 20, "height": 72, "screen": [73, 19]},
+      {"pose": "Raised", "x": 70, "y": 0, "width": 21, "height": 60, "screen": [72, 19]}
+    ]
+  },
+  "dam_bubble": {
+    "cells": [
+      {"pose": "Lit", "x": 0, "y": 0, "width": 13, "height": 13, "screen": [114, 56], "soft": true},
+      {"pose": "Dark", "x": 15, "y": 0, "width": 9, "height": 9, "screen": [116, 58], "soft": true}
+    ]
+  },
+  "dome_rope": {
+    "cells": [
+      {"pose": "Tied", "x": 0, "y": 0, "width": 12, "height": 32}
+    ]
+  },
+  "flywheel": {
+    "cells": [
+      {"pose": "Spin0", "x": 0, "y": 0, "width": 47, "height": 41, "screen": [41, 15]},
+      {"pose": "Spin1", "x": 49, "y": 0, "width": 50, "height": 41, "screen": [37, 15]},
+      {"pose": "Spin2", "x": 101, "y": 0, "width": 50, "height": 41, "screen": [37, 15]},
+      {"pose": "Spin3", "x": 153, "y": 0, "width": 48, "height": 41, "screen": [39, 15]}
+    ]
+  },
+  "lizard_door_guarded": {
+    "cells": [
+      {"pose": "Awake", "x": 0, "y": 0, "width": 4, "height": 14},
+      {"pose": "Asleep", "x": 6, "y": 0, "width": 4, "height": 15}
+    ]
+  },
+  "lizard_door_workshop": {
+    "cells": [
+      {"pose": "Awake", "x": 0, "y": 0, "width": 4, "height": 20, "screen": [230, 39]},
+      {"pose": "Asleep", "x": 6, "y": 0, "width": 4, "height": 20, "screen": [230, 39]}
+    ]
+  },
+  "maintenance_flood": {
+    "cells": [
+      {"pose": "Level1", "x": 0, "y": 0, "width": 240, "height": 42, "screen": [0, 49]},
+      {"pose": "Level2", "x": 0, "y": 44, "width": 240, "height": 42, "screen": [0, 49]},
+      {"pose": "Level3", "x": 0, "y": 88, "width": 240, "height": 42, "screen": [0, 49]},
+      {"pose": "Level4", "x": 0, "y": 132, "width": 240, "height": 42, "screen": [0, 49]},
+      {"pose": "Level5", "x": 0, "y": 176, "width": 240, "height": 42, "screen": [0, 49]},
+      {"pose": "Level6", "x": 0, "y": 220, "width": 240, "height": 42, "screen": [0, 49]},
+      {"pose": "Level7", "x": 0, "y": 264, "width": 240, "height": 42, "screen": [0, 49]},
+      {"pose": "Level8", "x": 0, "y": 308, "width": 240, "height": 42, "screen": [0, 49]},
+      {"pose": "Level9", "x": 0, "y": 352, "width": 240, "height": 42, "screen": [0, 49]},
+      {"pose": "Level10", "x": 0, "y": 396, "width": 240, "height": 42, "screen": [0, 49]},
+      {"pose": "Level11", "x": 0, "y": 440, "width": 240, "height": 42, "screen": [0, 49]},
+      {"pose": "Level12", "x": 0, "y": 484, "width": 240, "height": 39, "screen": [0, 52]},
+      {"pose": "Level13", "x": 0, "y": 525, "width": 240, "height": 42, "screen": [0, 49]},
+      {"pose": "Level14", "x": 0, "y": 569, "width": 240, "height": 45, "screen": [0, 46]}
+    ]
+  },
+  "menhir_glow": {
+    "cells": [
+      {"pose": "Enchanted", "x": 0, "y": 0, "width": 58, "height": 68, "screen": [12, 21]}
+    ]
+  },
+  "mirror_controls": {
+    "cells": [
+      {"pose": "Arrow0", "x": 0, "y": 0, "width": 13, "height": 17, "screen": [114, 74]},
+      {"pose": "Arrow1", "x": 15, "y": 0, "width": 37, "height": 16, "screen": [102, 75]},
+      {"pose": "Arrow2", "x": 54, "y": 0, "width": 41, "height": 10, "screen": [100, 79]},
+      {"pose": "Arrow3", "x": 97, "y": 0, "width": 37, "height": 16, "screen": [102, 75]},
+      {"pose": "Arrow4", "x": 136, "y": 0, "width": 13, "height": 17, "screen": [114, 74]},
+      {"pose": "Arrow5", "x": 151, "y": 0, "width": 37, "height": 16, "screen": [102, 75]},
+      {"pose": "Arrow6", "x": 190, "y": 0, "width": 41, "height": 10, "screen": [100, 79]},
+      {"pose": "Arrow7", "x": 233, "y": 0, "width": 37, "height": 16, "screen": [102, 75]},
+      {"pose": "PoleRaised", "x": 272, "y": 0, "width": 15, "height": 58, "screen": [18, 31]},
+      {"pose": "PineOpen", "x": 289, "y": 0, "width": 48, "height": 75, "screen": [178, 16]}
+    ]
+  },
+  "mooring_wire": {
+    "cells": [
+      {"pose": "NarrowPov", "x": 0, "y": 0, "width": 113, "height": 42, "screen": [88, 42], "soft": true},
+      {"pose": "NarrowLedge", "x": 115, "y": 0, "width": 27, "height": 42, "screen": [88, 42], "soft": true},
+      {"pose": "EscapePov", "x": 144, "y": 0, "width": 119, "height": 46, "screen": [82, 38], "soft": true},
+      {"pose": "EscapeLedge", "x": 265, "y": 0, "width": 33, "height": 46, "screen": [82, 38], "soft": true},
+      {"pose": "WidePov", "x": 300, "y": 0, "width": 137, "height": 42, "screen": [64, 42], "soft": true},
+      {"pose": "WideLedge", "x": 439, "y": 0, "width": 51, "height": 41, "screen": [64, 43], "soft": true}
+    ]
+  },
+  "power_lines": {
+    "cells": [
+      {"pose": "Phase0", "x": 0, "y": 0, "width": 119, "height": 17, "screen": [0, 74], "soft": true},
+      {"pose": "Phase1", "x": 0, "y": 19, "width": 119, "height": 17, "screen": [0, 74], "soft": true},
+      {"pose": "Phase2", "x": 0, "y": 38, "width": 120, "height": 17, "screen": [0, 74], "soft": true},
+      {"pose": "Phase3", "x": 0, "y": 57, "width": 120, "height": 17, "screen": [0, 74], "soft": true},
+      {"pose": "Phase4", "x": 0, "y": 76, "width": 120, "height": 17, "screen": [0, 74], "soft": true},
+      {"pose": "Phase5", "x": 0, "y": 95, "width": 119, "height": 16, "screen": [0, 75], "soft": true},
+      {"pose": "Phase6", "x": 0, "y": 113, "width": 119, "height": 16, "screen": [0, 75], "soft": true},
+      {"pose": "Phase7", "x": 0, "y": 131, "width": 120, "height": 16, "screen": [0, 75], "soft": true},
+      {"pose": "Phase8", "x": 0, "y": 149, "width": 120, "height": 16, "screen": [0, 75], "soft": true},
+      {"pose": "Phase9", "x": 0, "y": 167, "width": 120, "height": 16, "screen": [0, 75], "soft": true},
+      {"pose": "Phase10", "x": 0, "y": 185, "width": 120, "height": 16, "screen": [0, 75], "soft": true},
+      {"pose": "Phase11", "x": 0, "y": 203, "width": 120, "height": 17, "screen": [0, 74], "soft": true},
+      {"pose": "Flare", "x": 0, "y": 222, "width": 143, "height": 55, "screen": [0, 36], "soft": true}
+    ]
+  },
+  "puzzle_shaft": {
+    "cells": [
+      {"pose": "Sandstone", "x": 0, "y": 0, "width": 98, "height": 39, "screen": [61, 52]},
+      {"pose": "Ladder", "x": 100, "y": 0, "width": 29, "height": 42, "screen": [122, 49]}
+    ]
+  },
+  "red_beam": {
+    "cells": [
+      {"pose": "BeamClear", "x": 0, "y": 0, "width": 49, "height": 21, "screen": [96, 62]},
+      {"pose": "BeamBlocked", "x": 51, "y": 0, "width": 44, "height": 21, "screen": [96, 62]},
+      {"pose": "ButtonClear", "x": 97, "y": 0, "width": 35, "height": 19, "screen": [127, 48]},
+      {"pose": "ButtonBlocked", "x": 134, "y": 0, "width": 32, "height": 19, "screen": [127, 48]}
+    ]
+  },
+  "shaft_chain": {
+    "cells": [
+      {"pose": "Lowered", "x": 0, "y": 0, "width": 5, "height": 27, "screen": [74, 62]},
+      {"pose": "Raised", "x": 7, "y": 0, "width": 4, "height": 5, "screen": [74, 59]},
+      {"pose": "Below", "x": 13, "y": 0, "width": 5, "height": 46, "screen": [117, 15]}
+    ]
+  },
+  "steel_cage": {
+    "cells": [
+      {"pose": "Bars", "x": 0, "y": 0, "width": 240, "height": 45, "screen": [0, 15], "soft": true},
+      {"pose": "Gas0", "x": 0, "y": 47, "width": 240, "height": 31, "screen": [0, 60], "soft": true},
+      {"pose": "Gas1", "x": 0, "y": 80, "width": 240, "height": 31, "screen": [0, 60], "soft": true},
+      {"pose": "Gas2", "x": 0, "y": 113, "width": 240, "height": 31, "screen": [0, 60], "soft": true},
+      {"pose": "Gas3", "x": 0, "y": 146, "width": 240, "height": 31, "screen": [0, 60], "soft": true},
+      {"pose": "Gas4", "x": 0, "y": 179, "width": 240, "height": 31, "screen": [0, 60], "soft": true},
+      {"pose": "Gas5", "x": 0, "y": 212, "width": 240, "height": 31, "screen": [0, 60], "soft": true},
+      {"pose": "Gas6", "x": 0, "y": 245, "width": 240, "height": 31, "screen": [0, 60], "soft": true},
+      {"pose": "Gas7", "x": 0, "y": 278, "width": 240, "height": 31, "screen": [0, 60], "soft": true}
+    ]
+  },
+  "sundial_arrow": {
+    "cells": [
+      {"pose": "Sector1", "x": 0, "y": 0, "width": 9, "height": 9, "screen": [122, 56]},
+      {"pose": "Sector2", "x": 11, "y": 0, "width": 20, "height": 7, "screen": [125, 62]},
+      {"pose": "Sector3", "x": 33, "y": 0, "width": 21, "height": 7, "screen": [124, 66]},
+      {"pose": "Sector4", "x": 56, "y": 0, "width": 10, "height": 9, "screen": [121, 69]},
+      {"pose": "Sector5", "x": 68, "y": 0, "width": 12, "height": 9, "screen": [109, 69]},
+      {"pose": "Sector6", "x": 82, "y": 0, "width": 21, "height": 7, "screen": [95, 66]},
+      {"pose": "Sector7", "x": 105, "y": 0, "width": 18, "height": 6, "screen": [95, 62]},
+      {"pose": "Sector8", "x": 125, "y": 0, "width": 8, "height": 8, "screen": [109, 56]}
+    ]
+  },
+  "torch_room_rope": {
+    "cells": [
+      {"pose": "Tied", "x": 0, "y": 0, "width": 6, "height": 31, "screen": [110, 15]}
+    ]
+  },
+  "treasury_mist": {
+    "cells": [
+      {"pose": "Dissolving", "x": 0, "y": 0, "width": 104, "height": 55, "screen": [111, 35]}
+    ]
+  },
+  "well_rope": {
+    "cells": [
+      {"pose": "Top", "x": 0, "y": 0, "width": 3, "height": 11, "screen": [80, 43]},
+      {"pose": "Bottom", "x": 5, "y": 0, "width": 4, "height": 35, "screen": [139, 15]}
+    ]
+  },
+  "loose_wire": {
+    "cells": [
+      {"pose": "Pov", "x": 0, "y": 0, "width": 25, "height": 17, "screen": [189, 74], "soft": true},
+      {"pose": "Ledge", "x": 27, "y": 0, "width": 21, "height": 19, "screen": [116, 72], "soft": true},
+      {"pose": "Deflated", "x": 50, "y": 0, "width": 22, "height": 21, "screen": [65, 69], "soft": true}
+    ]
+  },
+  "brick_fuse": {
+    "cells": [
+      {"pose": "String", "x": 0, "y": 0, "width": 21, "height": 12, "screen": [177, 72], "soft": true},
+      {"pose": "BurningA", "x": 23, "y": 0, "width": 27, "height": 21, "screen": [177, 70], "soft": true},
+      {"pose": "BurningB", "x": 52, "y": 0, "width": 27, "height": 21, "screen": [177, 70], "soft": true},
+      {"pose": "LooseA", "x": 81, "y": 0, "width": 23, "height": 21, "screen": [181, 68], "soft": true},
+      {"pose": "LooseB", "x": 106, "y": 0, "width": 23, "height": 21, "screen": [181, 68], "soft": true}
+    ]
+  },
+  "jewel_room": {
+    "cells": [
+      {"pose": "Ring", "x": 0, "y": 0, "width": 5, "height": 5, "screen": [120, 67], "soft": true},
+      {"pose": "Knife", "x": 7, "y": 0, "width": 9, "height": 4, "screen": [126, 69], "soft": true},
+      {"pose": "Sceptre", "x": 18, "y": 0, "width": 10, "height": 4, "screen": [136, 68], "soft": true},
+      {"pose": "Plaque", "x": 30, "y": 0, "width": 19, "height": 11, "screen": [77, 43], "soft": true}
+    ]
   }
 }

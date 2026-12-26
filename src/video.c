@@ -1,4 +1,7 @@
 #include "video.h"
+
+#include <stddef.h>
+
 #include "framebuffer.h"
 #include "qa_hooks.h"
 #include "ui/theme.h"
@@ -97,6 +100,33 @@ static Color blend(Color foreground, Color background, unsigned opacity) {
     unsigned rb = ((foreground & RED_BLUE) * opacity + (background & RED_BLUE) * behind) >> 4;
     unsigned g = ((foreground & GREEN) * opacity + (background & GREEN) * behind) >> 4;
     return (Color)((rb & RED_BLUE) | (g & GREEN));
+}
+
+// As blend, rounded to the nearest shade so faint light never darkens the scene.
+static Color blend_light(Color foreground, Color background, unsigned opacity) {
+    enum { RED_BLUE = 0x7c1f, GREEN = 0x03e0, HALF_RED_BLUE = 0x2008, HALF_GREEN = 0x0100 };
+    unsigned behind = 16 - opacity;
+    unsigned rb = ((foreground & RED_BLUE) * opacity + (background & RED_BLUE) * behind + HALF_RED_BLUE) >> 4;
+    unsigned g = ((foreground & GREEN) * opacity + (background & GREEN) * behind + HALF_GREEN) >> 4;
+    return (Color)((rb & RED_BLUE) | (g & GREEN));
+}
+
+void draw_layer(int x, int y, int width, int height, const Color *pixels, const uint8_t *strengths,
+                unsigned strength, const Color *background, unsigned covered) {
+    if (video_drawing_suppressed) return;
+    // A layer that follows an item can run past the right edge.
+    int visible = x + width > SCREEN_W ? SCREEN_W - x : width;
+    for (int row = 0; row < height; row++, pixels += width) {
+        Color *dest = video_framebuffer + (y + row) * SCREEN_W + x;
+        const Color *scene = background ? background + row * SCREEN_W : NULL;
+        for (int col = 0; col < visible; col++) {
+            if (!(pixels[col] & 0x8000)) continue;
+            unsigned opacity = strengths ? strengths[row * width + col] : 16;
+            if (strength < 16) opacity = opacity * strength >> 4;
+            if (scene && dest[col] != scene[col]) opacity = opacity * covered >> 4;
+            dest[col] = opacity < 16 ? blend_light(pixels[col] & 0x7fff, dest[col], opacity) : pixels[col] & 0x7fff;
+        }
+    }
 }
 
 void tint_rect(int x, int y, int width, int height, Color color, unsigned opacity) {
