@@ -139,10 +139,14 @@ bool in_scene(const Targets *targets, unsigned object) {
 typedef struct {
     const Color *background;
     ScenePoint left, right;
+    // Where dropped items may lie: solid ground from min_x to max_x, less a gap
+    // such as a pool or a cage in the middle of the room.
+    uint8_t min_x, max_x, gap_left, gap_right;
 } RoomFloor;
 
 static const RoomFloor room_floors[] = {
-#define SCENE_FLOOR(name, lx, ly, rx, ry) {art_##name, {lx, ly}, {rx, ry}},
+#define SCENE_FLOOR(name, lx, ly, rx, ry, min_x, max_x, gap_left, gap_right) \
+    {art_##name, {lx, ly}, {rx, ry}, min_x, max_x, gap_left, gap_right},
 #include "scenes.def"
 };
 
@@ -317,21 +321,49 @@ static bool open_item_place(ItemBounds bound, const ItemBounds *occupied, unsign
     return true;
 }
 
+static bool on_solid_floor(ItemBounds bound, const RoomFloor *floor) {
+    int left = bound.x, right = bound.x + bound.width;
+    return left >= floor->min_x && right <= floor->max_x &&
+           (floor->gap_left == floor->gap_right || right <= floor->gap_left || left >= floor->gap_right);
+}
+
 static bool choose_item_place(const SceneSprite *art, const RoomFloor *floor, const ItemBounds *occupied,
                               unsigned count, ItemBounds *out) {
     static const int8_t shifts[] = {0, -18, 18, -31, 31};
+    ScenePoint spots[] = {floor->right, floor->left};
     for (unsigned j = 0; j < sizeof(shifts) / sizeof(shifts[0]); j++) {
-        ScenePoint spots[] = {floor->right, floor->left};
         for (unsigned i = 0; i < sizeof(spots) / sizeof(spots[0]); i++) {
             int x = spots[i].x + shifts[j];
             if (x < 2 || x >= SCREEN_W - 2) continue;
             *out = item_bounds(art, (ScenePoint){x, spots[i].y});
-            if (floor->background == art_z2_volcano_view &&
-                (out->x < 168 || out->x + out->width > 239)) continue;
-            if (open_item_place(*out, occupied, count)) return true;
+            if (on_solid_floor(*out, floor) && open_item_place(*out, occupied, count)) return true;
         }
     }
-    return false;
+    // The usual spots are taken: look along the whole floor for the place that
+    // covers the least of what already lies there.
+    ItemBounds best = {0, 0, 0, 0};
+    unsigned least = ~0u;
+    for (int x = floor->min_x + art->width / 2; x < floor->max_x; x += 2) {
+        ItemBounds at = item_bounds(art, (ScenePoint){x, floor->right.y});
+        if (!on_solid_floor(at, floor)) continue;
+        unsigned covered = 0;
+        for (unsigned i = 0; i < count; i++) {
+            const ItemBounds *other = &occupied[i];
+            int left = at.x > other->x ? at.x : other->x, top = at.y > other->y ? at.y : other->y;
+            int right = at.x + at.width, bottom = at.y + at.height;
+            if (other->x + other->width < right) right = other->x + other->width;
+            if (other->y + other->height < bottom) bottom = other->y + other->height;
+            if (right <= left || bottom <= top) continue;
+            unsigned overlap = (right - left) * (bottom - top);
+            covered += overlap;
+            // Hiding most of a small item is worse than crossing a large one.
+            if (overlap * 3 > (unsigned)(other->width * other->height)) covered += 4096;
+        }
+        if (covered < least) { least = covered; best = at; }
+    }
+    if (least == ~0u) return false;
+    *out = best;
+    return true;
 }
 
 static void draw_room_items(unsigned chapter, unsigned room, const Color *background,
