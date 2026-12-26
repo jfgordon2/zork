@@ -110,6 +110,7 @@ static const RouteStep zork2_route_steps[] = {
     {"Find a way out of the bank with the treasures.", "In the Depository, drop the treasures"},
     {"Find a way through the locked door in the Tiny Room.", "Slide the place mat under the door"},
     {"Find a way past the dragon in the Dragon Room.", "Attack the dragon, then go south"},
+    {"Follow the princess before she gets away.", "Follow the princess to the Gazebo"},
     {"Find a way to open the box in the Dusty Room.", "Put the brick from the Marble Hall"},
     {"Leave the Dusty Room now, before the brick explodes.", "Put the brick from the Marble Hall"},
     {"Take the crown and leave quickly, before the room collapses.", "Put the brick from the Marble Hall"},

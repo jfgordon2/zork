@@ -433,6 +433,12 @@
         "shows": "FLUORESCE",
         "text": "If you have over 200 points and your lamp burns out in the dark, the Wizard comes and casts FLUORESCE. Don't count on it: you then glow for the rest of the game, and the way out at the very end shows only in the dark. Load an earlier save, and turn the lamp off wherever there is daylight.",
         "replaces": true
+      },
+      {
+        "question": "How do I catch the unicorn and get the golden key?",
+        "clue": 3,
+        "shows": "Follow her",
+        "text": "Follow the princess to the Gazebo, and wait when she stops. She opens a passage in the Marble Hall's east wall. Go into the Gazebo and wait with her until the unicorn comes. She takes the key and hands it to you."
       }
     ],
     [

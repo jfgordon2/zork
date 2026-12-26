@@ -98,7 +98,7 @@ static void check_hint_section(unsigned *topics, unsigned *clues, unsigned *long
 
 void check_full_hint_guides(void) {
     static const unsigned expected_topics[] = {96, 104, 91};
-    static const unsigned expected_clues[] = {259, 283, 253};
+    static const unsigned expected_clues[] = {259, 284, 253};
     fixture = "Trilogy InvisiClues guide";
     fixture_line = 0;
     for (unsigned game = 0; game < CHAPTERS; game++) {
@@ -151,6 +151,25 @@ void check_context_ship_visibility(void) {
         else require(hint && hint->target == ZORK3_VIKING_SHIP, "visible ship did not get a contextual hint");
     }
     puts("Zork III contextual ship hint passed visible and absent states.");
+
+    // The unicorn comes and goes at the end of the garden.
+    for (unsigned visible = 0; visible < 2; visible++) {
+        replay_route_commands(1, "tests/fixtures/zork2-button-route.tsv", 4372, visible ? "exit" : "enter gazebo", visible + 1);
+        if (visible) award_command("exit");
+        fixture = "Zork II contextual unicorn hint";
+        require(here.room_object == ZORK2_NORTH_END_OF_GARDEN, "the route did not reach the end of the garden");
+        tap_button('t');
+        select_row(PAUSE_HINTS_ROW);
+        tap_button('a');
+        expect_screen(HINT_HOME);
+        tap_button('a');
+        expect_screen(HINT_BROWSER);
+        const ContextHint *hint = context_hint_at(0);
+        if (!visible) require(!hint, "hints revealed the unicorn before it appeared");
+        else require(hint && hint->target == ZORK2_UNICORN_26 && !strcmp(hint->label, "Unicorn"),
+                     "the visible unicorn did not get a contextual hint");
+    }
+    puts("Zork II contextual unicorn hint passed visible and absent states.");
 }
 
 static void open_hint_home(void) {
