@@ -81,9 +81,6 @@ def compile_art(manifest, output):
                     table = pose.resize((max(1, pose.width // 2), max(1, pose.height // 2)), Image.Resampling.LANCZOS)
                     table_name = "Art" + "".join(part.capitalize() for part in key.split("_")) + "Table"
                     poses.append(make_pose(table_name, table))
-                if first and key == "letter_opener":
-                    inserted = pose.resize((12, 4), Image.Resampling.LANCZOS)
-                    poses.append(make_pose("ArtLetterOpenerInserted", inserted))
                 if first and key == "collar":
                     # Pillow's LANCZOS gives this downscale different pixels from
                     # one version to the next, so the worn collar is checked in

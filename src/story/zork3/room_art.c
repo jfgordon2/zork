@@ -223,15 +223,7 @@ static void draw_z3_prison_master(unsigned room, const Targets *targets, unsigne
 static void draw_z3_manhole(unsigned focused) {
     // The story records the displaced cover in global 35 rather than OPEN.
     bool open = z_global(ZORK3_MANHOLE_OPEN) != 0;
-    if (open) {
-        static const uint8_t radii[] = {5, 10, 13, 14, 13, 10, 5};
-        for (unsigned row = 0; row < sizeof(radii); row++) {
-            int radius = radii[row];
-            fill(124 - radius, 74 + (int)row, radius * 2 + 1, 1, RGB(24, 27, 25));
-            if (row > 0 && row < 6)
-                fill(124 - radius + 2, 74 + (int)row, radius * 2 - 3, 1, RGB(15, 19, 19));
-        }
-    }
+    if (open) draw_scene_film(&ArtKeyRoomManholeShaft, 16);
     const SceneSprite *cover = &ArtKeyRoomManholeCover;
     ScenePoint at = open ? (ScenePoint){154, 85} : (ScenePoint){124, 82};
     draw_room_item(ZORK3_MANHOLE_COVER, cover, item_bounds(cover, at), false, focused == ZORK3_MANHOLE_COVER);

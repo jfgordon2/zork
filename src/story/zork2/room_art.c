@@ -139,11 +139,8 @@ static void draw_zork2_bucket(unsigned room, const Targets *targets, unsigned fo
         draw_room_item(ZORK2_BUCKET, rim, item_bounds(rim, (ScenePoint){120, 90}), false, focused == ZORK2_BUCKET);
         draw_vehicle_contents(52, targets, focused, (ScenePoint){65, 81}, 22, 6, 18, 11);
         if (z_parent(ZORK2_WATER_186) == ZORK2_BUCKET) {
-            fill(111, 84, 18, 2, RGB(40, 75, 79));
-            fill(108, 86, 24, 2, RGB(49, 91, 94));
-            fill(112, 88, 16, 1, RGB(36, 69, 75));
-            fill(117, 85, 9, 1, RGB(99, 140, 133));
-            if (focused == ZORK2_WATER_186) focus_feature_box(ZORK2_WATER_186, 106, 82, 28, 9, 2);
+            draw_scene_film(&ArtBucketWaterPov, 16);
+            if (focused == ZORK2_WATER_186) focus_scene_film(ZORK2_WATER_186, &ArtBucketWaterPov, 2);
         }
         return;
     }
@@ -155,10 +152,9 @@ static void draw_zork2_bucket(unsigned room, const Targets *targets, unsigned fo
     draw_room_item(ZORK2_BUCKET, art, bounds, room == ZORK2_CIRCULAR_ROOM, focused == ZORK2_BUCKET);
     if (z_parent(ZORK2_WATER_186) == ZORK2_BUCKET) {
         // The story specifies a puddle, not a bucket filled to its rim.
-        int y = bounds.y + 14;
-        fill(at.x - 5, y, 10, 1, RGB(42, 83, 91));
-        fill(at.x - 3, y + 1, 6, 1, RGB(79, 119, 128));
-        if (focused == ZORK2_WATER_186) focus_feature_box(ZORK2_WATER_186, at.x - 7, y - 1, 14, 4, 2);
+        SceneFilm puddle = film_beside(&ArtBucketWaterHung, at.x - 82, at.y - 82);
+        draw_scene_film(&puddle, 16);
+        if (focused == ZORK2_WATER_186) focus_scene_film(ZORK2_WATER_186, &puddle, 2);
     }
     draw_vehicle_contents(52, targets, focused, (ScenePoint){at.x - 6, bounds.y + 16}, 6, 3, 5, 5);
 }
@@ -594,7 +590,7 @@ static const ItemPlacement zork2_placements[] = {
     {ZORK2_INSIDE_THE_BARROW, ZORK2_LAMP, ZORK2_INSIDE_THE_BARROW, {80, 82}, true, NULL},
     {ZORK2_INSIDE_THE_BARROW, ZORK2_SWORD, ZORK2_INSIDE_THE_BARROW, {146, 85}, true, NULL},
     {ZORK2_DREARY_ROOM, ZORK2_RUSTY_IRON_KEY, ZORK2_KEYHOLE_108, {96, 58}, false, NULL},
-    {ZORK2_NARROW_LEDGE, ZORK2_ZORKMID_COIN, ZORK2_NARROW_LEDGE, {53, 66}, true, NULL},
+    {ZORK2_NARROW_LEDGE, ZORK2_ZORKMID_COIN, ZORK2_NARROW_LEDGE, {38, 72}, true, &ArtCoinLedge},
     {ZORK2_BANK_SMALL_ROOM, ZORK2_SAFETY_DEPOSIT_BOX, ZORK2_GNOME_OF_ZURICH, {153, 82}, true, NULL},
     {ZORK2_GAZEBO_16, ZORK2_PLACE_MAT, ZORK2_TABLE_178, {63, 63}, false, &ArtPlaceMatTable},
     {ZORK2_GAZEBO_16, ZORK2_LETTER_OPENER, ZORK2_TABLE_178, {55, 64}, false, &ArtLetterOpenerTable},
@@ -603,7 +599,7 @@ static const ItemPlacement zork2_placements[] = {
     {ZORK2_GAZEBO_16, ZORK2_TEAPOT, ZORK2_TABLE_178, {48, 61}, true, &ArtTeapotTable},
     {ZORK2_GUARDED_ROOM, ZORK2_LIZARD, ZORK2_GUARDED_ROOM, {175, 59}, false, NULL},
     {ZORK2_TINY_ROOM, ZORK2_PLACE_MAT, ZORK2_TINY_ROOM, {160, 84}, false, NULL},
-    {ZORK2_TINY_ROOM, ZORK2_LETTER_OPENER, ZORK2_KEYHOLE_130, {132, 57}, false, &ArtLetterOpenerInserted},
+    {ZORK2_TINY_ROOM, ZORK2_LETTER_OPENER, ZORK2_KEYHOLE_130, {136, 66}, false, &ArtLetterOpenerInserted},
     {ZORK2_CHAIRMANS_OFFICE, ZORK2_BANK_PORTRAIT, ZORK2_CHAIRMANS_OFFICE, {125, 59}, false, &ArtPortraitBanker},
     {ZORK2_DREARY_ROOM, ZORK2_SAPPHIRE_SPHERE, ZORK2_DREARY_ROOM, {143, 66}, false, NULL},
     {ZORK2_LIBRARY, ZORK2_PURPLE_BOOK, ZORK2_LIBRARY, {67, 82}, true, NULL},
