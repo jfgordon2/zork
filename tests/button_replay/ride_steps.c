@@ -221,7 +221,7 @@ static void check_time_machine_next_steps(void) {
     require(here.room_object == ZORK3_TECHNOLOGY_PRESENT, "the route did not reach the Technology Museum");
     static const char *const look_at_cage[] = {"south", "open stone door", "east", "west", "north"};
     ride_commands(look_at_cage, sizeof look_at_cage / sizeof *look_at_cage);
-    // The ring's rows keep their original wording; the guide's second clue has the details.
+    // The ring's rows keep their original wording; the guide's last clue has the details.
     static const char recover[] = "Recover the treasure stolen from the Jewel Room.";
     static const char bring_back[] = "Bring the golden ring back to your own time.";
     ride_step(NULL, recover);

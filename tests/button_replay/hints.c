@@ -98,7 +98,7 @@ static void check_hint_section(unsigned *topics, unsigned *clues, unsigned *long
 
 void check_full_hint_guides(void) {
     static const unsigned expected_topics[] = {96, 104, 91};
-    static const unsigned expected_clues[] = {262, 285, 253};
+    static const unsigned expected_clues[] = {259, 283, 253};
     fixture = "Trilogy InvisiClues guide";
     fixture_line = 0;
     for (unsigned game = 0; game < CHAPTERS; game++) {
@@ -367,7 +367,7 @@ void check_next_steps_room_first(void) {
     tap_button('a');
     expect_screen(HINTS);
     // The suggestion's own words are the first hint, already shown; the
-    // guide's clues follow, with the specific answer right after its first.
+    // guide's clues follow, from the vaguest to the specific answer.
     require(hint_topic && !strcmp(hint_topic->title, "How is the control panel operated?") && hint_step == 1 &&
                 !strcmp(hint_text(), dam),
             "Select did not open the suggestion's guide question with the suggestion as its first hint");
@@ -375,10 +375,12 @@ void check_next_steps_room_first(void) {
     require(frame_has_label(12, 4, "Objectives", UI_PAPER), "the linked hint did not keep the Objectives header");
     tap_button('a');
     require(hint_step == 2 && hint_text() == hint_topic->clues[0], "the second hint was not the guide's first clue");
-    tap_button('a');
-    require(hint_step == 3 && strstr(hint_text(), "yellow button"), "the third hint was not the specific answer");
-    tap_button('l');
-    tap_button('l');
+    while (hint_step <= hint_topic->count) {
+        require(!strstr(hint_text(), "yellow button"), "the specific answer came before a vaguer clue");
+        tap_button('a');
+    }
+    require(strstr(hint_text(), "yellow button"), "the last hint was not the specific answer");
+    while (hint_step > 1) tap_button('l');
     require(hint_step == 1 && !strcmp(hint_text(), dam), "Prev did not return to the suggestion's own words");
     tap_button('b');
     expect_screen(OBJECTIVES);

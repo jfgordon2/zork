@@ -219,50 +219,46 @@
       },
       {
         "question": "How do I open the egg without damaging it?",
-        "clue": 0,
-        "shows": "don't",
-        "text": "Take the egg out of its nest, then give it to the thief or leave it underground where he will find it. He will open it for you."
+        "clue": 4,
+        "shows": "Only the Thief",
+        "text": "Only the thief can open the egg. Take it out of its nest, then give it to him or leave it underground where he will find it.",
+        "replaces": true
       },
       {
         "question": "How is the control panel operated?",
-        "clue": 0,
-        "shows": "bolt",
+        "clue": 2,
+        "shows": "activate the panel",
         "text": "Push the yellow button in the Maintenance Room, north of the Dam Lobby. Then bring the wrench to the Dam and turn the bolt with it. The open gates drain the reservoir."
       },
       {
         "question": "How do I enter Hades?",
-        "clue": 0,
-        "shows": "exorcise",
-        "text": "Bring the bell, candles, black book and matches. Ring the bell at the gate, then quickly pick up the candles, light them with a match, and read the black book while the spirits cower."
-      },
-      {
-        "question": "What is the significance of the rainbow?",
-        "clue": 0,
-        "shows": "pot of gold",
-        "text": "Bring the sceptre to the End of Rainbow and wave it there."
+        "clue": 4,
+        "shows": "The order",
+        "text": "Bring the bell, candles, black book and matches. Ring the bell at the gate, then quickly pick up the candles, light them with a match, and read the black book while the spirits cower.",
+        "replaces": true
       },
       {
         "question": "How do I get through the narrow passage from the Timber Room?",
-        "clue": 0,
-        "shows": "cannot fit",
+        "clue": 1,
+        "shows": "dropping everything",
         "text": "First put a lit light, the coal and the screwdriver in the Shaft Room's basket and lower it. Then drop everything, squeeze west from the Timber Room, and take what you need from the basket. Send the diamond up in the basket the same way, squeeze back, and raise the basket from the Shaft Room."
       },
       {
         "question": "How do I use the machine?",
-        "clue": 0,
-        "shows": "switch",
+        "clue": 2,
+        "shows": "from coal",
         "text": "Put the coal in the machine, close it, and turn its switch with the screwdriver. Then open it and take the diamond."
       },
       {
         "question": "How do I get into the Stone Barrow?",
-        "clue": 0,
-        "shows": "time comes",
+        "clue": 1,
+        "shows": "350 points",
         "text": "Once every treasure is in the trophy case, take the ancient map from the case and go southwest from West of House to the Stone Barrow."
       },
       {
         "question": "How do I get out of the Temple area?",
-        "clue": 0,
-        "shows": "rope",
+        "clue": 4,
+        "shows": "Try praying",
         "text": "Pray at the Altar. You'll be carried out to the forest with everything you hold, the coffin included."
       },
       {
@@ -285,8 +281,8 @@
       },
       {
         "question": "Where can I use the shovel?",
-        "clue": 0,
-        "shows": "soft soil",
+        "clue": 2,
+        "shows": "most promising",
         "text": "Dig in the sand in the Sandy Cave, northeast of Sandy Beach, with the shovel."
       },
       {
@@ -352,8 +348,8 @@
       },
       {
         "question": "I have all the points but somehow don't feel finished.  What do I do?",
-        "clue": 0,
-        "shows": "SCORE",
+        "clue": 4,
+        "shows": "the door is visible",
         "text": "Bring the grue repellent from Room 8, west of the Carousel Room. In the Crypt, spray yourself with it, turn off the lamp, and open the secret door outlined on the dark south wall."
       },
       {
@@ -364,56 +360,51 @@
       },
       {
         "question": "How do I open the door in the Tiny Room?",
-        "clue": 0,
-        "shows": "window",
+        "clue": 6,
+        "shows": "place mat",
         "text": "Slide the place mat under the door. Open the metal lid and push the key out with the letter opener, then take the mat to pull the key under the door and unlock the door with it. The mat and the letter opener are in the Gazebo."
       },
       {
         "question": "How do I kill the dragon?",
-        "clue": 0,
-        "shows": "puny",
+        "clue": 3,
+        "shows": "Ice Room",
         "text": "Attack the dragon, then go south. It follows you. Attack it again on the Stone Bridge and go south, then once more in the Cool Room and go west to the Ice Room."
       },
       {
         "question": "How do I satisfy the demon?",
-        "clue": 0,
-        "shows": "instructions",
+        "clue": 2,
+        "shows": "You must give him",
         "text": "Give the demon your treasures, then order him to give you the wand."
       },
       {
         "question": "How can I open or remove the rusty old box?",
-        "clue": 0,
-        "shows": "oblong",
+        "clue": 1,
+        "shows": "short of blasting",
         "text": "Put the brick from the Marble Hall in the hole, put the black string from the Cobwebby Corridor in the brick, and light the string with a match. Go north before the brick explodes, then come back for the crown and leave before the room collapses."
       },
       {
         "question": "How do I get into the vault?",
-        "clue": 0,
-        "shows": "four locations",
+        "clue": 5,
+        "shows": "from the north",
         "text": "Go north from the Chairman's Office into the Depository and walk through the north wall to the Small Room. Then walk through the Small Room's south wall and the Depository's north wall again to reach the Vault."
       },
       {
         "question": "How do I turn off the alarm system?",
-        "clue": 0,
-        "shows": "switches",
+        "clue": 2,
+        "shows": "foolproof",
         "text": "In the Depository, drop the treasures, go east and come back in. Take them again and walk through the north wall, which now leads to the East Viewing Room. Go south from there."
       },
       {
-        "question": "What in the world do I do in the Oddly Angled Room?",
-        "clue": 0,
-        "shows": "cap is off",
-        "text": "Start in the room where the club lies. From there, go southeast, northeast, northwest, then southwest."
-      },
-      {
         "question": "Can I get up the well, and if so, how?",
-        "clue": 0,
-        "shows": "Yes",
-        "text": "Bring the teapot full of water to the Circular Room, get in the bucket and pour the water into it."
+        "clue": 3,
+        "shows": "pour water in it",
+        "text": "Bring the teapot full of water to the Circular Room, get in the bucket and pour the water into it.",
+        "replaces": true
       },
       {
         "question": "What are the basket and canvas for?",
-        "clue": 0,
-        "shows": "attached",
+        "clue": 2,
+        "shows": "deflated balloon",
         "text": "Bring the newspaper and the matchbook from the Gazebo. Get in the basket, put the newspaper in the open receptacle and burn it with a match. The balloon rises. If the newspaper is gone, burn something else that fits."
       },
       {
@@ -491,68 +482,68 @@
       },
       {
         "question": "How do I open the chest?",
-        "clue": 0,
-        "shows": "can't open",
+        "clue": 3,
+        "shows": "follow his directions",
         "text": "Wait on the Cliff Ledge until a man lowers a rope, then tie the rope to the chest. He hauls the chest up first. Wait for him to come back, then grab the rope."
       },
       {
         "question": "Can the man at the cliff be trusted?",
-        "clue": 0,
-        "shows": "practical joker",
+        "clue": 2,
+        "shows": "be patient",
         "text": "He takes the chest up first and then comes back for you. Wait on the ledge and grab the rope when he lowers it again."
       },
       {
         "question": "What do I do about the old and wizened man?",
-        "clue": 0,
-        "shows": "sporting",
+        "clue": 3,
+        "shows": "waybread",
         "text": "He appears only now and then as you enter the Engravings Room, so leave and come back in until he's there. Wake him, then give him the waybread from the Cliff. He reveals a secret door in the north wall."
       },
       {
         "question": "What is the significance of the different colored walls?",
-        "clue": 0,
-        "shows": "different colors",
+        "clue": 1,
+        "shows": "clockwise direction",
         "text": "Lift the short pole, push the red wall until the arrow points north, lower the pole and push the mahogany wall three times. At the north end, lift the pole, push the red wall until the arrow points south, lower the pole and push the pine wall. Then go out."
       },
       {
         "question": "What are the sundial and button for?",
-        "clue": 0,
-        "shows": "eight numbers",
+        "clue": 4,
+        "shows": "eight cells",
         "text": "Turn the dial to 4 and push the large button. Cell 4 is the one that leads on. Go south from the Parapet into it."
       },
       {
         "question": "How do I get out of the cell?",
-        "clue": 0,
-        "shows": "open the door",
+        "clue": 1,
+        "shows": "no way back",
         "text": "Only cell 4 leads on. Bring it up from the Parapet and go in without the Dungeon Master. Then order him to go north, set the dial to 1 and push the button."
       },
       {
         "question": "How do I get a light source to the southern end of the lake?",
-        "clue": 0,
-        "shows": "relit",
+        "clue": 6,
+        "shows": "viewing table is also",
         "text": "Touch the Scenic Vista's table when it reads II to visit Room 8 and take the grue repellent. Touch it with the torch when it reads III, and leave the torch in the Damp Passage for later. Swim out on the lake, dive for the repellent the cold water made you drop, and swim south to the Southern Shore. Spray yourself with the repellent and go south, south and east to the Key Room."
       },
       {
         "question": "What is the table with the \"Scenic Vista\" sign for?",
-        "clue": 0,
-        "shows": "examined",
+        "clue": 2,
+        "shows": "go to sections",
         "text": "Its indicator changes from time to time. Touch the table when it reads II to visit Room 8, where the grue repellent is, and when it reads III to reach the Damp Passage."
       },
       {
         "question": "I'm trapped on the Aqueduct. What do I do?",
-        "clue": 0,
-        "shows": "collapsed",
+        "clue": 2,
+        "shows": "The secret",
         "text": "An earthquake comes a while after you first reach the Key Room. Before it does, take the strange key, open the manhole cover and go down, follow the aqueduct north, and slide down into the Damp Passage."
       },
       {
         "question": "How do I get to the ship?",
-        "clue": 0,
-        "shows": "rather rare",
+        "clue": 5,
+        "shows": "HELLO SAILOR",
         "text": "The ship passes only once, a while after you arrive. Hail the sailor right away while it's in sight, because it doesn't stay long."
       },
       {
         "question": "How do I take the royal jewels?",
-        "clue": 0,
-        "shows": "impregnable",
+        "clue": 7,
+        "shows": "getting the ring",
         "text": "Push the gold machine into the Jewel Room, sit in it, set the dial to 776 and push the button. Take the ring, and once the guards leave, hide it under the seat of the gold machine in the Technology Museum. Ride back to 948 and look under the seat. What you carried stays in the Jewel Room."
       },
       {
