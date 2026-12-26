@@ -1,0 +1,57 @@
+# Drawn overlay art review — 2026-12-25
+
+Several scenes used shapes drawn by code, or pasted patches, on top of the pixel-art
+backgrounds. This pass replaces them with native-size pixel art and checks each screen's
+states against the story text.
+
+The replacements were placed pixel by pixel at game size, using colors and pieces from the
+backgrounds and item sheets already in `assets/`. They are not ImageGen output, so no
+prompts exist for them. Layers that belong to one spot are screen layers in
+`assets/items/frames.json`; see [the item art guide](../../assets/items/README.md).
+
+## Screens
+
+| Screen | Change | States checked |
+| --- | --- | --- |
+| Zork I Torch Room, Dome Room | One rope: knotted at the railing, hanging into the room below. | Tied, untied |
+| Zork I Dam | Bolt and bubble share the panel's center line. | Bubble dark, glowing |
+| Zork I Shaft Room, Drafty Room | Matching chain and basket. From below, the chain runs off the top of the view and is hidden while the basket is up. | Basket up, down |
+| Zork I Maintenance Room | Painted buttons, broken pipe and rising water. | No leak, leak, water at 1, 2, 5, 9, 12 and 14 |
+| Zork I Troll Room | The west hole is part of the wall. | Troll present |
+| Zork II Guarded Room, Workshop | Two sides of one door. Its cobwebs are torn once it opens. | Shut, open; guardian awake, asleep |
+| Zork II Menhir Room | The F sits in the carved circle; the glow follows the stone. | Standing, enchanted, floating, fallen, gone |
+| Zork II Top and Bottom of Well | Bucket hangs from a rope; the etchings are cut into the stone. | No bucket, empty, with water, aboard |
+| Zork II volcano ledges and balloon | Mooring wire, burner flame and two far ropes seen from the basket. | Narrow and Wide Ledge, moored or not, inside or outside, gnome's door open |
+| Zork II balloon, unmoored | The braided wire is tied to the rim and hangs over the side; outside, its end lies on the ground. | Inside, outside, in the air; inflated, deflated |
+| Zork II Dreary Room | The crack is part of the wall and lights the rock around it. | Door shut, open |
+| Zork II Dusty Room | The brick and string sit in the box's hole; the burning end sparks. | Unlit, burning |
+| Zork II fuse outside the box | The string trails from the brick's hole and sparks at its end. A string burning alone sparks too. | Brick with string, string alone; unlit, burning; several rooms |
+| Zork II Cage | Bars and drifting gas. | Several gas phases, cage thrown aside |
+| Zork II Machine Room | The flywheel turns. | Stopped, running |
+| Zork II Crypt | The F is carved; its outline glows in the dark. | Lit, dark, door open |
+| Zork II Landing | The barrier flows across the floor, then flares and fades at the end. | Barrier, flare, clear |
+| Zork III Beam Room, Button Room | The beam stops at whatever lies in its path. | Clear; blocked by sword, lamp and lantern |
+| Zork III mirror box | T-bar and arrow turn together; the poles and the pine panel move. | Eight headings, pole raised and lowered, panel open |
+| Zork III Flaming Pit parapet | The dial's pointer follows its number. | 1–8 |
+| Zork III Cliff, Cliff Ledge | One rope, tied at the tree and hanging to the ledge. | Rope at the tree, with and without the chest |
+| Zork III Royal Puzzle entrance | Sandstone floor in the shaft; the ladder shows on the way out. | Before and after leaving |
+| Zork III Damp Passage, Water Slide, High Arch | Moss grows from the stone. | Default |
+| Zork III Treasury | The second figure fades in as mist. | First figure, both figures |
+| Zork III Jewel Room, 776 | The jewels lie on the pedestal instead of floating beside it. | All three, ring taken; door shut, open |
+| Zork III Jewel Room, 948 | After the ring is stolen the story hides the cage, so the room is unfinished, with a bare pedestal and a wall plaque. | Before and after the theft |
+
+## Beam blockers
+
+The story stops the beam for any object dropped in the Beam Room. The scene used to show
+this only for the sword. It now draws the first portable object there across the beam, in
+both rooms that see it.
+
+## Results
+
+- mGBA 0.10.5 restored 125 prepared states on the rebuilt cartridge. The barrier, dark
+  crypt, cage, ladder exit and both endings were also played with the tested button routes.
+  Captures matched the renders of the same states, apart from animation frames taken at
+  another moment.
+- Frame pacing in the animated rooms was the same as on the previous cartridge.
+- The golden route trace changed only in its picture columns, and only in these rooms.
+- `make test`, `make test-action-profiles`, `make test-roms` and `make rom-budget` passed.

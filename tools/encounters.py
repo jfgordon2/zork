@@ -35,6 +35,30 @@ def make_pose(name, image, trim=True):
     ])
 
 
+def make_film(name, image, at, soft):
+    """A layer with a fixed place in the scene: `at` is its corner on the screen.
+
+    A soft layer blends into the scene. Its sheet stores each pixel's strength,
+    1 to 16, as the alpha value 15 * strength + 15.
+    """
+    rows, strengths = [], []
+    for y in range(image.height):
+        pixels = list(image.crop((0, y, image.width, y + 1)).getdata())
+        rows.append("    " + ", ".join(
+            f"0x{0x8000 | (r >> 3) | ((g >> 3) << 5) | ((b >> 3) << 10):04x}"
+            if (a if soft else a >= ALPHA_CUTOFF) else "0"
+            for r, g, b, a in pixels) + ",")
+        strengths.append("    " + ", ".join(str(max(1, (a - 15 + 7) // 15) if a else 0) for *_, a in pixels) + ",")
+    lines = [f"static const Color {name}Pixels[] = {{", *rows, "};"]
+    if soft:
+        lines += [f"static const uint8_t {name}Strength[] = {{", *strengths, "};"]
+    return "\n".join([
+        *lines,
+        f"static const SceneFilm {name} = {{{at[0]}, {at[1]}, {image.width}, {image.height}, "
+        f"{name}Pixels, {name + 'Strength' if soft else 'NULL'}}};",
+    ])
+
+
 def compile_art(manifest, output):
     poses = []
     frames = json.loads(manifest.read_text())
@@ -49,6 +73,9 @@ def compile_art(manifest, output):
                     raise ValueError(f"{key} {cell['pose']} falls outside the sheet")
                 pose = sheet.crop((x, y, x + w, y + h)).convert("RGBA")
                 name = "Art" + "".join(part.capitalize() for part in key.split("_")) + cell["pose"]
+                if "screen" in cell:
+                    poses.append(make_film(name, pose, cell["screen"], cell.get("soft", False)))
+                    continue
                 if first and key in ("teapot", "newspaper", "matchbook", "place_mat", "letter_opener"):
                     # The new gazebo table is in the middle distance; ground drops retain full scale.
                     table = pose.resize((max(1, pose.width // 2), max(1, pose.height // 2)), Image.Resampling.LANCZOS)
@@ -74,10 +101,6 @@ def compile_art(manifest, output):
                     ))
                 if key == "leaflet" and cell["pose"] == "Folded":
                     poses.append(make_pose("ArtCardSafe", pose.resize((8, 5), Image.Resampling.LANCZOS)))
-                if key in ("lizard_head_awake", "lizard_head_asleep") and cell["pose"] == "Embedded":
-                    # The door recedes into the Workshop when opened from the Guarded Room.
-                    edge = pose.resize((12, 14), Image.Resampling.LANCZOS)
-                    poses.append(make_pose(name.replace("Embedded", "Open"), edge))
                 if first and key == "unicorn":
                     garden = pose.resize((47, 35), Image.Resampling.LANCZOS)
                     poses.append(make_pose("ArtUnicornGarden", garden))

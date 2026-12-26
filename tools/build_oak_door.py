@@ -35,6 +35,7 @@ def write_sprite_header():
 
 def main():
     frame = load("stone_frame")
+    crack_glow = load("crack_glow")
     for side in ("tiny", "dreary"):
         tiny = side == "tiny"
         scene = frame.copy() if tiny else ImageOps.mirror(frame)
@@ -62,7 +63,11 @@ def main():
             scene.alpha_composite(load("toward").resize((198, 630), R.LANCZOS), (304, 10))
         for state, image in (("room", shut), ("open", scene)):
             path = Path("assets") / f"z2_{side}_{state}.png"
-            image.convert("RGB").resize((240, 76), R.LANCZOS).save(path)
+            image = image.convert("RGB").resize((240, 76), R.LANCZOS)
+            if not tiny:
+                # The lit crack is drawn at cartridge size, over the finished wall.
+                image.paste(crack_glow, (0, 0), crack_glow)
+            image.save(path)
     write_sprite_header()
 
 

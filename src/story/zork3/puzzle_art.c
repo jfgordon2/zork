@@ -11,17 +11,7 @@
 
 void draw_puzzle_exit_ladder(void) {
     // The wall-mounted ladder is below the rim on the right side of the shaft.
-    Color shadow = RGB(42, 27, 21);
-    scene_segment((ScenePoint){127, 56}, (ScenePoint){124, 88}, shadow);
-    scene_segment((ScenePoint){145, 62}, (ScenePoint){141, 90}, shadow);
-    for (int rung = 0; rung < 4; rung++) {
-        int y = 61 + rung * 8;
-        Color wood = RGB(157 - rung * 19, 111 - rung * 14, 68 - rung * 8);
-        scene_segment((ScenePoint){126 - rung, y + 1}, (ScenePoint){144 - rung, y + 5}, shadow);
-        scene_segment((ScenePoint){126 - rung, y}, (ScenePoint){144 - rung, y + 4}, wood);
-    }
-    scene_segment((ScenePoint){126, 55}, (ScenePoint){123, 87}, RGB(135, 90, 56));
-    scene_segment((ScenePoint){144, 61}, (ScenePoint){140, 90}, RGB(111, 73, 48));
+    draw_scene_film(&ArtPuzzleShaftLadder, 16);
 }
 
 void draw_z3_ending_cue(unsigned stage) {
@@ -39,16 +29,11 @@ void draw_z3_ending_cue(unsigned stage) {
         return;
     }
 
-    // Once the counterpart vanishes, the transformed player remains as Master.
+    // The counterpart thins into mist, and the transformed player remains as Master.
     int x = 108, y = 85 - mage->height;
     ground_shadow(x + 3, 82, mage->width - 6);
+    draw_scene_film(&ArtTreasuryMistDissolving, 16);
     draw_masked_pixels(x, y, mage->width, mage->height, mage->pixels, false);
-    Color mist = RGB(176, 194, 171), edge = RGB(118, 151, 132);
-    scene_segment((ScenePoint){145, 75}, (ScenePoint){150, 70}, edge);
-    scene_segment((ScenePoint){150, 70}, (ScenePoint){156, 74}, mist);
-    scene_segment((ScenePoint){146, 79}, (ScenePoint){153, 76}, mist);
-    pixel(153, 67, mist);
-    pixel(158, 72, edge);
 }
 
 static const Color tile_bg[] = {

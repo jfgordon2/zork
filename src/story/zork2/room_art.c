@@ -10,13 +10,27 @@
 // Zork II's additions to a room scene: the menhir, the bucket and balloon,
 // the stands' spheres, the cage's gas, the finale's glow, and what containers hold.
 
+// The fuse beside the item it belongs to. Its layers were drawn with that item at drawn_at.
+static void draw_fuse(ItemBounds item, ScenePoint drawn_at, const SceneFilm *unlit,
+                      const SceneFilm *burning_a, const SceneFilm *burning_b) {
+    const SceneFilm *film = !zork2_fuse_burning() ? unlit : (room_art_frame() >> 2) & 1 ? burning_b : burning_a;
+    if (!film) return;
+    SceneFilm fuse = film_beside(film, item.x - drawn_at.x, item.y - drawn_at.y);
+    draw_scene_film(&fuse, 16);
+}
+
 static void draw_zork2_item_contents(unsigned object, ItemBounds bounds,
                                     const Targets *targets, unsigned focused) {
     if (object == ZORK2_BRICK && z_parent(ZORK2_BLACK_STRING) == ZORK2_BRICK) {
-        int x = bounds.x + bounds.width - 3, y = bounds.y + bounds.height / 2;
-        fill(x - 3, y, 4, 1, SCENE_SHADOW);
-        if (zork2_fuse_burning()) draw_fuse_spark(x, y);
-        if (focused == ZORK2_BLACK_STRING) focus_feature_box(ZORK2_BLACK_STRING, x - 4, y - 6, 8, 10, 2);
+        draw_fuse(bounds, (ScenePoint){166, 72}, &ArtBrickFuseString, &ArtBrickFuseBurningA, &ArtBrickFuseBurningB);
+        if (focused == ZORK2_BLACK_STRING) {
+            SceneFilm string = film_beside(&ArtBrickFuseString, bounds.x - 166, bounds.y - 72);
+            focus_scene_film(ZORK2_BLACK_STRING, &string, 2);
+        }
+        return;
+    }
+    if (object == ZORK2_BLACK_STRING) {
+        draw_fuse(bounds, (ScenePoint){166, 73}, NULL, &ArtBrickFuseLooseA, &ArtBrickFuseLooseB);
         return;
     }
     if (object != ZORK2_STEEL_BOX && object != ZORK2_WOODEN_CHEST && object != ZORK2_PURPLE_BOOK) return;
@@ -84,19 +98,18 @@ static void draw_menhir(unsigned focused) {
     // In Release 63, waving the wand at the upright menhir sets G63 to -1
     // until the follow-up "float" command. That is the short-lived dim-glow state.
     bool enchanted = position == 0 && z_global(ZORK2_MENHIR_ENCHANTED) == 0xffff;
+    // Afloat, its shadow stays on the floor it left.
+    if (position == 3) ground_shadow(30, 78, 20);
+    bool selected = focused == ZORK2_MENHIR_84 || focused == ZORK2_MENHIR_166;
+    draw_room_item(focused, art, bounds, position != 3, selected && !enchanted);
     if (enchanted) {
-        Color aura = RGB(119, 168, 143);
-        tint_rect(bounds.x - 4, bounds.y + 7, bounds.width + 8, bounds.height - 14, aura, 1);
-        tint_rect(bounds.x - 2, bounds.y + 10, bounds.width + 4, bounds.height - 20,
-                  RGB(147, 190, 153), 2);
-        for (int y = bounds.y + 9; y < bounds.y + bounds.height - 8; y += 5) {
-            pixel(bounds.x - 2, y, aura);
-            pixel(bounds.x + bounds.width + 1, y + 2, aura);
+        // The glow spreads past the stone, so its focus box goes on last.
+        draw_scene_film(&ArtMenhirGlowEnchanted, 16);
+        if (selected) {
+            report_focused(focused, bounds.x, bounds.y, bounds.width, bounds.height);
+            corners(focused, bounds.x - 1, bounds.y - 1, bounds.width + 2, bounds.height + 2, 3);
         }
     }
-    draw_room_item(focused, art, bounds, position != 3, focused == ZORK2_MENHIR_84 || focused == ZORK2_MENHIR_166);
-    if (position != 1)
-        label(at.x - 1, bounds.y + art->height / 3, "F", enchanted ? RGB(157, 207, 167) : SCENE_EDGE);
 }
 
 static void draw_vehicle_contents(unsigned parent, const Targets *targets, unsigned focused,
@@ -117,38 +130,6 @@ static void draw_vehicle_contents(unsigned parent, const Targets *targets, unsig
     }
 }
 
-static void draw_z2_bucket_bail(int center_x, int rim_y) {
-    const Color iron_shadow = RGB(48, 48, 44);
-    const Color iron = RGB(124, 126, 114);
-    const Color iron_highlight = RGB(183, 166, 126);
-    ScenePoint arch[] = {
-        {center_x - 8, rim_y + 4}, {center_x - 8, rim_y + 1},
-        {center_x - 5, rim_y - 3}, {center_x, rim_y - 5},
-        {center_x + 5, rim_y - 3}, {center_x + 8, rim_y + 1},
-        {center_x + 8, rim_y + 4}
-    };
-    for (unsigned i = 0; i + 1 < sizeof(arch) / sizeof(arch[0]); i++)
-        scene_segment(arch[i], arch[i + 1], iron_shadow);
-    for (unsigned i = 0; i + 1 < sizeof(arch) / sizeof(arch[0]); i++) {
-        ScenePoint a = {arch[i].x + 1, arch[i].y};
-        ScenePoint b = {arch[i + 1].x + 1, arch[i + 1].y};
-        scene_segment(a, b, iron);
-    }
-    pixel(center_x, rim_y - 5, iron_highlight);
-}
-
-static void draw_z2_bucket_tether(int center_x, int end_y) {
-    int length = end_y - 10 + 1;
-    if (length <= 0) return;
-    fill(center_x - 2, 10, 5, length, RGB(48, 37, 29));
-    fill(center_x - 1, 10, 3, length, RGB(122, 82, 48));
-    fill(center_x, 10, 1, length, RGB(194, 145, 81));
-    for (int y = 12; y + 2 < end_y; y += 4) {
-        pixel(center_x - 1, y, RGB(177, 126, 69));
-        pixel(center_x + 1, y + 2, RGB(75, 52, 34));
-    }
-}
-
 static void draw_zork2_bucket(unsigned room, const Targets *targets, unsigned focused) {
     if ((room != ZORK2_CIRCULAR_ROOM && room != ZORK2_TOP_OF_WELL) || !in_scene(targets, ZORK2_BUCKET) ||
         z_parent(ZORK2_BUCKET) != room)
@@ -166,43 +147,31 @@ static void draw_zork2_bucket(unsigned room, const Targets *targets, unsigned fo
         }
         return;
     }
-    const SceneSprite *art = &ArtBucketWooden;
+    // The bucket hangs by its bail, which the well's rope is tied to.
+    const SceneSprite *art = &ArtBucketHungWooden;
     ScenePoint at = room == ZORK2_TOP_OF_WELL ? (ScenePoint){82, 82} : (ScenePoint){141, 86};
     ItemBounds bounds = item_bounds(art, at);
-    if (room == ZORK2_CIRCULAR_ROOM) {
-        // From the foot chamber, the bucket hangs directly below the unseen
-        // wellhead. The braided cable reaches the bail at the top of the scene.
-        draw_z2_bucket_tether(at.x, bounds.y - 3);
-    }
+    draw_scene_film(room == ZORK2_TOP_OF_WELL ? &ArtWellRopeTop : &ArtWellRopeBottom, 16);
     draw_room_item(ZORK2_BUCKET, art, bounds, room == ZORK2_CIRCULAR_ROOM, focused == ZORK2_BUCKET);
-    // The handle is raised while suspended and gives the rope a visible anchor.
-    draw_z2_bucket_bail(at.x, bounds.y + 2);
     if (z_parent(ZORK2_WATER_186) == ZORK2_BUCKET) {
         // The story specifies a puddle, not a bucket filled to its rim.
-        int y = bounds.y + 8;
+        int y = bounds.y + 14;
         fill(at.x - 5, y, 10, 1, RGB(42, 83, 91));
         fill(at.x - 3, y + 1, 6, 1, RGB(79, 119, 128));
         if (focused == ZORK2_WATER_186) focus_feature_box(ZORK2_WATER_186, at.x - 7, y - 1, 14, 4, 2);
     }
-    draw_vehicle_contents(52, targets, focused, (ScenePoint){at.x - 6, bounds.y + 10}, 6, 3, 5, 5);
+    draw_vehicle_contents(52, targets, focused, (ScenePoint){at.x - 6, bounds.y + 16}, 6, 3, 5, 5);
 }
 
-static void wire_segment(ScenePoint a, ScenePoint b) { scene_segment(a, b, SCENE_STEEL); }
-
-static void draw_z2_well_etchings(unsigned focused) {
-    int left = 23, top = 63;
-    for (int offset = 0; offset <= 34; offset += 7) {
-        int x = left + offset;
-        ScenePoint crest = {x + 2, top + offset / 9};
-        scene_segment((ScenePoint){x, crest.y + 3}, crest, RGB(65, 59, 48));
-        scene_segment(crest, (ScenePoint){x + 4, crest.y + 3}, RGB(134, 120, 94));
-        pixel(x + 2, crest.y + 4, RGB(69, 63, 52));
-    }
-    if (focused == ZORK2_WALL_WITH_ETCHINGS_191)
-        focus_feature_box(ZORK2_WALL_WITH_ETCHINGS_191, left - 2, top - 2, 43, 13, 2);
+// The hook painted on each ledge's wall. The Narrow Ledge's sits a little
+// higher once the way out through the wall is open.
+static void focus_ledge_hook(unsigned object, unsigned room, bool escape) {
+    if (room == ZORK2_WIDE_LEDGE) focus_feature_box(object, 58, 34, 13, 15, 2);
+    else if (escape) focus_feature_box(object, 78, 27, 12, 16, 2);
+    else focus_feature_box(object, 84, 31, 12, 16, 2);
 }
 
-static void draw_zork2_balloon(unsigned room, const Targets *targets, unsigned focused) {
+static void draw_zork2_balloon(unsigned room, const Color *background, const Targets *targets, unsigned focused) {
     if (z_parent(ZORK2_BALLOON) != room || !in_scene(targets, ZORK2_BALLOON)) return;
     bool aboard = z_parent(ZORK2_PLAYER) == ZORK2_BALLOON;
     bool inflated = z_global(ZORK2_BALLOON_INFLATED);
@@ -217,8 +186,8 @@ static void draw_zork2_balloon(unsigned room, const Targets *targets, unsigned f
         const SceneSprite *envelope = &ArtBalloonEnvelopeOpenMouth;
         ItemBounds canopy = item_bounds(envelope, (ScenePoint){120, 22});
         int clipped_rows = 15 - canopy.y;
-        wire_segment((ScenePoint){97, 19}, (ScenePoint){83, 70});
-        wire_segment((ScenePoint){143, 19}, (ScenePoint){155, 70});
+        // Only the far pair of ropes is in view; the near pair is behind the player.
+        draw_scene_film(&ArtBalloonShroudsPov, 16);
         draw_masked_pixels(canopy.x, 15, canopy.width, canopy.height - clipped_rows,
                            envelope->pixels + clipped_rows * canopy.width, false);
         if (focused == ZORK2_CLOTH_BAG)
@@ -246,53 +215,41 @@ static void draw_zork2_balloon(unsigned room, const Targets *targets, unsigned f
         draw_contents_sprite(ZORK2_NEWSPAPER, paper, (ScenePoint){burner_x, burner_y},
                              aboard ? 15 : 8, aboard ? 18 : 9, focused == ZORK2_NEWSPAPER);
         if (z_attr(ZORK2_NEWSPAPER, ATTR_LIT)) {
-            int flame_y = burner_y - (aboard ? 18 : 9);
-            fill(burner_x + 2, flame_y + 1, 3, 4, RGB(210, 114, 43));
-            fill(burner_x + 3, flame_y - 1, 1, 5, RGB(242, 190, 92));
-            pixel(burner_x + 3, flame_y + 1, SCENE_CREAM);
+            SceneFilm flame = aboard ? ArtBalloonFlamePov : ArtBalloonFlameVehicle;
+            if (!aboard) flame.x = (uint8_t)(flame.x + at.x - 109);
+            draw_scene_film(&flame, 16);
         }
     }
-    ScenePoint basket = aboard ? (ScenePoint){199, 78} : (ScenePoint){at.x + 9, 82};
     if (in_scene(targets, ZORK2_BRAIDED_WIRE)) {
         bool moored = (room == ZORK2_NARROW_LEDGE || room == ZORK2_WIDE_LEDGE) && z_global(ZORK2_BALLOON_TIED);
-        ScenePoint end = moored ? (room == ZORK2_NARROW_LEDGE ? (ScenePoint){90, 43} : (ScenePoint){146, 78}) :
-                                  (ScenePoint){basket.x + 13, basket.y + 10};
-        ScenePoint bend = moored ? end : (ScenePoint){basket.x + 9, basket.y + 3};
-        wire_segment(basket, bend);
-        if (!moored) wire_segment(bend, end);
-        int left = basket.x < end.x ? basket.x : end.x;
-        int right = basket.x > end.x ? basket.x : end.x;
-        int top = basket.y < end.y ? basket.y : end.y;
-        int bottom = basket.y > end.y ? basket.y : end.y;
-        if (focused == ZORK2_BRAIDED_WIRE) focus_feature_box(ZORK2_BRAIDED_WIRE, left - 2, top - 2,
-                                              right - left + 5, bottom - top + 4, 2);
+        if (moored) {
+            const SceneFilm *wire =
+                room == ZORK2_WIDE_LEDGE ? (aboard ? &ArtMooringWireWidePov : &ArtMooringWireWideLedge) :
+                background == art_z2_narrow_ledge_escape ?
+                    (aboard ? &ArtMooringWireEscapePov : &ArtMooringWireEscapeLedge) :
+                    (aboard ? &ArtMooringWireNarrowPov : &ArtMooringWireNarrowLedge);
+            draw_scene_film(wire, 16);
+            if (focused == ZORK2_BRAIDED_WIRE) focus_scene_film(ZORK2_BRAIDED_WIRE, wire, 2);
+        } else {
+            SceneFilm wire = aboard ? ArtLooseWirePov :
+                             film_beside(inflated ? &ArtLooseWireLedge : &ArtLooseWireDeflated, at.x - 109, 0);
+            draw_scene_film(&wire, 16);
+            if (focused == ZORK2_BRAIDED_WIRE) focus_scene_film(ZORK2_BRAIDED_WIRE, &wire, 2);
+        }
     }
     if (focused == ZORK2_RECEPTACLE) focus_feature_box(ZORK2_RECEPTACLE, burner_x - 8, burner_y - 2, 17,
                                          91 - (burner_y - 2), 2);
 }
 
 static void draw_zork2_cage(void) {
-    tint_rect(0, 72, SCREEN_W, 18, RGB(144, 157, 134), 1);
+    static const SceneFilm *const gas[] = {
+        &ArtSteelCageGas0, &ArtSteelCageGas1, &ArtSteelCageGas2, &ArtSteelCageGas3,
+        &ArtSteelCageGas4, &ArtSteelCageGas5, &ArtSteelCageGas6, &ArtSteelCageGas7,
+    };
     // The room is reached only after the cage drops. The transcript says the
-    // gas starts immediately, so show it low behind the bars on every visit.
-    tint_rect(0, 78, SCREEN_W, 10, RGB(123, 153, 91), 5);
-    unsigned drift = (room_art_frame() >> 3) & 7;
-    Color gas_edge = RGB(91, 128, 89), gas_light = RGB(144, 174, 105);
-    for (int i = 0; i < 3; i++) {
-        int y = 79 + i * 3;
-        int offset = (int)((drift + i * 3) & 7);
-        scene_segment((ScenePoint){3 + offset, y + 1}, (ScenePoint){22 + offset, y - 1}, gas_edge);
-        scene_segment((ScenePoint){22 + offset, y - 1}, (ScenePoint){42 + offset, y + 1}, gas_light);
-        scene_segment((ScenePoint){136 - offset, y + 1}, (ScenePoint){157 - offset, y - 1}, gas_edge);
-        scene_segment((ScenePoint){157 - offset, y - 1}, (ScenePoint){179 - offset, y + 1}, gas_light);
-    }
-    for (int x = 23; x < SCREEN_W; x += 40) {
-        fill(x, 17, 4, 73, RGB(48, 60, 63));
-        fill(x + 1, 17, 1, 73, RGB(151, 167, 169));
-        fill(x + 2, 17, 1, 73, RGB(88, 111, 117));
-    }
-    fill(0, 18, SCREEN_W, 3, RGB(73, 91, 95));
-    fill(0, 87, SCREEN_W, 3, RGB(73, 91, 95));
+    // gas starts immediately, so it drifts low behind the bars on every visit.
+    draw_scene_film(&ArtSteelCageBars, 16);
+    draw_scene_film(gas[(room_art_frame() >> 3) & 7], 16);
 }
 
 // Both views use the same shield plate and hinged cover. The frame and leaf
@@ -319,73 +276,37 @@ static void draw_z2_oak_door_hardware(unsigned room, unsigned focused) {
         focus_feature_box(focused, x, focused == lid && lid_open ? y - 8 : y, 5, 9, 2);
 }
 
-static void draw_z2_door_cobwebs(unsigned room) {
-    int x = room == ZORK2_GUARDED_ROOM ? 142 : 182;
-    int y = 22;
-    Color silk = RGB(157, 148, 128);
-    const ScenePoint spokes[] = {{x + 24, y + 1}, {x + 22, y + 8},
-                                 {x + 14, y + 15}, {x + 5, y + 21}};
-    for (unsigned i = 0; i < sizeof(spokes) / sizeof(*spokes); i++)
-        scene_segment((ScenePoint){x, y}, spokes[i], silk);
-    scene_segment((ScenePoint){x + 15, y + 1}, (ScenePoint){x + 13, y + 5}, silk);
-    scene_segment((ScenePoint){x + 13, y + 5}, (ScenePoint){x + 8, y + 9}, silk);
-    scene_segment((ScenePoint){x + 8, y + 9}, (ScenePoint){x + 3, y + 13}, silk);
+// The open door stands edge on in the Guarded Room and swings into view in the
+// Workshop, with the lizard's head still nailed to its face.
+static void draw_z2_open_door_lizard(void) {
+    if (!z_attr(ZORK2_COBWEB_DOOR, ATTR_OPEN) || z_parent(ZORK2_LIZARD) != ZORK2_GUARDED_ROOM) return;
+    draw_scene_film(z_global(ZORK2_LIZARD_ASLEEP) ? &ArtLizardDoorWorkshopAsleep : &ArtLizardDoorWorkshopAwake, 16);
 }
 
-static void draw_zork2_cues(unsigned room, const Targets *targets, unsigned focused) {
+static void draw_zork2_cues(unsigned room, const Color *background, const Targets *targets, unsigned focused) {
     draw_zork2_bucket(room, targets, focused);
-    draw_zork2_balloon(room, targets, focused);
-    if (room == ZORK2_TOP_OF_WELL) draw_z2_well_etchings(focused);
-    if ((room == ZORK2_NARROW_LEDGE && in_scene(targets, ZORK2_HOOK_88)) || (room == ZORK2_WIDE_LEDGE &&
-        in_scene(targets, ZORK2_HOOK_65))) {
-        int x = room == ZORK2_NARROW_LEDGE ? 90 : 146, y = room == ZORK2_NARROW_LEDGE ? 43 : 78;
-        fill(x - 2, y - 7, 4, 2, RGB(153, 120, 80));
-        scene_segment((ScenePoint){x + 1, y - 6}, (ScenePoint){x + 1, y - 1}, SCENE_STEEL);
-        scene_segment((ScenePoint){x + 1, y - 1}, (ScenePoint){x - 2, y + 1}, SCENE_STEEL);
-        pixel(x - 2, y, SCENE_STEEL);
-        if (focused == ZORK2_HOOK_88 || focused == ZORK2_HOOK_65)
-            focus_feature_box(focused, x - 4, y - 9, 9, 13, 2);
-    }
-    if (room == ZORK2_GUARDED_ROOM || room == ZORK2_WORKSHOP) draw_z2_door_cobwebs(room);
+    draw_zork2_balloon(room, background, targets, focused);
+    if ((focused == ZORK2_HOOK_88 || focused == ZORK2_HOOK_65) && in_scene(targets, focused))
+        focus_ledge_hook(focused, room, background == art_z2_narrow_ledge_escape);
+    if (room == ZORK2_WORKSHOP) draw_z2_open_door_lizard();
     if (focused == ZORK2_COBWEB_DOOR && room == ZORK2_WORKSHOP)
-        focus_feature_box(ZORK2_COBWEB_DOOR, 179, 16, 56, 65, 3);
+        focus_feature_box(ZORK2_COBWEB_DOOR, 187, 15, z_attr(ZORK2_COBWEB_DOOR, ATTR_OPEN) ? 53 : 40,
+                          z_attr(ZORK2_COBWEB_DOOR, ATTR_OPEN) ? 65 : 55, 3);
     if (focused == ZORK2_COBWEB_DOOR && room == ZORK2_GUARDED_ROOM)
-        focus_feature_box(ZORK2_COBWEB_DOOR, 137, 16, 66, 65, 3);
+        focus_feature_box(ZORK2_COBWEB_DOOR, 141, 15, 53, 60, 3);
     if (room == ZORK2_DUSTY_ROOM && z_parent(ZORK2_BRICK) == ZORK2_HOLE) {
         // The charge occupies the chipped oblong hole in the safe's front door.
-        draw_contents_sprite(ZORK2_BRICK, item_pose(1, ZORK2_BRICK), (ScenePoint){181, 51}, 11, 6,
-                             focused == ZORK2_BRICK);
+        draw_scaled_scene_sprite(item_pose(1, ZORK2_BRICK), 176, 46, 11, 5);
+        if (focused == ZORK2_BRICK) {
+            report_focused(focused, 176, 46, 11, 5);
+            corners(focused, 175, 45, 13, 7, 2);
+        }
         if (z_parent(ZORK2_BLACK_STRING) == ZORK2_BRICK) {
-            wire_segment((ScenePoint){182, 48}, (ScenePoint){186, 52});
-            if (zork2_fuse_burning()) draw_fuse_spark(186, 52);
-            if (focused == ZORK2_BLACK_STRING) focus_feature_box(ZORK2_BLACK_STRING, 180, 46, 9, 8, 2);
+            draw_scene_film(&ArtBoxFuseString, 16);
+            if (zork2_fuse_burning())
+                draw_scene_film((room_art_frame() >> 2) & 1 ? &ArtBoxFuseSparkB : &ArtBoxFuseSparkA, 16);
+            if (focused == ZORK2_BLACK_STRING) focus_scene_film(ZORK2_BLACK_STRING, &ArtBoxFuseString, 2);
         }
-    }
-    if (room == ZORK2_MACHINE_ROOM && z_global(ZORK2_MACHINE_SPEED) == 1) {
-        // The square-button order increases the whirring without changing the
-        // robot's pose. Draw broad sound waves that remain legible in still
-        // captures, while a four-frame pulse keeps the live scene animated.
-        unsigned pulse = (room_art_frame() >> 2) & 3;
-        Color glow = pulse & 1 ? RGB(255, 210, 120) : RGB(171, 222, 211);
-        Color outer = pulse & 1 ? RGB(221, 159, 82) : RGB(124, 180, 172);
-        for (int ring = 0; ring < 3; ring++) {
-            int inset = 7 + ring * 5;
-            int left = 96 - inset;
-            int right = 144 + inset;
-            int top = 47 - ring;
-            int bottom = 71 + ring;
-            Color wave = ring == 2 ? outer : glow;
-            scene_segment((ScenePoint){left + 4, top}, (ScenePoint){left, top + 5}, wave);
-            scene_segment((ScenePoint){left, top + 5}, (ScenePoint){left, bottom - 5}, wave);
-            scene_segment((ScenePoint){left, bottom - 5}, (ScenePoint){left + 4, bottom}, wave);
-            scene_segment((ScenePoint){right - 4, top}, (ScenePoint){right, top + 5}, wave);
-            scene_segment((ScenePoint){right, top + 5}, (ScenePoint){right, bottom - 5}, wave);
-            scene_segment((ScenePoint){right, bottom - 5}, (ScenePoint){right - 4, bottom}, wave);
-        }
-        int flicker = pulse & 1 ? 1 : 0;
-        pixel(116, 43, SCENE_CREAM);
-        pixel(121 + flicker, 44, glow);
-        pixel(126, 43 + flicker, SCENE_CREAM);
     }
     if (room == ZORK2_CERBERUS_ROOM && z_parent(ZORK2_DOG_COLLAR) == ZORK2_CERBERUS) {
         const SceneSprite *collar = &ArtCollarWorn;
@@ -431,15 +352,13 @@ static void draw_zork2_cues(unsigned room, const Targets *targets, unsigned focu
     unsigned finale_stage = room_art_finale_stage(), finale_age = room_art_finale_age();
     if (room == ZORK2_LANDING && (finale_stage == 0 || (finale_stage == 1 && finale_age < 64))) {
         // Follow the displayed narration: undulating lines, their flare, then disappearance.
-        unsigned glow = finale_stage == 1 ? 64 - finale_age : 18 + ((room_art_frame() >> 2) & 7);
-        Color color = RGB(24 + glow * 3, 80 + glow * 2, 38 + glow * 2);
-        int drift = (room_art_frame() >> 3) & 3;
-        for (int i = 0; i < 3; i++) {
-            int y = 76 + i * 4;
-            scene_segment((ScenePoint){8, y + drift}, (ScenePoint){34, y - 2}, color);
-            scene_segment((ScenePoint){34, y - 2}, (ScenePoint){57, y + 2 - drift}, color);
-            scene_segment((ScenePoint){57, y + 2 - drift}, (ScenePoint){83, y - 2}, color);
-        }
+        static const SceneFilm *const waves[] = {
+            &ArtPowerLinesPhase0, &ArtPowerLinesPhase1, &ArtPowerLinesPhase2, &ArtPowerLinesPhase3,
+            &ArtPowerLinesPhase4, &ArtPowerLinesPhase5, &ArtPowerLinesPhase6, &ArtPowerLinesPhase7,
+            &ArtPowerLinesPhase8, &ArtPowerLinesPhase9, &ArtPowerLinesPhase10, &ArtPowerLinesPhase11,
+        };
+        if (finale_stage == 1) draw_scene_film(&ArtPowerLinesFlare, 16 - finale_age / 4);
+        else draw_scene_film(waves[(room_art_frame() >> 3) % 12], 16);
     }
 }
 
@@ -447,7 +366,6 @@ static bool zork2_scenery(unsigned room, const Color *background, const Targets 
     (void)targets;
     if (room == ZORK2_CRYPT) {
         if (background == art_z2_crypt_dark || background == art_z2_crypt_secret_open) {
-            if (!z_attr(ZORK2_CRYPT_SECRET_DOOR, ATTR_OPEN)) label(119, 49, "F", RGB(92, 112, 101));
             if (focused == ZORK2_CRYPT_SECRET_DOOR) focus_feature_box(ZORK2_CRYPT_SECRET_DOOR, 103, 24, 35, 43, 3);
             return true;
         }
@@ -455,6 +373,13 @@ static bool zork2_scenery(unsigned room, const Color *background, const Targets 
             focus_feature_box(ZORK2_CRYPT_SECRET_DOOR, 100, 31, 40, 49, 4);
     }
     if (room == ZORK2_MENHIR_ROOM) draw_menhir(focused);
+    if (room == ZORK2_MACHINE_ROOM && z_global(ZORK2_MACHINE_SPEED) == 1) {
+        // The square button makes the flywheel spin faster; four frames blur its spokes.
+        static const SceneFilm *const spins[] = {
+            &ArtFlywheelSpin0, &ArtFlywheelSpin1, &ArtFlywheelSpin2, &ArtFlywheelSpin3,
+        };
+        draw_scene_film(spins[(room_art_frame() >> 2) & 3], 16);
+    }
     return false;
 }
 
@@ -506,14 +431,13 @@ static void zork2_figure_gear(unsigned object, unsigned room, ScenePoint at, con
 }
 
 static void zork2_props(unsigned room, const Color *background, const Targets *targets, unsigned focused) {
-    (void)background;
     if (in_scene(targets, ZORK2_WIZARD) && z_parent(ZORK2_WIZARD) == room &&
         z_parent(ZORK2_WAND) == ZORK2_WIZARD) {
         const SceneSprite *wand = item_pose(1, ZORK2_WAND);
         if (wand)
             draw_room_item(ZORK2_WAND, wand, item_bounds(wand, (ScenePoint){184, 47}), false, focused == ZORK2_WAND);
     }
-    draw_zork2_cues(room, targets, focused);
+    draw_zork2_cues(room, background, targets, focused);
 }
 
 static unsigned zork2_placed_items(unsigned room, unsigned object, ScenePoint at, const Targets *targets,
@@ -592,14 +516,14 @@ static ItemPlace zork2_place_item(unsigned room, unsigned object, const Targets 
     return PLACE_DRAW;
 }
 
-// With the cobweb door open, the lizard's head is seen in the doorway.
+// With the cobweb door open, the lizard's head is seen edge on.
 static void zork2_place_pose(unsigned room, unsigned object, const Targets *targets, const SceneSprite **art,
                              ScenePoint *at) {
     (void)room;
     (void)targets;
     if (object != ZORK2_LIZARD || !z_attr(ZORK2_COBWEB_DOOR, ATTR_OPEN)) return;
-    *at = (ScenePoint){145, 54};
-    *art = z_global(ZORK2_LIZARD_ASLEEP) ? &ArtLizardHeadAsleepOpen : &ArtLizardHeadAwakeOpen;
+    *at = (ScenePoint){151, 56};
+    *art = z_global(ZORK2_LIZARD_ASLEEP) ? &ArtLizardDoorGuardedAsleep : &ArtLizardDoorGuardedAwake;
 }
 
 // The floating wizard leaves the floor free.
@@ -773,9 +697,10 @@ static const RoomAnchor zork2_anchors[] = {
     // Zork II stream, well, pool, and room fixtures.
     {ZORK2_PATH_NEAR_STREAM, ZORK2_CHASM, 1, 18, 78, 71},
     {ZORK2_PATH_NEAR_STREAM, ZORK2_STREAM, 20, 39, 54, 49},
-    {ZORK2_CIRCULAR_ROOM, ZORK2_WALL_WITH_ETCHINGS_9, 174, 37, 43, 22},
+    {ZORK2_CIRCULAR_ROOM, ZORK2_WALL_WITH_ETCHINGS_9, 174, 30, 39, 35},
     {ZORK2_CIRCULAR_ROOM, ZORK2_WELL, 50, 43, 139, 38},
     {ZORK2_CIRCULAR_ROOM, ZORK2_WATER_186, 128, 50, 20, 8},
+    {ZORK2_TOP_OF_WELL, ZORK2_WALL_WITH_ETCHINGS_191, 27, 78, 109, 13},
     {ZORK2_TOP_OF_WELL, ZORK2_WELL, 4, 34, 150, 56},
     {ZORK2_TEA_ROOM, ZORK2_OBLONG_TABLE, 28, 48, 184, 30},
     {ZORK2_POSTS_ROOM, ZORK2_WOODEN_POSTS, 7, 18, 226, 62},
@@ -788,7 +713,7 @@ static const RoomAnchor zork2_anchors[] = {
     {ZORK2_DEEP_FORD, ZORK2_CHASM, 7, 18, 226, 67},
     {ZORK2_DEEP_FORD, ZORK2_STREAM, 9, 67, 222, 17},
     {ZORK2_LEDGE_IN_RAVINE, ZORK2_CHASM, 2, 20, 50, 68},
-    {ZORK2_DREARY_ROOM, ZORK2_NARROW_CRACK, 189, 16, 20, 60},
+    {ZORK2_DREARY_ROOM, ZORK2_NARROW_CRACK, 194, 16, 18, 60},
     {ZORK2_DREARY_ROOM, ZORK2_TABLE_251, 103, 58, 76, 30},
     {ZORK2_DRAGON_ROOM, ZORK2_BRIDGE, 1, 43, 88, 46}, // curved span and its stone supports
     {ZORK2_STONE_BRIDGE, ZORK2_BRIDGE, 60, 40, 130, 49},

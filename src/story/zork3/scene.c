@@ -78,7 +78,9 @@ const Color *zork3_scene(const char *room) {
     if (here == ZORK3_TECHNOLOGY_947) return art_z3_technology_open;
     if (here == ZORK3_TECHNOLOGY_PRESENT) return art_z3_technology_later;
     if (here == ZORK3_JEWEL_PAST) return art_z3_jewel_unfinished;
-    if (here == ZORK3_JEWEL_947 || here == ZORK3_JEWEL_PRESENT) return art_z3_jewel_museum;
+    // Once the ring is stolen in the past, the cage was never built and the story hides it.
+    if (here == ZORK3_JEWEL_947 || here == ZORK3_JEWEL_PRESENT)
+        return z_attr(ZORK3_STEEL_CAGE, ZORK3_ATTR_INVISIBLE) ? art_z3_jewel_unfinished : art_z3_jewel_museum;
     if (here == ZORK3_TREASURY) return art_z3_treasury;
     if (here == ZORK3_CRYSTAL_GROTTO) return art_z3_crystal_grotto;
     if (here == ZORK3_FOGGY_ROOM) return art_z3_foggy_room;

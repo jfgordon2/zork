@@ -144,58 +144,31 @@ static void draw_grating(unsigned room, const Targets *targets, unsigned focused
 
 static void draw_shaft_chain(unsigned room) {
     bool raised = z_parent(ZORK1_SHAFT_BASKET) == ZORK1_SHAFT_ROOM;
-    // The upper pulley is painted into the winch. The chain drops from its
-    // lower edge into the shaft, or to the basket when raised.
-    int x = room == ZORK1_SHAFT_ROOM ? 76 : 119;
-    int start = room == ZORK1_SHAFT_ROOM ? 63 : 15;
-    int end = room == ZORK1_SHAFT_ROOM ? (raised ? 66 : 86) : (raised ? 28 : 65);
-    for (int y = start; y < end; y += 4) {
-        pixel(x - 1, y, SCENE_EDGE);
-        pixel(x, y + 1, SCENE_STEEL);
-        pixel(x, y + 2, SCENE_STEEL);
-        pixel(x - 1, y + 3, SCENE_SHADOW);
-    }
+    // With the basket raised the chain is wound in, so none of it hangs in the
+    // room below. Lowered, it runs down the shaft and in through that ceiling.
+    if (room == ZORK1_SHAFT_ROOM) draw_scene_film(raised ? &ArtShaftChainRaised : &ArtShaftChainLowered, 16);
+    else if (!raised) draw_scene_film(&ArtShaftChainBelow, 16);
 }
 
 static void draw_dam_indicator(unsigned focused) {
-    bool enabled = z_global(ZORK1_DAM_BUTTON_ON) != 0;
-    Color glass = enabled ? RGB(106, 213, 114) : RGB(63, 92, 58);
-    fill(116, 56, 8, 5, SCENE_SHADOW);
-    fill(117, 56, 6, 1, SCENE_STEEL);
-    fill(117, 57, 6, 3, glass);
-    pixel(118, 57, enabled ? RGB(223, 255, 191) : SCENE_EDGE);
-    if (focused == ZORK1_GREEN_BUBBLE) focus_feature_box(ZORK1_GREEN_BUBBLE, 114, 54, 12, 9, 3);
+    draw_scene_film(z_global(ZORK1_DAM_BUTTON_ON) ? &ArtDamBubbleLit : &ArtDamBubbleDark, 16);
+    if (focused == ZORK1_GREEN_BUBBLE) focus_feature_box(ZORK1_GREEN_BUBBLE, 114, 56, 13, 13, 3);
 }
 
-static void draw_maintenance_buttons(unsigned focused) {
-    static const struct { uint8_t id, x; Color color; } buttons[] = {
-        {225, 99, RGB(92, 156, 203)}, {63, 119, RGB(211, 181, 78)},
-        {151, 139, RGB(149, 103, 68)}, {212, 160, RGB(188, 77, 60)},
+static void draw_maintenance_water(const Color *background, unsigned focused) {
+    static const SceneFilm *const levels[] = {
+        &ArtMaintenanceFloodLevel1, &ArtMaintenanceFloodLevel2, &ArtMaintenanceFloodLevel3,
+        &ArtMaintenanceFloodLevel4, &ArtMaintenanceFloodLevel5, &ArtMaintenanceFloodLevel6,
+        &ArtMaintenanceFloodLevel7, &ArtMaintenanceFloodLevel8, &ArtMaintenanceFloodLevel9,
+        &ArtMaintenanceFloodLevel10, &ArtMaintenanceFloodLevel11, &ArtMaintenanceFloodLevel12,
+        &ArtMaintenanceFloodLevel13, &ArtMaintenanceFloodLevel14,
     };
-    for (unsigned i = 0; i < sizeof(buttons) / sizeof(buttons[0]); i++) {
-        int x = buttons[i].x;
-        fill(x - 3, 35, 7, 4, buttons[i].color);
-        fill(x - 2, 34, 5, 1, buttons[i].color);
-        fill(x - 2, 39, 5, 1, SCENE_SHADOW);
-        pixel(x - 2, 35, RGB(235, 220, 177));
-        if (focused == buttons[i].id) focus_feature_box(buttons[i].id, x - 6, 31, 13, 12, 3);
-    }
-}
-
-static void draw_maintenance_water(unsigned focused) {
     unsigned level = z_global(ZORK1_MAINTENANCE_WATER_LEVEL);
-    if (level == 0 || level > 14) return;
-    int surface = 89 - 3 * level;
-    tint_rect(0, surface, SCREEN_W, 91 - surface, RGB(49, 104, 112), 8);
-    tint_rect(0, surface, SCREEN_W, 1, RGB(130, 172, 170), 9);
-    for (int y = surface + 3; y < 90; y += 5) {
-        tint_rect(17 + (y & 7) * 3, y, 80, 1, RGB(163, 193, 177), 5);
-        tint_rect(140 - (y & 7) * 2, y + 1, 65, 1, RGB(163, 193, 177), 5);
-    }
-    if (surface > 53) {
-        tint_rect(187, 51, 3, surface - 51, RGB(125, 186, 188), 7);
-        if (focused == ZORK1_LEAK) focus_feature_box(ZORK1_LEAK, 184, 49, 9, surface - 47, 2);
-    }
+    if (level == 0 || level > sizeof(levels) / sizeof(*levels)) return;
+    int surface = 89 - 3 * (int)level;
+    draw_scene_film_over(levels[level - 1], background, 16);
+    // The leak is above the water until the room is over half full.
+    if (surface > 53 && focused == ZORK1_LEAK) focus_feature_box(ZORK1_LEAK, 184, 49, 9, surface - 47, 2);
 }
 
 static void draw_zork1_boat_pov(unsigned room, const Targets *targets, unsigned focused) {
@@ -243,11 +216,10 @@ static void draw_thief_gear(ScenePoint at, const Targets *targets, unsigned focu
 static bool zork1_scenery(unsigned room, const Color *background, const Targets *targets, unsigned focused) {
     (void)background;
     if (room == ZORK1_CELLAR) draw_cellar_chute(focused);
-    if (room == ZORK1_TORCH_ROOM && z_global(ZORK1_DOME_ROPE_TIED)) draw_hanging_rope(113, 15, 44);
+    if (room == ZORK1_TORCH_ROOM && z_global(ZORK1_DOME_ROPE_TIED)) draw_scene_film(&ArtTorchRoomRopeTied, 16);
     if (room == ZORK1_GRATING_CLEARING || room == ZORK1_GRATING_ROOM) draw_grating(room, targets, focused);
     if (room == ZORK1_SHAFT_ROOM || room == ZORK1_DRAFTY_ROOM) draw_shaft_chain(room);
     if (room == ZORK1_DAM) draw_dam_indicator(focused);
-    if (room == ZORK1_MAINTENANCE_ROOM) draw_maintenance_buttons(focused);
     return false;
 }
 
@@ -263,9 +235,8 @@ static void zork1_figure_gear(unsigned object, unsigned room, ScenePoint at, con
 }
 
 static void zork1_props(unsigned room, const Color *background, const Targets *targets, unsigned focused) {
-    (void)background;
     if (room == ZORK1_LIVING_ROOM) draw_zork1_trophy_case(targets, focused);
-    if (room == ZORK1_MAINTENANCE_ROOM) draw_maintenance_water(focused);
+    if (room == ZORK1_MAINTENANCE_ROOM) draw_maintenance_water(background, focused);
     draw_zork1_boat_pov(room, targets, focused);
 }
 
@@ -423,7 +394,7 @@ static const RoomItem zork1_items[] = {
     ART(ZORK1_BAG_OF_COINS, CoinsBag),
     ART(ZORK1_BROWN_SACK, SackTied),
     VARIANT(ZORK1_EGG, EggJewelled, EggBrokenOpen, ITEM_WHEN_OPEN),
-    ART(ZORK1_SHAFT_BASKET, BasketWicker),
+    ART(ZORK1_SHAFT_BASKET, BasketHungWicker),
     ART(ZORK1_AIR_PUMP, PumpHandheld),
     ART(ZORK1_SCREWDRIVER, ScrewdriverFloor),
     ART(ZORK1_BROKEN_EGG, EggBrokenOpen),
@@ -480,7 +451,7 @@ static const ItemPlacement zork1_placements[] = {
     {ZORK1_UP_A_TREE, ZORK1_BIRDS_NEST, ZORK1_UP_A_TREE, {110, 78}, true, NULL},
     {ZORK1_UP_A_TREE, ZORK1_EGG, ZORK1_BIRDS_NEST, {110, 74}, false, NULL},
     {ZORK1_UP_A_TREE, ZORK1_BROKEN_EGG, ZORK1_BIRDS_NEST, {110, 74}, false, NULL},
-    {ZORK1_DOME_ROOM, ZORK1_ROPE, ZORK1_DOME_ROOM, {113, 86}, false, &ArtRopeHanging},
+    {ZORK1_DOME_ROOM, ZORK1_ROPE, ZORK1_DOME_ROOM, {113, 87}, false, &ArtDomeRopeTied},
     {ZORK1_TORCH_ROOM, ZORK1_TORCH, ZORK1_PEDESTAL, {123, 59}, false, NULL},
     {ZORK1_SANDY_BEACH, ZORK1_MAGIC_BOAT, ZORK1_SANDY_BEACH, {145, 85}, true, NULL},
     {ZORK1_SANDY_BEACH, ZORK1_SHOVEL, ZORK1_SANDY_BEACH, {185, 73}, true, NULL},
@@ -537,9 +508,9 @@ static const ItemPlacement zork1_placements[] = {
     {ZORK1_MAINTENANCE_ROOM, ZORK1_TUBE, ZORK1_MAINTENANCE_ROOM, {163, 79}, false, NULL},
     {ZORK1_MAINTENANCE_ROOM, ZORK1_TOOL_CHESTS, ZORK1_MAINTENANCE_ROOM, {35, 75}, true, NULL},
     {ZORK1_EGYPTIAN_ROOM, ZORK1_COFFIN, ZORK1_EGYPTIAN_ROOM, {120, 78}, true, NULL},
-    {ZORK1_SHAFT_ROOM, ZORK1_SHAFT_BASKET, ZORK1_SHAFT_ROOM, {76, 81}, false, NULL},
+    {ZORK1_SHAFT_ROOM, ZORK1_SHAFT_BASKET, ZORK1_SHAFT_ROOM, {76, 86}, false, NULL},
     {ZORK1_DRAFTY_ROOM, ZORK1_SHAFT_BASKET, ZORK1_DRAFTY_ROOM, {119, 82}, true, NULL},
-    {ZORK1_DAM, ZORK1_BOLT, ZORK1_DAM, {120, 70}, false, NULL},
+    {ZORK1_DAM, ZORK1_BOLT, ZORK1_DAM, {120, 79}, false, NULL},
     {ZORK1_ATLANTIS_ROOM, ZORK1_CRYSTAL_TRIDENT, ZORK1_ATLANTIS_ROOM, {57, 88}, true, NULL},
     {ZORK1_RAINBOW_END, ZORK1_POT_OF_GOLD, ZORK1_RAINBOW_END, {95, 82}, true, NULL},
     {ZORK1_TROLL_ROOM, ZORK1_BLOODY_AXE, ZORK1_TROLL_ROOM, {97, 84}, true, NULL},
@@ -673,6 +644,10 @@ static const RoomAnchor zork1_anchors[] = {
     // The troll holds this axe in some states; its floor sprite is framed by
     // the ordinary item renderer once the story drops it into the room.
     {ZORK1_TROLL_ROOM, ZORK1_BLOODY_AXE, 100, 54, 16, 18},
+    {ZORK1_MAINTENANCE_ROOM, ZORK1_BLUE_BUTTON, 93, 31, 13, 12},
+    {ZORK1_MAINTENANCE_ROOM, ZORK1_YELLOW_BUTTON, 113, 31, 13, 12},
+    {ZORK1_MAINTENANCE_ROOM, ZORK1_BROWN_BUTTON, 133, 31, 13, 12},
+    {ZORK1_MAINTENANCE_ROOM, ZORK1_RED_BUTTON, 154, 31, 13, 12},
     {ZORK1_DAM, ZORK1_CONTROL_PANEL, 82, 51, 74, 31},
     {ZORK1_DAM, ZORK1_DAM_223, 64, 19, 112, 48},
     {ZORK1_DAM, ZORK1_WATER_6, 2, 28, 236, 30},

@@ -136,9 +136,18 @@ These findings were checked against the bundled story descriptions and current g
 
 | Screen and state | Evidence | Result |
 | --- | --- | --- |
-| Zork I 249 Drafty Room, basket lowered or raised | Story describes the shaft bottom, south passage, narrow east passage, chain and movable basket. The background retains space for the separate chain and basket layers. | Pass for story mapping and route replay. Emulator capture pending. |
-| Zork I 245 Shaft Room, basket at either end | The small floor shaft and painted winch align with the runtime chain. The global basket focus marks the shaft opening when the basket is below. | Pass in host-rendered focus review. Emulator capture pending. |
+| Zork I 249 Drafty Room, basket lowered or raised | Story describes the shaft bottom, south passage, narrow east passage, chain and movable basket. The background retains space for the separate chain and basket layers. | Pass for story mapping and route replay. Basket and chain redrawn and checked in mGBA on 2026-12-25. |
+| Zork I 245 Shaft Room, basket at either end | The small floor shaft and painted winch align with the runtime chain. The global basket focus marks the shaft opening when the basket is below. | Pass in host-rendered focus review. Basket and chain redrawn and checked in mGBA on 2026-12-25. |
 | Zork I 89 Machine Room, lid open and closed | The natural north passage remains fixed. The open image replaces the lid region. Machine and switch focus boxes follow the visible machine and red switch. | Pass in host-rendered focus review and route replay. Emulator capture pending. |
 | Zork I 8 and Zork III 15 Timber Room | Shared timber framing and a narrow west passage match both descriptions. Broken timber remains a separate item. | Pass for native crop and route replay. Emulator capture pending. |
 
 The host focus export uses `ZORK_FOCUS_REVIEW_DIR` with `build/transcript-replay-test`. The full test suite and ROM build were run after the revision.
+
+## Drawn overlay art — 2026-12-25
+
+| Check | Result |
+| --- | --- |
+| Story match, art and focus boxes for the rooms in the [drawn overlay art review](../docs/audits/drawn-overlay-art-review.md) | Pass |
+| Restored states on the rebuilt cartridge in mGBA | Pass |
+| Endings, dark crypt, cage and ladder exit played in mGBA | Pass |
+| Gallery screenshots of these rooms | Unchecked; they still show the earlier art |
