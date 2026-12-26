@@ -658,8 +658,8 @@ zork2-button-route.tsv	204	light match	182	230	2	2	dd673895	96126064	b42c43b2	21
 zork2-button-route.tsv	205	burn black string with match	182	230	2	2	f0c44df1	16cba048	13aa282f	62d1edab	1838a8ec
 zork2-button-route.tsv	206	north	143	230	2	10	dfb647f4	49b106f4	0d14739b	7f88345b	ac6aadc9
 zork2-button-route.tsv	207	south	182	230	2	2	265d3fc6	0799c19d	39c7c44d	e9b85538	b3251a69
-zork2-button-route.tsv	208	take gaudy crown	182	250	2	2	2e726b57	981d0e41	e3256567	528f0bd0	d1058d4d
-zork2-button-route.tsv	209	read card	182	250	2	2	eb68cd23	3051fb21	ceacc012	b5be4230	76203cdb
+zork2-button-route.tsv	208	take gaudy crown	182	250	2	2	2e726b57	981d0e41	d1ad4c10	c1e3a289	d1058d4d
+zork2-button-route.tsv	209	read card	182	250	2	2	eb68cd23	3051fb21	885e532c	f93c1105	76203cdb
 zork2-button-route.tsv	210	north	143	250	2	10	2a079acb	f4362c4d	3b0f2961	4995abbe	24d0388e
 zork2-button-route.tsv	211	enter basket	143	250	2	10	7b3e03e1	15a7b4ca	cb70a06a	76f647d4	dca5e8db
 zork2-button-route.tsv	212	untie braided wire	143	250	2	10	c1143dd3	3deca07d	21decff7	eb3590e3	4f11f7f4
@@ -1762,8 +1762,8 @@ zork2-alternate-button-route.tsv	205	light match	182	230	2	2	dd673895	3520f252	b
 zork2-alternate-button-route.tsv	206	burn black string with match	182	230	2	2	f0c44df1	796c6fd2	13aa282f	62d1edab	1838a8ec
 zork2-alternate-button-route.tsv	207	north	143	230	2	10	dfb647f4	f761c5c2	0d14739b	7f88345b	ac6aadc9
 zork2-alternate-button-route.tsv	208	south	182	230	2	2	265d3fc6	07d28b1f	39c7c44d	e9b85538	b3251a69
-zork2-alternate-button-route.tsv	209	take gaudy crown	182	250	2	2	2e726b57	031f434f	e3256567	528f0bd0	d1058d4d
-zork2-alternate-button-route.tsv	210	read card	182	250	2	2	eb68cd23	ffbf8ff7	ceacc012	b5be4230	76203cdb
+zork2-alternate-button-route.tsv	209	take gaudy crown	182	250	2	2	2e726b57	031f434f	d1ad4c10	c1e3a289	d1058d4d
+zork2-alternate-button-route.tsv	210	read card	182	250	2	2	eb68cd23	ffbf8ff7	885e532c	f93c1105	76203cdb
 zork2-alternate-button-route.tsv	211	north	143	250	2	10	2a079acb	0f1c86ab	3b0f2961	4995abbe	24d0388e
 zork2-alternate-button-route.tsv	212	enter basket	143	250	2	10	7b3e03e1	342066bc	cb70a06a	76f647d4	dca5e8db
 zork2-alternate-button-route.tsv	213	untie braided wire	143	250	2	10	c1143dd3	c27288ef	21decff7	eb3590e3	4f11f7f4
