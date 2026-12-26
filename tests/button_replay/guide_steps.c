@@ -1,6 +1,6 @@
 // Next steps for the less obvious goals across the trilogy. Each row keeps its
 // original wording, or names a new goal without solving it, and the guide
-// question it opens gives the specific answer as its second clue.
+// question it opens gives the specific answer as its last clue.
 
 #include "button_replay.h"
 #include "story/zork1/ids.h"
@@ -9,8 +9,8 @@
 
 enum { SEEN_LIMIT = 96 };
 
-// What a step said, and the second clue of the guide question it opens.
-static struct { const char *text, *second; } seen_steps[SEEN_LIMIT];
+// What a step said, and the last clue of the guide question it opens.
+static struct { const char *text, *last; } seen_steps[SEEN_LIMIT];
 static unsigned seen_count;
 
 static void note_offered(void) {
@@ -24,7 +24,7 @@ static void note_offered(void) {
             require(seen_count < SEEN_LIMIT, "too many Next steps to track");
             const HintEntry *hint = next_step_hint(here.chapter, &list.items[i]);
             seen_steps[seen_count].text = list.items[i].text;
-            seen_steps[seen_count++].second = hint && hint->count > 1 ? hint->clues[1] : NULL;
+            seen_steps[seen_count++].last = hint && hint->count > 1 ? hint->clues[hint->count - 1] : NULL;
         }
     }
 }
@@ -64,8 +64,8 @@ static void play_route_noting(unsigned game, const char *route, unsigned seed) {
     fclose(file);
 }
 
-// A step the route must show, and how its question's second clue begins (NULL to skip).
-typedef struct { const char *text, *second; } RouteStep;
+// A step the route must show, and how its question's last clue begins (NULL to skip).
+typedef struct { const char *text, *last; } RouteStep;
 
 static void require_offered(const RouteStep *steps, unsigned count) {
     for (unsigned i = 0; i < count; i++) {
@@ -75,10 +75,10 @@ static void require_offered(const RouteStep *steps, unsigned count) {
             fprintf(stderr, "%s: Next steps never offered \"%s\"\n", fixture, steps[i].text);
             exit(EXIT_FAILURE);
         }
-        const char *second = seen_steps[j].second;
-        if (steps[i].second && (!second || strncmp(second, steps[i].second, strlen(steps[i].second)))) {
-            fprintf(stderr, "%s: \"%s\" opens a question whose second clue is \"%s\"\n", fixture, steps[i].text,
-                    second ? second : "(none)");
+        const char *last = seen_steps[j].last;
+        if (steps[i].last && (!last || strncmp(last, steps[i].last, strlen(steps[i].last)))) {
+            fprintf(stderr, "%s: \"%s\" opens a question whose last clue is \"%s\"\n", fixture, steps[i].text,
+                    last ? last : "(none)");
             exit(EXIT_FAILURE);
         }
     }
@@ -87,11 +87,11 @@ static void require_offered(const RouteStep *steps, unsigned count) {
 #define STEPS(list) list, sizeof list / sizeof *list
 
 static const RouteStep zork1_route_steps[] = {
-    {"Find someone skilled enough to open the jeweled egg.", "Take the egg out of its nest"},
+    {"Find someone skilled enough to open the jeweled egg.", "Only the thief can open the egg"},
     {"Find a way to open the gates of the dam.", "Push the yellow button"},
     {"See what draining the reservoir uncovers.", NULL},
     {"Find a way past the spirits at the Entrance to Hades.", "Bring the bell, candles"},
-    {"Find a way to cross Aragain Falls.", "Bring the sceptre to the End of Rainbow"},
+    {"Find a way to cross Aragain Falls.", "Raise or wave the sceptre"},
     {"Find a way back up with your treasure.", "Climb the chimney in the Studio"},
     {"Find a way out of the Temple area with the coffin.", "Pray at the Altar"},
     {"Think about your flame before you go any lower.", NULL},
@@ -103,13 +103,14 @@ static const RouteStep zork1_route_steps[] = {
 };
 
 static const RouteStep zork2_route_steps[] = {
-    {"Find the way through the Oddly-angled Rooms.", "Start in the room where the club lies"},
+    {"Find the way through the Oddly-angled Rooms.", "The solution is to walk"},
     {"See where the new passage in the Oddly-angled Rooms leads.", NULL},
-    {"Search the Crypt for a way onward.", "Choose Room actions, then Score."},
+    {"Search the Crypt for a way onward.", "Bring the grue repellent"},
     {"Find a way into the bank's vault.", "Go north from the Chairman's Office"},
     {"Find a way out of the bank with the treasures.", "In the Depository, drop the treasures"},
     {"Find a way through the locked door in the Tiny Room.", "Slide the place mat under the door"},
     {"Find a way past the dragon in the Dragon Room.", "Attack the dragon, then go south"},
+    {"Follow the princess before she gets away.", "Follow the princess to the Gazebo"},
     {"Find a way to open the box in the Dusty Room.", "Put the brick from the Marble Hall"},
     {"Leave the Dusty Room now, before the brick explodes.", "Put the brick from the Marble Hall"},
     {"Take the crown and leave quickly, before the room collapses.", "Put the brick from the Marble Hall"},
@@ -171,7 +172,7 @@ static void check_manhole_after_quake(void) {
             "guidance still sent the player down the manhole after the earthquake");
 }
 
-// The wrong cell keeps the original goal, and its question's second clue says which cell leads on.
+// The wrong cell keeps the original goal, and its question's last clue says which cell leads on.
 static void check_wrong_cell(void) {
     replay_route_commands(2, "tests/fixtures/zork3-button-route.tsv", 15, "turn dial to 4", 1);
     fixture = "Zork III wrong prison cell";
