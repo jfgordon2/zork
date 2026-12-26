@@ -3,6 +3,8 @@
 local root=assert(galleryCaptureRoot,'Set galleryCaptureRoot before loading capture-gallery.lua')
 local gallery=root..'/qa/mgba-room-gallery/'
 local vm=dofile(root..'/build/mgba-room-captures/read-state.lua')
+-- From the Screen enum in src/ui/ui_state.h; update it if the enum changes.
+local PATHS=15
 assert(roomCapturePlan,'Load build/mgba-room-captures/plan.lua before this script')
 
 local first=galleryCaptureStart or 1
@@ -14,9 +16,10 @@ report:flush()
 
 local cursor=first-1
 local record,phase,elapsed,pauseFrames,keys,routeStep
--- The game polls keys once per main-loop pass, after it finishes drawing. Room changes
--- land in RAM before the redraw, so a capture also waits for two fresh polls.
-local polls,settlePolls=0,0
+-- Room changes land in RAM before the redraw, so a capture also waits for the main loop
+-- to start three more passes; each one begins after the last has finished drawing. Key
+-- reads can't count passes, because an interrupt reads the keys too.
+local passes,settlePasses,lastPass=0,0,nil
 local captured,failed=0,0
 local done=false
 
@@ -69,12 +72,15 @@ local function startNext()
 end
 
 callbacks:add('keysRead',function()
-  polls=polls+1
   if not done then emu:setKeys(keys or 0) end
 end)
 
 callbacks:add('frame',function()
   if done then return end
+  -- Control tips would cover the art. A reset reloads the setting, so keep it off.
+  vm.hide_tips()
+  local pass=vm.passes()
+  if pass~=lastPass then passes=passes+1;lastPass=pass end
   if not phase then startNext();return end
   if pauseFrames and pauseFrames>0 then
     pauseFrames=pauseFrames-1
@@ -83,7 +89,9 @@ callbacks:add('frame',function()
     return
   end
   if phase=='settle' then
-    if polls<settlePolls then return end
+    -- "Game restored." and award notices cover the art for a moment.
+    if vm.notice()>0 then settlePasses=passes+3 end
+    if passes<settlePasses then return end
     emu:screenshot(record.out)
     console:log('GALLERY captured '..record.label..' room='..vm.room())
     finishRecord('captured',vm.room())
@@ -97,7 +105,7 @@ callbacks:add('frame',function()
     if record.capture_view=='bag' then
       phase='open-bag';elapsed=0;keys=0
     else
-      phase='settle';elapsed=0;pauseFrames=24;keys=0;settlePolls=polls+2
+      phase='settle';elapsed=0;pauseFrames=24;keys=0;settlePasses=passes+3
     end
     console:log('GALLERY ready '..record.label..' chapter='..chapter..' room='..room)
   end
@@ -115,9 +123,9 @@ callbacks:add('frame',function()
     else
       ready()
     end
-  elseif phase=='route-open' and screen==16 then
+  elseif phase=='route-open' and screen==PATHS then
     phase='route-select';elapsed=0;keys=0
-  elseif phase=='route-select' and screen~=16 then
+  elseif phase=='route-select' and screen~=PATHS then
     phase='route-await';elapsed=0;keys=0
   elseif phase=='route-await' and idle and room==step.room then
     routeStep=routeStep+1
@@ -126,7 +134,7 @@ callbacks:add('frame',function()
     finishRecord('route-mismatch',room)
     return
   elseif phase=='open-bag' and screen==3 then
-    phase='settle';elapsed=0;pauseFrames=24;keys=0;settlePolls=polls+2
+    phase='settle';elapsed=0;pauseFrames=24;keys=0;settlePasses=passes+3
     console:log('GALLERY bag ready '..record.label)
   elseif phase=='continue-save' and idle and elapsed>180 then
     finishRecord('room-mismatch',room)

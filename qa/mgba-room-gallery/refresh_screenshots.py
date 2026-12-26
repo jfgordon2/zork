@@ -98,11 +98,15 @@ def finalize() -> int:
         )
         return 2
 
-    shutil.copyfile(report, GALLERY / 'capture-results.csv')
+    # Keep the report's time: the finalizer lets a targeted run made after it win.
+    shutil.copy2(report, GALLERY / 'capture-results.csv')
     run([sys.executable, str(FINALIZER)])
-    captured = sum(result['status'] == 'captured' for result in results)
-    failed = len(results) - captured
-    print(f'Gallery refreshed: {captured}/{len(results)} screenshots captured; {failed} failed.')
+    # The manifest counts the endings, which only capture-z3-ui-refresh.lua can reach.
+    with (GALLERY / 'manifest.csv').open(newline='') as stream:
+        statuses = [row['capture_status'] for row in csv.DictReader(stream)]
+    captured = statuses.count('captured')
+    failed = len(statuses) - captured
+    print(f'Gallery refreshed: {captured}/{len(statuses)} screenshots captured; {failed} failed.')
     return 0 if failed == 0 else 1
 
 

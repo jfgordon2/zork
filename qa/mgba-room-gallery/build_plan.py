@@ -567,37 +567,60 @@ for row in rows:
         row['chapter'], row['room_id'], lua_string(save), lua_string(output), lua_string(label),
         lua_string('room' if row.get('capture_view') == 'route' else row.get('capture_view', 'room')), route))
 lua.append('}')
-(ROOT / 'build' / 'mgba-room-captures' / 'plan.lua').write_text('\n'.join(lua) + '\n')
+captures = ROOT / 'build' / 'mgba-room-captures'
+captures.mkdir(parents=True, exist_ok=True)
+(captures / 'plan.lua').write_text('\n'.join(lua) + '\n')
 
 # Generate the mGBA RAM reader from the current linker's symbols. Hard-coded
 # addresses drift as the C globals change and can falsely verify screenshots
-# from a previous room while displaying the expected label.
+# from a previous room while displaying the expected label. Most of the state
+# lives in the structs of src/ui/ui_state.h, so each value is a symbol plus the
+# field's byte offset in the ARM build; update these if the structs change.
+LIVE_STATE = {
+    'screen': ('nav', 0),
+    'selected': ('nav', 4),
+    'chapter': ('here', 0),
+    'room_object': ('here', 4),
+    'busy': ('status', 0),
+    'passes': ('entropy_state', 0),
+    'save_notice': ('save_notice_frames', 0),
+    'award_notice': ('award_notice_frames', 0),
+    'tips': ('preferences', 0),
+    'path_count': ('path_count', 0),
+    'path_options': ('path_options', 0),
+}
 elf = ROOT / 'build' / 'trilogy.elf'
 nm = os.environ.get('NM', os.environ.get('CROSS', 'arm-none-eabi-') + 'nm')
 symbol_output = subprocess.check_output([nm, '-n', str(elf)], text=True)
+required = {symbol for symbol, _ in LIVE_STATE.values()}
 symbols = {}
 for line in symbol_output.splitlines():
     fields = line.split()
-    if len(fields) >= 3 and fields[-1] in {'busy', 'chapter', 'room_object', 'screen', 'selected',
-                                           'path_count', 'path_options'}:
+    if len(fields) >= 3 and fields[-1] in required:
         symbols[fields[-1]] = int(fields[0], 16)
-required = {'busy', 'chapter', 'room_object', 'screen', 'selected', 'path_count', 'path_options'}
 missing_symbols = required - symbols.keys()
 if missing_symbols:
     raise RuntimeError(f'missing live-state symbols in {elf}: {sorted(missing_symbols)}')
+address = {name: symbols[symbol] + offset for name, (symbol, offset) in LIVE_STATE.items()}
 read_state = [
     '-- Generated from build/trilogy.elf by build_plan.py; keep addresses in sync with the ROM.',
     'return {',
-    f'  screen=function() return emu:read8(0x{symbols["screen"]:08x}) end,',
-    f'  chapter=function() return emu:read32(0x{symbols["chapter"]:08x}) end,',
-    f'  selected=function() return emu:read32(0x{symbols["selected"]:08x}) end,',
-    f'  busy=function() return emu:read8(0x{symbols["busy"]:08x}) end,',
-    f'  room=function() return emu:read32(0x{symbols["room_object"]:08x}) end,',
-    f'  path_count=function() return emu:read32(0x{symbols["path_count"]:08x}) end,',
-    f'  path=function(i) return emu:read8(0x{symbols["path_options"]:08x} + i) end,',
+    f'  screen=function() return emu:read8(0x{address["screen"]:08x}) end,',
+    f'  chapter=function() return emu:read32(0x{address["chapter"]:08x}) end,',
+    f'  selected=function() return emu:read32(0x{address["selected"]:08x}) end,',
+    f'  busy=function() return emu:read8(0x{address["busy"]:08x}) end,',
+    f'  room=function() return emu:read32(0x{address["room_object"]:08x}) end,',
+    f'  passes=function() return emu:read32(0x{address["passes"]:08x}) end,',
+    f'  notice=function() return emu:read32(0x{address["save_notice"]:08x}) + '
+    f'emu:read32(0x{address["award_notice"]:08x}) end,',
+    # TIPS_OFF in src/ui/control_tips.c, the pause menu's own switch.
+    f'  hide_tips=function() emu:write32(0x{address["tips"]:08x}, '
+    f'emu:read32(0x{address["tips"]:08x}) | 0x800000) end,',
+    f'  path_count=function() return emu:read32(0x{address["path_count"]:08x}) end,',
+    f'  path=function(i) return emu:read8(0x{address["path_options"]:08x} + i) end,',
     '}',
 ]
-(ROOT / 'build' / 'mgba-room-captures' / 'read-state.lua').write_text('\n'.join(read_state) + '\n')
+(captures / 'read-state.lua').write_text('\n'.join(read_state) + '\n')
 
 print(f'Generated {len(rows)} capture records:')
 for cfg in chapters:
