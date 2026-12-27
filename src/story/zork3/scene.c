@@ -68,8 +68,10 @@ const Color *zork3_scene(const char *room) {
     if (here == ZORK3_WEST_SHORE) return art_z3_west_shore;
     if (here == ZORK3_SOUTH_SHORE) return art_z3_south_shore;
     if (here == ZORK3_AQUEDUCT) return art_z3_aqueduct;
-    if (here == ZORK3_HIGH_ARCH) return art_z3_high_arch;
-    if (here == ZORK3_WATER_SLIDE) return art_z3_water_slide;
+    if (here == ZORK3_HIGH_ARCH)
+        return z_global(ZORK3_AQUEDUCT_LINK_OPEN) ? art_z3_high_arch : art_z3_high_arch_broken;
+    if (here == ZORK3_WATER_SLIDE)
+        return z_global(ZORK3_AQUEDUCT_LINK_OPEN) ? art_z3_water_slide : art_z3_water_slide_broken;
     if (here == ZORK3_DAMP_PASSAGE) return art_z3_damp_passage;
     if (here == ZORK3_AQUEDUCT_VIEW) return art_z3_aqueduct_view;
     if (here == ZORK3_SCENIC_VISTA) return art_z3_scenic_vista;

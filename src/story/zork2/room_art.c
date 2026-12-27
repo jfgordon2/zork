@@ -137,7 +137,7 @@ static void draw_zork2_bucket(unsigned room, const Targets *targets, unsigned fo
     if (z_parent(ZORK2_PLAYER) == ZORK2_BUCKET) {
         const SceneSprite *rim = &ArtBucketPovRim;
         draw_room_item(ZORK2_BUCKET, rim, item_bounds(rim, (ScenePoint){120, 90}), false, focused == ZORK2_BUCKET);
-        draw_vehicle_contents(52, targets, focused, (ScenePoint){65, 81}, 22, 6, 18, 11);
+        draw_cargo_aboard(1, ZORK2_BUCKET, ZORK2_WATER_186, targets, focused, 120, 140);
         if (z_parent(ZORK2_WATER_186) == ZORK2_BUCKET) {
             draw_scene_film(&ArtBucketWaterPov, 16);
             if (focused == ZORK2_WATER_186) focus_scene_film(ZORK2_WATER_186, &ArtBucketWaterPov, 2);
@@ -191,7 +191,7 @@ static void draw_zork2_balloon(unsigned room, const Color *background, const Tar
                               canopy.height - clipped_rows + 1, 3);
     } else if (aboard) {
         const SceneSprite *bag = &ArtBalloonClothBagDeflated;
-        draw_room_item(ZORK2_CLOTH_BAG, bag, item_bounds(bag, (ScenePoint){90, 87}), false, focused == ZORK2_CLOTH_BAG);
+        draw_room_item(ZORK2_CLOTH_BAG, bag, item_bounds(bag, (ScenePoint){64, 89}), false, focused == ZORK2_CLOTH_BAG);
     } else if (focused == ZORK2_BALLOON || focused == ZORK2_CLOTH_BAG) {
         if (inflated && focused == ZORK2_CLOTH_BAG)
             focus_feature_box(ZORK2_CLOTH_BAG, bounds.x - 1, bounds.y - 1, bounds.width + 2, bounds.height - 19, 3);
@@ -203,7 +203,8 @@ static void draw_zork2_balloon(unsigned room, const Color *background, const Tar
             focus_feature_box(ZORK2_BALLOON, bounds.x - 1, bounds.y - 1, 26, bounds.height + 2, 3);
     }
     if (aboard) {
-        draw_vehicle_contents(169, targets, focused, (ScenePoint){62, 76}, 20, 6, 17, 10);
+        // Leave room for the burner, and for the bag while it lies in the basket.
+        draw_cargo_aboard(1, ZORK2_BALLOON, 0, targets, focused, inflated ? 106 : 122, inflated ? 104 : 74);
     } else draw_vehicle_contents(169, targets, focused, (ScenePoint){at.x - 6, 82}, 5, 3, 4, 4);
     int burner_x = aboard ? 173 : at.x, burner_y = aboard ? 78 : 81;
     if (z_parent(ZORK2_NEWSPAPER) == ZORK2_RECEPTACLE && in_scene(targets, ZORK2_NEWSPAPER)) {
@@ -250,7 +251,7 @@ static void draw_zork2_cage(void) {
 
 // Both views use the same shield plate and hinged cover. The frame and leaf
 // are assembled from shared artwork in tools/build_oak_door.py.
-static void draw_z2_oak_door_hardware(unsigned room, unsigned focused) {
+static void draw_z2_oak_door_hardware(unsigned room, const Targets *targets, unsigned focused) {
     bool tiny = room == ZORK2_TINY_ROOM;
     bool open = z_attr(ZORK2_OAK_DOOR, ATTR_OPEN);
     unsigned lid = tiny ? ZORK2_METAL_LID_112 : ZORK2_METAL_LID_109;
@@ -260,6 +261,12 @@ static void draw_z2_oak_door_hardware(unsigned room, unsigned focused) {
     draw_masked_pixels(x, y, oak_plate.width, oak_plate.height, oak_plate.pixels, !tiny);
     const SceneSprite *cover = lid_open ? &oak_lid_up : &oak_lid;
     draw_masked_pixels(x, lid_open ? y - 8 : y, cover->width, cover->height, cover->pixels, !tiny);
+    // The key stands out from the lock, in front of its plate.
+    if (!tiny && in_scene(targets, ZORK2_RUSTY_IRON_KEY) && z_parent(ZORK2_RUSTY_IRON_KEY) == ZORK2_KEYHOLE_108) {
+        const SceneSprite *key = &ArtRustyKeyInserted;
+        draw_room_item(ZORK2_RUSTY_IRON_KEY, key, item_bounds(key, (ScenePoint){102, 66}), false,
+                       focused == ZORK2_RUSTY_IRON_KEY);
+    }
     if (focused == ZORK2_OAK_DOOR) {
         if (tiny) focus_feature_box(focused, open ? 163 : 141, 23, open ? 15 : 37, 62, 3);
         else focus_feature_box(focused, open ? 38 : 63, open ? 16 : 23, open ? 25 : 36, open ? 75 : 62, 3);
@@ -315,7 +322,7 @@ static void draw_zork2_cues(unsigned room, const Color *background, const Target
                            collar->pixels + front * width, false);
         if (focused == ZORK2_DOG_COLLAR) focus_feature_box(ZORK2_DOG_COLLAR, x, y, width, height, 3);
     }
-    if (room == ZORK2_TINY_ROOM || room == ZORK2_DREARY_ROOM) draw_z2_oak_door_hardware(room, focused);
+    if (room == ZORK2_TINY_ROOM || room == ZORK2_DREARY_ROOM) draw_z2_oak_door_hardware(room, targets, focused);
     if (room == ZORK2_ODDLY_ANGLED_ROOM_202 || room == ZORK2_ODDLY_ANGLED_ROOM_121 ||
         room == ZORK2_ODDLY_ANGLED_ROOM_242 || room == ZORK2_ODDLY_ANGLED_ROOM_75 ||
         room == ZORK2_ODDLY_ANGLED_ROOM_95 || room == ZORK2_ODDLY_ANGLED_ROOM_142 ||
@@ -412,6 +419,22 @@ static void zork2_figure_gear(unsigned object, unsigned room, ScenePoint at, con
         draw_ford_waterline(at);
         return;
     }
+    if (object == ZORK2_WIZARD) {
+        // The wand is held in his raised hand and turns with him.
+        const SceneSprite *wand = item_pose(1, ZORK2_WAND), *pose = &ArtWizardEncounter;
+        if (!wand || z_parent(ZORK2_WAND) != ZORK2_WIZARD || !in_scene(targets, ZORK2_WAND)) return;
+        enum { HOVER = 13, HAND_X = 22, HAND_Y = 11 };
+        int top = at.y - HOVER - pose->height;
+        if (top < 17) top = 17;
+        bool mirrored = at.x > 129;
+        int left = at.x - pose->width / 2 + (mirrored ? pose->width - HAND_X - wand->width : HAND_X);
+        draw_masked_pixels(left, top + HAND_Y, wand->width, wand->height, wand->pixels, mirrored);
+        if (focused == ZORK2_WAND) {
+            report_focused(focused, left, top + HAND_Y, wand->width, wand->height);
+            corners(focused, left - 1, top + HAND_Y - 1, wand->width + 2, wand->height + 2, 3);
+        }
+        return;
+    }
     if (object != ZORK2_UNICORN_26) return;
     // The ribbon follows the unicorn's neck, and the key hangs from it until
     // removed. Both positions follow the smaller gazebo pose as well.
@@ -428,12 +451,6 @@ static void zork2_figure_gear(unsigned object, unsigned room, ScenePoint at, con
 }
 
 static void zork2_props(unsigned room, const Color *background, const Targets *targets, unsigned focused) {
-    if (in_scene(targets, ZORK2_WIZARD) && z_parent(ZORK2_WIZARD) == room &&
-        z_parent(ZORK2_WAND) == ZORK2_WIZARD) {
-        const SceneSprite *wand = item_pose(1, ZORK2_WAND);
-        if (wand)
-            draw_room_item(ZORK2_WAND, wand, item_bounds(wand, (ScenePoint){184, 47}), false, focused == ZORK2_WAND);
-    }
     draw_zork2_cues(room, background, targets, focused);
 }
 
@@ -506,6 +523,9 @@ static ItemPlace zork2_place_item(unsigned room, unsigned object, const Targets 
     (void)targets;
     (void)reserved;
     if ((object == ZORK2_BANK_PORTRAIT || object == ZORK2_SAPPHIRE_SPHERE) && story_touched(1, object))
+        return PLACE_ELSEWHERE;
+    // A cake set down beside the full pool lies on the bank.
+    if (object == ZORK2_RED_CAKE && room == ZORK2_POOL_ROOM && z_parent(ZORK2_POOL_OF_TEARS) == room)
         return PLACE_ELSEWHERE;
     // The story marks the mat not-described only while it is slid under the door.
     if (room == ZORK2_TINY_ROOM && object == ZORK2_PLACE_MAT && !z_attr(object, ATTR_NO_DESCRIPTION))
@@ -590,7 +610,7 @@ static const RoomItem zork2_items[] = {
 static const ItemPlacement zork2_placements[] = {
     {ZORK2_INSIDE_THE_BARROW, ZORK2_LAMP, ZORK2_INSIDE_THE_BARROW, {80, 82}, true, NULL},
     {ZORK2_INSIDE_THE_BARROW, ZORK2_SWORD, ZORK2_INSIDE_THE_BARROW, {146, 85}, true, NULL},
-    {ZORK2_DREARY_ROOM, ZORK2_RUSTY_IRON_KEY, ZORK2_KEYHOLE_108, {96, 58}, false, NULL},
+    {ZORK2_DREARY_ROOM, ZORK2_RUSTY_IRON_KEY, ZORK2_KEYHOLE_108, {102, 66}, false, &ArtRustyKeyInserted},
     {ZORK2_NARROW_LEDGE, ZORK2_ZORKMID_COIN, ZORK2_NARROW_LEDGE, {38, 72}, true, &ArtCoinLedge},
     {ZORK2_BANK_SMALL_ROOM, ZORK2_SAFETY_DEPOSIT_BOX, ZORK2_GNOME_OF_ZURICH, {153, 82}, true, NULL},
     {ZORK2_GAZEBO_16, ZORK2_PLACE_MAT, ZORK2_TABLE_178, {63, 63}, false, &ArtPlaceMatTable},
@@ -614,7 +634,6 @@ static const ItemPlacement zork2_placements[] = {
     {ZORK2_TEA_ROOM, ZORK2_GREEN_CAKE, ZORK2_OBLONG_TABLE, {81, 59}, true, NULL},
     {ZORK2_TEA_ROOM, ZORK2_BLUE_CAKE, ZORK2_OBLONG_TABLE, {107, 61}, true, NULL},
     {ZORK2_POOL_ROOM, ZORK2_RED_CAKE, ZORK2_POOL_ROOM, {74, 86}, true, NULL},
-    {ZORK2_POOL_ROOM, ZORK2_ORANGE_CAKE, ZORK2_POOL_ROOM, {174, 86}, true, NULL},
     {ZORK2_TEA_ROOM, ZORK2_ORANGE_CAKE, ZORK2_OBLONG_TABLE, {134, 61}, true, NULL},
     {ZORK2_TEA_ROOM, ZORK2_RED_CAKE, ZORK2_OBLONG_TABLE, {158, 59}, true, NULL},
     {ZORK2_WORKROOM, ZORK2_RUBY_STAND, ZORK2_WORKBENCH, {78, 63}, true, NULL},

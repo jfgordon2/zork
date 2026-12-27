@@ -400,6 +400,25 @@ for room_id, title, scene, name, log in [
         'dark': 0, 'capture_status': 'pending checkpoint replay',
     })
 
+# Lasting changes the winning routes never leave behind. route_saves.c plays each one to the
+# story's own change and saves it as checkpoints/zork-<n>-state-<name>.sav.
+for game_no, room_id, title, scene, name in [
+    (1, 52, 'Mirror Room · mirror smashed', 'z1_mirror_broken', 'mirror-broken-north'),
+    (1, 110, 'Mirror Room · mirror smashed', 'z1_mirror_broken', 'mirror-broken-south'),
+    (3, 163, 'Water Slide · aqueduct broken by the earthquake', 'z3_water_slide_broken', 'water-slide-broken'),
+    (3, 182, 'High Arch · broken by the earthquake', 'z3_high_arch_broken', 'high-arch-broken'),
+]:
+    cfg = chapters[game_no - 1]
+    checkpoint = f'qa/mgba-room-gallery/checkpoints/zork-{game_no}-state-{name}'
+    rows.append({
+        'game': cfg['name'], 'kind': 'story state', 'chapter': cfg['chapter'],
+        'room_id': room_id, 'title': title, 'scene': scene,
+        'save_file': f'{checkpoint}.sav',
+        'screenshot': f"{cfg['slug']}/states/{name}.png",
+        'trace_log': f'{checkpoint}.txt',
+        'dark': 0, 'capture_status': 'pending checkpoint replay',
+    })
+
 # The frozen Ice Room is reachable before the dragon melts its glacier, but
 # there is no SRAM save at that branch. Capture it by replaying the traced
 # North -> Down route from room 206 in mGBA: capture-gallery.lua restores the

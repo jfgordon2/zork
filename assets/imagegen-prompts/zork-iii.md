@@ -141,6 +141,14 @@ These prompts were reconstructed from the production PNGs and bundled Zork III s
 
 > **Reconstructed ImageGen prompt:** Create Zork III room 182, High Arch, matching the production reference's exposed view along the top of an immense aqueduct. From a first-person eye-level view, follow a broad, deep stone water channel as it curves away across the top of the arch; keep the channel dry and the walkway clear. On the left, massive masonry arches and piers descend hundreds of feet to a jagged rocky chasm floor. A small balcony is visible far below to the west. Convey the aqueduct's height and scale with layered rock depth and warm stone against cool cavern shadows. Detailed late-16-bit clustered pixels, native 240×102, key geometry inside rows 10–85. No people, flowing water, extra bridges, props, text, UI or border.
 
+#### z3_high_arch_broken.png
+
+- Room/state: Zork III room 182, High Arch, after the earthquake clears global 66. [Production reference](../z3_high_arch_broken.png).
+- In-game state text:
+  > The channel ends abruptly to your north where a supporting pillar has crumbled, casting the arch into the chasm.
+
+> **Saved ImageGen prompt:** Edit `z3_high_arch.png`. Zork III High Arch after an earthquake has broken the aqueduct. Keep the camera, cliffs, distant arches, tunnel, lighting and palette. The dry stone channel now ends at a collapsed span between the viewer and the far tunnel. Show the broken masonry in true thickness and perspective on both sides, with the rocky gorge far below in haze. Both parapets break off at the same gap, and the supporting arch beneath it is gone too. Keep the near floor solid and clear. Detailed late-16-bit clustered pixels, restrained edges, no bright outlines. Match the reference's 240x76 framing. No water, people, new bridges, text, UI or border.
+
 #### z3_jewel_unfinished.png
 
 - Room: Zork III room 179, Jewel Room in the past. [Production reference](../z3_jewel_unfinished.png).
@@ -332,6 +340,14 @@ These prompts were reconstructed from the production PNGs and bundled Zork III s
   > You are near the northern end of this segment of the aqueduct system. To the south and slightly uphill, the bulk of the aqueduct looms ominously, towering above a gorge. To the north, the water channel drops precipitously and enters a rocky hole. The damp moss and lichen would certainly make that a one-way trip.
 
 > **Reconstructed ImageGen prompt:** Create Zork III room 163, Water Slide, matching the production reference's steep aqueduct channel above a deep rocky gorge. From the northern end, show the water-carrying stone channel sloping down toward a dark natural hole in the rock; the channel's northward drop should look precipitous and one-way. The massive aqueduct rises uphill to the south, with a deep gorge visible beside it. Put damp moss and lichen along the slippery channel edges. Detailed late-16-bit clustered pixels, native 240×102; keep the drop and rock opening clear. No person, watercraft, railings, new routes, text, UI or border.
+
+#### z3_water_slide_broken.png
+
+- Room/state: Zork III room 163, Water Slide, after the earthquake clears global 66. [Production reference](../z3_water_slide_broken.png).
+- In-game state text:
+  > The southern part of the aqueduct system is inaccessable due to the collapse of one of the water-bearing arches.
+
+> **Saved ImageGen prompt:** Edit `z3_water_slide.png`. Use `z3_high_arch_broken.png` as the reference for the same collapse seen from the other side. Zork III Water Slide after an earthquake has broken the aqueduct. Keep the camera, cliffs, rocky tunnel, moss, lighting and palette. The channel leading uphill and away on the left now ends at a collapsed span, with broken masonry in true thickness and perspective on both sides and the gorge below in haze. Both parapets break off at the same gap, and the supporting arch beneath it is gone too. Keep the near floor and the channel down into the tunnel solid and clear. Detailed late-16-bit clustered pixels, restrained edges, no bright outlines. Match the reference picture's framing and size. No water, people, new bridges, text, UI or border.
 
 #### z3_damp_passage.png
 

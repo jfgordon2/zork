@@ -1148,6 +1148,7 @@ static unsigned moves_until_earthquake(unsigned options) {
     unsigned start = z_global(Z_GLOBAL_MOVES);
     for (unsigned i = 0; i < 200 && !z_global(ZORK3_EARTHQUAKE_DONE); i++) award_command("wait");
     require(z_global(ZORK3_EARTHQUAKE_DONE), "the earthquake never came");
+    require(!z_global(ZORK3_AQUEDUCT_LINK_OPEN), "the earthquake left the aqueduct whole");
     unsigned moves = z_global(Z_GLOBAL_MOVES) - start;
     z_set_difficulty(0);
     return moves;

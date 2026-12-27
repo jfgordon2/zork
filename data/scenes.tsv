@@ -67,7 +67,9 @@ z3_west_shore				120	87	170	85
 z3_south_shore				78	86	119	86
 z3_aqueduct				62	84	180	84
 z3_high_arch				125	86	180	84
+z3_high_arch_broken				125	86	180	84
 z3_water_slide				100	88	165	88
+z3_water_slide_broken				100	88	165	88
 z3_damp_passage				71	84	166	84
 z3_aqueduct_view				28	86	72	87
 z3_scenic_vista				83	84	172	84
@@ -173,6 +175,7 @@ z1_living_shortcut				88	83	148	85
 z1_maintenance				84	85	153	86
 z1_maze_dead_end				66	87	176	87
 z1_mirror_north				72	85	175	84
+z1_mirror_broken				72	85	175	84
 z1_mirror_south				72	85	175	84
 z1_narrow_passage				88	87	153	87
 z1_north_south_passage				91	87	152	87

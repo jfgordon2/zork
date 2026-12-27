@@ -461,6 +461,17 @@ static bool zork3_target_anchor(unsigned room, const Targets *targets, unsigned 
         else focus_feature_box(focused, 82, 31, 76, 36, 4);
         return true;
     }
+    if (room == ZORK3_HIGH_ARCH && focused == ZORK3_CHANNEL && !z_global(ZORK3_AQUEDUCT_LINK_OPEN) &&
+        in_scene(targets, focused)) {
+        focus_feature_box(focused, 70, 72, 150, 18, 4); // what is left of the channel floor
+        return true;
+    }
+    if (room == ZORK3_WATER_SLIDE && !z_global(ZORK3_AQUEDUCT_LINK_OPEN) && in_scene(targets, focused) &&
+        (focused == ZORK3_CHANNEL || focused == ZORK3_AQUEDUCT_156)) {
+        if (focused == ZORK3_CHANNEL) focus_feature_box(focused, 40, 56, 176, 34, 4); // near floor and descent
+        else focus_feature_box(focused, 6, 21, 82, 44, 4); // the arches still standing
+        return true;
+    }
     if (room == ZORK3_GREAT_DOOR && in_scene(targets, focused)) {
         bool cleft_open = zork3_great_door_cleft_open();
         if (focused == ZORK3_CLEFT) {
@@ -599,7 +610,7 @@ static const ItemPlacement zork3_placements[] = {
     {ZORK3_JEWEL_PRESENT, ZORK3_GOLD_MACHINE, ZORK3_JEWEL_PRESENT, {39, 86}, true, NULL},
     {ZORK3_JUNCTION, ZORK3_SWORD_ROCK, ZORK3_JUNCTION, {84, 89}, true, NULL},
     {ZORK3_FLATHEAD_OCEAN_181, ZORK3_VIAL, ZORK3_FLATHEAD_OCEAN_181, {174, 85}, true, NULL},
-    {ZORK3_CLIFF_TOP, ZORK3_WAYBREAD, ZORK3_CLIFF_TOP, {92, 78}, true, NULL},
+    {ZORK3_CLIFF_TOP, ZORK3_WAYBREAD, ZORK3_CLIFF_TOP, {76, 73}, true, NULL},
     {ZORK3_KEY_ROOM, ZORK3_STRANGE_KEY, ZORK3_KEY_ROOM, {99, 78}, true, NULL}, // beside the manhole
     {ZORK3_LAND_OF_SHADOW_30, ZORK3_CLOAK, ZORK3_LAND_OF_SHADOW_30, {111, 83}, true, NULL},
     {ZORK3_UNDERWATER, ZORK3_SHINY_OBJECT, ZORK3_UNDERWATER, {122, 82}, true, NULL},

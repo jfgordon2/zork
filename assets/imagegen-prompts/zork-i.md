@@ -43,6 +43,7 @@ The prompt bodies are copied below. These checkboxes track the follow-up backgro
 - [x] `z1_maintenance.png` — saved room-sheet prompt excerpt copied below and paired with Maintenance Room text.
 - [x] `z1_mine_dead_end.png` — reconstructed prompt paired with Dead End text; coal remains a separate hand-drawn sprite.
 - [x] `z1_mine_entrance.png` — reconstructed prompt paired with Mine Entrance description below.
+- [x] `z1_mirror_broken.png` — saved state-edit prompt paired with the smashed Mirror Room text below.
 - [x] `z1_mirror_north.png` — saved route-sheet prompt excerpt paired with the matching Mirror Room descriptions below.
 - [x] `z1_mirror_south.png` — saved route-sheet prompt excerpt paired with the matching Mirror Room descriptions below; retained art, runtime uses north asset for both rooms.
 - [x] `z1_narrow_passage.png` — reconstructed prompt paired with Narrow Passage description below.
@@ -900,6 +901,14 @@ The following full prompts were reconstructed from the production PNGs and the b
 > **Saved ImageGen prompt for `z1_mirror_north.png`:** TOP LEFT, a square subterranean Mirror Room. Huge single aged dark glass West Empire mirror fills one far wall, rough rectangular carved stone frame, glass has muted teal slate reflections with broad clean unbroken surface, other walls and side exits visible, floor uncluttered. Camera aimed at the North wall with side passages visible either side.
 
 > **Saved ImageGen prompt for `z1_mirror_south.png`:** TOP RIGHT, the companion Mirror Room on the other side of the mirror. Huge far-wall mirror in a closely matching frame, slightly warmer brown and blue stones, irregular bands and changed side columns to tell the two ends apart. Camera aimed at the SOUTH wall, exits visible both sides. Low neutral amber lighting, empty floor, no characters.
+
+#### z1_mirror_broken.png
+
+- Rooms/state: Zork I rooms 52 and 110, Mirror Room, once global 35 records the smashed mirror. [Production reference](../z1_mirror_broken.png).
+- In-game state text:
+  > Unfortunately, the mirror has been destroyed by your recklessness.
+
+> **Saved ImageGen prompt:** Edit `z1_mirror_north.png`. Use `aquarium_broken.png` only as a reference for how broken glass is painted in this game. Zork I Mirror Room after the mirror is smashed. Keep the camera, carved stone frame, pillars, side passages, lighting and palette exactly as they are. Most of the glass has fallen out: a few large jagged pieces of the same muted teal glass still cling to the frame, with plain dark masonry behind. Broken glass lies on the floor below the frame, leaving the foreground clear. Detailed late-16-bit clustered pixels, restrained edges, no bright outlines. 240x102 composition, key details inside rows 10-85. No opening or passage behind the mirror, no people, text, UI or border.
 
 #### z1_reservoir_north.png
 

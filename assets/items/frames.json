@@ -859,7 +859,8 @@
         "y": 0,
         "width": 22,
         "height": 10
-      }
+      },
+      {"pose": "Inserted", "x": 24, "y": 0, "width": 7, "height": 12}
     ]
   },
   "strange_key": {

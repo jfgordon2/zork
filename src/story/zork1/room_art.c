@@ -181,33 +181,8 @@ static void draw_zork1_boat_pov(unsigned room, const Targets *targets, unsigned 
     draw_masked_pixels(0, 68, ArtBoatInteriorView.width, ArtBoatInteriorView.height,
                        ArtBoatInteriorView.pixels, false);
 
-    // Cargo stands on the slats at full size. A fuller load closes up and
-    // overlaps, with the selected item in front.
-    enum { CARGO_LIMIT = 18 };
-    int total = 0;
-    for (unsigned i = 0, count = 0; i < targets->count && count < CARGO_LIMIT; i++) {
-        const SceneSprite *art = z_parent(targets->id[i]) == ZORK1_MAGIC_BOAT ? item_pose(0, targets->id[i]) : NULL;
-        if (!art) continue;
-        total += art->width + 3;
-        count++;
-    }
-    // The cartridge links no division routine, so step down to the fitting scale (out of 256).
-    int spacing = 256;
-    while (total * spacing > 104 * 256) spacing--;
-    for (unsigned pass = 0; pass < 2; pass++) {
-        int used = 0;
-        for (unsigned i = 0, count = 0; i < targets->count && count < CARGO_LIMIT; i++) {
-            unsigned child = targets->id[i];
-            if (z_parent(child) != ZORK1_MAGIC_BOAT) continue;
-            const SceneSprite *art = item_pose(0, child);
-            if (!art) continue;
-            int middle = 120 + (((2 * used + art->width + 3 - total) * spacing) >> 9);
-            used += art->width + 3;
-            count++;
-            if (pass != (child == focused)) continue;
-            draw_room_item(child, art, item_bounds(art, (ScenePoint){middle, 88}), true, child == focused);
-        }
-    }
+    // Cargo stands on the slats.
+    draw_cargo_aboard(0, ZORK1_MAGIC_BOAT, 0, targets, focused, 120, 104);
     // boat seen from inside: rows 68-90, the bottom of the art band
     if (focused == ZORK1_MAGIC_BOAT) focus_feature_box(ZORK1_MAGIC_BOAT, 0, 68, 240, 23, 3);
 }
@@ -251,9 +226,46 @@ static void zork1_figure_gear(unsigned object, unsigned room, ScenePoint at, con
     if (object == ZORK1_THIEF) draw_thief_gear(at, targets, focused);
 }
 
+static void draw_machine_contents(const Targets *targets, unsigned focused) {
+    // The drum behind the open lid. Long items are cut off by its rim.
+    if (!z_attr(ZORK1_MACHINE, ATTR_OPEN)) return;
+    static const uint8_t half[] = {8, 8, 9, 9, 10, 10, 10, 10, 10, 10, 10, 10, 10, 9, 9, 8, 8, 7, 6, 5};
+    enum { DRUM_X = 197, DRUM_TOP = 43 };
+    int slot = 0;
+    for (unsigned i = 0; i < targets->count; i++) {
+        unsigned child = targets->id[i];
+        const SceneSprite *art = z_parent(child) == ZORK1_MACHINE ? item_pose(0, child) : NULL;
+        if (!art) continue;
+        int left = DRUM_X - art->width / 2 + (slot & 1 ? 3 : slot ? -3 : 0);
+        int top = DRUM_TOP + 18 - (slot >> 1) - art->height;
+        if (top < DRUM_TOP) top = DRUM_TOP;
+        slot++;
+        int low = SCREEN_W, high = 0;
+        for (int y = 0; y < art->height; y++) {
+            int row = top + y - DRUM_TOP;
+            if ((unsigned)row >= sizeof(half)) continue;
+            for (int x = 0; x < art->width; x++) {
+                Color color = art->pixels[y * art->width + x];
+                int from = left + x - DRUM_X;
+                if (!(color & 0x8000) || from < -half[row] || from > half[row]) continue;
+                if (left + x < low) low = left + x;
+                if (left + x > high) high = left + x;
+                // Coal is nearly as dark as the drum: catch a little light on it.
+                if (child == ZORK1_COAL) color += RGB(16, 16, 16);
+                if (!room_art_measuring()) pixel(left + x, top + y, color & 0x7fff);
+            }
+        }
+        if (child == focused && high >= low) {
+            report_focused(child, low, top, high - low + 1, art->height);
+            corners(child, low - 1, top - 1, high - low + 3, art->height + 2, 3);
+        }
+    }
+}
+
 static void zork1_props(unsigned room, const Color *background, const Targets *targets, unsigned focused) {
     if (room == ZORK1_LIVING_ROOM) draw_zork1_trophy_case(targets, focused);
     if (room == ZORK1_MAINTENANCE_ROOM) draw_maintenance_water(background, focused);
+    if (room == ZORK1_MACHINE_ROOM) draw_machine_contents(targets, focused);
     draw_zork1_boat_pov(room, targets, focused);
 }
 
@@ -378,10 +390,8 @@ static bool zork1_draw_placed(unsigned room, unsigned object, const SceneSprite 
     return false;
 }
 
-// The machine has no drawn contents, so the diamond it makes is shown on the
-// Machine Room floor. In the shaft basket it is drawn with the basket.
 static unsigned zork1_loose_item(unsigned room, unsigned object) {
-    if (object == ZORK1_DIAMOND && room == ZORK1_MACHINE_ROOM) return LOOSE_EXTRA;
+    (void)room;
     // The boat has no shore-side placement in several river rooms, so it
     // reaches the dropped-item pass while the player is aboard. The interior
     // view already shows the boat around the player.
@@ -478,9 +488,9 @@ static const ItemPlacement zork1_placements[] = {
     {ZORK1_SANDY_BEACH, ZORK1_MAGIC_BOAT, ZORK1_SANDY_BEACH, {145, 85}, true, NULL},
     {ZORK1_SANDY_BEACH, ZORK1_SHOVEL, ZORK1_SANDY_BEACH, {185, 73}, true, NULL},
     {ZORK1_FRIGID_RIVER_37, ZORK1_MAGIC_BOAT, ZORK1_FRIGID_RIVER_37, {153, 86}, false, NULL},
-    {ZORK1_HADES_GATE, ZORK1_BRASS_BELL, ZORK1_HADES_GATE, {86, 82}, true, NULL},
-    {ZORK1_HADES_GATE, ZORK1_HOT_BELL, ZORK1_HADES_GATE, {86, 82}, true, NULL},
-    {ZORK1_HADES_GATE, ZORK1_CANDLES, ZORK1_HADES_GATE, {105, 85}, true, NULL},
+    {ZORK1_HADES_GATE, ZORK1_BRASS_BELL, ZORK1_HADES_GATE, {131, 86}, true, NULL},
+    {ZORK1_HADES_GATE, ZORK1_HOT_BELL, ZORK1_HADES_GATE, {131, 86}, true, NULL},
+    {ZORK1_HADES_GATE, ZORK1_CANDLES, ZORK1_HADES_GATE, {112, 86}, true, NULL},
     {ZORK1_HADES_GATE, ZORK1_BLACK_BOOK, ZORK1_HADES_GATE, {153, 82}, true, NULL},
     // The shared remains are small and distant through the open Hades gate,
     // then appear in the left corner once the player reaches the Land of the Dead.
