@@ -8,7 +8,13 @@ the ROM. Its columns:
   source      the PNG in assets/ when it is not <name>.png
   flip        "horizontal" to mirror the source PNG
   zork2_room  the Zork II story room this background shows by default
-  floor_*     where figures stand: left and right ground contacts, in pixels
+  floor_left_*, floor_right_*
+              where figures stand: left and right ground contacts, in pixels
+
+Dropped items may lie up to 45 pixels past each contact. Where that would put
+them in water, over a drop or in front of a cage, data/item-floors.tsv gives the
+solid ground instead: its left and right ends, and a gap in the middle to avoid
+(both 0 for none).
 
 Commands:
 
@@ -31,6 +37,9 @@ COLUMNS = [
     "floor_left_x", "floor_left_y", "floor_right_x", "floor_right_y",
 ]
 FLOOR = COLUMNS[4:]
+ITEM_FLOORS = ROOT / "data" / "item-floors.tsv"
+ITEM_COLUMNS = ["scene", "min_x", "max_x", "gap_left", "gap_right"]
+ITEM_REACH = 45
 
 
 class ManifestError(Exception):
@@ -63,7 +72,29 @@ def read_scenes(path=MANIFEST):
     return rows
 
 
+def read_item_floors(rows, path=ITEM_FLOORS):
+    floors = {row["name"] for row in rows if row["floor_left_x"]}
+    limits = {}
+    with open(path, newline="", encoding="utf-8") as handle:
+        reader = csv.DictReader(handle, delimiter="\t")
+        if reader.fieldnames != ITEM_COLUMNS:
+            raise ManifestError(f"{path}: expected columns {ITEM_COLUMNS}, found {reader.fieldnames}")
+        for line, row in enumerate(reader, start=2):
+            where = f"{path}:{line}"
+            if row["scene"] not in floors or row["scene"] in limits:
+                raise ManifestError(f"{where}: {row['scene']} is listed twice or has no floor in the scene manifest")
+            values = [row[column] or "" for column in ITEM_COLUMNS[1:]]
+            if not all(value.isdigit() for value in values):
+                raise ManifestError(f"{where}: give all four numbers")
+            min_x, max_x, gap_left, gap_right = map(int, values)
+            if not (min_x < max_x < 240 and (gap_left == gap_right == 0 or min_x < gap_left < gap_right < max_x)):
+                raise ManifestError(f"{where}: the ground or its gap is out of order")
+            limits[row["scene"]] = (min_x, max_x, gap_left, gap_right)
+    return limits
+
+
 def write_def(rows, output):
+    item_floors = read_item_floors(rows)
     lines = [
         "/* Generated from data/scenes.tsv by tools/scenes.py. Do not edit.",
         "   Define any of these macros before including this file; the others",
@@ -75,7 +106,7 @@ def write_def(rows, output):
         "#define SCENE_ZORK2_ROOM(name, room)",
         "#endif",
         "#ifndef SCENE_FLOOR",
-        "#define SCENE_FLOOR(name, left_x, left_y, right_x, right_y)",
+        "#define SCENE_FLOOR(name, left_x, left_y, right_x, right_y, min_x, max_x, gap_left, gap_right)",
         "#endif",
     ]
     for row in rows:
@@ -85,6 +116,10 @@ def write_def(rows, output):
             lines.append(f"SCENE_ZORK2_ROOM({name}, {row['zork2_room']})")
         if row["floor_left_x"]:
             floor = ", ".join(row[column] for column in FLOOR)
+            limits = item_floors.get(name) or (
+                max(2, int(row["floor_left_x"]) - ITEM_REACH),
+                min(238, int(row["floor_right_x"]) + ITEM_REACH), 0, 0)
+            floor += "".join(f", {limit}" for limit in limits)
             lines.append(f"SCENE_FLOOR({name}, {floor})")
     lines += [
         "#undef SCENE_ART",

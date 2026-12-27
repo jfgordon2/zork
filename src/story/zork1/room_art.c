@@ -102,6 +102,8 @@ static void draw_zork1_item_contents(unsigned object, ItemBounds bounds,
         if (z_parent(child) != object) continue;
         const SceneSprite *art = item_pose(0, child);
         if (!art) continue;
+        // The full-size tag would cover most of the small hull.
+        if (child == ZORK1_TAN_LABEL) art = &ArtBoatLabelTan;
         ScenePoint at = {center + cargo_x[drawn], baseline + cargo_y[drawn]};
         draw_boat_cargo(child, art, at, child == focused);
         drawn++;
@@ -174,22 +176,37 @@ static void draw_maintenance_water(const Color *background, unsigned focused) {
 static void draw_zork1_boat_pov(unsigned room, const Targets *targets, unsigned focused) {
     if (z_parent(chapters[0].player) != ZORK1_MAGIC_BOAT || z_parent(ZORK1_MAGIC_BOAT) != room) return;
 
-    // Use the same approved tube and dark single-slat floor in every river room.
+    // Use the same tube and slatted floor in every river room.
     // Cargo is drawn afterward so it remains visible on top of the interior.
     draw_masked_pixels(0, 68, ArtBoatInteriorView.width, ArtBoatInteriorView.height,
                        ArtBoatInteriorView.pixels, false);
 
-    // Keep visible cargo inside the raft instead of drawing it on the shore-side hull.
-    unsigned slot = 0;
-    for (unsigned i = 0; i < targets->count; i++) {
-        unsigned child = targets->id[i];
-        if (z_parent(child) != ZORK1_MAGIC_BOAT) continue;
-        const SceneSprite *art = item_pose(0, child);
+    // Cargo stands on the slats at full size. A fuller load closes up and
+    // overlaps, with the selected item in front.
+    enum { CARGO_LIMIT = 18 };
+    int total = 0;
+    for (unsigned i = 0, count = 0; i < targets->count && count < CARGO_LIMIT; i++) {
+        const SceneSprite *art = z_parent(targets->id[i]) == ZORK1_MAGIC_BOAT ? item_pose(0, targets->id[i]) : NULL;
         if (!art) continue;
-        if (slot >= 18) break;
-        ScenePoint at = {95 + (int)(slot % 6) * 10, 88 - (int)(slot / 6) * 6};
-        draw_contents_sprite(child, art, at, 9, 6, child == focused);
-        slot++;
+        total += art->width + 3;
+        count++;
+    }
+    // The cartridge links no division routine, so step down to the fitting scale (out of 256).
+    int spacing = 256;
+    while (total * spacing > 104 * 256) spacing--;
+    for (unsigned pass = 0; pass < 2; pass++) {
+        int used = 0;
+        for (unsigned i = 0, count = 0; i < targets->count && count < CARGO_LIMIT; i++) {
+            unsigned child = targets->id[i];
+            if (z_parent(child) != ZORK1_MAGIC_BOAT) continue;
+            const SceneSprite *art = item_pose(0, child);
+            if (!art) continue;
+            int middle = 120 + (((2 * used + art->width + 3 - total) * spacing) >> 9);
+            used += art->width + 3;
+            count++;
+            if (pass != (child == focused)) continue;
+            draw_room_item(child, art, item_bounds(art, (ScenePoint){middle, 88}), true, child == focused);
+        }
     }
     // boat seen from inside: rows 68-90, the bottom of the art band
     if (focused == ZORK1_MAGIC_BOAT) focus_feature_box(ZORK1_MAGIC_BOAT, 0, 68, 240, 23, 3);
@@ -372,6 +389,11 @@ static unsigned zork1_loose_item(unsigned room, unsigned object) {
     return 0;
 }
 
+// The hanging bat and the floating ghosts leave the floor free.
+static bool zork1_keeps_floor(unsigned object) {
+    return object != ZORK1_BAT && object != ZORK1_GHOSTS;
+}
+
 static const RoomItem zork1_items[] = {
     ART(ZORK1_JADE_FIGURINE, NewPropsJadeIdol),
     ART(ZORK1_TORCH, TorchFlame),
@@ -416,7 +438,7 @@ static const RoomItem zork1_items[] = {
     ART(ZORK1_NASTY_KNIFE, KnifeNastyFloor),
     ART(ZORK1_HOT_BELL, BellHotRed),
     VARIANT(ZORK1_COFFIN, CoffinClosed, CoffinOpen, ITEM_WHEN_OPEN),
-    ART(ZORK1_TAN_LABEL, BoatLabelTan),
+    ART(ZORK1_TAN_LABEL, BoatLabelTag),
     ART(ZORK1_BROKEN_TIMBER, BrokenTimberFloor),
     ART(ZORK1_RED_BUOY, BuoyRed),
     ART(ZORK1_BOTTLE_WATER, NewPropsWater),
@@ -478,7 +500,7 @@ static const ItemPlacement zork1_placements[] = {
     {ZORK1_DAM_BASE, ZORK1_MAGIC_BOAT, ZORK1_DAM_BASE, {74, 85}, true, NULL},
     {ZORK1_DAM_BASE, ZORK1_PUNCTURED_BOAT, ZORK1_DAM_BASE, {74, 85}, true, NULL},
     {ZORK1_DAM_BASE, ZORK1_PILE_OF_PLASTIC, ZORK1_DAM_BASE, {72, 83}, true, NULL},
-    {ZORK1_DAM_BASE, ZORK1_AIR_PUMP, ZORK1_DAM_BASE, {24, 69}, true, NULL},
+    {ZORK1_DAM_BASE, ZORK1_AIR_PUMP, ZORK1_DAM_BASE, {12, 76}, true, NULL},
     {ZORK1_DAM_LOBBY, ZORK1_TOUR_GUIDEBOOK, ZORK1_DAM_LOBBY, {83, 47}, false, NULL},
     {ZORK1_DAM_LOBBY, ZORK1_MATCHBOOK, ZORK1_DAM_LOBBY, {126, 47}, false, NULL},
     {ZORK1_ALTAR, ZORK1_CANDLES, ZORK1_ALTAR, {93, 70}, false, NULL},
@@ -710,4 +732,5 @@ const RoomArt zork1_room_art = {
     .place_pose = zork1_place_pose,
     .draw_placed = zork1_draw_placed,
     .loose_item = zork1_loose_item,
+    .keeps_floor = zork1_keeps_floor,
 };

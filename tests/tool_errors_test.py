@@ -14,7 +14,7 @@ sys.path.insert(0, str(ROOT))
 from tools.rom import fix  # noqa: E402
 from tools.scene import convert  # noqa: E402
 from tools.encounters import make_pose  # noqa: E402
-from tools.scenes import COLUMNS, ManifestError, read_scenes  # noqa: E402
+from tools.scenes import COLUMNS, ITEM_COLUMNS, ManifestError, read_item_floors, read_scenes  # noqa: E402
 from tools import audio_samples  # noqa: E402
 
 
@@ -71,6 +71,21 @@ def test_scenes_rejects_bad_rows():
                 raise AssertionError(f"a scene manifest with a {label} row did not raise")
 
 
+def test_item_floors_reject_bad_rows():
+    header = "\t".join(ITEM_COLUMNS)
+    rows = read_scenes()
+    for bad in ["nowhere\t2\t100\t0\t0", "canyon\t42\t2\t0\t0", "canyon\t2\t42\t\t", "canyon\t2\t42\t30\t60"]:
+        with tempfile.TemporaryDirectory() as directory:
+            path = pathlib.Path(directory) / "item-floors.tsv"
+            path.write_text(f"{header}\n{bad}\n", encoding="utf-8")
+            try:
+                read_item_floors(rows, path)
+            except ManifestError:
+                pass
+            else:
+                raise AssertionError(f"item floor row {bad!r} did not raise")
+
+
 def test_scene_manifest_sources_exist():
     for row in read_scenes():
         source = ROOT / "assets" / f"{row['source']}.png"
@@ -100,6 +115,7 @@ if __name__ == "__main__":
     test_rom_rejects_missing_header()
     test_encounters_rejects_empty_sprite()
     test_scenes_rejects_bad_rows()
+    test_item_floors_reject_bad_rows()
     test_scene_manifest_sources_exist()
     test_audio_rejects_gaps_in_rom_order()
     test_audio_manifest_files_exist()

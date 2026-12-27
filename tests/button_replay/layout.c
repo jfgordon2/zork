@@ -392,7 +392,7 @@ void check_crowded_contents(void) {
         unsigned room, container, slots, left, top, right, bottom;
     } cases[] = {
         {75, 197, 40, 154, 18, 204, 44},
-        {40, 208, 18, 89, 68, 151, 90},
+        {40, 208, 18, 56, 66, 184, 90}, // Full-size cargo between the boat's side tubes.
     };
     fixture = "crowded trophy case and boat";
     for (unsigned i = 0; i < sizeof(cases) / sizeof(*cases); i++) {

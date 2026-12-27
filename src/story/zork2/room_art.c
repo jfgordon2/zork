@@ -369,6 +369,9 @@ static bool zork2_scenery(unsigned room, const Color *background, const Targets 
             focus_feature_box(ZORK2_CRYPT_SECRET_DOOR, 100, 31, 40, 49, 4);
     }
     if (room == ZORK2_MENHIR_ROOM) draw_menhir(focused);
+    // The princess sits on this rock until she wakes; it stays when she leaves.
+    if (room == ZORK2_DRAGONS_LAIR)
+        draw_room_item(0, &ArtLairRockSeat, item_bounds(&ArtLairRockSeat, (ScenePoint){158, 65}), true, false);
     if (room == ZORK2_MACHINE_ROOM && z_global(ZORK2_MACHINE_SPEED) == 1) {
         // The square button makes the flywheel spin faster; four frames blur its spokes.
         static const SceneFilm *const spins[] = {
@@ -399,11 +402,9 @@ static void draw_ford_waterline(ScenePoint at) {
                 pixel(sx, sy, art_z2_deep_ford[(sy - 5) * SCREEN_W + sx]);
         }
     }
-    // Broken, quiet ripples at the contact with the current.
-    fill(left - 3, at.y - 5, 8, 1, RGB(55, 91, 104));
-    fill(left + 5, at.y - 2, 12, 1, RGB(65, 100, 111));
-    fill(left + 24, at.y - 1, 14, 1, RGB(55, 91, 104));
-    fill(left + 45, at.y - 4, 16, 1, RGB(65, 100, 111));
+    // Ripples where the body meets the current.
+    draw_masked_pixels(left - 3, at.y - 9, ArtFordRipplesCurrent.width, ArtFordRipplesCurrent.height,
+                       ArtFordRipplesCurrent.pixels, false);
 }
 
 static void zork2_figure_gear(unsigned object, unsigned room, ScenePoint at, const Targets *targets, unsigned focused) {

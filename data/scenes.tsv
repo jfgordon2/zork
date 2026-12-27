@@ -19,13 +19,13 @@ riddle_room_open				74	87	159	88
 z2_riddle_room_238				74	88	159	88
 z2_riddle_room_238_open				74	88	159	88
 mirror_room_v2				65	84	170	84
-canyon				46	86	55	86
+canyon				18	88	18	88
 dam				56	87	180	87
 egyptian				60	87	185	88
 carousel				67	83	174	84
 tea				49	85	194	85
-lake_shore				48	84	95	87
-jewel_room				63	85	184	85
+lake_shore				55	87	100	87
+jewel_room				40	86	214	86
 treasure_room				98	87	157	87
 atlantis				52	87	182	89
 great_cavern				83	86	171	81
@@ -34,8 +34,8 @@ cliff_ledge_upper_shelf				85	89	184	88
 flathead_ocean				167	86	185	84
 cyclops_room				91	80	157	85
 z1_cyclops_fled				91	80	157	85
-aragain_falls				156	86	182	87
-end_of_rainbow				62	87	103	87
+aragain_falls				182	88	216	87
+end_of_rainbow				62	87	100	87
 pentagram_room				67	84	178	82
 menhir_room				80	84	158	83
 aquarium				75	86	180	81
@@ -63,20 +63,20 @@ museum_entrance				84	85	155	86
 museum_entrance_open				84	85	155	86
 z3_underwater				53	85	185	85
 z3_lake_surface				70	85	181	85
-z3_west_shore				49	84	173	85
+z3_west_shore				120	87	170	85
 z3_south_shore				78	86	119	86
 z3_aqueduct				62	84	180	84
-z3_high_arch				73	82	169	81
+z3_high_arch				125	86	180	84
 z3_water_slide				100	88	165	88
 z3_damp_passage				71	84	166	84
-z3_aqueduct_view				78	83	168	82
+z3_aqueduct_view				28	86	72	87
 z3_scenic_vista				83	84	172	84
 z3_museum_entrance_unfinished				84	85	155	86
 z3_museum_wood_closed				84	85	155	86
 z3_technology_open				94	84	159	86
 z3_technology_later				94	84	159	86
-z3_jewel_museum				63	85	184	85
-z3_jewel_door_open				63	85	184	85
+z3_jewel_museum				40	86	214	86
+z3_jewel_door_open				40	86	214	86
 z3_jewel_unfinished_door_open				62	85	173	85
 z3_technology_unfinished				72	84	170	84
 z3_jewel_unfinished				62	85	173	85
@@ -102,7 +102,7 @@ z3_narrow_mirror_guardians_north				78	84	162	84
 z3_narrow_mirror_west	z3_narrow_mirror	horizontal		78	84	162	84
 z3_narrow_mirror_guardians_west	z3_narrow_mirror_guardians	horizontal		78	84	162	84
 z3_narrow_mirror_guardians_north_west	z3_narrow_mirror_guardians_north	horizontal		78	84	162	84
-z3_parapet				46	84	190	84
+z3_parapet				34	89	206	89
 z3_ladder_top				72	84	151	85
 z3_ladder_bottom				69	85	173	85
 z3_mine_dead_end				72	85	170	85
@@ -143,7 +143,7 @@ z1_chasm_east				153	86	202	86
 z1_chasm_south				147	86	194	86
 z1_coal_mine				72	87	168	87
 z1_cold_passage				64	87	171	87
-z1_dam_base				60	85	95	85
+z1_dam_base				70	88	85	88
 z1_dam_lobby				50	84	180	85
 z1_dam_low				56	87	180	87
 z1_dam_open				56	87	180	87
@@ -178,14 +178,14 @@ z1_narrow_passage				88	87	153	87
 z1_north_south_passage				91	87	152	87
 z1_rear_open				66	88	167	85
 z1_reservoir_drained				79	85	166	85
-z1_reservoir_north				156	85	189	85
+z1_reservoir_north				165	89	200	88
 z1_reservoir_south				89	85	172	85
 z1_reservoir_south_dry				89	85	172	85
 z1_river_beach							
 z1_river_bend							
 z1_river_rapids							
 z1_river_valley							
-z1_shore				32	85	86	85
+z1_shore				45	87	80	87
 z1_stream_view				157	85	207	85
 z1_stream				183	85	214	85
 z1_sandy_beach				111	85	179	86
@@ -195,10 +195,10 @@ z1_shaft_bottom				72	86	173	84
 z1_strange_passage				84	85	162	84
 z1_studio				75	86	168	86
 z1_torch_room				61	85	186	85
-z1_tiny_cave				63	87	164	87
+z1_tiny_cave				63	87	140	87
 z1_tree_canopy				68	76	159	74
 z1_white_cliffs				154	85	195	85
-z1_white_cliffs_south				74	85	107	86
+z1_white_cliffs_south				74	87	107	87
 z1_rocky_ledge				49	86	99	86
 z1_gallery				66	84	174	84
 z1_loud_room				68	85	149	85
@@ -218,13 +218,13 @@ z2_posts			122	74	85	175	85
 z2_closet			54	74	85	175	85
 z2_narrow_tunnel			168	20	85	220	85
 z2_foot_bridge			21	94	85	150	85
-z2_shallow_ford			53	45	85	194	85
+z2_shallow_ford			53	45	89	194	89
 z2_dark_tunnel			158	74	85	175	85
 z2_garden_north			234	74	85	175	85
 z2_gazebo			16	120	85	185	85
 z2_stream_path			212	74	85	175	85
 z2_pearl_room			38	74	85	175	85
-z2_pool			82	55	85	193	85
+z2_pool			82	30	86	214	85
 z2_low_room			187	74	85	175	85
 z2_cobweb_corridor			206	74	85	175	85
 z2_guarded_room			28	74	85	175	85
@@ -236,7 +236,7 @@ z2_ravine_ledge			124	104	85	185	85
 z2_tiny_room			46	45	88	102	88
 z2_dreary_room			59	43	88	190	88
 z2_end_ledge			171	74	85	175	85
-z2_stone_bridge			80	85	85	164	85
+z2_stone_bridge			80	100	86	150	86
 z2_cool_room			172	74	85	175	85
 z2_ice_room			161	74	85	175	85
 z2_dragons_lair			201	74	85	175	85
@@ -260,7 +260,7 @@ z2_east_teller			243	74	85	175	85
 z2_east_viewing			102	74	85	175	85
 z2_room8			207	74	85	175	85
 z2_kennel			128	74	85	175	85
-z2_marble_stairway			240	74	85	175	85
+z2_marble_stairway			240	40	87	95	87
 z2_angled_entry			19	74	85	175	85
 z2_angled_west			202	74	85	175	85
 z2_angled_southeast			121	74	85	175	85

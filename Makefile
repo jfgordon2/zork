@@ -341,7 +341,7 @@ build/item_art.h: $(ITEM_ART)/frames.json $(wildcard $(ITEM_ART)/*.png) tools/en
 
 build/scenes.mk: tools/scenes.py $(SCENE_MANIFEST) | build
 	$(PYTHON) tools/scenes.py make $@
-build/scenes.def: tools/scenes.py $(SCENE_MANIFEST) | build
+build/scenes.def: tools/scenes.py $(SCENE_MANIFEST) data/item-floors.tsv | build
 	$(PYTHON) tools/scenes.py def $@
 build/audio.mk: tools/audio_samples.py $(AUDIO_MANIFEST) | build
 	$(PYTHON) tools/audio_samples.py make $@

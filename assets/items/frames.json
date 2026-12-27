@@ -775,6 +775,35 @@
         "y": 0,
         "width": 5,
         "height": 3
+      },
+      {
+        "pose": "Tag",
+        "x": 7,
+        "y": 0,
+        "width": 12,
+        "height": 7
+      }
+    ]
+  },
+  "lair_rock": {
+    "cells": [
+      {
+        "pose": "Seat",
+        "x": 0,
+        "y": 0,
+        "width": 32,
+        "height": 18
+      }
+    ]
+  },
+  "ford_ripples": {
+    "cells": [
+      {
+        "pose": "Current",
+        "x": 0,
+        "y": 0,
+        "width": 66,
+        "height": 11
       }
     ]
   },

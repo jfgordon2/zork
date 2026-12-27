@@ -49,6 +49,18 @@ prompts exist for them. Layers that belong to one spot are screen layers in
 | Zork II Narrow Ledge | The coin lies on the floor by the archway, clear of the gnome, the balloon and the basket rim. | Gnome present; balloon away, deflated, inflated, moored, aboard |
 | Zork II Tiny Room | The letter opener's handle comes out of the keyhole toward the viewer. | Door shut, open |
 
+## Third pass — 2026-12-26
+
+| Screen | Change | States checked |
+| --- | --- | --- |
+| Zork I river rooms, aboard the boat | The bow is one smooth tube over a slatted floor. Cargo is drawn at full size and overlaps when the boat is full. The label is a readable tag. | Label only, a few items, full load |
+| Rooms with water, drops or a caged center | Dropped items stay on solid ground. `data/item-floors.tsv` gives the limits. | One, two and four items |
+| Zork I Cyclops, Troll and Treasure Rooms | Dropped items stay clear of the figures. | One, two and four items |
+| Any crowded floor | Extra items overlap at full size instead of shrinking to a few pixels. | Ten items |
+| Zork II Dragon's Lair | The princess has the rock the story seats her on, and it stays after she leaves. | Seated, awake |
+| Zork I Dam Base | The air pump rests on the mossy ledge. | With the boat inflated |
+| Zork II Deep Ford | The ripples around the dead dragon are pixel art. | Default |
+
 ## Beam blockers
 
 The story stops the beam for any object dropped in the Beam Room. The scene used to show
