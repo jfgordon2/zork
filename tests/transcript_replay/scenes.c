@@ -308,8 +308,9 @@ void audit_scene_target_boxes(void) {
             assert(qa_box_rect[0] + qa_box_rect[2] <= 86);
         }
         if (chapter == 0 && room_id == ZORK1_LOUD_ROOM && object == ZORK1_STAIRS) {
-            assert(qa_box_rect[0] >= 165 && qa_box_rect[0] + qa_box_rect[2] <= 237);
-            assert(qa_box_rect[1] >= 36 && qa_box_rect[1] + qa_box_rect[3] <= 84);
+            // The flight climbs from the floor at the left to its top step at the right.
+            assert(qa_box_rect[0] >= 165 && qa_box_rect[0] + qa_box_rect[2] <= 228);
+            assert(qa_box_rect[1] >= 29 && qa_box_rect[1] + qa_box_rect[3] <= 80);
         }
         if (chapter == 0 && room_id == ZORK1_ENGRAVINGS_CAVE && object == ZORK1_WALL_WITH_ENGRAVINGS) {
             assert(qa_box_rect[0] >= 49 && qa_box_rect[0] + qa_box_rect[2] <= 196);
