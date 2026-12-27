@@ -51,6 +51,7 @@ int main(int argc, char **argv) {
     check_dead_ends();
     check_out_of_reach();
     check_boat_inside_itself();
+    check_vehicle_focus_first();
     check_lost_titles();
     check_grating_route();
     check_light_aware_guidance();

@@ -107,7 +107,7 @@
 227	3	adaddddddada	open stone door
 103	3	llladdada	push gold machine East
 103	3	adaada	enter gold machine
-103	3	lladauuuuuuu>uuuuuuu>uuuuuua	set dial to 776
+103	3	rradauuuuuuu>uuuuuuu>uuuuuua	set dial to 776
 179	4	lada	push button
 179	4	adadada	take golden ring
 179	4	baddddda	wait
@@ -120,7 +120,7 @@
 66	4	badddad>>>>>>>ddddat	north
 66	4	saddddaddadddaddddda	put golden ring under seat
 66	4	adadddada	enter gold machine
-66	4	ladauuuuuuuuu>uuuu>uuuuuuuua	set dial to 948
+66	4	rrrradauuuuuuuuu>uuuu>uuuuuuuua	set dial to 948
 176	4	lada	push button
 176	4	adadddada	get out of gold machine
 176	4	rradda	look under seat
