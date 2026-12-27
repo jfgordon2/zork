@@ -220,6 +220,7 @@ void check_earthquake_hazard(void);
 void check_dead_ends(void);
 void check_out_of_reach(void);
 void check_boat_inside_itself(void);
+void check_vehicle_focus_first(void);
 void check_lost_titles(void);
 void check_light_meters(void);
 void check_longer_light_sources(void);

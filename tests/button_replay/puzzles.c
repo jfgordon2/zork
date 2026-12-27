@@ -1235,6 +1235,32 @@ void check_boat_inside_itself(void) {
     puts("The boat cannot be put inside itself.");
 }
 
+// Aboard a boat, basket, bucket or machine, the first R from Room focuses
+// what the player rides in, ahead of the things inside it.
+static void require_vehicle_first(unsigned vehicle, const char *message) {
+    require(here.room_object && z_parent(chapters[here.chapter].player) == vehicle, "the player was not aboard");
+    require(nav.screen == EXPLORE && here.nearby.count > 1, "nothing else was in view aboard");
+    forget_focus_order();
+    tap_button('r');
+    require(focus < here.nearby.count && here.nearby.id[focus] == vehicle, message);
+    rendered_box_object = 0;
+    render();
+    require(rendered_box_object == vehicle, message);
+}
+
+void check_vehicle_focus_first(void) {
+    fixture = "vehicle focus first";
+    restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/boat-with-lantern.sav");
+    require_vehicle_first(ZORK1_MAGIC_BOAT, "R did not focus the boat first");
+    replay_route_commands(1, "tests/fixtures/zork2-button-route.tsv", 4372, "pour water in bucket", 1);
+    require_vehicle_first(ZORK2_BUCKET, "R did not focus the bucket first");
+    replay_route_commands(1, "tests/fixtures/zork2-button-route.tsv", 4372, "open receptacle", 1);
+    require_vehicle_first(ZORK2_BALLOON, "R did not focus the basket first");
+    replay_route_commands(2, "tests/fixtures/zork3-button-route.tsv", 15, "set dial to 776", 1);
+    require_vehicle_first(ZORK3_GOLD_MACHINE, "R did not focus the time machine first");
+    puts("R focuses the boat, bucket, basket and time machine before what is inside.");
+}
+
 // A chapter that ends with a last death has not been completed.
 void check_lost_titles(void) {
     static const struct { const char *route, *stop, *title; unsigned seed; } chapters_lost[] = {

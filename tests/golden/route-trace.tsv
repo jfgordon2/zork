@@ -628,7 +628,7 @@ zork2-button-route.tsv	174	west	15	185	2	23	88ea6d8e	d60f4cc5	59233d06	8134e2b7	
 zork2-button-route.tsv	175	take ruby	15	200	2	23	e9574112	12aa82f8	c70ef32c	19fb2943	c0c92ffd
 zork2-button-route.tsv	176	south	176	200	2	10	b30fefa2	0debd9ab	203e91de	d88c9abe	32a5fade
 zork2-button-route.tsv	177	enter basket	176	200	2	10	14989d9a	1c33461d	946595f6	05f4fefb	1edb9e6e
-zork2-button-route.tsv	178	open receptacle	176	200	2	10	761b1739	d8a035b6	90849610	cf58437e	13c2594f
+zork2-button-route.tsv	178	open receptacle	176	200	2	10	761b1739	d8a035b6	c24e2a6f	cf58437e	13c2594f
 zork2-button-route.tsv	179	put newspaper in receptacle	176	200	2	10	024e61ad	0b46e2e0	a635d010	090d28d9	6b719738
 zork2-button-route.tsv	180	light match	176	200	2	10	dd673895	7df32c16	1cad84e3	24ac6e52	11082905
 zork2-button-route.tsv	181	burn newspaper with match	176	200	2	10	0bee7492	aef13ca7	0b9ace66	2c5e5613	3bf2ec4d
@@ -637,7 +637,7 @@ zork2-button-route.tsv	183	drop blue label	34	200	2	9	ba85fb31	b48ad31c	3db99dfc
 zork2-button-route.tsv	184	wait	113	200	2	9	23793366	2c3603d5	5507a493	d7b656cd	c855d2f6
 zork2-button-route.tsv	185	land	13	200	2	10	5f8855c1	a6df347e	12827a6e	5003e768	8dd35e09
 zork2-button-route.tsv	186	tie braided wire to hook	13	200	2	10	1cf935e0	b531fcec	d15c6165	e769916c	7c99d1cc
-zork2-button-route.tsv	187	stand	13	200	2	10	7e479a34	c8645e30	ab264027	e0eacb7c	c3a0ed13
+zork2-button-route.tsv	187	stand	13	200	2	10	7e479a34	c8645e30	a1e540b6	e0eacb7c	c3a0ed13
 zork2-button-route.tsv	188	take coin	13	220	2	10	e9574112	6b738bb2	7ef49706	4ce36ec2	4b6431ff
 zork2-button-route.tsv	189	south	136	220	2	8	f9cc9334	861af5e8	2cc60e4a	20c344eb	35ef2dee
 zork2-button-route.tsv	190	open purple book	136	220	2	8	70934a02	ece71254	cf1549f3	52db72e3	59651131
@@ -650,7 +650,7 @@ zork2-button-route.tsv	196	wait	86	230	2	9	3ee47b95	5798dc34	1fc24d82	6ffd3c21	4
 zork2-button-route.tsv	197	wait	177	230	2	9	3ac91f65	32644658	3235d151	34d063fe	9e2d371e
 zork2-button-route.tsv	198	land	143	230	2	10	00a741cb	8bb42ccf	09e825dc	ca003c58	7031d680
 zork2-button-route.tsv	199	tie braided wire to hook	143	230	2	10	1cf935e0	72d07567	b959b364	04fe4c9a	31fb33a5
-zork2-button-route.tsv	200	stand	143	230	2	10	7e479a34	033f2299	95d1998d	fa3c5655	fec3a63d
+zork2-button-route.tsv	200	stand	143	230	2	10	7e479a34	033f2299	513c78d7	fa3c5655	fec3a63d
 zork2-button-route.tsv	201	south	182	230	2	2	092232d4	a3517ded	1a934728	1edcdc59	bc5cdda0
 zork2-button-route.tsv	202	put brick in hole	182	230	2	2	024e61ad	a267d3ce	9e14fa5f	a7100fda	76c51719
 zork2-button-route.tsv	203	put black string in brick	182	230	2	2	024e61ad	5e971fae	d065fe94	fdb2f4c3	3431eba4
@@ -670,8 +670,8 @@ zork2-button-route.tsv	216	wait	86	250	2	9	a6be6772	1142e25b	c859d3ff	e161103c	7
 zork2-button-route.tsv	217	wait	113	250	2	9	dda01867	52ead503	079004a9	1fedd61f	3fd198f7
 zork2-button-route.tsv	218	wait	34	250	2	9	995b5f72	90b0f9a5	da4e7bed	95c11e15	f725fa92
 zork2-button-route.tsv	219	wait	176	250	2	10	09d7928d	ec898692	24156102	9cf30753	920012fd
-zork2-button-route.tsv	220	drop card	176	250	2	10	d78885f1	4cf7efcd	b24ec78b	fd50c9c4	1e37c1cd
-zork2-button-route.tsv	221	stand	176	250	2	10	7e479a34	5fd59adf	f8ba0274	6ad1176f	b73e1168
+zork2-button-route.tsv	220	drop card	176	250	2	10	d78885f1	4cf7efcd	0af7d6e6	fd50c9c4	1e37c1cd
+zork2-button-route.tsv	221	stand	176	250	2	10	7e479a34	5fd59adf	9594ff02	6ad1176f	b73e1168
 zork2-button-route.tsv	222	north	15	250	2	23	bbf6d67e	dbd4a84a	a9ef73c9	8e8693ab	f0755630
 zork2-button-route.tsv	223	east	161	250	2	23	f73a49c3	9ef00043	777b84e8	544a6de1	9d6f5f44
 zork2-button-route.tsv	224	east	172	250	2	23	a440590f	71c6197b	19ffda1d	9bd74835	0efa9ab9
@@ -942,7 +942,7 @@ zork3-button-route.tsv	102	push gold machine South	227	3	2	11	5701b64f	50b59a35	
 zork3-button-route.tsv	103	open stone door	227	3	2	11	d27612fe	e919e5ff	6f23bde5	5415bf62	ed652b83
 zork3-button-route.tsv	104	push gold machine East	103	3	2	24	78a6cfab	423e6559	6b6f8d7f	ed862bf0	61e32030
 zork3-button-route.tsv	105	enter gold machine	103	3	2	24	d8221bc9	f78979af	d9c6de1c	a763fe3b	1f876fa0
-zork3-button-route.tsv	106	set dial to 776	103	3	2	24	185b03df	d6d8b891	1ebed0ce	5aac1203	7d79e8c3
+zork3-button-route.tsv	106	set dial to 776	103	3	2	24	185b03df	d6d8b891	a8242c01	5aac1203	7d79e8c3
 zork3-button-route.tsv	107	push button	179	4	2	24	67c75ffb	9342d133	ff096f15	dd1ce093	cc4be959
 zork3-button-route.tsv	108	take golden ring	179	4	2	24	bb9bb2f1	846624d5	f0560d88	3bc12c81	feb09ceb
 zork3-button-route.tsv	109	wait	179	4	2	24	15b8de88	3be50488	b58726a8	afc11cce	fd8d37dc
@@ -955,7 +955,7 @@ zork3-button-route.tsv	115	open wooden door	28	4	2	11	06fb644f	e8413494	747bd001
 zork3-button-route.tsv	116	north	66	4	2	11	a7db4ce9	5b3952b6	6522792d	2057c11c	b097a2d8
 zork3-button-route.tsv	117	put golden ring under seat	66	4	2	11	433b9f36	e653f3d5	a7ee71fc	a16f2b68	79d7470f
 zork3-button-route.tsv	118	enter gold machine	66	4	2	11	d8221bc9	c9a5525b	a0c7a56f	51b05dde	c4bc6b15
-zork3-button-route.tsv	119	set dial to 948	66	4	2	11	5e5fd90e	3b8ee05f	b6a47808	360360d3	caf7b49b
+zork3-button-route.tsv	119	set dial to 948	66	4	2	11	5e5fd90e	3b8ee05f	b64700d8	360360d3	caf7b49b
 zork3-button-route.tsv	120	push button	176	4	2	11	2647c339	c40a3cd0	66473f5b	a247b4bb	652f190f
 zork3-button-route.tsv	121	get out of gold machine	176	4	2	11	7e479a34	375299c9	f9918df4	ff01a668	3be8fa5d
 zork3-button-route.tsv	122	look under seat	176	4	2	11	5b553474	007cd488	885a6318	51bf5acf	d16cab57
@@ -1732,7 +1732,7 @@ zork2-alternate-button-route.tsv	175	west	15	185	2	23	88ea6d8e	e3e8876f	59233d06
 zork2-alternate-button-route.tsv	176	take ruby	15	200	2	23	e9574112	b726691a	c70ef32c	19fb2943	c0c92ffd
 zork2-alternate-button-route.tsv	177	south	176	200	2	10	b30fefa2	6ce2ab19	203e91de	d88c9abe	32a5fade
 zork2-alternate-button-route.tsv	178	enter basket	176	200	2	10	14989d9a	a1671d5f	946595f6	05f4fefb	1edb9e6e
-zork2-alternate-button-route.tsv	179	open receptacle	176	200	2	10	761b1739	d34f3364	90849610	cf58437e	13c2594f
+zork2-alternate-button-route.tsv	179	open receptacle	176	200	2	10	761b1739	d34f3364	c24e2a6f	cf58437e	13c2594f
 zork2-alternate-button-route.tsv	180	put newspaper in receptacle	176	200	2	10	024e61ad	7d2dfb3e	a635d010	090d28d9	6b719738
 zork2-alternate-button-route.tsv	181	light match	176	200	2	10	dd673895	4debd414	1cad84e3	24ac6e52	11082905
 zork2-alternate-button-route.tsv	182	burn newspaper with match	176	200	2	10	0bee7492	d8b55271	0b9ace66	2c5e5613	3bf2ec4d
@@ -1741,7 +1741,7 @@ zork2-alternate-button-route.tsv	184	drop blue label	34	200	2	9	ba85fb31	678b802
 zork2-alternate-button-route.tsv	185	wait	113	200	2	9	23793366	a4215ab3	5507a493	d7b656cd	c855d2f6
 zork2-alternate-button-route.tsv	186	land	13	200	2	10	5f8855c1	cd36e9f4	12827a6e	5003e768	8dd35e09
 zork2-alternate-button-route.tsv	187	tie braided wire to hook	13	200	2	10	1cf935e0	b6778912	d15c6165	e769916c	7c99d1cc
-zork2-alternate-button-route.tsv	188	stand	13	200	2	10	7e479a34	a69e5ade	ab264027	e0eacb7c	c3a0ed13
+zork2-alternate-button-route.tsv	188	stand	13	200	2	10	7e479a34	a69e5ade	a1e540b6	e0eacb7c	c3a0ed13
 zork2-alternate-button-route.tsv	189	take coin	13	220	2	10	e9574112	3b83bac0	7ef49706	4ce36ec2	4b6431ff
 zork2-alternate-button-route.tsv	190	south	136	220	2	8	f9cc9334	5911ff5a	2cc60e4a	20c344eb	35ef2dee
 zork2-alternate-button-route.tsv	191	open purple book	136	220	2	8	70934a02	7ef27b72	cf1549f3	52db72e3	59651131
@@ -1754,7 +1754,7 @@ zork2-alternate-button-route.tsv	197	wait	86	230	2	9	3ee47b95	ca792d0e	1fc24d82	
 zork2-alternate-button-route.tsv	198	wait	177	230	2	9	3ac91f65	ac93b6e2	3235d151	34d063fe	9e2d371e
 zork2-alternate-button-route.tsv	199	land	143	230	2	10	00a741cb	84404d69	09e825dc	ca003c58	7031d680
 zork2-alternate-button-route.tsv	200	tie braided wire to hook	143	230	2	10	1cf935e0	08db0351	b959b364	04fe4c9a	31fb33a5
-zork2-alternate-button-route.tsv	201	stand	143	230	2	10	7e479a34	83859f93	95d1998d	fa3c5655	fec3a63d
+zork2-alternate-button-route.tsv	201	stand	143	230	2	10	7e479a34	83859f93	513c78d7	fa3c5655	fec3a63d
 zork2-alternate-button-route.tsv	202	south	182	230	2	2	092232d4	645d3e87	1a934728	1edcdc59	bc5cdda0
 zork2-alternate-button-route.tsv	203	put brick in hole	182	230	2	2	024e61ad	24e7f510	9e14fa5f	a7100fda	76c51719
 zork2-alternate-button-route.tsv	204	put black string in brick	182	230	2	2	024e61ad	1abed0bc	d065fe94	fdb2f4c3	3431eba4
@@ -1774,8 +1774,8 @@ zork2-alternate-button-route.tsv	217	wait	86	250	2	9	a6be6772	99491d05	c859d3ff	
 zork2-alternate-button-route.tsv	218	wait	113	250	2	9	dda01867	d6cc0865	079004a9	1fedd61f	3fd198f7
 zork2-alternate-button-route.tsv	219	wait	34	250	2	9	995b5f72	27948ccf	da4e7bed	95c11e15	f725fa92
 zork2-alternate-button-route.tsv	220	wait	176	250	2	10	09d7928d	3e8124c4	24156102	9cf30753	920012fd
-zork2-alternate-button-route.tsv	221	drop card	176	250	2	10	d78885f1	21e7e8a3	b24ec78b	fd50c9c4	1e37c1cd
-zork2-alternate-button-route.tsv	222	stand	176	250	2	10	7e479a34	d562e1d5	f8ba0274	6ad1176f	b73e1168
+zork2-alternate-button-route.tsv	221	drop card	176	250	2	10	d78885f1	21e7e8a3	0af7d6e6	fd50c9c4	1e37c1cd
+zork2-alternate-button-route.tsv	222	stand	176	250	2	10	7e479a34	d562e1d5	9594ff02	6ad1176f	b73e1168
 zork2-alternate-button-route.tsv	223	north	15	250	2	23	bbf6d67e	1ac5b7b4	a9ef73c9	8e8693ab	f0755630
 zork2-alternate-button-route.tsv	224	east	161	250	2	23	f73a49c3	5e2d3b99	777b84e8	544a6de1	9d6f5f44
 zork2-alternate-button-route.tsv	225	east	172	250	2	23	a440590f	ba7d266d	19ffda1d	9bd74835	0efa9ab9
@@ -2049,7 +2049,7 @@ zork3-alternate-button-route.tsv	106	push gold machine South	227	3	2	11	5701b64f
 zork3-alternate-button-route.tsv	107	open stone door	227	3	2	11	d27612fe	9bc34618	f4192853	aa24569e	d0fb27b7
 zork3-alternate-button-route.tsv	108	push gold machine East	103	3	2	24	78a6cfab	cab310c0	717ad9c2	96a8a06d	e57854f8
 zork3-alternate-button-route.tsv	109	enter gold machine	103	3	2	24	d8221bc9	ff875502	df857e3f	f3af3ef3	6f3b24e8
-zork3-alternate-button-route.tsv	110	set dial to 776	103	3	2	24	185b03df	2f01e166	50336e76	2bc7d43b	90ed7b56
+zork3-alternate-button-route.tsv	110	set dial to 776	103	3	2	24	185b03df	2f01e166	352582cd	2bc7d43b	90ed7b56
 zork3-alternate-button-route.tsv	111	push button	179	4	2	24	5e4a294a	be0838f9	c631a33e	23c4e1e2	7f90b207
 zork3-alternate-button-route.tsv	112	take golden ring	179	4	2	24	bb9bb2f1	48b35d87	a0df36d3	73c80fa8	abfd1597
 zork3-alternate-button-route.tsv	113	wait	179	4	2	24	3b06f26d	76fb4f19	c03dbe26	b6ad857c	fe9cbc53
@@ -2062,7 +2062,7 @@ zork3-alternate-button-route.tsv	119	open wooden door	28	4	2	11	06fb644f	557d2d7
 zork3-alternate-button-route.tsv	120	north	66	4	2	11	a7db4ce9	9b95076c	3eba9756	ca1814fd	57a6f240
 zork3-alternate-button-route.tsv	121	put golden ring under seat	66	4	2	11	433b9f36	d6ac22ab	43666aa8	2ff35431	5fb88970
 zork3-alternate-button-route.tsv	122	enter gold machine	66	4	2	11	d8221bc9	a3e91865	56d1e610	c68b1a46	a3759ef4
-zork3-alternate-button-route.tsv	123	set dial to 948	66	4	2	11	5e5fd90e	2c7b6395	42dc8b69	65d38bc7	5ccea1ec
+zork3-alternate-button-route.tsv	123	set dial to 948	66	4	2	11	5e5fd90e	2c7b6395	baae398c	65d38bc7	5ccea1ec
 zork3-alternate-button-route.tsv	124	push button	176	4	2	11	2647c339	b69cd27e	0defd932	cf61f3ff	fac231c0
 zork3-alternate-button-route.tsv	125	get out of gold machine	176	4	2	11	7e479a34	226f3d1b	39a37a40	9565f14d	864f9c98
 zork3-alternate-button-route.tsv	126	look under seat	176	4	2	11	5b553474	77da101e	226bf8bc	df469502	aa44cf33
