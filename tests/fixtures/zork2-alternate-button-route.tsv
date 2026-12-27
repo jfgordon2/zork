@@ -176,7 +176,7 @@
 15	200	adaada	take ruby
 176	200	adddadd>>>>srrrrrrdddddat	south
 176	200	adaada	enter basket
-176	200	rrrada	open receptacle
+176	200	rrada	open receptacle
 176	200	sdddddaddddaa	put newspaper in receptacle
 176	200	sddddada	light match
 176	200	adddddadddaadddda	burn newspaper with match
@@ -185,7 +185,7 @@
 113	200	baddddda	wait
 13	200	sadddadddddada	land
 13	200	adadddddaddddadaadddddda	tie braided wire to hook
-13	200	lada	stand
+13	200	rrada	stand
 13	220	rrradda	take coin
 136	220	badddadd>>>>srrrrrrdddddat	south
 136	220	adaada	open purple book
@@ -198,7 +198,7 @@
 177	230	baddddda	wait
 143	230	sadddddadddddada	land
 143	230	adadddddaddddadaaddddda	tie braided wire to hook
-143	230	lada	stand
+143	230	rrada	stand
 182	230	badddadd>>>>srrrrrrdddddat	south
 182	230	sdddddaddada	put brick in hole
 182	230	sddddddadddadda	put black string in brick
@@ -218,8 +218,8 @@
 113	250	baddddda	wait
 34	250	baddddda	wait
 176	250	baddddda	wait
-176	250	rrrsadda	drop card
-176	250	llada	stand
+176	250	llsadda	drop card
+176	250	lada	stand
 15	250	badddad>>>>>>>rdddat	north
 161	250	addda>>>>sdat	east
 172	250	addda>>>>sdat	east

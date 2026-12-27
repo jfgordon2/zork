@@ -1,5 +1,6 @@
 #include "room_visuals.h"
 #include "room_art.h"
+#include "chapter.h"
 #include "scenes.h"
 #include "story/chapter_rules.h"
 #include "visual_state.h"
@@ -587,6 +588,10 @@ void draw_room_details(unsigned chapter, unsigned room, const Color *background,
 void room_focus_order(unsigned chapter, unsigned room, const Color *background,
                       const PuzzleMap *map, const Targets *targets, uint8_t order[TARGET_LIMIT]) {
     uint32_t positions[TARGET_LIMIT];
+    // Whatever the player rides in (a boat, basket, bucket or machine) comes
+    // first, ahead of the things inside it.
+    unsigned vehicle = z_parent(chapters[chapter].player);
+    if (vehicle == room) vehicle = 0;
     measuring_focus = true;
     video_suppress_drawing(true);
     for (unsigned i = 0; i < targets->count; i++) {
@@ -602,11 +607,12 @@ void room_focus_order(unsigned chapter, unsigned room, const Color *background,
         unsigned center_x = focus_box[0] + focus_box[2] / 2;
         unsigned center_y = focus_box[1] + focus_box[3] / 2;
         bool character = targets->id[i] <= z_object_count() && z_attr(targets->id[i], ATTR_ACTOR);
-        if (!focus_box_pending) positions[i] = character ? 32767 : UINT32_MAX;
+        if (vehicle && targets->id[i] == vehicle) positions[i] = 0;
+        else if (!focus_box_pending) positions[i] = character ? 32767 : UINT32_MAX;
         else {
             unsigned layer = character ? 0
                 : 1 + room_focus_is_background(chapter, targets->id[i], focus_box[2], focus_box[3]);
-            positions[i] = layer * 32768 + center_x * 128 + center_y;
+            positions[i] = 1 + layer * 32768 + center_x * 128 + center_y;
         }
         unsigned j = i;
         while (j && positions[order[j - 1]] > positions[i]) {
