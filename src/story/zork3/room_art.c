@@ -461,6 +461,11 @@ static bool zork3_target_anchor(unsigned room, const Targets *targets, unsigned 
         else focus_feature_box(focused, 82, 31, 76, 36, 4);
         return true;
     }
+    if (room == ZORK3_HIGH_ARCH && focused == ZORK3_CHANNEL && !z_global(ZORK3_AQUEDUCT_LINK_OPEN) &&
+        in_scene(targets, focused)) {
+        focus_feature_box(focused, 70, 72, 150, 18, 4); // what is left of the channel floor
+        return true;
+    }
     if (room == ZORK3_GREAT_DOOR && in_scene(targets, focused)) {
         bool cleft_open = zork3_great_door_cleft_open();
         if (focused == ZORK3_CLEFT) {

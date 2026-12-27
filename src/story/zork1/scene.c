@@ -79,7 +79,6 @@ static const Color *zork1_location_art(void) {
         case ZORK1_STREAM_VIEW: return art_z1_stream_view;
         case ZORK1_STREAM: return art_z1_stream;
         case ZORK1_GAS_ROOM: return art_z1_gas_room;
-        case ZORK1_MIRROR_NORTH: return art_z1_mirror_north;
         case ZORK1_FRIGID_RIVER_53: return art_z1_river_rapids;
         case ZORK1_LADDER_BOTTOM: return art_z1_ladder_bottom;
         case ZORK1_LIVING_ROOM: return zork1_living_room();
@@ -96,7 +95,9 @@ static const Color *zork1_location_art(void) {
         // Both Mirror Room descriptions are identical and place the same
         // enormous mirror on the south wall. Reuse one construction so the
         // duplicated route rooms do not change stone/palette between visits.
-        case ZORK1_MIRROR_SOUTH: return art_z1_mirror_north;
+        case ZORK1_MIRROR_NORTH:
+        case ZORK1_MIRROR_SOUTH:
+            return z_global(ZORK1_MIRROR_BROKEN) ? art_z1_mirror_broken : art_z1_mirror_north;
         case ZORK1_STRANGE_PASSAGE: return art_z1_strange_passage;
         case ZORK1_DAM_LOBBY: return art_z1_dam_lobby;
         case ZORK1_GALLERY: return art_z1_gallery;

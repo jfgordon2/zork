@@ -397,6 +397,25 @@ static void check_story_attributes(void) {
         assert(story_scene(1, "Dreary Room") == (open ? art_z2_dreary_open : art_z2_dreary_room));
     }
 
+    // Smashing the mirror shows from both of its rooms.
+    start(0);
+    qa_move(ZORK1_BRASS_LANTERN, ZORK1_PLAYER);
+    qa_set_attr(ZORK1_BRASS_LANTERN, ATTR_LIT, true);
+    qa_move(ZORK1_SWORD, ZORK1_PLAYER);
+    qa_set_location(ZORK1_MIRROR_NORTH);
+    assert(story_scene(0, "Mirror Room") == art_z1_mirror_north);
+    command("break mirror with sword");
+    assert(z_global(ZORK1_MIRROR_BROKEN) && story_scene(0, "Mirror Room") == art_z1_mirror_broken);
+    qa_set_location(ZORK1_MIRROR_SOUTH);
+    assert(story_scene(0, "Mirror Room") == art_z1_mirror_broken);
+
+    // The High Arch loses its span once the earthquake cuts the aqueduct.
+    start(2);
+    qa_set_location(ZORK3_HIGH_ARCH);
+    assert(story_scene(2, "High Arch") == art_z3_high_arch);
+    qa_set_global(ZORK3_AQUEDUCT_LINK_OPEN, 0);
+    assert(story_scene(2, "High Arch") == art_z3_high_arch_broken);
+
     start(2);
     unsigned here = z_global(Z_GLOBAL_LOCATION);
     // Zork III hides objects with attribute 10; Zork I's 7 means something else here.
