@@ -2789,7 +2789,6 @@
 2	48	152	41	0	40000000	4	Examine	examine	-	0	Give item...	give	to	4	Attack with...	attack	with	2	More actions...	-	-	8
 2	51	106	41	0	00000000	5	Examine	examine	-	0	Push	push	-	0	Press	press	-	0	Look inside	look in	-	0	More actions...	-	-	8
 2	51	29	41	0	00000000	4	Examine	examine	-	0	Push	push	-	0	Press	press	-	0	More actions...	-	-	8
-2	51	152	41	0	40000000	4	Examine	examine	-	0	Give item...	give	to	4	Attack with...	attack	with	2	More actions...	-	-	8
 2	54	106	41	0	00000000	5	Examine	examine	-	0	Push	push	-	0	Press	press	-	0	Look inside	look in	-	0	More actions...	-	-	8
 2	54	29	41	0	00000000	4	Examine	examine	-	0	Push	push	-	0	Press	press	-	0	More actions...	-	-	8
 2	54	96	41	0	00000000	4	Examine	examine	-	0	Pull	pull	-	0	Move	move	-	0	More actions...	-	-	8
@@ -2841,7 +2840,6 @@
 2	116	38	116	0	00014000	3	Examine	examine	-	0	Read	read	-	0	More actions...	-	-	8
 2	119	106	41	0	00000000	5	Examine	examine	-	0	Push	push	-	0	Press	press	-	0	Look inside	look in	-	0	More actions...	-	-	8
 2	119	29	41	0	00000000	4	Examine	examine	-	0	Push	push	-	0	Press	press	-	0	More actions...	-	-	8
-2	119	152	41	0	40000000	4	Examine	examine	-	0	Give item...	give	to	4	Attack with...	attack	with	2	More actions...	-	-	8
 2	124	3	124	0	00014000	3	Examine	examine	-	0	Read	read	-	0	More actions...	-	-	8
 2	124	18	124	0	820a0000	4	Examine	examine	-	0	Switch off	turn off	-	0	Take	take	-	0	More actions...	-	-	8
 2	124	17	124	0	00004000	4	Examine	examine	-	0	Touch	touch table	-	1	Look inside	look in	-	0	More actions...	-	-	8
@@ -2900,7 +2898,6 @@
 2	176	82	41	0	00440800	7	Examine	examine	-	0	Close	close	-	0	Enter	enter	-	0	Knock on	knock on	-	0	Listen to	listen to	-	0	Look inside	look in	-	0	More actions...	-	-	8
 2	178	106	41	0	00000000	5	Examine	examine	-	0	Push	push	-	0	Press	press	-	0	Look inside	look in	-	0	More actions...	-	-	8
 2	178	29	41	0	00000000	4	Examine	examine	-	0	Push	push	-	0	Press	press	-	0	More actions...	-	-	8
-2	178	152	41	0	40000000	4	Examine	examine	-	0	Give item...	give	to	4	Attack with...	attack	with	2	More actions...	-	-	8
 2	179	205	41	0	00440000	4	Examine	examine	-	0	Open	open	-	0	Knock on	knock on	-	0	More actions...	-	-	8
 2	182	156	41	0	00000000	2	Examine	examine	-	0	More actions...	-	-	8
 2	182	71	41	0	00000000	2	Examine	examine	-	0	More actions...	-	-	8
@@ -2929,7 +2926,6 @@
 2	218	220	41	0	00000000	2	Examine	examine	-	0	More actions...	-	-	8
 2	221	106	41	0	00000000	5	Examine	examine	-	0	Push	push	-	0	Press	press	-	0	Look inside	look in	-	0	More actions...	-	-	8
 2	221	29	41	0	00000000	4	Examine	examine	-	0	Push	push	-	0	Press	press	-	0	More actions...	-	-	8
-2	221	152	41	0	40000000	4	Examine	examine	-	0	Give item...	give	to	4	Attack with...	attack	with	2	More actions...	-	-	8
 2	224	96	41	0	00000000	4	Examine	examine	-	0	Pull	pull	-	0	Move	move	-	0	More actions...	-	-	8
 2	224	107	41	0	00000000	2	Examine	examine	-	0	More actions...	-	-	8
 2	224	152	41	0	40000000	4	Examine	examine	-	0	Give item...	give	to	4	Attack with...	attack	with	2	More actions...	-	-	8

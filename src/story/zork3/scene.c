@@ -154,6 +154,10 @@ static bool zork3_target_hidden(unsigned id, unsigned here) {
     if (id == ZORK3_DUNGEON_MASTER_11 && here == ZORK3_DUNGEON_ENTRANCE) return true;
     // The Inside Mirror view lists the guardians locally but does not show them.
     if (id == ZORK3_GUARDIANS && here == ZORK3_MIRROR_INTERIOR) return true;
+    // These narrow rooms are too far along the corridor for the story to mention them.
+    if (id == ZORK3_GUARDIANS && (here == ZORK3_NARROW_ROOM_51 || here == ZORK3_NARROW_ROOM_119 ||
+                                  here == ZORK3_NARROW_ROOM_178 || here == ZORK3_NARROW_ROOM_221))
+        return true;
     // The North Corridor and Parapet local lists mention the prison-cell Master,
     // but the actor (object 1) is the only real presence there. When the actor is
     // absent the proxy is a stale mention, so don't offer "Dungeon Master" at all.
