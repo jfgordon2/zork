@@ -98,6 +98,7 @@ z3_royal_puzzle_entrance				60	84	180	84
 z3_royal_hall				70	84	176	84
 z3_mirror_hall_closed				65	84	175	84
 z3_mirror_hall_open				65	84	175	84
+z3_mirror_hall_wood				54	84	186	84
 z3_narrow_mirror				78	84	162	84
 z3_narrow_mirror_guardians				78	84	162	84
 z3_narrow_mirror_guardians_north				78	84	162	84
@@ -118,6 +119,7 @@ z3_key_room				64	84	176	84
 z3_narrow_corridor				75	85	165	85
 z3_puzzle_room				72	84	168	84
 z3_south_corridor				70	85	170	85
+z3_south_corridor_bronze				70	85	170	85
 z3_tight_squeeze				72	85	168	85
 z3_west_corridor	z3_east_corridor	horizontal		72	84	168	84
 z3_creepy_crawl				72	86	165	86

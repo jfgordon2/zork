@@ -7,9 +7,9 @@
 header{position:sticky;top:0;background:#111714ee;border-bottom:1px solid var(--line);padding:14px clamp(16px,4vw,48px);z-index:2;backdrop-filter:blur(6px)}
 header h1{margin:0 0 8px;font-size:21px;color:var(--gold)}header p{margin:0;color:var(--dim)}nav{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px}a{color:var(--gold)}input{background:var(--panel);border:1px solid var(--line);color:var(--text);padding:9px 12px;border-radius:5px;width:min(420px,90vw)}main{padding:18px clamp(12px,3vw,36px)}section{margin:28px 0 52px}h2{margin:0 0 14px;color:var(--gold)}h2 small{font-size:13px;color:var(--dim);font-weight:400;margin-left:8px}.rooms{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}.room{background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:12px;min-width:0}.room h3{font-size:16px;margin:0 0 2px}.scene,.caption{font-size:12px;color:var(--dim);margin:2px 0 8px}.trace{margin-left:8px;font-size:11px}.screen img{display:block;width:100%;height:auto;image-rendering:pixelated;background:#000;border:1px solid #58634d}.caption{margin:6px 0 0}details{margin-top:8px;border-top:1px solid var(--line);padding-top:8px}summary{cursor:pointer;color:var(--gold);font-size:13px}.states{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px;margin-top:8px}figure{margin:0;min-width:0}figure img{width:100%;height:auto;image-rendering:pixelated;border:1px solid #58634d;display:block}figcaption{font-size:11px;color:var(--dim);margin:4px 0 8px}footer{color:var(--dim);padding:32px;text-align:center}code{color:#d4dfc8} .empty{padding:12px;color:var(--dim)}
 </style></head><body><header><h1>Zork Trilogy · mGBA room and state gallery</h1>
-<p>541 native 240×160 screenshot records from the current cartridge, grouped by traced story room. Only frames verified against the emulator's live chapter and room ID are shown.</p>
+<p>549 native 240×160 screenshot records from the current cartridge, grouped by traced story room. Only frames verified against the emulator's live chapter and room ID are shown.</p>
 <input id="filter" type="search" placeholder="Filter rooms…"><nav><a href="#zork-i">Zork I</a><a href="#zork-ii">Zork II</a><a href="#zork-iii">Zork III</a><a href="manifest.csv">CSV manifest</a><a href="capture-results.csv">mGBA capture report</a><a href="route-gaps.md">Route gap report</a></nav></header><main>
-<section id="zork-i"><h2>Zork I <small>110 verified room IDs · 210 records</small></h2><div class="rooms">
+<section id="zork-i"><h2>Zork I <small>110 verified room IDs · 211 records</small></h2><div class="rooms">
 <article class="room" data-search="zork i 2 temple z1_temple">
 <h3>#2 · Temple</h3>
 <p class="scene">Scene art: <code>z1_temple</code> <a class="trace" href="route-data/zork-i-mine-audit/route-replay.log">trace</a></p>
@@ -422,9 +422,10 @@ header h1{margin:0 0 8px;font-size:21px;color:var(--gold)}header p{margin:0;colo
 <p class="scene">Scene art: <code>z1_mirror_north</code> <a class="trace" href="route-data/zork-i-mine-audit/route-replay.log">trace</a></p>
 <a class="screen" href="zork-i/room-110.png"><img loading="lazy" src="zork-i/room-110.png" alt="Zork I · Mirror Room · room 110"></a>
 <p class="caption">route room · captured · exact same frame as mirror south</p>
-<details><summary>2 additional states</summary><div class="states">
+<details><summary>3 additional states</summary><div class="states">
 <figure><a href="zork-i/states/mirror-broken-south.png"><img loading="lazy" src="zork-i/states/mirror-broken-south.png" alt="Zork I · Mirror Room · mirror smashed · mirror broken south state"></a><figcaption>Mirror Room · mirror smashed · mirror broken south state · story state <a href="checkpoints/zork-1-state-mirror-broken-south.txt">route</a></figcaption></figure>
 <figure><a href="zork-i/states/mirror-south.png"><img loading="lazy" src="zork-i/states/mirror-south.png" alt="Zork I · Mirror Room · mirror south state"></a><figcaption>Mirror Room · mirror south state · story state · exact same frame as room 110 <a href="route-data/zork-i-mine-audit/visual-branches.log">route</a></figcaption></figure>
+<figure><a href="zork-i/states/mirrors-swapped.png"><img loading="lazy" src="zork-i/states/mirrors-swapped.png" alt="Zork I · Mirror Room · after rubbing the north mirror · mirrors swapped state"></a><figcaption>Mirror Room · after rubbing the north mirror · mirrors swapped state · story state <a href="checkpoints/zork-1-state-mirrors-swapped.txt">route</a></figcaption></figure>
 </div></details>
 </article>
 <article class="room" data-search="zork i 111 dam base z1_dam_base">
@@ -849,7 +850,7 @@ header h1{margin:0 0 8px;font-size:21px;color:var(--gold)}header p{margin:0;colo
 </div></details>
 </article>
 </div></section>
-<section id="zork-ii"><h2>Zork II <small>84 verified room IDs · 216 records</small></h2><div class="rooms">
+<section id="zork-ii"><h2>Zork II <small>84 verified room IDs · 217 records</small></h2><div class="rooms">
 <article class="room" data-search="zork ii 2 vault bank_vault">
 <h3>#2 · Vault</h3>
 <p class="scene">Scene art: <code>bank_vault</code> <a class="trace" href="route-data/zork-ii-finish/re-audit/route.log">trace</a></p>
@@ -1157,9 +1158,10 @@ header h1{margin:0 0 8px;font-size:21px;color:var(--gold)}header p{margin:0;colo
 <p class="scene">Scene art: <code>z2_well_bottom</code> <a class="trace" href="route-data/zork-ii-finish/re-audit/route.log">trace</a></p>
 <a class="screen" href="zork-ii/room-119.png"><img loading="lazy" src="zork-ii/room-119.png" alt="Zork II · Circular Room · room 119"></a>
 <p class="caption">route room · captured · exact same frame as well floor</p>
-<details><summary>4 additional states</summary><div class="states">
+<details><summary>5 additional states</summary><div class="states">
 <figure><a href="zork-ii/states/bucket-before-rise.png"><img loading="lazy" src="zork-ii/states/bucket-before-rise.png" alt="Zork II · Circular Room · bucket before rise state"></a><figcaption>Circular Room · bucket before rise state · story state · exact same frame as bucket entered <a href="route-data/zork-ii-finish/re-audit/fixtures-input.log">route</a></figcaption></figure>
 <figure><a href="zork-ii/states/bucket-entered.png"><img loading="lazy" src="zork-ii/states/bucket-entered.png" alt="Zork II · Circular Room · bucket entered state"></a><figcaption>Circular Room · bucket entered state · story state · exact same frame as bucket before rise <a href="route-data/zork-ii-finish/re-audit/fixtures-input.log">route</a></figcaption></figure>
+<figure><a href="zork-ii/states/teapot-dropped.png"><img loading="lazy" src="zork-ii/states/teapot-dropped.png" alt="Zork II · Circular Room · full teapot on the floor · teapot dropped state"></a><figcaption>Circular Room · full teapot on the floor · teapot dropped state · story state <a href="checkpoints/zork-2-state-teapot-dropped.txt">route</a></figcaption></figure>
 <figure><a href="zork-ii/states/well-bottom-return.png"><img loading="lazy" src="zork-ii/states/well-bottom-return.png" alt="Zork II · Circular Room · well bottom return state"></a><figcaption>Circular Room · well bottom return state · story state <a href="route-data/zork-ii-finish/re-audit/bucket-routes.log">route</a></figcaption></figure>
 <figure><a href="zork-ii/states/well-floor.png"><img loading="lazy" src="zork-ii/states/well-floor.png" alt="Zork II · Circular Room · well floor state"></a><figcaption>Circular Room · well floor state · story state · exact same frame as room 119 <a href="route-data/zork-ii-finish/re-audit/fixtures-input.log">route</a></figcaption></figure>
 </div></details>
@@ -1563,7 +1565,7 @@ header h1{margin:0 0 8px;font-size:21px;color:var(--gold)}header p{margin:0;colo
 </div></details>
 </article>
 </div></section>
-<section id="zork-iii"><h2>Zork III <small>81 verified room IDs · 115 records</small></h2><div class="rooms">
+<section id="zork-iii"><h2>Zork III <small>81 verified room IDs · 121 records</small></h2><div class="rooms">
 <article class="room" data-search="zork iii 5 technology museum technology_museum">
 <h3>#5 · Technology Museum</h3>
 <p class="scene">Scene art: <code>technology_museum</code> <a class="trace" href="route-data/zork-iii-audit/museum-connected-route-real.log">trace</a></p>
@@ -1692,9 +1694,9 @@ header h1{margin:0 0 8px;font-size:21px;color:var(--gold)}header p{margin:0;colo
 <a class="screen" href="zork-iii/room-51.png"><img loading="lazy" src="zork-iii/room-51.png" alt="Zork III · Narrow Room · room 51"></a>
 <p class="caption">alternate route · captured</p>
 </article>
-<article class="room" data-search="zork iii 54 hallway z3_mirror_hall_closed">
+<article class="room" data-search="zork iii 54 hallway z3_guardian_hallway_v3">
 <h3>#54 · Hallway</h3>
-<p class="scene">Scene art: <code>z3_mirror_hall_closed</code> <a class="trace" href="route-data/zork-iii-audit/probe-level-3.log">trace</a></p>
+<p class="scene">Scene art: <code>z3_guardian_hallway_v3</code> <a class="trace" href="route-data/zork-iii-audit/probe-level-3.log">trace</a></p>
 <a class="screen" href="zork-iii/room-54.png"><img loading="lazy" src="zork-iii/room-54.png" alt="Zork III · Hallway · room 54"></a>
 <p class="caption">route room · captured</p>
 <details><summary>2 additional states</summary><div class="states">
@@ -1821,6 +1823,9 @@ header h1{margin:0 0 8px;font-size:21px;color:var(--gold)}header p{margin:0;colo
 <p class="scene">Scene art: <code>dungeon_entrance</code> <a class="trace" href="route-data/zork-iii-audit/route.log">trace</a></p>
 <a class="screen" href="zork-iii/room-105.png"><img loading="lazy" src="zork-iii/room-105.png" alt="Zork III · Dungeon Entrance · room 105"></a>
 <p class="caption">route room · captured</p>
+<details><summary>1 additional state</summary><div class="states">
+<figure><a href="zork-iii/states/mirror-behind.png"><img loading="lazy" src="zork-iii/states/mirror-behind.png" alt="Zork III · Dungeon Entrance · mirror box to the south · mirror behind state"></a><figcaption>Dungeon Entrance · mirror box to the south · mirror behind state · story state <a href="checkpoints/zork-3-state-mirror-behind.txt">route</a></figcaption></figure>
+</div></details>
 </article>
 <article class="room" data-search="zork iii 109 cliff cliff_top">
 <h3>#109 · Cliff</h3>
@@ -1839,6 +1844,9 @@ header h1{margin:0 0 8px;font-size:21px;color:var(--gold)}header p{margin:0;colo
 <p class="scene">Scene art: <code>z3_guardian_hallway_v3</code> <a class="trace" href="route-data/zork-iii-audit/route-input.log">trace</a></p>
 <a class="screen" href="zork-iii/room-113.png"><img loading="lazy" src="zork-iii/room-113.png" alt="Zork III · Hallway · room 113"></a>
 <p class="caption">route room · captured</p>
+<details><summary>1 additional state</summary><div class="states">
+<figure><a href="zork-iii/states/hall-wooden-wall-113.png"><img loading="lazy" src="zork-iii/states/hall-wooden-wall-113.png" alt="Zork III · Hallway · mirror box end-on to the north · hall wooden wall 113 state"></a><figcaption>Hallway · mirror box end-on to the north · hall wooden wall 113 state · story state <a href="checkpoints/zork-3-state-hall-wooden-wall-113.txt">route</a></figcaption></figure>
+</div></details>
 </article>
 <article class="room" data-search="zork iii 116 royal hall z3_royal_hall">
 <h3>#116 · Royal Hall</h3>
@@ -1952,7 +1960,9 @@ header h1{margin:0 0 8px;font-size:21px;color:var(--gold)}header p{margin:0;colo
 <p class="scene">Scene art: <code>z3_mirror_hall_closed</code> <a class="trace" href="route-data/zork-iii-audit/route.log">trace</a></p>
 <a class="screen" href="zork-iii/room-169.png"><img loading="lazy" src="zork-iii/room-169.png" alt="Zork III · Hallway · room 169"></a>
 <p class="caption">route room · captured</p>
-<details><summary>1 additional state</summary><div class="states">
+<details><summary>3 additional states</summary><div class="states">
+<figure><a href="zork-iii/states/hall-clear.png"><img loading="lazy" src="zork-iii/states/hall-clear.png" alt="Zork III · Hallway · mirror box moved on · hall clear state"></a><figcaption>Hallway · mirror box moved on · hall clear state · story state <a href="checkpoints/zork-3-state-hall-clear.txt">route</a></figcaption></figure>
+<figure><a href="zork-iii/states/hall-wooden-wall.png"><img loading="lazy" src="zork-iii/states/hall-wooden-wall.png" alt="Zork III · Hallway · mirror box end-on to the north · hall wooden wall state"></a><figcaption>Hallway · mirror box end-on to the north · hall wooden wall state · story state <a href="checkpoints/zork-3-state-hall-wooden-wall.txt">route</a></figcaption></figure>
 <figure><a href="zork-iii/states/mirror-hall-open.png"><img loading="lazy" src="zork-iii/states/mirror-hall-open.png" alt="Zork III · Hallway · mirror hall open state"></a><figcaption>Hallway · mirror hall open state · story state <a href="route-data/zork-iii-audit/beam-mirror-failures.log">route</a></figcaption></figure>
 </div></details>
 </article>
@@ -1967,8 +1977,9 @@ header h1{margin:0 0 8px;font-size:21px;color:var(--gold)}header p{margin:0;colo
 <p class="scene">Scene art: <code>engravings</code> <a class="trace" href="route-data/zork-iii-audit/route.log">trace</a></p>
 <a class="screen" href="zork-iii/room-172.png"><img loading="lazy" src="zork-iii/room-172.png" alt="Zork III · Engravings Room · room 172"></a>
 <p class="caption">route room · captured</p>
-<details><summary>1 additional state</summary><div class="states">
+<details><summary>2 additional states</summary><div class="states">
 <figure><a href="zork-iii/states/dark-172.png"><img loading="lazy" src="zork-iii/states/dark-172.png" alt="Zork III · Engravings Room · dark 172 state"></a><figcaption>Engravings Room · dark 172 state · dark state <a href="route-data/zork-iii-audit/probe-input.log">route</a></figcaption></figure>
+<figure><a href="zork-iii/states/engravings-open.png"><img loading="lazy" src="zork-iii/states/engravings-open.png" alt="Zork III · Engravings Room · secret door open · engravings open state"></a><figcaption>Engravings Room · secret door open · engravings open state · story state <a href="checkpoints/zork-3-state-engravings-open.txt">route</a></figcaption></figure>
 </div></details>
 </article>
 <article class="room" data-search="zork iii 173 museum entrance museum_entrance">
@@ -2045,6 +2056,9 @@ header h1{margin:0 0 8px;font-size:21px;color:var(--gold)}header p{margin:0;colo
 <p class="scene">Scene art: <code>z3_south_corridor</code> <a class="trace" href="route-data/zork-iii-audit/route.log">trace</a></p>
 <a class="screen" href="zork-iii/room-190.png"><img loading="lazy" src="zork-iii/room-190.png" alt="Zork III · South Corridor · room 190"></a>
 <p class="caption">route room · captured</p>
+<details><summary>1 additional state</summary><div class="states">
+<figure><a href="zork-iii/states/bronze-door.png"><img loading="lazy" src="zork-iii/states/bronze-door.png" alt="Zork III · South Corridor · bronze door in place · bronze door state"></a><figcaption>South Corridor · bronze door in place · bronze door state · story state <a href="checkpoints/zork-3-state-bronze-door.txt">route</a></figcaption></figure>
+</div></details>
 </article>
 <article class="room" data-search="zork iii 192 room 8 z2_room8">
 <h3>#192 · Room 8</h3>

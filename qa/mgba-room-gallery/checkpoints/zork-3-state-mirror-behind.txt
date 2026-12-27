@@ -1,0 +1,10 @@
+# Zork 3 room 105: winning-route fixture steps 1-239 (seed 15), then:
+look
+# Story global 139 is now 224.
+# Arrived lit at room 105. Story text on arrival:
+#   Dungeon Entrance
+#   You are in a north-south hallway which ends, to the north, at a large wooden door.
+#   The south side of the room is divided by a wooden wall into small hallways to the southeast and southwest.
+#   The wooden door has a barred panel in it at about head height. The door itself is closed.
+#   
+#   >

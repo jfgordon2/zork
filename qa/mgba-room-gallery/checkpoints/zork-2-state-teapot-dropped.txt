@@ -1,0 +1,14 @@
+# Zork 2 room 119: winning-route fixture steps 1-25 (seed 4372), then:
+stand
+drop teapot
+look
+# Story global 0 is now 119.
+# Arrived lit at room 119. Story text on arrival:
+#   Circular Room
+#   This is a damp circular room, whose walls are made of brick and mortar. The roof of this room is not visible, but there appear to be some etchings on the walls. There is a passageway to the west.
+#   There is a china teapot here.
+#   The china teapot contains:
+#     A quantity of water
+#   There is a wooden bucket here, 3 feet in diameter and 3 feet high.
+#   
+#   >

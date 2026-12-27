@@ -1,0 +1,12 @@
+# Zork 1 room 110: winning-route fixture steps 1-87 (seed 7), then:
+e
+s
+s
+rub mirror
+look
+# Story global 0 is now 110.
+# Arrived lit at room 110. Story text on arrival:
+#   Mirror Room
+#   You are in a large square room with tall ceilings. On the south wall is an enormous mirror which fills the entire wall. There are exits on the other three sides of the room.
+#   
+#   >

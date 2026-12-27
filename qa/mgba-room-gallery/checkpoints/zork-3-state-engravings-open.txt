@@ -1,0 +1,11 @@
+# Zork 3 room 172: winning-route fixture steps 1-214 (seed 15), then:
+give bread to man
+open door
+look
+# Story global 121 is now 1.
+# Arrived lit at room 172. Story text on arrival:
+#   Engravings Room
+#   You are in a room with passages heading southwest and southeast. The north wall is ornately carved, filled with strange runes and writing in an unfamiliar language.
+#   Beyond the secret door are dark, forbidding stairs leading down to a passage below. Flickering torchlight illuminates the passage.
+#   
+#   >

@@ -395,6 +395,11 @@ static void zork3_props(unsigned room, const Color *background, const Targets *t
     draw_z3_jewel_display(room, background, targets, focused);
 }
 
+static bool in_mirror_hallway(unsigned room) {
+    return room == ZORK3_HALLWAY_169 || room == ZORK3_HALLWAY_113 || room == ZORK3_GUARDIANS_SOUTH ||
+           room == ZORK3_GUARDIANS_HALL || room == ZORK3_GUARDIANS_NORTH;
+}
+
 static bool zork3_target_anchor(unsigned room, const Targets *targets, unsigned focused) {
     if (room == ZORK3_MIRROR_INTERIOR && in_scene(targets, focused)) {
         const SceneFilm *bar = mirror_t_bar();
@@ -416,7 +421,7 @@ static bool zork3_target_anchor(unsigned room, const Targets *targets, unsigned 
     if (room == ZORK3_ENGRAVINGS_ROOM && z_attr(ZORK3_ENGRAVINGS_SECRET_DOOR, ATTR_OPEN) &&
         (focused == ZORK3_ENGRAVINGS_SECRET_DOOR || focused == ZORK3_STAIRS) && in_scene(targets, focused)) {
         if (focused == ZORK3_STAIRS) focus_feature_box(focused, 112, 40, 28, 30, 3);
-        else focus_feature_box(focused, 111, 30, 30, 40, 3);
+        else focus_feature_box(focused, 109, 37, 34, 36, 3);
         return true;
     }
     if (focused == ZORK3_DUNGEON_MASTER_11 && in_scene(targets, ZORK3_DUNGEON_MASTER_11) &&
@@ -449,17 +454,23 @@ static bool zork3_target_anchor(unsigned room, const Targets *targets, unsigned 
             return true;
         }
     }
-    if (room == ZORK3_GUARDIANS_SOUTH && in_scene(targets, focused) &&
-        (focused == ZORK3_PANEL_29 || focused == ZORK3_MIRROR)) {
-        // The mirror/panel at the north end; room 54 always uses the closed view.
-        focus_feature_box(focused, 82, 31, 76, 36, 4);
-        return true;
-    }
-    if (room == ZORK3_HALLWAY_169 && in_scene(targets, focused) &&
-        (focused == ZORK3_PANEL_29 || focused == ZORK3_WOODEN_WALL || focused == ZORK3_MIRROR)) {
-        if (zork3_mirror_panel_open()) focus_feature_box(focused, 161, 15, 39, 73, 4);
-        else focus_feature_box(focused, 82, 31, 76, 36, 4);
-        return true;
+    if (in_mirror_hallway(room) && in_scene(targets, focused)) {
+        // Anything the story puts at the south end is behind the camera, so it gets no box.
+        HallView view = zork3_hall_view(room);
+        if (focused == ZORK3_PANEL_29 || focused == ZORK3_MIRROR) {
+            if (view == HALL_PANEL_OPEN) focus_feature_box(focused, 161, 15, 39, 73, 4);
+            else if (view == HALL_MIRROR) focus_feature_box(focused, 82, 31, 76, 36, 4);
+            return true;
+        }
+        if (focused == ZORK3_WOODEN_WALL) {
+            if (view == HALL_WOODEN_WALL) focus_feature_box(focused, 87, 30, 66, 38, 4);
+            return true;
+        }
+        if (focused == ZORK3_STONE_CHANNEL) {
+            if (view == HALL_CLEAR) focus_feature_box(focused, 116, 46, 10, 26, 2);
+            else focus_feature_box(focused, 115, 64, 10, 15, 2);
+            return true;
+        }
     }
     if (room == ZORK3_HIGH_ARCH && focused == ZORK3_CHANNEL && !z_global(ZORK3_AQUEDUCT_LINK_OPEN) &&
         in_scene(targets, focused)) {
@@ -643,8 +654,8 @@ static const RoomAnchor zork3_anchors[] = {
     {ZORK3_GUARDIANS_HALL, ZORK3_GUARDIANS, 25, 23, 190, 59},
     {ZORK3_GUARDIANS_SOUTH, ZORK3_GUARDIANS, 50, 27, 141, 39},
     {ZORK3_GUARDIANS_NORTH, ZORK3_GUARDIANS, 46, 28, 149, 44},
-    {ZORK3_NARROW_GUARDIANS_EAST, ZORK3_GUARDIANS, 70, 20, 99, 47},
-    {ZORK3_NARROW_GUARDIANS_WEST, ZORK3_GUARDIANS, 70, 20, 99, 47},
+    {ZORK3_NARROW_GUARDIANS_EAST, ZORK3_GUARDIANS, 77, 32, 22, 45},
+    {ZORK3_NARROW_GUARDIANS_WEST, ZORK3_GUARDIANS, 141, 32, 22, 45},
     {ZORK3_NARROW_STATUES_EAST, ZORK3_GUARDIANS, 103, 34, 34, 22},
     {ZORK3_NARROW_STATUES_WEST, ZORK3_GUARDIANS, 103, 34, 34, 22},
     {ZORK3_PUZZLE_ENTRANCE, ZORK3_STAIRS, 85, 15, 70, 26},
@@ -679,21 +690,14 @@ static const RoomAnchor zork3_anchors[] = {
     {ZORK3_PUZZLE_ENTRANCE_ALT, ZORK3_HOLE, 51, 48, 117, 41},
     {ZORK3_PUZZLE_ENTRANCE_ALT, ZORK3_STAIRS, 85, 15, 70, 26},
     {ZORK3_PRISON_CELL_ALT, ZORK3_CELL_DOOR_ALT, 193, 15, 38, 52},
-    // Zork III room 113: the shallow channel and the compass rose around its hole.
+    // The compass rose around the hole in each mirror hallway's floor.
     {ZORK3_HALLWAY_113, ZORK3_COMPASS_ROSE, 92, 75, 55, 15},
-    {ZORK3_HALLWAY_113, ZORK3_STONE_CHANNEL, 118, 48, 6, 22},
-    // The other guardian hallways show the same floor features. 44/224 use the
-    // long guardian-hallway art; 54 uses the mirror-hall view.
-    {ZORK3_GUARDIANS_HALL, ZORK3_COMPASS_ROSE, 92, 73, 56, 16},
-    {ZORK3_GUARDIANS_HALL, ZORK3_STONE_CHANNEL, 118, 48, 6, 22},
     {ZORK3_GUARDIANS_SOUTH, ZORK3_COMPASS_ROSE, 92, 76, 55, 15},
-    {ZORK3_GUARDIANS_SOUTH, ZORK3_STONE_CHANNEL, 117, 66, 6, 11},
     {ZORK3_GUARDIANS_NORTH, ZORK3_COMPASS_ROSE, 92, 73, 56, 16},
-    {ZORK3_GUARDIANS_NORTH, ZORK3_STONE_CHANNEL, 118, 48, 6, 22},
     {ZORK3_PRISON_CELL_ALT, ZORK3_BRONZE_DOOR, 108, 15, 42, 39},
-    {ZORK3_LADDER_TOP, ZORK3_WOODEN_LADDER, 158, 59, 37, 31},
+    {ZORK3_LADDER_TOP, ZORK3_WOODEN_LADDER, 142, 45, 29, 44},
     {ZORK3_LADDER_TOP, ZORK3_STAIRS, 5, 19, 66, 59},
-    {ZORK3_LADDER_BOTTOM, ZORK3_WOODEN_LADDER, 137, 23, 39, 63},
+    {ZORK3_LADDER_BOTTOM, ZORK3_WOODEN_LADDER, 145, 17, 26, 66},
     {ZORK3_SIDE_ROOM, ZORK3_STEEL_DOOR, 189, 17, 28, 64},
     {ZORK3_SIDE_ROOM, ZORK3_STAIRS, 61, 17, 53, 64},
     {ZORK3_SIDE_ROOM_ALT, ZORK3_STEEL_DOOR, 189, 17, 28, 64},
@@ -701,11 +705,9 @@ static const RoomAnchor zork3_anchors[] = {
 
     // Selectable scenery drawn directly into the Zork III backgrounds.
     {ZORK3_BEAM_ROOM, ZORK3_RED_BEAM_OF_LIGHT, 102, 67, 37, 5},
-    {ZORK3_UNDERWATER, ZORK3_FISH, 126, 75, 12, 8},
     {ZORK3_UNDERWATER, ZORK3_SAND, 40, 74, 163, 15},
     {ZORK3_UNDERWATER, ZORK3_PLANTS_AND_ALGAE, 29, 36, 29, 53},
     {ZORK3_UNDERWATER, ZORK3_LAKE_223, 2, 17, 236, 51},
-    {ZORK3_MUSEUM_ENTRANCE, ZORK3_ROBOT, 183, 47, 27, 30},
     {ZORK3_MUSEUM_ENTRANCE, ZORK3_WOODEN_DOOR_82, 90, 20, 62, 45},
     {ZORK3_MUSEUM_ENTRANCE, ZORK3_IRON_DOOR, 28, 23, 29, 42},
     {ZORK3_MUSEUM_ENTRANCE, ZORK3_STONE_DOOR, 195, 23, 27, 41},
@@ -713,9 +715,7 @@ static const RoomAnchor zork3_anchors[] = {
     {ZORK3_PARAPET, ZORK3_PARAPET_206, 2, 59, 236, 28},
     {ZORK3_PRISON_CELL, ZORK3_BRONZE_DOOR, 108, 15, 42, 39},
     {ZORK3_BUTTON_ROOM, ZORK3_STAIRS, 2, 22, 62, 67},
-    {ZORK3_JEWEL_PRESENT, ZORK3_MACHINE_SEAT, 102, 59, 26, 16},
     {ZORK3_JEWEL_PRESENT, ZORK3_BRONZE_PLAQUE, 114, 24, 26, 15},
-    {ZORK3_DUNGEON_ENTRANCE, ZORK3_WOODEN_WALL, 8, 34, 57, 44},
     {ZORK3_DUNGEON_ENTRANCE, ZORK3_PANEL_147, 71, 42, 18, 19},
     {ZORK3_CRYSTAL_GROTTO, ZORK3_ROCK_STRUCTURE, 4, 30, 40, 59},
     {ZORK3_CRYSTAL_GROTTO, ZORK3_MOSS_AND_LICHEN, 145, 30, 33, 36},
@@ -728,7 +728,6 @@ static const RoomAnchor zork3_anchors[] = {
     {ZORK3_CLIFF_TOP, ZORK3_CLIFF_220, 30, 61, 53, 28}, // precipice and exposed rock face on the left
     {ZORK3_BARREN_AREA, ZORK3_RUBBLE, 80, 49, 25, 9}, // fallen blocks at the foot of the wall
     {ZORK3_BARREN_AREA, ZORK3_STONE_WALL, 29, 27, 149, 27}, // standing masonry on both sides of the breach
-    {ZORK3_LAKE, ZORK3_STAIRS, 183, 57, 43, 31},
     {ZORK3_LAKE, ZORK3_LAKE_223, 27, 57, 211, 32},
     // Mark the projecting shelf edge above the path instead of a patch of wall.
     {ZORK3_CLIFF_BASE, ZORK3_LEDGE, 20, 17, 183, 41}, // projecting shelf above the base
@@ -738,11 +737,9 @@ static const RoomAnchor zork3_anchors[] = {
     {ZORK3_LAND_OF_SHADOW_69, ZORK3_STONE_WALL, 74, 18, 164, 34}, // both standing sections of the wall
     {ZORK3_WEST_SHORE, ZORK3_REEDS, 77, 56, 42, 33},
     {ZORK3_WEST_SHORE, ZORK3_LAKE_223, 2, 47, 127, 42},
-    {ZORK3_NARROW_GUARDIANS_EAST, ZORK3_PANEL_147, 13, 30, 55, 38},
-    {ZORK3_NARROW_GUARDIANS_WEST, ZORK3_DUNGEON_DOOR, 13, 30, 55, 38},
     {ZORK3_ENGRAVINGS_ROOM, ZORK3_RUNES, 44, 20, 160, 40},
     {ZORK3_ENGRAVINGS_ROOM, ZORK3_STAIRS, 112, 40, 28, 30},
-    {ZORK3_ENGRAVINGS_ROOM, ZORK3_ENGRAVINGS_SECRET_DOOR, 111, 30, 30, 40},
+    {ZORK3_ENGRAVINGS_ROOM, ZORK3_ENGRAVINGS_SECRET_DOOR, 111, 39, 30, 32},
     {ZORK3_NARROW_CORRIDOR, ZORK3_DUNGEON_DOOR, 102, 16, 36, 52},
     {ZORK3_HIGH_ARCH, ZORK3_CHANNEL, 135, 54, 69, 34}, // channel floor between the curbs
     {ZORK3_HIGH_ARCH, ZORK3_AQUEDUCT_156, 22, 26, 108, 63}, // arcades and piers
@@ -758,13 +755,8 @@ static const RoomAnchor zork3_anchors[] = {
     {ZORK3_CLIFF_LEDGE, ZORK3_LEDGE, 24, 80, 215, 10}, // foreground shelf underfoot
     {ZORK3_CLIFF_LEDGE, ZORK3_CLIFF_220, 28, 34, 211, 46}, // upper rim and exposed cliff face
     {ZORK3_ENDLESS_STAIR, ZORK3_STAIRS, 57, 40, 126, 42},
-    {ZORK3_SOUTH_SHORE, ZORK3_STAIRS, 6, 36, 76, 51},
     {ZORK3_NARROW_CORRIDOR, ZORK3_PANEL_147, 113, 27, 13, 9}, // barred panel in the wooden door
-    {ZORK3_HALLWAY_169, ZORK3_PANEL_29, 165, 25, 28, 42},
-    {ZORK3_HALLWAY_169, ZORK3_WOODEN_WALL, 165, 25, 28, 42},
     {ZORK3_HALLWAY_169, ZORK3_COMPASS_ROSE, 92, 76, 55, 15},
-    {ZORK3_HALLWAY_169, ZORK3_MIRROR, 165, 25, 28, 42},
-    {ZORK3_HALLWAY_169, ZORK3_STONE_CHANNEL, 117, 66, 6, 11},
     // Jewel Room (947): the cage, its plaque, and the pedestal.
     {ZORK3_JEWEL_947, ZORK3_STEEL_CAGE, 74, 15, 114, 75},
     {ZORK3_JEWEL_947, ZORK3_BRONZE_PLAQUE, 115, 23, 24, 14},
@@ -782,11 +774,8 @@ static const RoomAnchor zork3_anchors[] = {
     // Aqueduct View: the aqueduct arches across the east side.
     {ZORK3_AQUEDUCT_VIEW, ZORK3_AQUEDUCT_156, 62, 17, 176, 72},
     {ZORK3_JEWEL_PAST, ZORK3_PEDESTAL, 117, 68, 32, 20},
-    {ZORK3_JEWEL_PAST, ZORK3_ROBOT, 41, 54, 35, 26},
-    {ZORK3_SOUTH_CORRIDOR, ZORK3_BRONZE_DOOR, 91, 28, 58, 33},
+    {ZORK3_SOUTH_CORRIDOR, ZORK3_BRONZE_DOOR, 109, 28, 22, 24},
     {ZORK3_SOUTH_SHORE, ZORK3_LAKE_223, 84, 45, 154, 34},
-    {ZORK3_LAKE, ZORK3_FISH, 119, 63, 25, 12},
-    {ZORK3_MINE_DEAD_END, ZORK3_LADDER, 119, 50, 22, 20},
 
     // Zork III lake-side stair and water surface.
     {ZORK3_LAKE_SHORE, ZORK3_LAKE_223, 32, 48, 206, 36},
@@ -802,14 +791,10 @@ static const RoomAnchor zork3_anchors[] = {
     {ZORK3_MIRROR_INTERIOR, ZORK3_LONG_POLE, 117, 17, 6, 65},
     {ZORK3_MIRROR_INTERIOR, ZORK3_RED_PANEL, 58, 27, 61, 42},
     {ZORK3_MIRROR_INTERIOR, ZORK3_YELLOW_PANEL, 232, 17, 6, 72},
-    {ZORK3_TECHNOLOGY_PAST, ZORK3_ROBOT, 175, 44, 39, 31},
     {ZORK3_TECHNOLOGY_PAST, ZORK3_WOODEN_DOOR_82, 87, 13, 68, 51},
-    {ZORK3_TECHNOLOGY_PRESENT, ZORK3_ROBOT, 175, 44, 39, 31},
     {ZORK3_TECHNOLOGY_PRESENT, ZORK3_WOODEN_DOOR_82, 87, 13, 68, 51},
-    {ZORK3_MUSEUM_ENTRANCE_PRESENT, ZORK3_ROBOT, 175, 44, 39, 31},
     {ZORK3_MUSEUM_ENTRANCE_PRESENT, ZORK3_WOODEN_DOOR_82, 90, 20, 62, 45},
     {ZORK3_MUSEUM_ENTRANCE_PRESENT, ZORK3_CLEFT, 0, 23, 24, 41},
-    {ZORK3_MUSEUM_ENTRANCE, ZORK3_STAIRS, 20, 83, 205, 8},
     {ZORK3_MUSEUM_ENTRANCE_ALT, ZORK3_STAIRS, 20, 83, 205, 8},
     {ZORK3_MUSEUM_ENTRANCE_PRESENT, ZORK3_STAIRS, 20, 84, 205, 7},
     {ZORK3_MUSEUM_ENTRANCE_PRESENT, ZORK3_IRON_DOOR, 28, 23, 29, 42},

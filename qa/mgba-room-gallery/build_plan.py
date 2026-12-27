@@ -86,7 +86,7 @@ Z3_FIXED_SCENES = {
     30: 'z3_land_of_shadow_30', 36: 'z3_parapet', 39: 'z3_key_room',
     40: 'z3_tight_squeeze', 43: 'z3_east_corridor', 44: 'z3_guardian_hallway_v3',
     45: 'z3_prison_cell_closed', 46: 'z3_treasury',
-    51: 'z3_narrow_mirror', 54: 'z3_mirror_hall_closed', 55: 'z3_creepy_crawl',
+    51: 'z3_narrow_mirror', 54: 'z3_guardian_hallway_v3', 55: 'z3_creepy_crawl',
     58: 'z3_narrow_mirror_guardians_north', 63: 'z3_land_of_shadow_63',
     64: 'z3_foggy_room', 66: 'z3_technology_unfinished', 69: 'land_of_shadow',
     73: 'cliff_base', 75: 'z3_aqueduct_view', 78: 'z3_hairpin_loop',
@@ -121,7 +121,10 @@ Z3_FIXED_SCENES.update({
     221: 'z3_narrow_mirror_west',
 })
 Z3_STATEFUL_SCENES = {
-    169: {'z3_mirror_hall_closed', 'z3_mirror_hall_open'},
+    172: {'engravings', 'engravings_open'},
+    169: {'z3_mirror_hall_closed', 'z3_mirror_hall_open', 'z3_mirror_hall_wood', 'z3_guardian_hallway_v3'},
+    113: {'z3_guardian_hallway_v3', 'z3_mirror_hall_wood'},
+    190: {'z3_south_corridor', 'z3_south_corridor_bronze'},
     19: {'z3_marble_hall', 'z3_marble_hall_prison_open'},
     28: {'museum_entrance', 'museum_entrance_open'},
     45: {'z3_prison_cell_closed', 'z3_prison_cell_open'},
@@ -400,11 +403,19 @@ for room_id, title, scene, name, log in [
         'dark': 0, 'capture_status': 'pending checkpoint replay',
     })
 
-# Lasting changes the winning routes never leave behind. route_saves.c plays each one to the
+# Story states no traced route save stops in. route_saves.c plays each one to the
 # story's own change and saves it as checkpoints/zork-<n>-state-<name>.sav.
 for game_no, room_id, title, scene, name in [
     (1, 52, 'Mirror Room · mirror smashed', 'z1_mirror_broken', 'mirror-broken-north'),
     (1, 110, 'Mirror Room · mirror smashed', 'z1_mirror_broken', 'mirror-broken-south'),
+    (1, 110, 'Mirror Room · after rubbing the north mirror', 'z1_mirror_north', 'mirrors-swapped'),
+    (2, 119, 'Circular Room · full teapot on the floor', 'z2_well_bottom', 'teapot-dropped'),
+    (3, 105, 'Dungeon Entrance · mirror box to the south', 'dungeon_entrance', 'mirror-behind'),
+    (3, 113, 'Hallway · mirror box end-on to the north', 'z3_mirror_hall_wood', 'hall-wooden-wall-113'),
+    (3, 169, 'Hallway · mirror box end-on to the north', 'z3_mirror_hall_wood', 'hall-wooden-wall'),
+    (3, 169, 'Hallway · mirror box moved on', 'z3_guardian_hallway_v3', 'hall-clear'),
+    (3, 172, 'Engravings Room · secret door open', 'engravings_open', 'engravings-open'),
+    (3, 190, 'South Corridor · bronze door in place', 'z3_south_corridor_bronze', 'bronze-door'),
     (3, 163, 'Water Slide · aqueduct broken by the earthquake', 'z3_water_slide_broken', 'water-slide-broken'),
     (3, 182, 'High Arch · broken by the earthquake', 'z3_high_arch_broken', 'high-arch-broken'),
 ]:

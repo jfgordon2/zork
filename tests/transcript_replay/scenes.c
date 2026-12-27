@@ -232,8 +232,10 @@ static bool focus_allowlisted(unsigned chapter_id, unsigned room, unsigned objec
         return true; // The chasm is outside the Tiny Room view.
     if (chapter_id == 1 && room == 204 && object == 199)
         return true; // The south wall is behind the camera in the viewing-room view.
-    if (chapter_id == 2 && room == 54 && object == 80)
-        return true; // The south wooden wall is behind the camera in the mirror-hall view.
+    if (chapter_id == 2 && (object == ZORK3_WOODEN_WALL || object == ZORK3_MIRROR || object == ZORK3_PANEL_29) &&
+        (room == ZORK3_HALLWAY_113 || room == ZORK3_GUARDIANS_SOUTH || room == ZORK3_GUARDIANS_HALL ||
+         room == ZORK3_GUARDIANS_NORTH || room == ZORK3_DUNGEON_ENTRANCE) && zork3_hall_view(room) == HALL_CLEAR)
+        return true; // The mirror box is to the south, behind the camera.
     if (chapter_id == 2 && object == 152 && (room == 8 || room == 100))
         return true; // The text describes the pair to the south, behind the camera.
     static const struct { uint8_t chapter; uint16_t room, object; } hidden[] = {

@@ -1,0 +1,15 @@
+# Zork 3 room 169: winning-route fixture steps 1-227 (seed 15), then:
+push mahogany panel
+lift short pole
+push pine panel
+out
+south
+look
+# Story global 139 is now 54.
+# Arrived lit at room 169. Story text on arrival:
+#   Hallway
+#   This is a part of the long hallway. The east and west walls are dressed stone. In the center of the hall is a shallow stone channel. In the center of the room the channel widens into a large hole around which is engraved a compass rose.
+#   The hallway continues to the south.
+#   The corridor continues north.
+#   
+#   >
