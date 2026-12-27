@@ -46,9 +46,8 @@ typedef enum {
 
 // Flags for an item the loose-item pass meets on the floor.
 enum {
-    LOOSE_EXTRA = 1,   // drawn here though another object holds it
-    LOOSE_FIXTURE = 2, // drawn though it can't be carried
-    LOOSE_HIDDEN = 4,  // not drawn: the scene already shows it
+    LOOSE_FIXTURE = 1, // drawn though it can't be carried
+    LOOSE_HIDDEN = 2,  // not drawn: the scene already shows it
 };
 
 // The small icon drawn for an object, and the icon a figure uses beside its name.
@@ -219,6 +218,9 @@ void draw_contents_sprite(unsigned object, const SceneSprite *art, ScenePoint at
 void draw_contents_marker(unsigned object, const SceneSprite *art, ScenePoint at,
                           unsigned max_width, unsigned max_height);
 void draw_boat_cargo(unsigned focused_object, const SceneSprite *art, ScenePoint at, bool selected);
+// Everything a vehicle carries, seen from inside it: full size, closing up when crowded.
+void draw_cargo_aboard(unsigned chapter, unsigned vehicle, unsigned skip, const Targets *targets, unsigned focused,
+                       int middle_x, int width);
 void draw_scaled_scene_sprite(const SceneSprite *art, int x, int y, int width, int height);
 // Draws a layer; strength 16 is its full strength.
 void draw_scene_film(const SceneFilm *film, unsigned strength);

@@ -262,6 +262,39 @@ void draw_boat_cargo(unsigned focused_object, const SceneSprite *art, ScenePoint
     }
 }
 
+void draw_cargo_aboard(unsigned chapter, unsigned vehicle, unsigned skip, const Targets *targets, unsigned focused,
+                       int middle_x, int width) {
+    // Cargo stands in the vehicle at full size. A fuller load closes up and
+    // overlaps, with the selected item in front.
+    enum { CARGO_LIMIT = 18 };
+    int total = 0;
+    for (unsigned i = 0, count = 0; i < targets->count && count < CARGO_LIMIT; i++) {
+        unsigned child = targets->id[i];
+        if (z_parent(child) != vehicle || child == skip) continue;
+        const SceneSprite *art = item_pose(chapter, child);
+        if (!art) continue;
+        total += art->width + 3;
+        count++;
+    }
+    // The cartridge links no division routine, so step down to the fitting scale (out of 256).
+    int spacing = 256;
+    while (total * spacing > width * 256) spacing--;
+    for (unsigned pass = 0; pass < 2; pass++) {
+        int used = 0;
+        for (unsigned i = 0, count = 0; i < targets->count && count < CARGO_LIMIT; i++) {
+            unsigned child = targets->id[i];
+            if (z_parent(child) != vehicle || child == skip) continue;
+            const SceneSprite *art = item_pose(chapter, child);
+            if (!art) continue;
+            int middle = middle_x + (((2 * used + art->width + 3 - total) * spacing) >> 9);
+            used += art->width + 3;
+            count++;
+            if (pass != (child == focused)) continue;
+            draw_room_item(child, art, item_bounds(art, (ScenePoint){middle, 88}), true, child == focused);
+        }
+    }
+}
+
 void draw_contents_sprite(unsigned object, const SceneSprite *art, ScenePoint at,
                           unsigned max_width, unsigned max_height, bool selected) {
     unsigned step = 1, shift = 0;
@@ -425,8 +458,8 @@ static void draw_room_items(unsigned chapter, unsigned room, const Color *backgr
         unsigned object = targets->id[i];
         unsigned loose = story_art->loose_item ? story_art->loose_item(room, object) : 0;
         if (object >= sizeof(drawn) / sizeof(drawn[0]) || drawn[object] ||
-            (!(loose & LOOSE_EXTRA) && (z_parent(object) != room ||
-             (!z_attr(object, ATTR_PORTABLE) && !(loose & LOOSE_FIXTURE))))) continue;
+            z_parent(object) != room ||
+            (!z_attr(object, ATTR_PORTABLE) && !(loose & LOOSE_FIXTURE))) continue;
         if (loose & LOOSE_HIDDEN) {
             drawn[object] = true;
             continue;
