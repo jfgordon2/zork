@@ -87,6 +87,12 @@ static void browse_room(unsigned *paths, unsigned *targets) {
             rendered_box_object = 0;
             rendered_box_width = rendered_box_height = 0;
             render();
+            // What the player rides in comes first, ahead of every layer.
+            unsigned vehicle = z_parent(chapters[here.chapter].player);
+            if (vehicle != here.room_object && here.nearby.id[focus] == vehicle) {
+                require(i == 0, "R did not focus the vehicle first");
+                continue;
+            }
             // Characters, then props, then broad scenery, then targets with no box.
             bool character = here.nearby.id[focus] <= z_object_count() &&
                              z_attr(here.nearby.id[focus], ATTR_ACTOR);
