@@ -23,6 +23,7 @@
 #include "visual_state.h"
 #include "qa_hooks.h"
 #include "story/zork1/rules.h"
+#include "story/zork3/rules.h"
 
 enum {
     REPLAY_REPLY_SIZE = 512,

@@ -232,6 +232,7 @@ enum {
     ZORK3_PUZZLE_ITEMS = 176,          // the items left on each square there, in lists of words
     ZORK3_DEATHS = 137,                // the fourth is final
     ZORK3_MIRROR_PANEL_OPEN = 107,     // the Hallway 169 panel
+    ZORK3_MIRROR_HEADING = 191,        // which way the mirror box points, in degrees
     ZORK3_MIRROR_HALLWAY = 139,        // the Hallway the mirror stands in
     ZORK3_OLD_MAN_AWAKE = 116,
     ZORK3_REPELLENT_USED = 134,        // the grue repellent's one spray is gone

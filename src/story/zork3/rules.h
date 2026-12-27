@@ -19,6 +19,9 @@ extern const StoryObjectives zork3_objectives;
 
 // Story state the scenes, actions, art, sounds and paths read (scene.c).
 bool zork3_mirror_panel_open(void);
+// What stands at the north end of a mirror hallway: nothing, or a side of the mirror box.
+typedef enum { HALL_CLEAR, HALL_MIRROR, HALL_PANEL_OPEN, HALL_WOODEN_WALL } HallView;
+HallView zork3_hall_view(unsigned here);
 bool zork3_great_door_cleft_open(void);
 bool zork3_figure_defenseless(void);
 bool zork3_cliff_man_visible(void);

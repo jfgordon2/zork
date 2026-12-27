@@ -33,6 +33,8 @@ static void draw_zork2_item_contents(unsigned object, ItemBounds bounds,
         draw_fuse(bounds, (ScenePoint){166, 73}, NULL, &ArtBrickFuseLooseA, &ArtBrickFuseLooseB);
         return;
     }
+    if (object == ZORK2_TEAPOT && z_parent(ZORK2_WATER_186) == object && focused == ZORK2_WATER_186)
+        focus_feature_box(focused, bounds.x - 1, bounds.y - 1, bounds.width + 2, bounds.height + 2, 2);
     if (object != ZORK2_STEEL_BOX && object != ZORK2_WOODEN_CHEST && object != ZORK2_PURPLE_BOOK) return;
     int center = bounds.x + bounds.width / 2, baseline = bounds.y + bounds.height;
     unsigned slot = 0, capacity = object == ZORK2_PURPLE_BOOK ? 1 : 4;
@@ -685,7 +687,6 @@ static const RoomAnchor zork2_anchors[] = {
     {ZORK2_WEST_VIEWING_ROOM, ZORK2_NORTH_WALL_50, 22, 26, 80, 30},
     {ZORK2_WEST_VIEWING_ROOM, ZORK2_EAST_WALL_145, 150, 15, 90, 50}, // east wall
     {ZORK2_WEST_VIEWING_ROOM, ZORK2_WEST_WALL_211, 0, 15, 25, 50},   // west wall edge
-    {ZORK2_STAIRWAY_240, ZORK2_STAIRWAY, 168, 53, 68, 37},
 
     // Zork II bridge and stream landmarks.
     {ZORK2_NARROW_TUNNEL, ZORK2_BRIDGE, 114, 43, 34, 14},
@@ -713,16 +714,12 @@ static const RoomAnchor zork2_anchors[] = {
     {ZORK2_TOPIARY, ZORK2_MOSSES, 43, 15, 179, 15},
     {ZORK2_TOPIARY, ZORK2_ROSES, 2, 17, 41, 47},
     {ZORK2_FORMAL_GARDEN, ZORK2_MOSSES, 13, 15, 208, 17},
-    {ZORK2_FORMAL_GARDEN, ZORK2_ROSES, 73, 50, 45, 19},
-    {ZORK2_FORMAL_GARDEN, ZORK2_UNICORN_154, 49, 40, 24, 23},
-    {ZORK2_FORMAL_GARDEN, ZORK2_GAZEBO_235, 131, 20, 26, 32},
 
     // Zork II stream, well, pool, and room fixtures.
     {ZORK2_PATH_NEAR_STREAM, ZORK2_CHASM, 1, 18, 78, 71},
     {ZORK2_PATH_NEAR_STREAM, ZORK2_STREAM, 20, 39, 54, 49},
     {ZORK2_CIRCULAR_ROOM, ZORK2_WALL_WITH_ETCHINGS_9, 174, 30, 39, 35},
     {ZORK2_CIRCULAR_ROOM, ZORK2_WELL, 50, 43, 139, 38},
-    {ZORK2_CIRCULAR_ROOM, ZORK2_WATER_186, 128, 50, 20, 8},
     {ZORK2_TOP_OF_WELL, ZORK2_WALL_WITH_ETCHINGS_191, 27, 78, 109, 13},
     {ZORK2_TOP_OF_WELL, ZORK2_WELL, 12, 37, 141, 52},
     {ZORK2_TEA_ROOM, ZORK2_OBLONG_TABLE, 31, 52, 185, 37},
@@ -743,7 +740,6 @@ static const RoomAnchor zork2_anchors[] = {
     {ZORK2_STONE_BRIDGE, ZORK2_CHASM, 1, 20, 57, 69},
     {ZORK2_COOL_ROOM, ZORK2_BRIDGE, 97, 37, 108, 28},
     {ZORK2_WORKROOM, ZORK2_WORKBENCH, 2, 55, 236, 30},
-    {ZORK2_WORKROOM, ZORK2_ARCANE_ITEM, 177, 34, 48, 35},
     {ZORK2_AQUARIUM_ROOM, ZORK2_AQUARIUM, 35, 17, 123, 58},
     {ZORK2_DUSTY_ROOM, ZORK2_HOLE, 177, 47, 9, 3}, // the slot in the box's front door
     {ZORK2_DUSTY_ROOM, ZORK2_BOX, 150, 29, 48, 36},
@@ -771,7 +767,7 @@ static const RoomAnchor zork2_anchors[] = {
     {ZORK2_CRYPT, ZORK2_MARBLE_CRYPT, 55, 34, 139, 33},
     {ZORK2_CRYPT, ZORK2_POLED_HEADS, 19, 41, 201, 27},
     {ZORK2_CRYPT, ZORK2_CRYPT_DOOR, 105, 31, 31, 41},
-    {ZORK2_ICE_ROOM, ZORK2_GLACIER, 0, 15, 114, 53},
+    {ZORK2_ICE_ROOM, ZORK2_GLACIER, 0, 15, 113, 48},
 };
 
 static const ItemIcon zork2_icons[] = {

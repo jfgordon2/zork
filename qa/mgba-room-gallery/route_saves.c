@@ -14,11 +14,19 @@
 //
 // ROOM:NAME:GLOBAL:VALUE=step;step;... saves a story state instead. It is accepted only once
 // that story global holds VALUE, a "wait*" step waits for it, and the files are named
-// zork-<n>-state-<name>. The mirror and earthquake states come from:
+// zork-<n>-state-<name>. The state checkpoints come from:
 //   build/route-saves 1 "52:mirror-broken-north:35:1=>52;break mirror with sceptre;look"
 //   build/route-saves 1 "110:mirror-broken-south:35:1=>110;throw screwdriver at mirror;take screwdriver;look"
 //   build/route-saves 3 "182:high-arch-broken:66:0=>182;wait*"
 //   build/route-saves 3 "163:water-slide-broken:66:0=>163;wait*"
+//   build/route-saves 1 "110:mirrors-swapped:0:110=>52;rub mirror;look"
+//   build/route-saves 2 "119:teapot-dropped:0:119=stand;drop teapot;look"
+//   build/route-saves 3 "105:mirror-behind:139:224=look"
+//   build/route-saves 3 "113:hall-wooden-wall-113:139:54=push mahogany panel;lift short pole;push pine panel;out;look"
+//   build/route-saves 3 "169:hall-wooden-wall:191:0=push pine panel;out;look"
+//   build/route-saves 3 "169:hall-clear:139:54=push mahogany panel;lift short pole;push pine panel;out;south;look"
+//   build/route-saves 3 "172:engravings-open:121:1=give bread to man;open door;look"
+//   build/route-saves 3 "190:bronze-door:88:4=>190;look"
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>

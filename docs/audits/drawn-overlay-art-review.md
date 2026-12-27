@@ -76,8 +76,26 @@ the sand of the broken aquarium.
 | Zork II Crypt | The secret door box is the same whether the door is shown lit, dark or open. |
 | Zork III High Arch | After the quake the aqueduct box frames the arches still standing. |
 
-Boxes for things with no exact edge, such as bank walls and moss, are unchanged. Boxes the
-gallery never shows were not reviewed.
+Boxes for things with no exact edge, such as bank walls and moss, are unchanged.
+
+The gallery's 541 states, covering 275 rooms, never showed 48 of the 388 fixed boxes. A later
+check found:
+
+- 8 can be selected in play. Seven now have a saved state under `checkpoints/`; the glacier is
+  already captured by the frozen Ice Room replay.
+- 9 belong to Zork III rooms 20, 48, 57 and 151, where no safe way to stop is known.
+- 31 were for things no known state offers as a target, such as Zork I's songbird and Zork III's
+  robot and fish. These entries were removed.
+
+It led to these changes:
+
+| Room | Change |
+| --- | --- |
+| Zork III Hallways 44, 54, 113, 169 and 224 | The view north follows the mirror box: a mirror, its open panel, a wooden wall or a clear corridor, as the story describes. A side of the box to the south shows its name only. |
+| Zork III South Corridor | The bronze door is drawn while cell 4 is in place. |
+| Zork III Dungeon Entrance | The wooden wall to the south shows its name only. |
+| Zork II teapot | The water inside is framed on the teapot, not on the Circular Room's bucket. |
+| Zork II Ice Room, Zork III Engravings Room, Ladder Top, Ladder Bottom, Narrow Rooms 48 and 151 | The glacier, secret door, ladder and Guardian boxes fit the art. |
 
 ## Beam blockers
 
@@ -91,8 +109,9 @@ both rooms that see it.
   crypt, cage, ladder exit and both endings were also played with the tested button routes.
   Captures matched the renders of the same states, apart from animation frames taken at
   another moment.
-- For the focus-box pass, mGBA 0.10.5 restored 144 states and R was pressed through each
-  room's items. All 225 captured boxes matched the renders exactly.
+- For the focus-box pass, mGBA 0.10.5 restored 144 of the 541 gallery states, chosen so that
+  every changed box the gallery can show appeared at least once. R was pressed through each
+  room's items, and all 225 captured boxes matched the renders exactly.
 - Frame pacing in the animated rooms was the same as on the previous cartridge.
 - The golden route trace changed only in its picture columns, and only in these rooms.
 - `make test`, `make test-action-profiles`, `make test-roms` and `make rom-budget` passed.

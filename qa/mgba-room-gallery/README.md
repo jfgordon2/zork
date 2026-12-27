@@ -2,7 +2,7 @@
 
 A route-based index of actual mGBA screenshots from `zork-trilogy.gba`. Each PNG is the emulator's native **240 × 160** frame, including the GBA UI and story text. Most screenshots are taken after restoring a traced save and confirming the current chapter and room; route-only states are captured by replaying their traced input path and confirming the live room. Explicit Bag captures wait for the inventory screen before saving. Targeted visual refreshes take precedence over older frames for the entries they recapture.
 
-ROM SHA-256: `3d1151ed1793512f552bac351f070c875174dd4db8f35d4b22fdaf832ff7cea3`
+ROM SHA-256: `0c983462fa3f281f72b929102bcf66b4803bb1920340bb16912e9f536ddad9ab`
 
 ## Browse
 
@@ -15,10 +15,10 @@ ROM SHA-256: `3d1151ed1793512f552bac351f070c875174dd4db8f35d4b22fdaf832ff7cea3`
 
 | Chapter | Room IDs with verified frame | Capture records | Verified PNGs |
 | --- | ---: | ---: | ---: |
-| Zork I | 110 | 210 | 210 |
-| Zork II | 84 | 216 | 216 |
-| Zork III | 81 | 115 | 115 |
-| **Total** | **275** | **541** | **541** |
+| Zork I | 110 | 211 | 211 |
+| Zork II | 84 | 217 | 217 |
+| Zork III | 81 | 121 | 121 |
+| **Total** | **275** | **549** | **549** |
 
 The manifest identifies each room/state, its source checkpoint or route replay, the trace log or branch script that establishes the path, and the PNG path. Named state captures preserve variants such as doors, lights, puzzle geometry, water levels, vehicle placement, character states, and dropped/carried items. The shared boat interior was recaptured in all five saved aboard states after the current ROM build. Exact duplicate PNGs within a room are labeled in the gallery; several are aliases for one story moment rather than separate visual states.
 
@@ -39,4 +39,4 @@ review page with `python3 qa/mgba-room-gallery/build_focus_review.py
 
 ## Capture result
 
-531 of 531 save-restoration screenshots were verified in the last completed full mGBA gallery pass. 10 route-only frames were verified by route replay. 3 targeted entries were captured after the current ROM build; the gallery uses those current frames. Each capture is accepted only after the live chapter and room ID match the manifest. The frozen Ice Room frame has no destination save, so its plan record restores the pre-dragon room 206 checkpoint and `capture-gallery.lua` replays North → Down through the Paths menu before capturing (run it alone with `galleryRefreshSet='ice-frozen'` and `refresh-sets.lua`). [route-gaps.md](route-gaps.md) lists transient/fatal rooms and reports checkpoint restore results.
+539 of 539 save-restoration screenshots were verified in the last completed full mGBA gallery pass. 10 route-only frames were verified by route replay. 3 targeted entries were captured after the current ROM build; the gallery uses those current frames. Each capture is accepted only after the live chapter and room ID match the manifest. The frozen Ice Room frame has no destination save, so its plan record restores the pre-dragon room 206 checkpoint and `capture-gallery.lua` replays North → Down through the Paths menu before capturing (run it alone with `galleryRefreshSet='ice-frozen'` and `refresh-sets.lua`). [route-gaps.md](route-gaps.md) lists transient/fatal rooms and reports checkpoint restore results.

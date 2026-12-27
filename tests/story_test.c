@@ -420,6 +420,28 @@ static void check_story_attributes(void) {
     qa_set_location(ZORK3_HIGH_ARCH);
     assert(story_scene(2, "High Arch") == art_z3_high_arch_broken);
 
+    // A mirror hallway shows the box only from the hallway just south of it, and by the side it turns.
+    static const uint8_t halls[] = {ZORK3_HALLWAY_169, ZORK3_HALLWAY_113, ZORK3_GUARDIANS_SOUTH, ZORK3_GUARDIANS_HALL,
+                                    ZORK3_GUARDIANS_NORTH};
+    start(2);
+    for (unsigned i = 0; i < 5; i++) for (unsigned at = 0; at < 5; at++) for (unsigned heading = 0; heading < 360; heading += 45) {
+        qa_set_location(halls[i]);
+        qa_set_global(ZORK3_MIRROR_HALLWAY, halls[at]);
+        qa_set_global(ZORK3_MIRROR_HEADING, heading);
+        for (unsigned open = 0; open < 2; open++) {
+            qa_set_global(ZORK3_MIRROR_PANEL_OPEN, open);
+            assert(story_scene(2, "Hallway") ==
+                   (at != i + 1                    ? art_z3_guardian_hallway_v3 :
+                    heading == 0 || heading == 180 ? art_z3_mirror_hall_wood :
+                    open && heading > 180          ? art_z3_mirror_hall_open : art_z3_mirror_hall_closed));
+        }
+    }
+    qa_set_location(ZORK3_SOUTH_CORRIDOR);
+    for (unsigned cell = 1; cell <= 8; cell++) {
+        qa_set_global(ZORK3_ACTIVE_CELL, cell);
+        assert(story_scene(2, "South Corridor") == (cell == 4 ? art_z3_south_corridor_bronze : art_z3_south_corridor));
+    }
+
     start(2);
     unsigned here = z_global(Z_GLOBAL_LOCATION);
     // Zork III hides objects with attribute 10; Zork I's 7 means something else here.

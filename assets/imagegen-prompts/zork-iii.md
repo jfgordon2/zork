@@ -116,7 +116,7 @@ These prompts were reconstructed from the production PNGs and bundled Zork III s
 
 #### z3_guardian_hallway_v3.png
 
-- Rooms: Zork III Hallways 44, 113 and 224. [Production reference](../z3_guardian_hallway_v3.png).
+- Rooms: Zork III Hallways 44, 54, 113, 169 and 224 when the mirror box is not in the next hallway north. [Production reference](../z3_guardian_hallway_v3.png).
 - In-game descriptions:
   > Room 44: This is a part of the long hallway. The east and west walls are dressed stone. In the center of the hall is a shallow stone channel. In the center of the room the channel widens into a large hole around which is engraved a compass rose. On either side of you are identical stone statues holding bludgeons. They appear ready to strike, though, for the moment, they remain impassive. The corridor continues north and south.
   >
@@ -391,7 +391,7 @@ These prompts were reconstructed from the production PNGs and bundled Zork III s
 
 #### z3_mirror_hall_closed.png and z3_mirror_hall_open.png
 
-- Rooms: Zork III Hallway 54 uses the closed mirror view with separate, distant Guardian sprites; Hallway 169 uses the same closed view and has the opened-panel state. [Closed reference](../z3_mirror_hall_closed.png) and [opened-panel reference](../z3_mirror_hall_open.png).
+- Rooms: Zork III Hallways 169, 113, 54 and 44 when the mirror box stands side-on in the next hallway north; the Guardians in 54 are separate sprites. The open view shows once the panel is opened. [Closed reference](../z3_mirror_hall_closed.png) and [opened-panel reference](../z3_mirror_hall_open.png).
 - In-game story pairing, Hallway 54: “A large mirror fills the south side of the hallway.” The channel and compass hole are part of the background; the distant Guardian pair is rendered separately.
 - In-game description (closed state):
   > This is a part of the long hallway. The east and west walls are dressed stone. In the center of the hall is a shallow stone channel. In the center of the room the channel widens into a large hole around which is engraved a compass rose.
@@ -402,6 +402,19 @@ These prompts were reconstructed from the production PNGs and bundled Zork III s
 > **Reconstructed ImageGen prompt for `z3_mirror_hall_closed.png`:** Create the shared closed-mirror Zork III Hallway view used in rooms 54 and 169, matching the production reference. Show a blue-gray dressed-stone east-west hallway, viewed toward one large framed mirror that completely fills the far end wall. This is the south-side mirror from the Room 54 approach and the north-side mirror in Room 169. A shallow central floor channel widens around a circular hole bordered by a compass rose. Keep the east and west walls plain and the floor continuous. In room 54, the game adds the distant Guardians as separate sprites, so leave their positions unobstructed. Give the mirror a subtle angled reflection of the adjacent wall rather than a second corridor or the painted Inside Mirror room. Detailed late-16-bit clustered pixels, native 240×102. No people, baked-in Guardians, extra exits, additional mirrors, props, legible writing, UI or border.
 
 > **Reconstructed edit prompt for `z3_mirror_hall_open.png`:** Edit the closed Hallway reference for the state after the mirror panel is opened outward. Preserve the corridor, stone channel, compass hole, lighting, palette, and perspective. Replace the reflective north-end panel with the actual view into Inside Mirror 160: a blue ceiling, mahogany left wall, pine right wall, and red-and-black far wall, with the stone threshold and channel continuing into it. Keep one wooden-backed hinged panel attached at the east jamb, folded flat against the east wall, resting on the floor, with a clear walkable opening. No reflection, second corridor, people, text, UI or border. Match native 240×102 and the same clustered-pixel style.
+
+#### z3_mirror_hall_wood.png
+
+- Rooms: Zork III Hallways 169, 113, 54 and 44 when the mirror box stands end-on (heading 0 or 180) in the next hallway north. [Production reference](../z3_mirror_hall_wood.png).
+- In-game description:
+  > The north side of the room is divided by a wooden wall into small hallways to the northeast and northwest.
+- Edited from `z3_guardian_hallway_v3.png`, with both mirror hall views as references. Only the wall and its two passages come from the generated picture; the rest is the original hallway.
+
+> Edit this exact Zork III hallway background by adding one wooden wall in the middle distance. Copy the source unchanged everywhere else. Preserve the source exposure and palette exactly, including the muted blue-gray stone, the subdued warm gray reflections and the navy shadows. Neither lighten nor darken the scene. Keep all original stone blocks, ceiling beams, floor tiles, channel and foreground compass rose in their exact positions with the same low-contrast texture. Avoid added speckle and high contrast edges.
+>
+> Looking north, the narrow end of a large freestanding wooden structure divides the corridor into two small hallways leading northwest and northeast. Show a solid rectangular wall facing us square-on, centered, 1.5 times wider than tall. On the native 240×102 grid its corners are (95,27) and (145,60). It spans three fifths of the hall at that depth. Its top almost meets a ceiling beam. The base sits directly on the floor across the channel with a short soft contact shadow. Leave two equally narrow walkable passages, one on each side, with visible strips of stone floor receding into the deep blue shadows between the wood and stone side walls.
+>
+> Aged brown vertical planks with restrained grain in broad pixel clusters, simple slender dark brown timber framing around the edges. Cool dim ambient light on muted walnut wood. No glowing orange. Plain continuous architectural partition without hardware, straps, hinges, handles, diagonal braces or decoration. No door, crate, sign or picture. Match the original detailed late-16-bit clustered pixel art, same square pixel grid and nearest-neighbor enlargement. Full 40:17 wide frame, all 102 rows, with the wall entirely inside gameplay rows 10–85. No UI, text, people, borders or new lights.
 
 #### z3_narrow_mirror.png
 
@@ -550,7 +563,21 @@ Zork III room 116, the north end of a large vaulted marble hall. A long tiled ha
 
 Room 190 is an open east-west marble corridor with a southbound hall joining at the center. From the south approach, the foreground floor continues into a clear T junction, with the east and west arms visible and bending north at their distant ends. Keep the center open; do not put a wall or island across the intersection, and do not invent a central north doorway. Match `z3_east_corridor.png` in pale lavender marble, gold inlay, pilaster scale and perspective. All thresholds meet the same floor plane.
 
-## Zork III mirror Hallways 54 and 169 · `z3_mirror_hall_closed.png` / `z3_mirror_hall_open.png`
+### Bronze door · `z3_south_corridor_bronze.png`
+
+- In-game story pairing (room 190 while the Parapet has cell 4 in place):
+
+  > In the center of the north wall is a bronze door which is closed.
+
+Edited from `z3_south_corridor.png`, with `z3_prison_cell_bronze.png` as the door reference. Only the door, its surround and its reflection come from the generated picture.
+
+> Edit image 1 in place. Preserve the entire 1440×612 wide Zork III corridor, looking north, at its exact framing. Change only a tiny central section of the distant wall. Inset one closed human-height rectangular bronze door there, seen straight on. Use image 2 only for the central metal door design, with muted aged olive-brown bronze, small orderly rivets and one horizontal crossbar in relief, shaded in the corridor’s cool reflected light.
+>
+> The existing far wall’s horizontal gold bands are the alignment guides. Fit the door entirely between them. Keep the lower edge of the base molding perfectly straight across the entire wall including beneath the door. This line IS the threshold. The last solid row of door and jambs is native row 45 (bottom edge at y=276 of 612, 45% down the picture). Nothing projects below it. Floor starts at row 46. Door leaf about 12 pixels wide by 21 high on the native 240×102 grid, centered at x=120. Use the existing upper cornice as lintel, meeting slim shallow white-lilac marble jambs with fine gold trim. Allow only a faint broken reflection immediately below on polished marble. No step, platform, opening, glow or handle.
+>
+> Keep all other pixels unchanged, including pillars, side passages, tile seams, ceiling, lighting and empty left foreground. Match the original detailed late-16-bit clustered pixel art, sixfold nearest-neighbor square pixels, restrained contrast and clean low-noise shading. Game shows rows 10–85 but output the full frame. No people, UI, text, borders or new light sources.
+
+## Zork III mirror Hallways · `z3_mirror_hall_closed.png` / `z3_mirror_hall_open.png`
 
 - In-game story pairing (room 169, Hallway):
 

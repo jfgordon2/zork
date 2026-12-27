@@ -12,6 +12,21 @@ bool zork3_mirror_panel_open(void) {
     return z_global(ZORK3_MIRROR_PANEL_OPEN) != 0;
 }
 
+// What fills the north end of a mirror hallway. The mirror box stands in one
+// hallway at a time and turns; the hallway south of it sees a long mirrored
+// side, or a wooden end with a passage on either side of it.
+HallView zork3_hall_view(unsigned here) {
+    static const uint8_t halls[] = {ZORK3_HALLWAY_169, ZORK3_HALLWAY_113, ZORK3_GUARDIANS_SOUTH, ZORK3_GUARDIANS_HALL,
+                                    ZORK3_GUARDIANS_NORTH};
+    for (unsigned i = 0; i + 1 < sizeof(halls); i++) {
+        if (halls[i] != here || z_global(ZORK3_MIRROR_HALLWAY) != halls[i + 1]) continue;
+        unsigned heading = z_global(ZORK3_MIRROR_HEADING);
+        if (heading % 180 == 0) return HALL_WOODEN_WALL;
+        return heading > 180 && zork3_mirror_panel_open() ? HALL_PANEL_OPEN : HALL_MIRROR;
+    }
+    return HALL_CLEAR;
+}
+
 bool zork3_great_door_cleft_open(void) {
     return z_global(ZORK3_EARTHQUAKE_DONE) != 0; // The earthquake opens the passage to the museum.
 }
@@ -52,12 +67,17 @@ const Color *zork3_scene(const char *room) {
     if (here == ZORK3_HAIRPIN_LOOP) return art_z3_hairpin_loop;
     if (here == ZORK3_DEAD_END_86) return art_z3_dead_end;
     if (here == ZORK3_BARREN_AREA) return art_z3_barren_area;
-    if (here == ZORK3_HALLWAY_113 || here == ZORK3_GUARDIANS_HALL || here == ZORK3_GUARDIANS_NORTH)
-        return art_z3_guardian_hallway_v3;
-    if (here == ZORK3_GUARDIANS_SOUTH) return art_z3_mirror_hall_closed;
+    if (here == ZORK3_HALLWAY_169 || here == ZORK3_HALLWAY_113 || here == ZORK3_GUARDIANS_SOUTH ||
+        here == ZORK3_GUARDIANS_HALL || here == ZORK3_GUARDIANS_NORTH) {
+        HallView view = zork3_hall_view(here);
+        return view == HALL_PANEL_OPEN  ? art_z3_mirror_hall_open :
+               view == HALL_MIRROR      ? art_z3_mirror_hall_closed :
+               view == HALL_WOODEN_WALL ? art_z3_mirror_hall_wood : art_z3_guardian_hallway_v3;
+    }
     if (here == ZORK3_NARROW_CORRIDOR) return art_z3_narrow_corridor;
     if (here == ZORK3_WEST_CORRIDOR) return art_z3_west_corridor;
-    if (here == ZORK3_SOUTH_CORRIDOR) return art_z3_south_corridor;
+    if (here == ZORK3_SOUTH_CORRIDOR) // cell 4 brings its bronze door to this corridor
+        return z_global(ZORK3_ACTIVE_CELL) == 4 ? art_z3_south_corridor_bronze : art_z3_south_corridor;
     if (here == ZORK3_ROYAL_PUZZLE_ROOM) return art_z3_puzzle_room;
     if (here == ZORK3_LADDER_TOP) return art_z3_ladder_top;
     if (here == ZORK3_LADDER_BOTTOM) return art_z3_ladder_bottom;
@@ -95,8 +115,6 @@ const Color *zork3_scene(const char *room) {
     if (here == ZORK3_BUTTON_ROOM) return art_z3_button_room;
     if (here == ZORK3_TIMBER_ROOM) return art_z3_timber_room;
     if (here == ZORK3_PARAPET) return art_z3_parapet;
-    if (here == ZORK3_HALLWAY_169)
-        return zork3_mirror_panel_open() ? art_z3_mirror_hall_open : art_z3_mirror_hall_closed;
     if (here == ZORK3_PRISON_CELL)
         return z_attr(ZORK3_CELL_DOOR, ATTR_OPEN) ? art_z3_prison_cell_open : art_z3_prison_cell_closed;
     if (here == ZORK3_PRISON_CELL_ALT) return art_z3_prison_cell_bronze;   // "On the south wall is a bronze door"
