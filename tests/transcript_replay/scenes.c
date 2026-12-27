@@ -200,7 +200,8 @@ static bool target_is_outside_cell(unsigned room, unsigned object) {
 
 static void audit_room_target_visibility(const Targets *targets) {
     unsigned room = z_global(0);
-    if (chapter == 2 && room == 160)
+    // The Guardians are out of view inside the mirror and too far off in these narrow rooms.
+    if (chapter == 2 && (room == 160 || room == 51 || room == 119 || room == 178 || room == 221))
         for (unsigned i = 0; i < targets->count; i++) assert(targets->id[i] != 152);
     for (unsigned i = 0; i < targets->count; i++) {
         unsigned object = targets->id[i];
@@ -225,8 +226,6 @@ static void audit_room_target_visibility(const Targets *targets) {
 
 // container, or no scene art), so a scene box would frame the wrong thing.
 static bool focus_allowlisted(unsigned chapter_id, unsigned room, unsigned object) {
-    if (chapter_id == 1 && room == 19 && object == 216)
-        return true; // The stairs view does not show a floor window.
     if (chapter_id == 1 && room == 91 && (object == 166 || object == 208 || object == 222))
         return true; // Remote subjects of the demon's commands.
     if (chapter_id == 1 && room == 46 && object == 105)
@@ -235,11 +234,10 @@ static bool focus_allowlisted(unsigned chapter_id, unsigned room, unsigned objec
         return true; // The south wall is behind the camera in the viewing-room view.
     if (chapter_id == 2 && room == 54 && object == 80)
         return true; // The south wooden wall is behind the camera in the mirror-hall view.
-    if (chapter_id == 2 && object == 152 && room != 44 && room != 54 && room != 224 && room != 160)
-        return true; // The narrow-room text describes the pair even though the statues are off-screen.
+    if (chapter_id == 2 && object == 152 && (room == 8 || room == 100))
+        return true; // The text describes the pair to the south, behind the camera.
     static const struct { uint8_t chapter; uint16_t room, object; } hidden[] = {
-        {0, 89, 60},
-        {1, 233, 31}
+        {0, 89, 60}
     };
     for (unsigned i = 0; i < sizeof(hidden) / sizeof(hidden[0]); i++)
         if (hidden[i].chapter == chapter_id && hidden[i].room == room && hidden[i].object == object)
@@ -308,8 +306,9 @@ void audit_scene_target_boxes(void) {
             assert(qa_box_rect[0] + qa_box_rect[2] <= 86);
         }
         if (chapter == 0 && room_id == ZORK1_LOUD_ROOM && object == ZORK1_STAIRS) {
-            assert(qa_box_rect[0] >= 165 && qa_box_rect[0] + qa_box_rect[2] <= 237);
-            assert(qa_box_rect[1] >= 36 && qa_box_rect[1] + qa_box_rect[3] <= 84);
+            // The flight climbs from the floor at the left to its top step at the right.
+            assert(qa_box_rect[0] >= 165 && qa_box_rect[0] + qa_box_rect[2] <= 228);
+            assert(qa_box_rect[1] >= 29 && qa_box_rect[1] + qa_box_rect[3] <= 80);
         }
         if (chapter == 0 && room_id == ZORK1_ENGRAVINGS_CAVE && object == ZORK1_WALL_WITH_ENGRAVINGS) {
             assert(qa_box_rect[0] >= 49 && qa_box_rect[0] + qa_box_rect[2] <= 196);

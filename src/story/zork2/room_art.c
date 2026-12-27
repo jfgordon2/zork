@@ -206,14 +206,16 @@ static void draw_zork2_balloon(unsigned room, const Color *background, const Tar
         // Leave room for the burner, and for the bag while it lies in the basket.
         draw_cargo_aboard(1, ZORK2_BALLOON, 0, targets, focused, inflated ? 106 : 122, inflated ? 104 : 74);
     } else draw_vehicle_contents(169, targets, focused, (ScenePoint){at.x - 6, 82}, 5, 3, 4, 4);
-    int burner_x = aboard ? 173 : at.x, burner_y = aboard ? 78 : 81;
+    // Outside, the deflated basket art stands further left and higher than the inflated one.
+    int burner_x = aboard ? 173 : inflated ? at.x : at.x - 13;
+    int burner_y = aboard ? 78 : inflated ? 81 : 71;
     if (z_parent(ZORK2_NEWSPAPER) == ZORK2_RECEPTACLE && in_scene(targets, ZORK2_NEWSPAPER)) {
         const SceneSprite *paper = &ArtBalloonNewspaperKindling;
         draw_contents_sprite(ZORK2_NEWSPAPER, paper, (ScenePoint){burner_x, burner_y},
                              aboard ? 15 : 8, aboard ? 18 : 9, focused == ZORK2_NEWSPAPER);
         if (z_attr(ZORK2_NEWSPAPER, ATTR_LIT)) {
-            SceneFilm flame = aboard ? ArtBalloonFlamePov : ArtBalloonFlameVehicle;
-            if (!aboard) flame.x = (uint8_t)(flame.x + at.x - 109);
+            SceneFilm flame = aboard ? ArtBalloonFlamePov :
+                              film_beside(&ArtBalloonFlameVehicle, burner_x - 109, burner_y - 81);
             draw_scene_film(&flame, 16);
         }
     }
@@ -234,8 +236,11 @@ static void draw_zork2_balloon(unsigned room, const Color *background, const Tar
             if (focused == ZORK2_BRAIDED_WIRE) focus_scene_film(ZORK2_BRAIDED_WIRE, &wire, 2);
         }
     }
-    if (focused == ZORK2_RECEPTACLE) focus_feature_box(ZORK2_RECEPTACLE, burner_x - 8, burner_y - 2, 17,
-                                         91 - (burner_y - 2), 2);
+    if (focused == ZORK2_RECEPTACLE) {
+        if (aboard) focus_feature_box(ZORK2_RECEPTACLE, 165, 76, 17, 15, 2);
+        else if (inflated) focus_feature_box(ZORK2_RECEPTACLE, at.x - 5, 69, 12, 13, 2);
+        else focus_feature_box(ZORK2_RECEPTACLE, at.x - 18, 61, 11, 12, 2);
+    }
 }
 
 static void draw_zork2_cage(void) {
@@ -326,7 +331,8 @@ static void draw_zork2_cues(unsigned room, const Color *background, const Target
     if (room == ZORK2_ODDLY_ANGLED_ROOM_202 || room == ZORK2_ODDLY_ANGLED_ROOM_121 ||
         room == ZORK2_ODDLY_ANGLED_ROOM_242 || room == ZORK2_ODDLY_ANGLED_ROOM_75 ||
         room == ZORK2_ODDLY_ANGLED_ROOM_95 || room == ZORK2_ODDLY_ANGLED_ROOM_142 ||
-            room == ZORK2_ODDLY_ANGLED_ROOM_185 || room == ZORK2_ODDLY_ANGLED_ROOM_226) {
+            room == ZORK2_ODDLY_ANGLED_ROOM_185 || room == ZORK2_ODDLY_ANGLED_ROOM_226 ||
+            room == ZORK2_ANGLED_ENTRY) {
         // Story text: global 58 = 0..4 reads dark, flickering dimly, dimly glowing, glowing,
         // glowing brightly; global 13 (passage opened) reads "glowing serenely".
         static const unsigned glass_light[] = {18, 30, 44, 62, 83, 100};
@@ -369,11 +375,11 @@ static bool zork2_scenery(unsigned room, const Color *background, const Targets 
     (void)targets;
     if (room == ZORK2_CRYPT) {
         if (background == art_z2_crypt_dark || background == art_z2_crypt_secret_open) {
-            if (focused == ZORK2_CRYPT_SECRET_DOOR) focus_feature_box(ZORK2_CRYPT_SECRET_DOOR, 103, 24, 35, 43, 3);
+            if (focused == ZORK2_CRYPT_SECRET_DOOR) focus_feature_box(ZORK2_CRYPT_SECRET_DOOR, 103, 29, 35, 45, 3);
             return true;
         }
         if (focused == ZORK2_CRYPT_SECRET_DOOR && z_attr(ZORK2_CRYPT_SECRET_DOOR, ATTR_OPEN))
-            focus_feature_box(ZORK2_CRYPT_SECRET_DOOR, 100, 31, 40, 49, 4);
+            focus_feature_box(ZORK2_CRYPT_SECRET_DOOR, 103, 29, 35, 45, 4);
     }
     if (room == ZORK2_MENHIR_ROOM) draw_menhir(focused);
     // The princess sits on this rock until she wakes; it stays when she leaves.
@@ -629,6 +635,7 @@ static const ItemPlacement zork2_placements[] = {
     {ZORK2_LIBRARY, ZORK2_BLUE_BOOK, ZORK2_LIBRARY, {192, 82}, true, NULL},
     {ZORK2_DUSTY_ROOM, ZORK2_GAUDY_CROWN, ZORK2_BOX, {170, 59}, false, &ArtCrownSafe},
     {ZORK2_DUSTY_ROOM, ZORK2_CARD, ZORK2_BOX, {186, 59}, false, &ArtCardSafe},
+    {ZORK2_AQUARIUM_ROOM, ZORK2_DIAMOND_SPHERE, ZORK2_AQUARIUM, {104, 74}, false, NULL},
     {ZORK2_AQUARIUM_ROOM, ZORK2_DEAD_SERPENT, ZORK2_AQUARIUM_ROOM, {105, 85}, true, NULL},
     {ZORK2_DINGY_CLOSET, ZORK2_MANGLED_CAGE, ZORK2_DINGY_CLOSET, {124, 84}, true, NULL},
     {ZORK2_TEA_ROOM, ZORK2_GREEN_CAKE, ZORK2_OBLONG_TABLE, {81, 59}, true, NULL},
@@ -665,30 +672,30 @@ static const Encounter zork2_encounters[] = {
 };
 
 static const RoomAnchor zork2_anchors[] = {
-    {ZORK2_RIDDLE_ROOM, ZORK2_RIDDLE_DOOR, 90, 29, 118, 59},
+    {ZORK2_RIDDLE_ROOM, ZORK2_RIDDLE_DOOR, 118, 25, 93, 61},
     {ZORK2_MACHINE_ROOM, ZORK2_ROUND_BUTTON, 202, 26, 8, 10},
     {ZORK2_MACHINE_ROOM, ZORK2_TRIANGULAR_BUTTON, 211, 26, 8, 10},
     {ZORK2_MACHINE_ROOM, ZORK2_SQUARE_BUTTON, 220, 26, 8, 10},
     {ZORK2_TROPHY_ROOM, ZORK2_TROPHY_CABINET, 174, 18, 50, 55},
     {ZORK2_TROPHY_ROOM, ZORK2_WARNING_LABEL, 161, 54, 11, 7},
-    {ZORK2_TROPHY_ROOM, ZORK2_DEGREE, 71, 20, 31, 23},
-    {ZORK2_TROPHY_ROOM, ZORK2_USED_WANDS, 70, 43, 36, 20},
+    {ZORK2_TROPHY_ROOM, ZORK2_DEGREE, 72, 18, 27, 21},
+    {ZORK2_TROPHY_ROOM, ZORK2_USED_WANDS, 71, 43, 29, 19},
     {ZORK2_TROPHY_ROOM, ZORK2_SMALL_BOTTLES, 112, 47, 39, 15},
     {ZORK2_TROPHY_ROOM, ZORK2_NICKED_SWORDS, 113, 25, 40, 15},
-    {ZORK2_WEST_VIEWING_ROOM, ZORK2_NORTH_WALL_50, 23, 27, 91, 24},
+    {ZORK2_WEST_VIEWING_ROOM, ZORK2_NORTH_WALL_50, 22, 26, 80, 30},
     {ZORK2_WEST_VIEWING_ROOM, ZORK2_EAST_WALL_145, 150, 15, 90, 50}, // east wall
     {ZORK2_WEST_VIEWING_ROOM, ZORK2_WEST_WALL_211, 0, 15, 25, 50},   // west wall edge
     {ZORK2_STAIRWAY_240, ZORK2_STAIRWAY, 168, 53, 68, 37},
 
     // Zork II bridge and stream landmarks.
-    {ZORK2_NARROW_TUNNEL, ZORK2_BRIDGE, 76, 48, 108, 20},
-    {ZORK2_NARROW_TUNNEL, ZORK2_CHASM, 10, 38, 220, 42},
-    {ZORK2_NARROW_TUNNEL, ZORK2_STREAM, 20, 66, 200, 17},
+    {ZORK2_NARROW_TUNNEL, ZORK2_BRIDGE, 114, 43, 34, 14},
+    {ZORK2_NARROW_TUNNEL, ZORK2_CHASM, 24, 47, 191, 39},
+    {ZORK2_NARROW_TUNNEL, ZORK2_STREAM, 122, 67, 14, 20},
     {ZORK2_NARROW_TUNNEL, ZORK2_MOSSES, 28, 15, 184, 19},
-    {ZORK2_FOOT_BRIDGE, ZORK2_BRIDGE, 84, 47, 83, 18},
-    {ZORK2_FOOT_BRIDGE, ZORK2_CHASM, 8, 37, 224, 40},
+    {ZORK2_FOOT_BRIDGE, ZORK2_BRIDGE, 2, 46, 218, 43},
+    {ZORK2_FOOT_BRIDGE, ZORK2_CHASM, 10, 17, 64, 51},
     {ZORK2_GREAT_CAVERN, ZORK2_MOSSES, 8, 17, 224, 59},
-    {ZORK2_SHALLOW_FORD, ZORK2_WATER_5, 19, 71, 186, 17},
+    {ZORK2_SHALLOW_FORD, ZORK2_WATER_5, 22, 59, 196, 24},
     // In each mist room the player is inside the crystal sphere. Frame its
     // curved shell around the scene rather than an absent loose sphere sprite.
     {ZORK2_ROOM_OF_RED_MIST, ZORK2_SPHERE, 4, 18, 232, 72},
@@ -698,13 +705,13 @@ static const RoomAnchor zork2_anchors[] = {
     // Zork II garden scene landmarks, including the unicorn's carried items.
     {ZORK2_NORTH_END_OF_GARDEN, ZORK2_GAZEBO_235, 178, 18, 54, 51},
     {ZORK2_NORTH_END_OF_GARDEN, ZORK2_MOSSES, 13, 15, 212, 18},
-    {ZORK2_NORTH_END_OF_GARDEN, ZORK2_ROSES, 144, 55, 86, 25},
-    {ZORK2_GAZEBO_16, ZORK2_TABLE_178, 24, 55, 54, 31},
+    {ZORK2_NORTH_END_OF_GARDEN, ZORK2_ROSES, 139, 46, 99, 21},
+    {ZORK2_GAZEBO_16, ZORK2_TABLE_178, 35, 55, 41, 31},
     {ZORK2_GAZEBO_16, ZORK2_GAZEBO_235, 5, 15, 230, 69},
     {ZORK2_TOPIARY, ZORK2_HEDGE, 33, 32, 194, 47},
-    {ZORK2_TOPIARY, ZORK2_UNICORN_154, 168, 26, 40, 36},
+    {ZORK2_TOPIARY, ZORK2_UNICORN_154, 164, 19, 39, 23},
     {ZORK2_TOPIARY, ZORK2_MOSSES, 43, 15, 179, 15},
-    {ZORK2_TOPIARY, ZORK2_ROSES, 12, 60, 79, 17},
+    {ZORK2_TOPIARY, ZORK2_ROSES, 2, 17, 41, 47},
     {ZORK2_FORMAL_GARDEN, ZORK2_MOSSES, 13, 15, 208, 17},
     {ZORK2_FORMAL_GARDEN, ZORK2_ROSES, 73, 50, 45, 19},
     {ZORK2_FORMAL_GARDEN, ZORK2_UNICORN_154, 49, 40, 24, 23},
@@ -717,32 +724,32 @@ static const RoomAnchor zork2_anchors[] = {
     {ZORK2_CIRCULAR_ROOM, ZORK2_WELL, 50, 43, 139, 38},
     {ZORK2_CIRCULAR_ROOM, ZORK2_WATER_186, 128, 50, 20, 8},
     {ZORK2_TOP_OF_WELL, ZORK2_WALL_WITH_ETCHINGS_191, 27, 78, 109, 13},
-    {ZORK2_TOP_OF_WELL, ZORK2_WELL, 4, 34, 150, 56},
-    {ZORK2_TEA_ROOM, ZORK2_OBLONG_TABLE, 28, 48, 184, 30},
+    {ZORK2_TOP_OF_WELL, ZORK2_WELL, 12, 37, 141, 52},
+    {ZORK2_TEA_ROOM, ZORK2_OBLONG_TABLE, 31, 52, 185, 37},
     {ZORK2_POSTS_ROOM, ZORK2_WOODEN_POSTS, 7, 18, 226, 62},
-    {ZORK2_POSTS_ROOM, ZORK2_CHASM, 73, 37, 91, 41},
-    {ZORK2_POOL_ROOM, ZORK2_POOL_OF_TEARS, 43, 62, 153, 23},
-    {ZORK2_POOL_ROOM, ZORK2_LEAK, 113, 17, 20, 34},
+    {ZORK2_POSTS_ROOM, ZORK2_CHASM, 40, 47, 36, 42},
+    {ZORK2_POOL_ROOM, ZORK2_POOL_OF_TEARS, 41, 60, 164, 29},
+    {ZORK2_POOL_ROOM, ZORK2_LEAK, 123, 17, 9, 48},
     {ZORK2_GAS_CAGE, ZORK2_STEEL_CAGE, 7, 18, 226, 69},
     {ZORK2_MARBLE_HALL, ZORK2_STREAM, 98, 49, 47, 15},
-    {ZORK2_DEEP_FORD, ZORK2_WATER_5, 9, 67, 222, 17},
+    {ZORK2_DEEP_FORD, ZORK2_WATER_5, 30, 66, 164, 20},
     {ZORK2_DEEP_FORD, ZORK2_CHASM, 7, 18, 226, 67},
-    {ZORK2_DEEP_FORD, ZORK2_STREAM, 9, 67, 222, 17},
-    {ZORK2_LEDGE_IN_RAVINE, ZORK2_CHASM, 2, 20, 50, 68},
-    {ZORK2_DREARY_ROOM, ZORK2_NARROW_CRACK, 194, 16, 18, 60},
-    {ZORK2_DREARY_ROOM, ZORK2_TABLE_251, 103, 58, 76, 30},
+    {ZORK2_DEEP_FORD, ZORK2_STREAM, 30, 66, 164, 20},
+    {ZORK2_LEDGE_IN_RAVINE, ZORK2_CHASM, 2, 40, 46, 49},
+    {ZORK2_DREARY_ROOM, ZORK2_NARROW_CRACK, 195, 17, 14, 59},
+    {ZORK2_DREARY_ROOM, ZORK2_TABLE_251, 103, 60, 76, 26},
     {ZORK2_DRAGON_ROOM, ZORK2_BRIDGE, 1, 43, 88, 46}, // curved span and its stone supports
-    {ZORK2_STONE_BRIDGE, ZORK2_BRIDGE, 60, 40, 130, 49},
+    {ZORK2_STONE_BRIDGE, ZORK2_BRIDGE, 29, 39, 189, 50},
     {ZORK2_STONE_BRIDGE, ZORK2_CHASM, 1, 20, 57, 69},
-    {ZORK2_COOL_ROOM, ZORK2_BRIDGE, 45, 54, 145, 22},
-    {ZORK2_WORKROOM, ZORK2_WORKBENCH, 16, 50, 208, 33},
+    {ZORK2_COOL_ROOM, ZORK2_BRIDGE, 97, 37, 108, 28},
+    {ZORK2_WORKROOM, ZORK2_WORKBENCH, 2, 55, 236, 30},
     {ZORK2_WORKROOM, ZORK2_ARCANE_ITEM, 177, 34, 48, 35},
-    {ZORK2_AQUARIUM_ROOM, ZORK2_AQUARIUM, 34, 16, 154, 60},
+    {ZORK2_AQUARIUM_ROOM, ZORK2_AQUARIUM, 35, 17, 123, 58},
     {ZORK2_DUSTY_ROOM, ZORK2_HOLE, 177, 47, 9, 3}, // the slot in the box's front door
     {ZORK2_DUSTY_ROOM, ZORK2_BOX, 150, 29, 48, 36},
     {ZORK2_DUSTY_ROOM, ZORK2_EXPLOSION_DEBRIS, 129, 61, 76, 14},
-    {ZORK2_DEPOSITORY, ZORK2_CURTAIN_OF_LIGHT, 34, 18, 172, 60},
-    {ZORK2_DEPOSITORY, ZORK2_LARGE_STONE_CUBE, 72, 44, 97, 39},
+    {ZORK2_DEPOSITORY, ZORK2_CURTAIN_OF_LIGHT, 77, 26, 84, 38},
+    {ZORK2_DEPOSITORY, ZORK2_LARGE_STONE_CUBE, 65, 49, 42, 37},
     {ZORK2_DEPOSITORY, ZORK2_NORTH_WALL_50, 8, 19, 222, 62},
     {ZORK2_BANK_SMALL_ROOM, ZORK2_EAST_WALL_145, 166, 24, 55, 58},
     {ZORK2_BANK_SMALL_ROOM, ZORK2_WEST_WALL_211, 16, 24, 55, 58},
@@ -756,14 +763,14 @@ static const RoomAnchor zork2_anchors[] = {
     {ZORK2_EAST_VIEWING_ROOM, ZORK2_WEST_WALL_211, 16, 24, 55, 58},
     {ZORK2_EAST_VIEWING_ROOM, ZORK2_NORTH_WALL_50, 75, 17, 90, 25},
     {ZORK2_EAST_VIEWING_ROOM, ZORK2_SOUTH_WALL_199, 75, 61, 90, 24},
-    {ZORK2_PENTAGRAM_ROOM, ZORK2_PENTAGRAM, 48, 55, 145, 34},
-    {ZORK2_STAIRWAY_240, ZORK2_STAIRS, 157, 48, 77, 39},
+    {ZORK2_PENTAGRAM_ROOM, ZORK2_PENTAGRAM, 43, 52, 152, 37},
+    {ZORK2_STAIRWAY_240, ZORK2_STAIRS, 149, 64, 73, 25},
     {ZORK2_ANGLED_ENTRY, ZORK2_STAIRS, 2, 20, 70, 68},
-    {ZORK2_CERBERUS_ROOM, ZORK2_STAIRS, 15, 30, 72, 58},
-    {ZORK2_CRYPT_ANTEROOM, ZORK2_CRYPT_DOOR, 88, 30, 50, 59},
+    {ZORK2_CERBERUS_ROOM, ZORK2_STAIRS, 14, 44, 72, 45},
+    {ZORK2_CRYPT_ANTEROOM, ZORK2_CRYPT_DOOR, 76, 28, 29, 58},
     {ZORK2_CRYPT, ZORK2_MARBLE_CRYPT, 55, 34, 139, 33},
-    {ZORK2_CRYPT, ZORK2_POLED_HEADS, 18, 45, 204, 28},
-    {ZORK2_CRYPT, ZORK2_CRYPT_DOOR, 87, 22, 68, 52},
+    {ZORK2_CRYPT, ZORK2_POLED_HEADS, 19, 41, 201, 27},
+    {ZORK2_CRYPT, ZORK2_CRYPT_DOOR, 105, 31, 31, 41},
     {ZORK2_ICE_ROOM, ZORK2_GLACIER, 0, 15, 114, 53},
 };
 

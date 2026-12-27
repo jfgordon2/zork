@@ -446,8 +446,9 @@ rendered every target. It found and corrected:
   Shadow clifftop (stone wall, rubble), Museum Entrance (iron/wooden/stone doors),
   Technology Museum (grey/black machines, open wooden door), Aqueduct View (aqueduct),
   and the Zork II West Viewing Room (east/west walls).
-- The narrow-room Guardian target is offered again as name-row only; the Inside Mirror
-  proxy remains filtered.
+- The Guardian target is offered as name-row only in narrow rooms 8 and 100, whose text
+  describes the pair to the south. It is filtered in 51, 119, 178 and 221, whose text does
+  not mention them, and in the Inside Mirror.
 
 After the sweep, the only boxless targets are the documented name-row-only cases
 (carried/contained items, the Cellar chute, the Jewel Room stone doors, the Room 54

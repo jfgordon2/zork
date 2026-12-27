@@ -61,6 +61,24 @@ prompts exist for them. Layers that belong to one spot are screen layers in
 | Zork I Dam Base | The air pump rests on the mossy ledge. | With the boat inflated |
 | Zork II Deep Ford | The ripples around the dead dragon are pixel art. | Default |
 
+## Focus-box pass — 2026-12-27
+
+Every focus box the screenshot gallery can show was checked against the art, and about 210
+were moved or resized to frame the thing they name. Two pictures were added from existing
+sprites: the window in the floor of Zork II's angled entry, and the crystal sphere lying on
+the sand of the broken aquarium.
+
+| Screen | Change |
+| --- | --- |
+| Zork I Reservoir rooms and Dam | The water box follows the full lake, or the stream or pool left after draining. |
+| Zork I Clearing and Grating Room | The grating box fits the open, closed and seen-from-below pictures. |
+| Zork II balloon rooms | The receptacle box and the kindling follow the basket, deflated or inflated. |
+| Zork II Crypt | The secret door box is the same whether the door is shown lit, dark or open. |
+| Zork III High Arch | After the quake the aqueduct box frames the arches still standing. |
+
+Boxes for things with no exact edge, such as bank walls and moss, are unchanged. Boxes the
+gallery never shows were not reviewed.
+
 ## Beam blockers
 
 The story stops the beam for any object dropped in the Beam Room. The scene used to show
@@ -73,6 +91,8 @@ both rooms that see it.
   crypt, cage, ladder exit and both endings were also played with the tested button routes.
   Captures matched the renders of the same states, apart from animation frames taken at
   another moment.
+- For the focus-box pass, mGBA 0.10.5 restored 144 states and R was pressed through each
+  room's items. All 225 captured boxes matched the renders exactly.
 - Frame pacing in the animated rooms was the same as on the previous cartridge.
 - The golden route trace changed only in its picture columns, and only in these rooms.
 - `make test`, `make test-action-profiles`, `make test-roms` and `make rom-budget` passed.
