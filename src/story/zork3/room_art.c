@@ -466,6 +466,12 @@ static bool zork3_target_anchor(unsigned room, const Targets *targets, unsigned 
         focus_feature_box(focused, 70, 72, 150, 18, 4); // what is left of the channel floor
         return true;
     }
+    if (room == ZORK3_WATER_SLIDE && !z_global(ZORK3_AQUEDUCT_LINK_OPEN) && in_scene(targets, focused) &&
+        (focused == ZORK3_CHANNEL || focused == ZORK3_AQUEDUCT_156)) {
+        if (focused == ZORK3_CHANNEL) focus_feature_box(focused, 40, 56, 176, 34, 4); // near floor and descent
+        else focus_feature_box(focused, 6, 21, 82, 44, 4); // the arches still standing
+        return true;
+    }
     if (room == ZORK3_GREAT_DOOR && in_scene(targets, focused)) {
         bool cleft_open = zork3_great_door_cleft_open();
         if (focused == ZORK3_CLEFT) {

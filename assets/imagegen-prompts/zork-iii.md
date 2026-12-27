@@ -341,6 +341,14 @@ These prompts were reconstructed from the production PNGs and bundled Zork III s
 
 > **Reconstructed ImageGen prompt:** Create Zork III room 163, Water Slide, matching the production reference's steep aqueduct channel above a deep rocky gorge. From the northern end, show the water-carrying stone channel sloping down toward a dark natural hole in the rock; the channel's northward drop should look precipitous and one-way. The massive aqueduct rises uphill to the south, with a deep gorge visible beside it. Put damp moss and lichen along the slippery channel edges. Detailed late-16-bit clustered pixels, native 240×102; keep the drop and rock opening clear. No person, watercraft, railings, new routes, text, UI or border.
 
+#### z3_water_slide_broken.png
+
+- Room/state: Zork III room 163, Water Slide, after the earthquake clears global 66. [Production reference](../z3_water_slide_broken.png).
+- In-game state text:
+  > The southern part of the aqueduct system is inaccessable due to the collapse of one of the water-bearing arches.
+
+> **Saved ImageGen prompt:** Edit `z3_water_slide.png`. Use `z3_high_arch_broken.png` as the reference for the same collapse seen from the other side. Zork III Water Slide after an earthquake has broken the aqueduct. Keep the camera, cliffs, rocky tunnel, moss, lighting and palette. The channel leading uphill and away on the left now ends at a collapsed span, with broken masonry in true thickness and perspective on both sides and the gorge below in haze. Both parapets break off at the same gap, and the supporting arch beneath it is gone too. Keep the near floor and the channel down into the tunnel solid and clear. Detailed late-16-bit clustered pixels, restrained edges, no bright outlines. Match the reference picture's framing and size. No water, people, new bridges, text, UI or border.
+
 #### z3_damp_passage.png
 
 - Room: Zork III room 93, Damp Passage. [Production reference](../z3_damp_passage.png).

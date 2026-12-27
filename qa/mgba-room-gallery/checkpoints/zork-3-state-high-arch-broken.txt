@@ -1,0 +1,27 @@
+# Zork 3 room 182: winning-route fixture steps 1-40 (seed 15), then:
+n
+wait
+wait
+wait
+wait
+wait
+wait
+wait
+wait
+wait
+wait
+wait
+wait
+wait
+wait
+wait
+wait
+wait
+wait
+# Story global 66 is now 0.
+# Arrived lit at room 182. Story text on arrival:
+#   Time passes...
+#   There is a great tremor from within the earth. The entire dungeon shakes violently and loose debris falls from above you.
+#   The channel beneath your feet trembles. Then the channel just to the north collapses and falls into the chasm!
+#   
+#   >

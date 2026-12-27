@@ -21,4 +21,4 @@ No stable room route was missing from the Zork I or Zork II screenshot set. The 
 
 ## Last full mGBA checkpoint verification
 
-The last full gallery pass verified 527 of 527 save-restoration captures, plus 10 route-only frames were verified by route replay. All 113 Zork III entries reached their expected room ID in mGBA.
+The last full gallery pass verified 531 of 531 save-restoration captures, plus 10 route-only frames were verified by route replay. All 115 Zork III entries reached their expected room ID in mGBA.

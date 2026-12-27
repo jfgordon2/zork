@@ -11,6 +11,14 @@
 //   make build/route-saves
 //   build/route-saves CHAPTER SPEC [SPEC...]   (chapter 1-3; SPEC = ROOM or ROOM=step;step;...)
 // Output: qa/mgba-room-gallery/checkpoints/zork-<n>-room-<id>.sav and .txt (the command log).
+//
+// ROOM:NAME:GLOBAL:VALUE=step;step;... saves a story state instead. It is accepted only once
+// that story global holds VALUE, a "wait*" step waits for it, and the files are named
+// zork-<n>-state-<name>. The mirror and earthquake states come from:
+//   build/route-saves 1 "52:mirror-broken-north:35:1=>52;break mirror with sceptre;look"
+//   build/route-saves 1 "110:mirror-broken-south:35:1=>110;throw screwdriver at mirror;take screwdriver;look"
+//   build/route-saves 3 "182:high-arch-broken:66:0=>182;wait*"
+//   build/route-saves 3 "163:water-slide-broken:66:0=>163;wait*"
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -19,7 +27,7 @@
 #include "save.h"
 #include "zmachine.h"
 
-enum { MAX_ROUTE = 1024, MAX_PATH = 64, ROOMS = 256 };
+enum { MAX_ROUTE = 1024, MAX_PATH = 64, ROOMS = 256, MAX_LOG = 256, MAX_WAITS = 200 };
 static const uint8_t direction_props[12] = {31, 30, 28, 29, 27, 25, 24, 26, 23, 22, 21, 20};
 static const char *const direction_words[12] = {"n", "e", "s", "w", "ne", "se", "sw", "nw", "up", "down", "in", "out"};
 static const unsigned lit_globals[3] = {51, 52, 62};
@@ -126,10 +134,16 @@ int main(int argc, char **argv) {
             const char *spec = argv[t + 2];
             unsigned target = (unsigned)atoi(spec);
             const char *recipe = strchr(spec, '=');
-            char plan[512];
+            char plan[512], state[64] = "";
+            unsigned global = 0, value = 0;
+            if (strchr(spec, ':') && (!recipe || strchr(spec, ':') < recipe) &&
+                sscanf(spec, "%*u:%63[^:]:%u:%u=", state, &global, &value) != 3) {
+                fprintf(stderr, "bad state spec: %s\n", spec);
+                return 2;
+            }
             if (recipe) snprintf(plan, sizeof(plan), "%s", recipe + 1);
             else snprintf(plan, sizeof(plan), ">%u", target);
-            static char log[64][64];
+            static char log[MAX_LOG][64];
             unsigned logged = 0;
             bool ok = true;
             for (char *item = strtok(plan, ";"); item && ok; item = strtok(NULL, ";")) {
@@ -140,25 +154,32 @@ int main(int argc, char **argv) {
                     if (here != to && !steps) { ok = false; break; }
                     for (unsigned i = 0; i < steps && ok; i++) {
                         ok = command(direction_words[dirs[i]]);
-                        if (logged < 64) snprintf(log[logged++], sizeof(log[0]), "%s", direction_words[dirs[i]]);
+                        if (logged < MAX_LOG) snprintf(log[logged++], sizeof(log[0]), "%s", direction_words[dirs[i]]);
                         if (getenv("ROUTE_DEBUG") && (unsigned)atoi(getenv("ROUTE_DEBUG")) == step)
                             fprintf(stderr, "[step %u] %s -> room %u: %.160s\n", step, direction_words[dirs[i]], z_global(0), last_text);
                     }
+                } else if (!strcmp(item, "wait*")) {
+                    ok = *state && z_global(0) == target;
+                    for (unsigned i = 0; i < MAX_WAITS && ok && z_global(global) != value; i++) {
+                        ok = command("wait");
+                        if (logged < MAX_LOG) snprintf(log[logged++], sizeof(log[0]), "wait");
+                    }
                 } else {
                     ok = command(item);
-                    if (logged < 64) snprintf(log[logged++], sizeof(log[0]), "%s", item);
+                    if (logged < MAX_LOG) snprintf(log[logged++], sizeof(log[0]), "%s", item);
                     if (getenv("ROUTE_DEBUG") && (unsigned)atoi(getenv("ROUTE_DEBUG")) == step)
                         fprintf(stderr, "[step %u] %s -> room %u: %.300s\n", step, item, z_global(0), last_text);
                 }
             }
-            if (ok && z_global(0) == target && lit()) {
+            if (ok && z_global(0) == target && lit() && (!*state || z_global(global) == value)) {
                 memset(output, 0, sizeof(output));
                 uint8_t seen[VISITED_BYTES];
                 memcpy(seen, visited, sizeof(seen));
                 seen[target >> 3] |= 1u << (target & 7);
                 assert(save_write(output, chapter, &(RunState){.seen = seen}));
                 char name[160];
-                snprintf(name, sizeof(name), "qa/mgba-room-gallery/checkpoints/zork-%u-room-%u", chapter + 1, target);
+                if (*state) snprintf(name, sizeof(name), "qa/mgba-room-gallery/checkpoints/zork-%u-state-%s", chapter + 1, state);
+                else snprintf(name, sizeof(name), "qa/mgba-room-gallery/checkpoints/zork-%u-room-%u", chapter + 1, target);
                 snprintf(path, sizeof(path), "%s.sav", name);
                 FILE *out = fopen(path, "wb");
                 assert(out && fwrite(output, 1, sizeof(output), out) == sizeof(output));
@@ -169,6 +190,7 @@ int main(int argc, char **argv) {
                 fprintf(out, "# Zork %u room %u: winning-route fixture steps 1-%u (seed %u), then:\n",
                         chapter + 1, target, step, seed);
                 for (unsigned i = 0; i < logged; i++) fprintf(out, "%s\n", log[i]);
+                if (*state) fprintf(out, "# Story global %u is now %u.\n", global, value);
                 fprintf(out, "# Arrived lit at room %u. Story text on arrival:\n", target);
                 for (char *p = last_text; *p; ) {
                     char *e = strchr(p, '\n');

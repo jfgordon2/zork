@@ -409,11 +409,15 @@ static void check_story_attributes(void) {
     qa_set_location(ZORK1_MIRROR_SOUTH);
     assert(story_scene(0, "Mirror Room") == art_z1_mirror_broken);
 
-    // The High Arch loses its span once the earthquake cuts the aqueduct.
+    // Both ends of the span show it gone once the earthquake cuts the aqueduct.
     start(2);
     qa_set_location(ZORK3_HIGH_ARCH);
     assert(story_scene(2, "High Arch") == art_z3_high_arch);
+    qa_set_location(ZORK3_WATER_SLIDE);
+    assert(story_scene(2, "Water Slide") == art_z3_water_slide);
     qa_set_global(ZORK3_AQUEDUCT_LINK_OPEN, 0);
+    assert(story_scene(2, "Water Slide") == art_z3_water_slide_broken);
+    qa_set_location(ZORK3_HIGH_ARCH);
     assert(story_scene(2, "High Arch") == art_z3_high_arch_broken);
 
     start(2);

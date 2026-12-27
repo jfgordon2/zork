@@ -1,0 +1,11 @@
+# Zork 1 room 52: winning-route fixture steps 1-191 (seed 7), then:
+n
+break mirror with sceptre
+look
+# Story global 35 is now 1.
+# Arrived lit at room 52. Story text on arrival:
+#   Mirror Room
+#   You are in a large square room with tall ceilings. On the south wall is an enormous mirror which fills the entire wall. There are exits on the other three sides of the room.
+#   Unfortunately, the mirror has been destroyed by your recklessness.
+#   
+#   >
