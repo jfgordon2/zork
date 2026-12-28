@@ -35,6 +35,9 @@ enum { Z2_CAGE_FREED = 2, Z2_SHRUNK = 4, Z2_BUCKET_UP = 8, Z2_BALLOON_LANDED = 1
 enum { ZORK2_SPELL_COUNT = 12 };
 extern const char *const zork2_spell_names[ZORK2_SPELL_COUNT];
 void zork2_learn_spells(const char *response);
+// Turning the rusty key in the oak door's lock, or locking and unlocking the
+// keyhole with it, in the words the story takes.
+bool zork2_command_alias(const char *line, char *out, unsigned capacity);
 unsigned zork2_distant_targets(unsigned room, unsigned object, const uint8_t visited[VISITED_BYTES], uint16_t ids[4]);
 
 // What Zork II's text has shown (sights.c): the look of the Wizard's

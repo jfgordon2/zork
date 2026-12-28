@@ -56,6 +56,7 @@ const ChapterRules chapter_rules[CHAPTERS] = {
         .spell_names = zork2_spell_names,
         .spell_count = ZORK2_SPELL_COUNT,
         .distant_targets = zork2_distant_targets,
+        .command_alias = zork2_command_alias,
         .lantern = ZORK2_LAMP, .lantern_turns = 650,
         .matchbook = ZORK2_MATCHBOOK, .match_count = ZORK2_MATCH_COUNT,
         .sees_in_darkness = zork2_player_always_lit,

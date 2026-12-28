@@ -4,6 +4,7 @@
 #include "../../zmachine.h"
 #include "../turn_events.h"
 #include "../../chapter.h"
+#include "../../text.h"
 
 // What Zork II learns from the player's turns: the Wizard's spells, heard as he
 // casts them, and the faraway treasures the demon can be asked to fetch.
@@ -286,4 +287,78 @@ const char *zork2_dead_end(uint64_t *seen, uint64_t alerted, uint64_t *kind) {
         return "The demon's fee can't be paid";
     }
     return NULL;
+}
+
+// The oak door's rusty key turns in its lock only "with hands": the story's
+// TURN asks for a tool, and its keyhole takes the key but not LOCK or UNLOCK.
+// Only the key in this side's lock turns; from the far side the story's own
+// reply stands.
+enum { ALIAS_WORDS = 8, ALIAS_WORD_SIZE = 12 };
+
+static unsigned alias_words(const char *line, char words[ALIAS_WORDS][ALIAS_WORD_SIZE]) {
+    unsigned count = 0;
+    while (*line) {
+        while (*line == ' ') line++;
+        if (!*line) break;
+        if (count == ALIAS_WORDS) return 0;
+        unsigned length = 0;
+        while (*line && *line != ' ') {
+            if (length + 1 == ALIAS_WORD_SIZE) return 0;
+            words[count][length++] = text_lower(*line++);
+        }
+        words[count][length] = 0;
+        if (!text_equal(words[count], "the")) count++;
+    }
+    return count;
+}
+
+// The words from *at that name the rusty key, ending with "key".
+static bool alias_key(char words[][ALIAS_WORD_SIZE], unsigned count, unsigned *at) {
+    while (*at < count && (text_equal(words[*at], "rusty") || text_equal(words[*at], "iron"))) (*at)++;
+    return *at < count && text_equal(words[(*at)++], "key");
+}
+
+static bool alias_keyhole(char words[][ALIAS_WORD_SIZE], unsigned count, unsigned *at) {
+    return *at < count && (text_equal(words[*at], "keyhole") || text_equal(words[*at], "lock")) && ++*at;
+}
+
+static bool alias_word(char words[][ALIAS_WORD_SIZE], unsigned count, unsigned *at, const char *word) {
+    return *at < count && text_equal(words[*at], word) && ++*at;
+}
+
+bool zork2_command_alias(const char *line, char *out, unsigned capacity) {
+    unsigned room = z_global(Z_GLOBAL_LOCATION);
+    if (room != ZORK2_TINY_ROOM && room != ZORK2_DREARY_ROOM) return false;
+    unsigned keyhole = room == ZORK2_TINY_ROOM ? ZORK2_KEYHOLE_130 : ZORK2_KEYHOLE_108;
+    bool in_lock = z_parent(ZORK2_RUSTY_IRON_KEY) == keyhole;
+    char words[ALIAS_WORDS][ALIAS_WORD_SIZE];
+    unsigned count = alias_words(line, words), at = 1;
+    if (!count) return false;
+    const char *alias = NULL;
+    if (text_equal(words[0], "turn")) {
+        bool named;
+        if (alias_key(words, count, &at)) {
+            // TURN KEY, or TURN KEY IN KEYHOLE.
+            named = at == count || (alias_word(words, count, &at, "in") && alias_keyhole(words, count, &at));
+        } else {
+            // TURN KEYHOLE WITH KEY.
+            at = 1;
+            named = alias_keyhole(words, count, &at) && alias_word(words, count, &at, "with") &&
+                    alias_key(words, count, &at);
+        }
+        if (named && at == count && in_lock) alias = "turn key with hands";
+    } else if (text_equal(words[0], "unlock") || text_equal(words[0], "lock")) {
+        // UNLOCK KEYHOLE WITH KEY. A key already in the lock turns there when
+        // that does what was asked; otherwise the door takes the command.
+        bool unlock = text_equal(words[0], "unlock");
+        if (alias_keyhole(words, count, &at) && alias_word(words, count, &at, "with") &&
+            alias_key(words, count, &at) && at == count) {
+            bool unlocked = z_global(ZORK2_OAK_DOOR_UNLOCKED);
+            alias = in_lock && unlock != unlocked ? "turn key with hands" :
+                    unlock ? "unlock door with key" : "lock door with key";
+        }
+    }
+    if (!alias) return false;
+    out[0] = 0;
+    return append_text(out, capacity, alias);
 }

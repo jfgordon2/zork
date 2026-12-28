@@ -122,6 +122,10 @@ typedef struct {
     unsigned spell_count;
     // A word the speech keyboard keeps hidden until a clue reveals it, or NULL.
     bool (*word_hidden)(const char *word);
+    // A command the story's parser turns down although the story can do what
+    // it asks, put in words the story takes. Writes them to out and returns
+    // true, or returns false to send the command as it is. May be NULL.
+    bool (*command_alias)(const char *line, char *out, unsigned capacity);
     // Objects in other rooms a command about object may name, like what Zork
     // II's demon can fetch. Fills ids and returns how many (at most 4), or NULL.
     unsigned (*distant_targets)(unsigned room, unsigned object, const uint8_t visited[VISITED_BYTES], uint16_t ids[4]);

@@ -1440,7 +1440,7 @@
 1	37	149	51	0	80020000	2	Examine	examine	-	0	More actions...	-	-	8
 1	38	134	38	0	00020400	3	Examine	examine	-	0	Take	take	-	0	More actions...	-	-	8
 1	45	43	44	0	00440000	4	Examine	examine	-	0	Open	open	-	0	Unlock with...	unlock	with	2	More actions...	-	-	8
-1	46	130	46	0	00004810	3	Examine	examine	-	0	Look inside	look in	-	0	More actions...	-	-	8
+1	46	130	46	0	00004810	4	Examine	examine	-	0	Unlock with...	unlock	with	2	Look inside	look in	-	0	More actions...	-	-	8
 1	46	112	46	0	00044000	3	Examine	examine	-	0	Open	open	-	0	More actions...	-	-	8
 1	46	137	44	0	00440000	3	Examine	examine	-	0	Unlock with...	unlock	with	2	More actions...	-	-	8
 1	46	173	44	0	00400000	5	Examine	examine	-	0	Open	open	-	0	Enter	enter	-	0	Look inside	look in	-	0	More actions...	-	-	8
@@ -1449,8 +1449,8 @@
 1	53	5	44	0	00200000	6	Examine	examine	-	0	Take	take	-	0	Eat	eat	-	0	Drink	drink	-	0	Fill	fill	-	0	More actions...	-	-	8
 1	54	29	54	0	00022480	6	Examine	examine	-	0	Take	take	-	0	Pull	pull	-	0	Move	move	-	0	Look inside	look in	-	0	More actions...	-	-	8
 1	59	33	59	0	00020480	4	Examine	examine	-	0	Take	take	-	0	Look inside	look in	-	0	More actions...	-	-	8
-1	59	108	59	0	00004810	3	Examine	examine	-	0	Look inside	look in	-	0	More actions...	-	-	8
-1	59	14	108	0	1002c000	3	Examine	examine	-	0	Take	take	-	0	More actions...	-	-	8
+1	59	108	59	0	00004810	4	Examine	examine	-	0	Unlock with...	unlock	with	2	Look inside	look in	-	0	More actions...	-	-	8
+1	59	14	108	0	1002c000	4	Examine	examine	-	0	Turn	turn key	-	1	Take	take	-	0	More actions...	-	-	8
 1	59	77	59	0	00004000	2	Examine	examine	-	0	More actions...	-	-	8
 1	59	251	59	0	00044900	3	Examine	examine	-	0	Look inside	look in	-	0	More actions...	-	-	8
 1	59	109	59	0	00044800	4	Examine	examine	-	0	Close	close	-	0	Look inside	look in	-	0	More actions...	-	-	8
@@ -1861,7 +1861,7 @@
 1	124	213	40	1	04020004	6	Examine	examine	-	0	Burn with...	burn	with	2	Drop	drop	-	0	Put in...	put	in	2	Light	light	-	0	More actions...	-	-	8
 1	124	223	40	1	20022004	5	Examine	examine	-	0	Swing at...	swing	at	2	Drop	drop	-	0	Put in...	put	in	2	More actions...	-	-	8
 1	124	149	40	1	800a0004	5	Examine	examine	-	0	Switch off	turn off	-	0	Drop	drop	-	0	Put in...	put	in	2	More actions...	-	-	8
-1	46	130	46	0	00004810	3	Examine	examine	-	0	Look inside	look in	-	0	More actions...	-	-	8
+1	46	130	46	0	00004810	4	Examine	examine	-	0	Unlock with...	unlock	with	2	Look inside	look in	-	0	More actions...	-	-	8
 1	46	112	46	0	00044000	3	Examine	examine	-	0	Open	open	-	0	More actions...	-	-	8
 1	46	112	46	0	00044000	3	Examine	examine	-	0	Open	open	-	0	More actions...	-	-	8
 1	46	137	44	0	00440000	3	Examine	examine	-	0	Unlock with...	unlock	with	2	More actions...	-	-	8
@@ -2643,6 +2643,7 @@
 1	8	107	40	1	00060884	6	Examine	examine	-	0	Close	close	-	0	Drop	drop	-	0	Put in...	put	in	2	Look inside	look in	-	0	More actions...	-	-	8
 1	8	223	40	1	20022004	5	Examine	examine	-	0	Swing at...	swing	at	2	Drop	drop	-	0	Put in...	put	in	2	More actions...	-	-	8
 1	8	149	40	1	800a0004	5	Examine	examine	-	0	Switch off	turn off	-	0	Drop	drop	-	0	Put in...	put	in	2	More actions...	-	-	8
+1	46	130	46	0	00004810	3	Examine	examine	-	0	Look inside	look in	-	0	More actions...	-	-	8
 1	46	137	44	0	00440000	3	Examine	examine	-	0	Open	open	-	0	More actions...	-	-	8
 1	30	22	30	0	00060804	5	Examine	examine	-	0	Close	close	-	0	Take	take	-	0	Look inside	look in	-	0	More actions...	-	-	8
 1	30	72	22	0	00020404	3	Examine	examine	-	0	Take	take	-	0	More actions...	-	-	8
