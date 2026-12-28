@@ -688,6 +688,21 @@ static void require_scene(const Color *art, const Color *restored, const char *m
 }
 
 void check_scene_transitions(void) {
+    fixture = "Solid rainbow from both banks";
+    restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/rainbow-immaterial.sav");
+    require_scene(art_end_of_rainbow, art_end_of_rainbow, "the beach started with a solid rainbow");
+    send_command("wave sceptre"); finish_turn();
+    require_scene(art_z1_rainbow_end_solid, art_z1_rainbow_end_solid, "missing beach stairs");
+    send_command("east"); finish_turn();
+    require_scene(art_z1_rainbow_top, art_z1_rainbow_top, "missing rainbow crossing");
+    send_command("east"); finish_turn();
+    require_scene(art_z1_falls_solid, art_z1_falls_solid, "missing stairs at the falls");
+    send_command("wave sceptre"); finish_turn();
+    require_scene(art_aragain_falls, art_aragain_falls, "stairs remained at the falls");
+    send_command("wave sceptre"); finish_turn();
+    send_command("cross rainbow"); finish_turn();
+    require_scene(art_z1_rainbow_end_solid, art_z1_rainbow_end_solid, "wrong rainbow on return");
+
     fixture = "Sandy Cave excavation";
     const char *zork1_route = "tests/fixtures/zork1-button-route.tsv";
     const Color *const dug[] = {art_z1_sandy_cave, art_z1_sand_shallow, art_z1_sand_deep, art_z1_sand_pit};
