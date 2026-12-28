@@ -380,8 +380,44 @@ static void draw_zork2_cues(unsigned room, const Color *background, const Target
     }
 }
 
+// The depository's curtain of light, the leak in the Pool Room, and the glow
+// through the crack in the Dreary Room.
+static void draw_moving_light(const Color *background) {
+    enum { STEPS = 8, LEAK_SHIFT = 2, CURTAIN_SHIFT = 3, CRACK_SHIFT = 4 };
+    static const SceneFilm *const curtain[] = {
+        &ArtBankCurtainGlow0, &ArtBankCurtainGlow1, &ArtBankCurtainGlow2, &ArtBankCurtainGlow3,
+        &ArtBankCurtainGlow4, &ArtBankCurtainGlow5, &ArtBankCurtainGlow6, &ArtBankCurtainGlow7,
+    };
+    static const SceneFilm *const pool[] = {
+        &ArtPoolLeakGlow0, &ArtPoolLeakGlow1, &ArtPoolLeakGlow2, &ArtPoolLeakGlow3,
+        &ArtPoolLeakGlow4, &ArtPoolLeakGlow5, &ArtPoolLeakGlow6, &ArtPoolLeakGlow7,
+    };
+    static const SceneFilm *const dry_pool[] = {
+        &ArtDryPoolLeakGlow0, &ArtDryPoolLeakGlow1, &ArtDryPoolLeakGlow2, &ArtDryPoolLeakGlow3,
+        &ArtDryPoolLeakGlow4, &ArtDryPoolLeakGlow5, &ArtDryPoolLeakGlow6, &ArtDryPoolLeakGlow7,
+    };
+    static const SceneFilm *const crack[] = {
+        &ArtDrearyCrackGlow0, &ArtDrearyCrackGlow1, &ArtDrearyCrackGlow2, &ArtDrearyCrackGlow3,
+        &ArtDrearyCrackGlow4,
+    };
+    static const SceneFilm *const open_crack[] = {
+        &ArtDrearyOpenCrackGlow0, &ArtDrearyOpenCrackGlow1, &ArtDrearyOpenCrackGlow2, &ArtDrearyOpenCrackGlow3,
+        &ArtDrearyOpenCrackGlow4,
+    };
+    // The crack brightens and then dims.
+    static const uint8_t brightness[STEPS] = {2, 3, 4, 3, 2, 1, 0, 1};
+    if (background == art_bank_depository) draw_scene_film(curtain[scene_loop_step(CURTAIN_SHIFT) % STEPS], 16);
+    if (background == art_z2_pool) draw_scene_film(pool[scene_loop_step(LEAK_SHIFT) % STEPS], 16);
+    if (background == art_z2_pool_dry) draw_scene_film(dry_pool[scene_loop_step(LEAK_SHIFT) % STEPS], 16);
+    if (background == art_z2_dreary_room || background == art_z2_dreary_open) {
+        unsigned glow = brightness[scene_loop_step(CRACK_SHIFT) % STEPS];
+        draw_scene_film(background == art_z2_dreary_room ? crack[glow] : open_crack[glow], 16);
+    }
+}
+
 static bool zork2_scenery(unsigned room, const Color *background, const Targets *targets, unsigned focused) {
     (void)targets;
+    draw_moving_light(background);
     if (room == ZORK2_CRYPT) {
         if (background == art_z2_crypt_dark || background == art_z2_crypt_secret_open) {
             if (focused == ZORK2_CRYPT_SECRET_DOOR) focus_feature_box(ZORK2_CRYPT_SECRET_DOOR, 103, 29, 35, 45, 3);

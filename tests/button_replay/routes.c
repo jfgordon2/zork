@@ -690,7 +690,7 @@ static void require_scene(const Color *art, const Color *restored, const char *m
 // Watches the room for whole turns of every loop, and requires it to show this
 // many different pictures and to redraw this often. A still room never redraws.
 static void require_motion(unsigned pictures, unsigned redraws, const char *message) {
-    enum { FRAMES = 192, PICTURE_LIMIT = 16 };
+    enum { FRAMES = 192, PICTURE_LIMIT = 32 };
     uint32_t seen[PICTURE_LIMIT];
     unsigned count = 0, drawn = 0;
     // The first pass only notices that the room is new.
@@ -727,7 +727,7 @@ static void focus_object(unsigned object) {
 }
 
 void check_moving_art(void) {
-    enum { WATER = 192 / 4, FLAME = 192 / 8 };
+    enum { WATER = 192 / 4, FLAME = 192 / 8, CRACK = 192 / 16, GLINTS = 5 };
     fixture = "sluices and falls";
     restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/dam-sluice-open.sav");
     require(story_scene(0, here.room_name) == art_z1_dam_open, "the sluices were not running");
@@ -775,6 +775,33 @@ void check_moving_art(void) {
     restore_checkpoint(1, BALLOON "unlit.sav");
     require_motion(0, 0, "the unlit burner moved");
 #undef BALLOON
+
+    fixture = "light, leaks and fire";
+#define AUDIT "qa/mgba-room-gallery/route-data/"
+    restore_checkpoint(1, AUDIT "zork-ii-finish/re-audit/route-200-lit.sav");
+    require_motion(8, FLAME, "the depository's curtain is still");
+    restore_checkpoint(1, AUDIT "zork-ii-art/re-audit/pool-full.sav");
+    require(story_scene(1, here.room_name) == art_z2_pool, "the pool was already empty");
+    require_motion(8, WATER, "the leak over the pool is still");
+    restore_checkpoint(1, AUDIT "zork-ii-art/re-audit/pool-evaporated.sav");
+    require(story_scene(1, here.room_name) == art_z2_pool_dry, "the pool was not empty");
+    require_motion(8, WATER, "the leak over the empty pool is still");
+    restore_checkpoint(1, AUDIT "zork-ii-finish/re-audit/route-59-lit.sav");
+    for (unsigned open = 0; open < 2; open++) {
+        stage_attribute(ZORK2_OAK_DOOR, ATTR_OPEN, open);
+        require_motion(5, CRACK, "the Dreary Room's crack is still");
+    }
+    restore_checkpoint(2, AUDIT "zork-iii-audit/route-36-lit.sav");
+    require_motion(8, FLAME, "the fire is still from the Parapet");
+    restore_checkpoint(2, AUDIT "zork-iii-audit/route-19-lit.sav");
+    for (unsigned open = 0; open < 2; open++) {
+        stage_attribute(ZORK3_CELL_DOOR, ATTR_OPEN, open);
+        require_motion(8, FLAME, "the fire is still through the arch");
+    }
+    restore_checkpoint(2, AUDIT "zork-iii-audit/route-81-lit.sav");
+    // Each glint has four strengths, and the crystals rest between them.
+    require_motion(GLINTS * 4 + 1, WATER, "the grotto does not sparkle one crystal at a time");
+#undef AUDIT
 
     fixture = "still scenes";
     restore_checkpoint(1, "qa/mgba-room-gallery/checkpoints/zork-2-room-185.sav");

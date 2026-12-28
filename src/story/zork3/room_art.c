@@ -323,8 +323,62 @@ static void draw_z3_aqueduct_growth(const Color *background, int x, int y, int w
     }
 }
 
+// The fire pit, seen from the Parapet and through the North Corridor's arch.
+static void draw_z3_fire(const Color *background) {
+    enum { STEPS = 8, FIRE_SHIFT = 3 };
+    static const SceneFilm *const pit[] = {
+        &ArtParapetFirePit0, &ArtParapetFirePit1, &ArtParapetFirePit2, &ArtParapetFirePit3,
+        &ArtParapetFirePit4, &ArtParapetFirePit5, &ArtParapetFirePit6, &ArtParapetFirePit7,
+    };
+    static const SceneFilm *const left[] = {
+        &ArtParapetFireLeft0, &ArtParapetFireLeft1, &ArtParapetFireLeft2, &ArtParapetFireLeft3,
+        &ArtParapetFireLeft4, &ArtParapetFireLeft5, &ArtParapetFireLeft6, &ArtParapetFireLeft7,
+    };
+    static const SceneFilm *const right[] = {
+        &ArtParapetFireRight0, &ArtParapetFireRight1, &ArtParapetFireRight2, &ArtParapetFireRight3,
+        &ArtParapetFireRight4, &ArtParapetFireRight5, &ArtParapetFireRight6, &ArtParapetFireRight7,
+    };
+    static const SceneFilm *const hall[] = {
+        &ArtMarbleHallFireGlow0, &ArtMarbleHallFireGlow1, &ArtMarbleHallFireGlow2, &ArtMarbleHallFireGlow3,
+        &ArtMarbleHallFireGlow4, &ArtMarbleHallFireGlow5, &ArtMarbleHallFireGlow6, &ArtMarbleHallFireGlow7,
+    };
+    static const SceneFilm *const hall_open[] = {
+        &ArtMarbleOpenFireGlow0, &ArtMarbleOpenFireGlow1, &ArtMarbleOpenFireGlow2, &ArtMarbleOpenFireGlow3,
+        &ArtMarbleOpenFireGlow4, &ArtMarbleOpenFireGlow5, &ArtMarbleOpenFireGlow6, &ArtMarbleOpenFireGlow7,
+    };
+    if (background == art_z3_parapet) {
+        unsigned step = scene_loop_step(FIRE_SHIFT) % STEPS;
+        draw_scene_film(pit[step], 16);
+        draw_scene_film(left[step], 16);
+        draw_scene_film(right[step], 16);
+    }
+    if (background == art_z3_marble_hall) draw_scene_film(hall[scene_loop_step(FIRE_SHIFT) % STEPS], 16);
+    if (background == art_z3_marble_hall_prison_open)
+        draw_scene_film(hall_open[scene_loop_step(FIRE_SHIFT) % STEPS], 16);
+}
+
+// The Crystal Grotto's crystals sparkle one at a time, with a rest between.
+static void draw_z3_glints(void) {
+    enum { STEPS = 32, GLINT_STEPS = 6, BRIGHT_STEPS = 4, GLINT_SHIFT = 2, REACH = 2 };
+    static const SceneFilm *const glints[2][BRIGHT_STEPS] = {
+        {&ArtCrystalGlintSmall0, &ArtCrystalGlintSmall1, &ArtCrystalGlintSmall2, &ArtCrystalGlintSmall3},
+        {&ArtCrystalGlintLarge0, &ArtCrystalGlintLarge1, &ArtCrystalGlintLarge2, &ArtCrystalGlintLarge3},
+    };
+    static const struct { uint8_t x, y; bool large; } tips[] = {
+        {225, 68, true}, {126, 34, true}, {31, 31, true}, {139, 45, false}, {49, 29, false},
+    };
+    unsigned step = scene_loop_step(GLINT_SHIFT) % STEPS;
+    for (unsigned i = 0; i < sizeof(tips) / sizeof(tips[0]); i++, step -= GLINT_STEPS) {
+        if (step >= BRIGHT_STEPS) continue; // also once step wraps below zero
+        const SceneFilm *glint = glints[tips[i].large][step];
+        SceneFilm placed = film_beside(glint, tips[i].x - REACH - glint->x, tips[i].y - REACH - glint->y);
+        draw_scene_film(&placed, 16);
+    }
+}
+
 static bool zork3_scenery(unsigned room, const Color *background, const Targets *targets, unsigned focused) {
-    (void)background;
+    draw_z3_fire(background);
+    if (room == ZORK3_CRYSTAL_GROTTO) draw_z3_glints();
     if (room == ZORK3_PRISON_CELL && !room_art_measuring()) {
         // Use the same bronze panel as the other cell, with either wooden door state.
         for (int y = 15; y < 53; y++)
