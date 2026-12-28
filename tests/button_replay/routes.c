@@ -1252,6 +1252,8 @@ void check_dome_rope_guidance(void) {
     walk_to(9, ZORK1_DOME_ROOM);
     require(text_has(response, "fracturing many bones") && route_rope_hint(),
             "a failed descent cleared the rope preparation cue");
+    const char *drop = path_restriction(0, ZORK1_DOME_ROOM, 9, fixed_exit_destination(ZORK1_DOME_ROOM, 9));
+    require(drop && !strcmp(drop, "Long drop"), "Paths named the rope at the untied Dome Room descent");
     open_map();
     render();
     const char *hint = "Tie rope to railing";
@@ -1648,7 +1650,8 @@ void check_mirror_volcano_and_cage_routes(void) {
             has_recorded_transfer(ZORK2_DINGY_CLOSET, ZORK2_GAS_CAGE),
             "the trap was not recorded as a transfer");
     render();
-    require(room_warning_visible("Gas - robot, lift cage"), "the room omitted the robot rescue cue");
+    require(room_warning_visible("Poison gas") && !room_warning_visible("Gas - robot, lift cage"),
+            "the cage warning gave away the robot rescue");
     open_target(ZORK2_ROBOT);
     unsigned row = 0;
     while (row < action_count && action_list[row].kind != SHOW_ORDERS) row++;
@@ -1671,7 +1674,7 @@ void check_mirror_volcano_and_cage_routes(void) {
     send_command("take sphere"); finish_turn();
     render();
     require(here.room_object == ZORK2_GAS_CAGE && room_warning_visible("Poison gas"),
-            "the cage suggested a robot order when the robot was absent");
+            "the cage omitted the gas warning when the robot was absent");
 }
 
 void check_menhir_and_revealed_stairs_guidance(void) {
