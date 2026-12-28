@@ -742,6 +742,13 @@ void check_moving_art(void) {
         stage_global(ZORK1_RAINBOW_SOLID, solid);
         require_motion(8, WATER, "Aragain Falls does not run");
     }
+#define ROUTE "qa/mgba-room-gallery/route-data/zork-i-mine-audit/route-"
+    static const char *const views[] = {ROUTE "202-lit.sav", ROUTE "22-lit.sav", ROUTE "21-lit.sav"};
+#undef ROUTE
+    for (unsigned i = 0; i < 3; i++) {
+        restore_checkpoint(0, views[i]);
+        require_motion(8, WATER, "the falls are still from the rainbow or the canyon");
+    }
 
     fixture = "torch and candle flames";
     restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/route-18-lit.sav");

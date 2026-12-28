@@ -216,9 +216,30 @@ static void draw_moving_water(const Color *background) {
         &ArtFallsWaterFlow0, &ArtFallsWaterFlow1, &ArtFallsWaterFlow2, &ArtFallsWaterFlow3,
         &ArtFallsWaterFlow4, &ArtFallsWaterFlow5, &ArtFallsWaterFlow6, &ArtFallsWaterFlow7,
     };
-    const SceneFilm *const *water = background == art_z1_dam_open ? sluices :
-        background == art_aragain_falls || background == art_z1_falls_solid ? falls : NULL;
-    if (water) draw_scene_film(water[scene_loop_step(WATER_SHIFT) % STEPS], 16);
+    static const SceneFilm *const from_rainbow[STEPS] = {
+        &ArtRainbowFallsFlow0, &ArtRainbowFallsFlow1, &ArtRainbowFallsFlow2, &ArtRainbowFallsFlow3,
+        &ArtRainbowFallsFlow4, &ArtRainbowFallsFlow5, &ArtRainbowFallsFlow6, &ArtRainbowFallsFlow7,
+    };
+    static const SceneFilm *const from_canyon[STEPS] = {
+        &ArtCanyonFallsFlow0, &ArtCanyonFallsFlow1, &ArtCanyonFallsFlow2, &ArtCanyonFallsFlow3,
+        &ArtCanyonFallsFlow4, &ArtCanyonFallsFlow5, &ArtCanyonFallsFlow6, &ArtCanyonFallsFlow7,
+    };
+    static const SceneFilm *const from_ledge[STEPS] = {
+        &ArtLedgeFallsFlow0, &ArtLedgeFallsFlow1, &ArtLedgeFallsFlow2, &ArtLedgeFallsFlow3,
+        &ArtLedgeFallsFlow4, &ArtLedgeFallsFlow5, &ArtLedgeFallsFlow6, &ArtLedgeFallsFlow7,
+    };
+    static const struct { const Color *scene; const SceneFilm *const *water; } moving[] = {
+        {art_z1_dam_open, sluices},
+        {art_aragain_falls, falls},
+        {art_z1_falls_solid, falls},
+        {art_z1_rainbow_top, from_rainbow},
+        {art_canyon, from_canyon},
+        {art_z1_rocky_ledge, from_ledge},
+    };
+    for (unsigned i = 0; i < sizeof(moving) / sizeof(moving[0]); i++) {
+        if (background != moving[i].scene) continue;
+        draw_scene_film(moving[i].water[scene_loop_step(WATER_SHIFT) % STEPS], 16);
+    }
 }
 
 static bool zork1_scenery(unsigned room, const Color *background, const Targets *targets, unsigned focused) {

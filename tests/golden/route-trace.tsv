@@ -251,16 +251,16 @@ zork1-button-route.tsv	248	put platinum bar in trophy case	75	215	2	8	024e61ad	e
 zork1-button-route.tsv	249	east	27	215	2	8	5499cffa	e3118212	8823cc77	e2146510	cb2f5a2c
 zork1-button-route.tsv	250	east	85	215	2	3	1356a795	102ff618	b048468d	563d9185	0de18ff1
 zork1-button-route.tsv	251	east	128	215	2	3	fcfe8512	3f081696	9528b1a3	046892a1	9ccee7dc
-zork1-button-route.tsv	252	east	22	215	2	27	0c9b0e30	859aaf9a	d522b0c1	16b043ea	04769825
-zork1-button-route.tsv	253	down	21	215	2	27	d6277684	aa4c8fd5	d43645c2	7b2d3839	f2f083e4
-zork1-button-route.tsv	254	down	74	215	2	7	a51036bd	59314a9f	7d743e3f	743952b1	3f37132c
+zork1-button-route.tsv	252	east	22	215	2	27	0c9b0e30	859aaf9a	d522b0c1	63ae776a	04769825
+zork1-button-route.tsv	253	down	21	215	2	27	d6277684	aa4c8fd5	2b7bcf99	b6e85c80	f2f083e4
+zork1-button-route.tsv	254	down	74	215	2	7	a51036bd	59314a9f	fd399150	743952b1	3f37132c
 zork1-button-route.tsv	255	north	125	215	2	7	cf8a2bc1	eaa69f2f	1d671223	dabc4924	7afd8566
 zork1-button-route.tsv	256	wave sceptre	125	215	2	7	14dd5717	04b7fbda	2904c7dd	1125a882	82b21925
 zork1-button-route.tsv	257	take pot of gold	125	225	2	7	e9574112	75b6930d	44851e37	d5a7be41	e1505067
 zork1-button-route.tsv	258	sw	74	225	2	7	fc5b1678	670800d2	437488f7	d0a5fe3d	a97e643d
-zork1-button-route.tsv	259	up	21	225	2	27	0f25aac6	dba87b12	f4352c51	e8f5a5b4	28ff04a1
-zork1-button-route.tsv	260	up	22	225	2	27	827a2bc2	ae28041c	0d6ccf91	ffa2da33	6fa8e500
-zork1-button-route.tsv	261	nw	128	225	2	3	63d5895e	b88ca0e9	67f179c5	d03ac54f	ff39e5f3
+zork1-button-route.tsv	259	up	21	225	2	27	0f25aac6	dba87b12	f4352c51	d0afc739	28ff04a1
+zork1-button-route.tsv	260	up	22	225	2	27	827a2bc2	ae28041c	33fd7770	3adbcfd3	6fa8e500
+zork1-button-route.tsv	261	nw	128	225	2	3	63d5895e	b88ca0e9	9fc5d762	d03ac54f	ff39e5f3
 zork1-button-route.tsv	262	west	85	225	2	3	1356a795	0e126b9e	b9bc6fe2	1429bf49	25f30fcb
 zork1-button-route.tsv	263	west	27	225	2	8	5499cffa	ea13d2a8	7a26305f	241064c4	c3ca92d9
 zork1-button-route.tsv	264	west	75	225	2	8	8cd9c1a9	9f38a0d1	6a676335	3bc826a0	86ef4e05
@@ -432,12 +432,12 @@ zork1-button-route.tsv	429	drop shovel	155	329	2	2	d78885f1	9240c7d5	0bd0947b	eb
 zork1-button-route.tsv	430	sw	30	329	2	7	6a55c3a7	62bc6390	0a1b8633	1ae846e6	d5d39c67
 zork1-button-route.tsv	431	south	40	329	2	7	bedf69f0	50bbf07b	f1d11eb0	9adc979a	d1505674
 zork1-button-route.tsv	432	south	47	329	2	16	0b356dce	2c4acc3b	2f684150	86c05233	62529e07
-zork1-button-route.tsv	433	west	202	329	2	7	ebb6b11a	48becda3	f0d1ef49	d1082c32	577c5b38
-zork1-button-route.tsv	434	west	125	329	2	7	c5196c91	6495f7a3	d8d6e190	91658afe	1dd38acb
+zork1-button-route.tsv	433	west	202	329	2	7	ebb6b11a	48becda3	f0d1ef49	6a25d009	577c5b38
+zork1-button-route.tsv	434	west	125	329	2	7	c5196c91	6495f7a3	8d0f74d2	91658afe	1dd38acb
 zork1-button-route.tsv	435	sw	74	329	2	7	1dfe91a2	b3de4b01	86076067	fffb1eed	e74a4bb3
-zork1-button-route.tsv	436	up	21	329	2	27	0f25aac6	65075ddf	81446e3c	96f1ff9d	066e3475
-zork1-button-route.tsv	437	up	22	329	2	27	827a2bc2	555d94bf	47f5491e	99818ec6	c7ae678b
-zork1-button-route.tsv	438	nw	128	329	2	3	63d5895e	31147c7a	213834e1	d68734fe	00f3fc0d
+zork1-button-route.tsv	436	up	21	329	2	27	0f25aac6	65075ddf	81446e3c	f729c598	066e3475
+zork1-button-route.tsv	437	up	22	329	2	27	827a2bc2	555d94bf	98d3d8c8	fa9253ba	c7ae678b
+zork1-button-route.tsv	438	nw	128	329	2	3	63d5895e	31147c7a	326b3286	d68734fe	00f3fc0d
 zork1-button-route.tsv	439	west	85	329	2	3	1356a795	572755bb	e6787291	ada3c66d	54f95514
 zork1-button-route.tsv	440	west	27	329	2	8	f3947ad2	6ed7f5dc	b93349cf	7f712583	46ed3616
 zork1-button-route.tsv	441	west	75	329	2	8	542259b8	385fdc33	d72aff5e	bbc4bfea	e629b57a
@@ -1355,16 +1355,16 @@ zork1-alternate-button-route.tsv	263	put platinum bar in trophy case	75	215	2	8	
 zork1-alternate-button-route.tsv	264	east	27	215	2	8	5499cffa	e1cd072a	e86e11dc	e8597990	0bb622e0
 zork1-alternate-button-route.tsv	265	east	85	215	2	3	1356a795	e499a4d0	9fa42a23	ea815bbc	f58c445d
 zork1-alternate-button-route.tsv	266	east	128	215	2	3	fcfe8512	648c1bbe	1686bee5	142d70d0	8a0dda42
-zork1-alternate-button-route.tsv	267	east	22	215	2	27	0c9b0e30	e186eef2	66172af9	b74376d6	c8c9c2a0
-zork1-alternate-button-route.tsv	268	down	21	215	2	27	d6277684	25e010cd	ab427c33	d3f9c775	b090da10
-zork1-alternate-button-route.tsv	269	down	74	215	2	7	a51036bd	55c7ef47	b3f7429d	3ef73ba4	96e0df0a
+zork1-alternate-button-route.tsv	267	east	22	215	2	27	0c9b0e30	e186eef2	66172af9	a8a15ede	c8c9c2a0
+zork1-alternate-button-route.tsv	268	down	21	215	2	27	d6277684	25e010cd	424e991d	229edaac	b090da10
+zork1-alternate-button-route.tsv	269	down	74	215	2	7	a51036bd	55c7ef47	878ef747	3ef73ba4	96e0df0a
 zork1-alternate-button-route.tsv	270	north	125	215	2	7	cf8a2bc1	e474c927	cbb2daff	19994f85	3e2543b6
 zork1-alternate-button-route.tsv	271	wave sceptre	125	215	2	7	14dd5717	d1514e42	1ac06f49	891e40e6	ca6154f4
 zork1-alternate-button-route.tsv	272	take pot of gold	125	225	2	7	e9574112	78b80825	17372298	2168bb25	3f60f0f8
 zork1-alternate-button-route.tsv	273	sw	74	225	2	7	fc5b1678	5513e68a	fdfae11a	4b41d0b1	a1474d7f
-zork1-alternate-button-route.tsv	274	up	21	225	2	27	0f25aac6	55888d8a	78e5651d	41ebc7cc	c960b0db
-zork1-alternate-button-route.tsv	275	up	22	225	2	27	827a2bc2	a17f49a4	c1f5e23d	3a964083	b7a68f2a
-zork1-alternate-button-route.tsv	276	nw	128	225	2	3	63d5895e	fc343c61	43e5264e	b6d6d627	a4c964c7
+zork1-alternate-button-route.tsv	274	up	21	225	2	27	0f25aac6	55888d8a	78e5651d	2e646741	c960b0db
+zork1-alternate-button-route.tsv	275	up	22	225	2	27	827a2bc2	a17f49a4	ffcb0ad8	eead9f03	b7a68f2a
+zork1-alternate-button-route.tsv	276	nw	128	225	2	3	63d5895e	fc343c61	99bb4ba3	b6d6d627	a4c964c7
 zork1-alternate-button-route.tsv	277	west	85	225	2	3	1356a795	3ccdf416	8a281eb4	1ca1f4b4	9e9d43cd
 zork1-alternate-button-route.tsv	278	west	27	225	2	8	5499cffa	9b01df30	9e53f058	3439c40d	f684c313
 zork1-alternate-button-route.tsv	279	west	75	225	2	8	8cd9c1a9	dfd93439	cca76fd4	d3ebe824	8a78be83
@@ -1536,12 +1536,12 @@ zork1-alternate-button-route.tsv	444	drop shovel	155	329	2	2	d78885f1	1a50c42c	7
 zork1-alternate-button-route.tsv	445	sw	30	329	2	7	6a55c3a7	4985d319	04e3378d	e70c64ba	b6310635
 zork1-alternate-button-route.tsv	446	south	40	329	2	7	bedf69f0	9f9ae464	dd1f93c8	102898aa	199327e1
 zork1-alternate-button-route.tsv	447	south	47	329	2	16	0b356dce	bea9843c	23b5d2c7	f9b8a493	34425ff6
-zork1-alternate-button-route.tsv	448	west	202	329	2	7	ebb6b11a	fad4f290	59df3463	56aab5fa	86227b93
-zork1-alternate-button-route.tsv	449	west	125	329	2	7	c5196c91	15dfc768	28850c92	45ed1242	c58a05ae
+zork1-alternate-button-route.tsv	448	west	202	329	2	7	ebb6b11a	fad4f290	59df3463	2e1472d1	86227b93
+zork1-alternate-button-route.tsv	449	west	125	329	2	7	c5196c91	15dfc768	24a5a22c	45ed1242	c58a05ae
 zork1-alternate-button-route.tsv	450	sw	74	329	2	7	fc5b1678	c36e3de7	f92aa003	3f8055e9	b878a763
-zork1-alternate-button-route.tsv	451	up	21	329	2	27	d9c47428	f2adcc18	686518db	da0d93ca	8e3977d9
-zork1-alternate-button-route.tsv	452	up	22	329	2	27	827a2bc2	799e04b2	4042a819	5ea67097	8a220108
-zork1-alternate-button-route.tsv	453	nw	128	329	2	3	63d5895e	1317d153	a025916b	4e428f7e	ef789608
+zork1-alternate-button-route.tsv	451	up	21	329	2	27	d9c47428	f2adcc18	686518db	1fb0c777	8e3977d9
+zork1-alternate-button-route.tsv	452	up	22	329	2	27	827a2bc2	799e04b2	0e4c1144	5924e30f	8a220108
+zork1-alternate-button-route.tsv	453	nw	128	329	2	3	63d5895e	1317d153	b6f4f4d3	4e428f7e	ef789608
 zork1-alternate-button-route.tsv	454	west	85	329	2	3	1356a795	8d56ef00	65399aab	5b549b19	e6ed5573
 zork1-alternate-button-route.tsv	455	west	27	329	2	8	f3947ad2	684c1079	4f409307	c45c6d97	51ed38b6
 zork1-alternate-button-route.tsv	456	west	75	329	2	8	542259b8	c754d2d5	6bbeea42	09460ffa	e2fd5bed

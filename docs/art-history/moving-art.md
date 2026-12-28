@@ -8,10 +8,11 @@ Small loops for things the story describes as moving. Every loop runs on the clo
 | Candles, Zork I | They are lit | ImageGen frames |
 | Balloon burner, Zork II | The newspaper burns, seen from the basket or outside | ImageGen frames |
 | Dam sluices, Zork I | The gates are open and the reservoir is still full | `tools/build_water_loops.py` |
-| Aragain Falls, Zork I | Always, with or without the solid rainbow | `tools/build_water_loops.py` |
+| Aragain Falls, Zork I | Always, from its own room (with or without the solid rainbow), On the Rainbow, Canyon View and Rocky Ledge | `tools/build_water_loops.py` |
 
 - Each flame's first step is its original sprite. The other steps change only the flame's own pixels, and the item's focus box stays the same.
 - ImageGen's frames of falling water shimmered in place, so the water keeps its scene's own pixels and lightens them in short bands that travel down each streak.
+- The falls stay still where they are only a few pixels wide: End of Rainbow, the Shore and the river.
 - The diamond window in the oddly angled rooms stays still. Its brightness is the puzzle's clue.
 - A flame scaled down inside a container or vehicle stays still.
 

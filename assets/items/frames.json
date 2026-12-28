@@ -1776,5 +1776,41 @@
       {"pose": "Flow6", "x": 234, "y": 0, "width": 39, "height": 54, "screen": [0, 31]},
       {"pose": "Flow7", "x": 273, "y": 0, "width": 39, "height": 54, "screen": [0, 31]}
     ]
+  },
+  "rainbow_falls": {
+    "cells": [
+      {"pose": "Flow0", "x": 0, "y": 0, "width": 54, "height": 24, "screen": [101, 30]},
+      {"pose": "Flow1", "x": 54, "y": 0, "width": 54, "height": 24, "screen": [101, 30]},
+      {"pose": "Flow2", "x": 108, "y": 0, "width": 54, "height": 24, "screen": [101, 30]},
+      {"pose": "Flow3", "x": 162, "y": 0, "width": 54, "height": 24, "screen": [101, 30]},
+      {"pose": "Flow4", "x": 216, "y": 0, "width": 54, "height": 24, "screen": [101, 30]},
+      {"pose": "Flow5", "x": 270, "y": 0, "width": 54, "height": 24, "screen": [101, 30]},
+      {"pose": "Flow6", "x": 324, "y": 0, "width": 54, "height": 24, "screen": [101, 30]},
+      {"pose": "Flow7", "x": 378, "y": 0, "width": 54, "height": 24, "screen": [101, 30]}
+    ]
+  },
+  "canyon_falls": {
+    "cells": [
+      {"pose": "Flow0", "x": 0, "y": 0, "width": 41, "height": 49, "screen": [34, 18]},
+      {"pose": "Flow1", "x": 41, "y": 0, "width": 41, "height": 49, "screen": [34, 18]},
+      {"pose": "Flow2", "x": 82, "y": 0, "width": 41, "height": 49, "screen": [34, 18]},
+      {"pose": "Flow3", "x": 123, "y": 0, "width": 41, "height": 49, "screen": [34, 18]},
+      {"pose": "Flow4", "x": 164, "y": 0, "width": 41, "height": 49, "screen": [34, 18]},
+      {"pose": "Flow5", "x": 205, "y": 0, "width": 41, "height": 49, "screen": [34, 18]},
+      {"pose": "Flow6", "x": 246, "y": 0, "width": 41, "height": 49, "screen": [34, 18]},
+      {"pose": "Flow7", "x": 287, "y": 0, "width": 41, "height": 49, "screen": [34, 18]}
+    ]
+  },
+  "ledge_falls": {
+    "cells": [
+      {"pose": "Flow0", "x": 0, "y": 0, "width": 17, "height": 21, "screen": [187, 29]},
+      {"pose": "Flow1", "x": 17, "y": 0, "width": 17, "height": 21, "screen": [187, 29]},
+      {"pose": "Flow2", "x": 34, "y": 0, "width": 17, "height": 21, "screen": [187, 29]},
+      {"pose": "Flow3", "x": 51, "y": 0, "width": 17, "height": 21, "screen": [187, 29]},
+      {"pose": "Flow4", "x": 68, "y": 0, "width": 17, "height": 21, "screen": [187, 29]},
+      {"pose": "Flow5", "x": 85, "y": 0, "width": 17, "height": 21, "screen": [187, 29]},
+      {"pose": "Flow6", "x": 102, "y": 0, "width": 17, "height": 21, "screen": [187, 29]},
+      {"pose": "Flow7", "x": 119, "y": 0, "width": 17, "height": 21, "screen": [187, 29]}
+    ]
   }
 }

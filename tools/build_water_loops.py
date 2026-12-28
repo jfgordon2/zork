@@ -1,4 +1,4 @@
-"""Build the moving water for the open dam and Aragain Falls from their scenes.
+"""Build the moving water for the open dam and each view of Aragain Falls.
 
 Run from the repository root with Pillow installed. Each frame keeps the
 scene's own pixels and only lightens or darkens them, in short bands that run
@@ -12,7 +12,8 @@ from pathlib import Path
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 FRAMES = 8
-SCENE_TOP = 5  # the screen row of a scene's first row
+# The screen row of a scene's first row, by the scene's height.
+SCENE_TOP = {102: 5, 76: 15}
 
 LOOPS = {
     "dam_sluices": {
@@ -29,16 +30,35 @@ LOOPS = {
         "water": [[(0, 17), (12, 16), (26, 19), (32, 24), (36, 37), (39, 56), (26, 70), (0, 69)]],
         "length": 16, "gain": 0.11,
     },
+    "rainbow_falls": {
+        "scenes": ["z1_rainbow_top"],
+        "at": (0, 15), "size": (240, 76),
+        "water": [[(103, 15), (155, 14), (152, 24), (149, 33), (140, 37), (128, 38), (118, 33), (110, 29), (101, 27)]],
+        "length": 12, "gain": 0.11, "lean": (-.75, 0),
+    },
+    "canyon_falls": {
+        "scenes": ["canyon"],
+        "at": (0, 15), "size": (240, 76),
+        "water": [[(33, 2), (50, 4), (60, 8), (65, 14), (69, 26), (74, 45), (66, 51), (48, 50),
+                   (47, 46), (42, 32), (38, 28), (36, 8)]],
+        "length": 14, "gain": 0.11,
+    },
+    "ledge_falls": {
+        "scenes": ["z1_rocky_ledge"],
+        "at": (0, 15), "size": (240, 76),
+        "water": [[(187, 14), (203, 14), (201, 22), (199, 30), (194, 34), (188, 32)]],
+        "length": 10, "gain": 0.08, "lean": (-.2, .2),
+    },
 }
 
 
 def crop(scene, at, size):
-    left, top = at[0], at[1] - SCENE_TOP
     with Image.open(Path("assets") / f"{scene}.png") as image:
+        left, top = at[0], at[1] - SCENE_TOP[image.height]
         return image.convert("RGB").crop((left, top, left + size[0], top + size[1]))
 
 
-def flow_directions(name, art, water, size):
+def flow_directions(name, art, water, size, lean):
     """Which way the water runs at each pixel: along the streaks painted there."""
     width, height = size
     if name == "dam_sluices":
@@ -62,7 +82,7 @@ def flow_directions(name, art, water, size):
             dx, dy = math.cos(angle), math.sin(angle)
             if dy < 0:
                 dx, dy = -dx, -dy
-            dx = max(0, min(dx, .75))
+            dx = max(lean[0], min(dx, lean[1]))
             scale = math.hypot(dx, dy) or 1
             flow[x, y] = (dx / scale, dy / scale)
     return flow
@@ -93,7 +113,7 @@ def build(name, loop):
     for outline in loop["water"]:
         ImageDraw.Draw(area).polygon(outline, fill=255)
     water, edge = area.load(), area.filter(ImageFilter.GaussianBlur(1.5)).load()
-    flow = flow_directions(name, art, water, size)
+    flow = flow_directions(name, art, water, size, loop.get("lean", (0, .75)))
     pixels = art.load()
     frames = [Image.new("RGBA", size) for _ in range(FRAMES)]
     for x, y in flow:
