@@ -37,6 +37,10 @@ jobs:
       - name: Check action profiles
         run: make test-action-profiles
 
+      # No answer worth reading may be left to typing, which costs Controller in Hand.
+      - name: Check for typed-only answers
+        run: make test-typed-only
+
       - name: Build trilogy ROM
         run: make all
 

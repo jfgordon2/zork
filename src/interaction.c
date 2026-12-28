@@ -298,26 +298,30 @@ bool reply_says_climb_direction_fails(const char *reply, bool upward) {
 // group_action_applies leaves out the ones that make no sense for the object.
 static const Action inspect[] = {
     OBJECT("Read", "read"), OBJECT("Look inside", "look in"), OBJECT("Look under", "look under"),
-    OBJECT("Search", "search"), OBJECT("Listen to", "listen to"), OBJECT("Smell", "smell")
+    OBJECT("Search", "search"), OBJECT("Listen to", "listen to"), OBJECT("Smell", "smell"),
+    OBJECT("Look behind", "look behind"), OBJECT("Talk to", "talk to"), OBJECT("Count", "count"), OBJECT("Find", "find")
 };
 static const Action handle[] = {
     OBJECT("Take", "take"), OBJECT("Drop", "drop"), OBJECT("Open", "open"), OBJECT("Close", "close"),
     OBJECT("Ring", "ring"), OBJECT("Wind", "wind"), OBJECT("Untie", "untie"), OBJECT("Wake", "wake"),
     OBJECT("Knock on", "knock on"), OBJECT("Push", "push"), OBJECT("Pull", "pull"),
     OBJECT("Lift", "lift"), OBJECT("Lower", "lower"), OBJECT("Turn", "turn"),
-    OBJECT("Shake", "shake"), OBJECT("Touch", "touch")
+    OBJECT("Shake", "shake"), OBJECT("Touch", "touch"), OBJECT("Spin", "spin"), OBJECT("Pick lock", "pick")
 };
 static const Action use[] = {
     OBJECT("Light", "light"), OBJECT("Extinguish", "extinguish"), OBJECT("Wear", "wear"),
     OBJECT("Eat", "eat"), OBJECT("Drink", "drink"), OBJECT("Drink from", "drink from"),
-    OBJECT("Fill", "fill"), OBJECT("Kiss", "kiss"), OBJECT("Wave", "wave")
+    OBJECT("Fill", "fill"), OBJECT("Kiss", "kiss"), OBJECT("Wave", "wave"),
+    OBJECT("Blow into", "blow into"), OBJECT("Deflate", "deflate"), OBJECT("Play", "play"),
+    OBJECT("Sit on", "sit on"), OBJECT("Exorcise", "exorcise"), OBJECT("Knock down", "knock down"),
+    OBJECT("Hatch", "hatch")
 };
 static const Action with[] = {
     TARGET("Tie to...", "tie", "to"), SELF("Pour on...", "pour", "on"),
     TARGET("Pour in...", "pour", "in"), SELF("Spray on...", "spray", "on"),
     SELF("Apply to...", "apply", "to"), TARGET("Put in...", "put", "in"),
     TARGET("Put on...", "put", "on"), TARGET("Give to...", "give", "to"),
-    TARGET("Put under...", "put", "under"), TARGET("Throw at...", "throw", "at"),
+    TARGET("Put under...", "put", "under"), SELF("Throw at...", "throw", "at"),
     TARGET("Throw in...", "throw", "in"), TARGET("Wave at...", "wave", "at")
 };
 static const Action tools[] = {
@@ -325,13 +329,17 @@ static const Action tools[] = {
     TARGET("Open with...", "open", "with"), TARGET("Inflate with...", "inflate", "with"),
     TARGET("Patch with...", "plug", "with"), TARGET("Light with...", "light", "with"),
     TARGET("Burn with...", "burn", "with"), TARGET("Turn with...", "turn", "with"),
-    TARGET("Dig with...", "dig", "with"), TARGET("Break with...", "break", "with")
+    TARGET("Dig with...", "dig", "with"), TARGET("Break with...", "break", "with"),
+    TARGET("Lock with...", "lock", "with"),
+    TARGET("Cut with...", "cut", "with"), TARGET("Grease with...", "grease", "with"),
+    TARGET("Touch with...", "touch", "with")
 };
 static const Action travel[] = {
     OBJECT("Climb", "climb"), OBJECT("Enter", "enter"),
     OBJECT("Walk through", "walk through"), OBJECT("Cross", "cross"), OBJECT("Get out of", "get out of"),
     SENTENCE("Stand up", "stand"), SENTENCE("Land", "land"),
-    DIRECTION("Push toward...", "push")
+    DIRECTION("Push toward...", "push"), OBJECT("Jump over", "jump over"),
+    OBJECT("Follow", "follow"), OBJECT("Stand in", "get in")
 };
 
 bool object_is_surface(unsigned chapter, unsigned id) {
@@ -360,8 +368,9 @@ static bool group_action_applies(unsigned chapter, unsigned id, bool carried, co
     if (action.kind == DO_LITERAL) return rider_in != z_global(Z_GLOBAL_LOCATION); // Stand up, Land
     if (action.kind == PICK_DIRECTION) return fixture;
     if (action.argument && text_equal(action.argument, "with")) {
-        VERB("attack") actor;
+        VERB("attack") actor || NAMED("curtain");
         VERB("unlock") !actor && (door || container || NAMED("keyhole"));
+        VERB("lock") !actor && (door || NAMED("keyhole"));
         VERB("open") !actor && (door || container);
         VERB("inflate") NAMED("boat plastic balloon");
         VERB("plug") NAMED("boat plastic leak pipe hole");
@@ -369,7 +378,10 @@ static bool group_action_applies(unsigned chapter, unsigned id, bool carried, co
         VERB("burn") portable || NAMED("leaves web cobwebs");
         VERB("dig") NAMED("sand ground dirt earth");
         VERB("turn") fixture;
-        return !actor; // Break with
+        VERB("cut") !actor && (portable || NAMED("web cobwebs"));
+        VERB("grease") NAMED("bolt");
+        VERB("touch") NAMED("mirror");
+        return !actor || NAMED("troll cyclops"); // Break with; both laugh it off.
     }
     if (action.argument) {
         VERB("tie") NAMED("rope wire string");
@@ -394,7 +406,7 @@ static bool group_action_applies(unsigned chapter, unsigned id, bool carried, co
     VERB("knock on") door;
     VERB("push") fixture;
     VERB("pull") !carried;
-    VERB("lift") fixture;
+    VERB("lift") fixture || NAMED("wand");
     VERB("lower") fixture;
     VERB("turn") fixture || NAMED("book");
     VERB("shake") portable && (container || !z_attr(id, ATTR_READABLE) || NAMED("repellent"));
@@ -403,15 +415,32 @@ static bool group_action_applies(unsigned chapter, unsigned id, bool carried, co
     VERB("light") burns;
     VERB("extinguish") burns;
     VERB("wear") NAMED("crown cloak hood amulet ring");
-    VERB("eat") portable && (z_attr(id, ATTR_EDIBLE) || NAMED("garlic candy water"));
+    VERB("eat") (portable && (z_attr(id, ATTR_EDIBLE) || NAMED("garlic candy water"))) || NAMED("plants moss");
     VERB("drink") liquid;
     VERB("drink from") container && NAMED("bottle bucket teapot vial chalice");
     VERB("fill") container && NAMED("bottle bucket teapot vial chalice");
+    // The stories answer these with a joke, a clue or a mishap of their own.
+    VERB("blow into") NAMED("boat plastic balloon basket");
+    VERB("deflate") NAMED("boat");
+    VERB("play") actor || NAMED("violin");
+    VERB("sit on") NAMED("carpet");
+    VERB("exorcise") NAMED("ghosts");
+    VERB("hatch") NAMED("egg");
+    VERB("knock down") actor;
+    VERB("look behind") door || NAMED("lid");
+    VERB("talk to") actor || NAMED("ghosts");
+    VERB("count") NAMED("candles leaves matchbook match");
+    VERB("find") NAMED("forest house unicorn");
+    VERB("spin") NAMED("sundial dial");
+    VERB("pick") NAMED("grating");
+    VERB("follow") NAMED("princess beam");
+    VERB("get in") NAMED("channel");
     VERB("wave") portable && id != rider_in; // Not the boat the player sits in.
     VERB("climb") fixture;
     VERB("enter") fixture || NAMED("boat");
     VERB("walk through") door || NAMED("wall curtain light mirror");
     VERB("cross") NAMED("bridge rainbow chasm stream river lake");
+    VERB("jump over") NAMED("beam bridge chasm cliff aqueduct");
     VERB("get out of") rider_in == id;
     return true;
     #undef NAMED

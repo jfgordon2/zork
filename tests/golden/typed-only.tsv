@@ -1,0 +1,306 @@
+# Answers only Enter command gets, reviewed: jokes, stock refusals, and other words
+# for what a menu does. Compared by `make test-typed-only`; `make typed-only-update`
+# rewrites it. # stands for a thing's name. Columns: story, answer, a command that gets it.
+1	# burns and is consumed.	feel bell with black book
+1	# closes and locks.	close trap door
+1	# cools # and is evaporated.	pour bell on pump
+1	# does not understand this.	squeez bat
+1	# doesn't lead downward.	go down dam
+1	# don't lead downward.	go down stairs
+1	# don't lead upward.	climb stairs
+1	# has it.	find egg
+1	# is too big to jump over.	dive in bat
+1	# isn't in #.	carry bolt off dam
+1	# isn't sleeping.	awake dam
+1	# it up with #?	pump up pump with dam
+1	# pays no attention.	comman bat
+1	a valiant attempt.	carry dam
+1	beats me.	find tan label
+1	bizarre!	hatch bat
+1	come on, now!	deflat bat
+1	digging with # is slow and tedious.	dig in bat
+1	getting tired?	lean on egg
+1	how can you drink that?	drink lunch
+1	how does one read #?	read bat
+1	how singularly useless.	squeez dam
+1	how, exactly, can you ring that?	peal bat
+1	huh?	chuck bolt dam
+1	i don't think that # would agree with you.	bite bat
+1	i would have thought twice about carrying flaming objects in here.	strike match
+1	if you wish to burn #, you should say so.	light nest
+1	if you wish, but heaven only knows why.	brush bat
+1	insults of this nature won't help you.	curse bat
+1	it appears that the smell coming from this room was coal gas.	strike match
+1	it is already closed.	close egg
+1	it is hardly likely that # is interested.	answer bat
+1	it is impossible to read in the dark.	read sword
+1	it's here!	go bat
+1	it's in #.	find egg
+1	it's not clear how to turn it on with your bare hands.	strike machine
+1	it's not clear that # can be melted.	liquif bolt with dam
+1	it's on #.	find torch
+1	it's really not clear how.	pump up bat
+1	it's right here.	find bat
+1	kicking # doesn't seem to work.	kick bat
+1	kicking # has no effect.	kick egg
+1	kicking # isn't notably helpful.	kick egg
+1	look on #???	gaze on bat
+1	no doubt you propose to stab # with your pinky?	stab bat
+1	nothing happens.	temple
+1	oh dear.	strike match
+1	please give a direction.	back
+1	preposterous!	barf
+1	pump it up with #?	pump up bolt with dam
+1	say what?	say
+1	since you aren't versed in hand-to-hand combat, you'd better attack # with a weapon.	strike bat
+1	sorry, my memory is poor.	back
+1	swimming isn't usually allowed in #.	bathe in dam
+1	that doesn't make sends.	send for dam
+1	that hiding place is too obvious.	hide egg behind nest
+1	that would be a good trick.	dive in egg
+1	that would involve quite a contortion!	enter egg
+1	that's easy for you to say since you don't even have #.	apply bolt to dam
+1	that's pretty weird.	launch bat
+1	that's silly!	play dam
+1	there's no reason to be digging here.	dig river with shovel
+1	use compass directions for movement.	go
+1	what a  strange idea.	molest bat
+1	what a bizarre concept!	banish bat
+1	what a concept!	carry dam
+1	what a loony!	curse dam
+1	whoosh!	swing egg
+1	why would you send for #?	send for bat
+1	why would you tie up #?	attach up egg with rope
+1	you already have that!	carry egg
+1	you are already standing, i think.	stand
+1	you aren't an accomplished enough juggler.	pull egg
+1	you aren't even holding #.	cut thief with egg
+1	you aren't even in #.	go around forest
+1	you can't be serious.	enter egg
+1	you can't blast anything by using words.	blast
+1	you can't climb onto #.	carry on bat
+1	you can't pick that.	pick bat
+1	you can't pour that.	pour bolt on dam
+1	you can't spin that!	spin bat
+1	you can't talk to #!	ask dam
+1	you can't throw anything off of that!	chuck egg off nest
+1	you can't wear #.	wear bat
+1	you cannot talk to that!	comman dam
+1	you cannot wind #.	wind tree
+1	you cannot wind up #.	wind bat
+1	you could certainly never tie it with that!	attach up dam with pump
+1	you don't have that!	chuck match bat
+1	you have a theory on how to #, perhaps?	board bat
+1	you have it.	find egg
+1	you have lost your mind.	count bat
+1	you have no possessions.	pour candles
+1	you have to light them with something that's burning, you know.	flip on candles with egg
+1	you probably put spinach in your gas #, too.	grease pump with tan label
+1	you probably put spinach in your gas tank, too.	grease dam with pump
+1	you should supply a direction!	go egg
+1	you will have to specify a direction.	disemb forest
+1	you're not carrying #.	pour bat
+1	you're not holding that.	drink lunch
+1	you're not in that!	disemb bat
+1	you're nuts!	chase
+2	"click!	robot, pour lamp
+2	"i don't see any # here!"	demon, move ruby coin
+2	"i don't understand!	demon, chuck ruby coin
+2	# beneath it beckons invitingly.	enchan menhir
+2	# does not understand this.	squeez demon
+2	# doesn't lead downward.	go down card
+2	# doesn't lead upward.	climb coin
+2	# floats majestically into the air, rising about ten feet.	enchan menhir
+2	# floats serenely in midair.	enchan lamp
+2	# has it.	find wand
+2	# is too big to jump over.	dive in demon
+2	# isn't in #.	carry box off card
+2	# isn't open!	close box
+2	# isn't sleeping.	awake box
+2	# pays no attention.	comman demon
+2	# seems confused.	demon, move ruby coin
+2	# sinks to #.	disenc collar
+2	beats me.	find card
+2	bizarre!	hatch box
+2	buzz!	robot, pour lamp
+2	come on, now!	deflat box
+2	digging with # is silly.	dig box with card
+2	digging with # is slow and tedious.	dig in box
+2	getting tired?	lean on card
+2	how can you drink that?	drink red cake
+2	how singularly useless.	squeez box
+2	how, exactly, can you ring that?	peal box
+2	huh?	chuck box card
+2	i don't have that.	robot, pour lamp
+2	i don't think that # would agree with you.	bite box
+2	if you # to burn #, you should say so.	light card
+2	if you #, but heaven only knows why.	brush box
+2	if you insist.	kick lamp
+2	insults of this nature won't help you.	curse demon
+2	it is already closed.	close door
+2	it is closed!	close stone door
+2	it is hardly likely that # is interested.	answer box
+2	it's here!	go box
+2	it's in #.	find card
+2	it's not # that # can be melted.	liquif clear sphere with lamp
+2	it's not clear that # can be melted.	liquif box with card
+2	it's on #.	find match
+2	it's really not # how.	pump up clear sphere
+2	it's really not clear how.	pump up box
+2	kicking # doesn't seem to work.	kick card
+2	kicking # has no effect.	kick box
+2	kicking # isn't notably helpful.	kick box
+2	look on #???	gaze on box
+2	no doubt you propose to stab # with your pinky?	stab box
+2	please give a direction.	back
+2	preposterous!	barf
+2	since you aren't versed in hand-to-hand combat, you'd better attack # with a weapon.	strike demon
+2	sorry, my memory is poor.	back
+2	swimming isn't usually allowed in #.	bathe in lamp
+2	that doesn't make sends.	send for box
+2	that hiding # is too obvious.	hide lamp behind place mat
+2	that hiding place is too obvious.	hide card behind box
+2	that would be a good trick.	dive in card
+2	that would involve quite a contortion!	enter card
+2	that's pretty weird.	launch box
+2	that's silly!	play box
+2	the huge dog rises about an inch off #, for a moment.	enchan collar
+2	the wand stops glowing, but there is no other apparent effect.	enchan stairs
+2	there was no verb in that sentence!	demon, wish
+2	this cannot be tied, so it cannot be untied!	free box
+2	try as you may, you can't wake it.	awake lizard
+2	use # directions for movement.	go
+2	what a  strange idea.	molest box
+2	what a bizarre concept!	banish box
+2	what a loony!	curse box
+2	what are you referring to?"	demon, chuck ruby coin
+2	what do you want to chuck # at?	chuck ruby box
+2	what do you want to chuck # of # at?	chuck marble crypt set of heads
+2	what do you want to donate # of # to?	donate marble crypt set of heads
+2	what do you want to donate # to?	donate ruby box
+2	whirr!"	robot, pour lamp
+2	whoosh!	swing card
+2	why would you send for #?	send for demon
+2	you are already #, i think.	carry up ruby stand
+2	you are already standing, i think.	stand
+2	you aren't even holding #.	cut robot with red sphere
+2	you can't blast anything by using words.	blast
+2	you can't climb onto #.	carry on box
+2	you can't cross that!	cross box
+2	you can't pick that.	pick box
+2	you can't see any # here!	move ruby box
+2	you can't see any # of # here!	move marble crypt set of heads
+2	you can't spin that!	spin box
+2	you can't talk to #!	ask box
+2	you can't throw anything off of that!	chuck card off box
+2	you can't turn that on.	light coin
+2	you can't wear #.	wear box
+2	you cannot talk to that!	comman box
+2	you cannot wind up #.	wind box
+2	you could certainly never tie it with that!	attach up box with card
+2	you don't have that!	chuck ruby demon
+2	you have a theory on how to board #, perhaps?	board box
+2	you have it.	find card
+2	you have lost your mind.	count box
+2	you probably put spinach in your gas tank, too.	grease box with card
+2	you should supply a direction!	go card
+2	you used the word "of"	robot, light package of candy
+2	you're inside of it!	carry basket
+2	you're not holding that.	drink red cake
+2	you're not in that!	disemb box
+2	you're nuts!	chase
+3	"do not be foolish!	master, go
+3	# does not understand this.	squeez man
+3	# doesn't lead downward.	climb rope
+3	# doesn't lead upward.	climb man
+3	# don't lead downward.	go down stairs
+3	# don't lead upward.	climb stairs
+3	# has it.	find hood
+3	# is too big to jump over.	dive in man
+3	# isn't in #.	carry man off rope
+3	# isn't sleeping.	awake book
+3	# pays no attention.	comman man
+3	a valiant attempt.	carry man
+3	an interesting idea...	carry man
+3	bizarre!	hatch man
+3	come on, now!	deflat man
+3	consider the end of your quest!"	master, go
+3	digging with # is silly.	dig man with vial
+3	digging with # is slow and tedious.	dig in man
+3	getting tired?	lean on book
+3	how can you drink that?	drink piece of waybread
+3	how can you inflate that?	blow in man
+3	how does one look through #?	read man with rope
+3	how does one read #?	read man
+3	how singularly useless.	squeez book
+3	how, exactly, can you # that?	peal golden ring
+3	how, exactly, can you ring that?	peal man
+3	huh?	chuck man rope
+3	if you wish to burn #, you should say so.	light warning note
+3	if you wish, but heaven only knows why.	brush man
+3	insults of this nature won't help you.	curse man
+3	it is hardly likely that # is interested.	answer book
+3	it's here!	go man
+3	it's in #.	find dial
+3	it's not clear that # can be melted.	liquif man with rope
+3	it's on #.	find sceptre
+3	it's really not clear how.	pump up man
+3	it's right here.	find man
+3	kicking # doesn't seem to work.	kick book
+3	kicking # has no effect.	kick book
+3	kicking # isn't notably helpful.	kick man
+3	look on #???	gaze on man
+3	no doubt you propose to stab # with your pinky?	stab man
+3	nothing happens.	temple
+3	please give #.	back
+3	preposterous!	barf
+3	since you aren't versed in hand-to-hand combat, you'd better attack # with a weapon.	strike man
+3	sorry, my memory is poor.	back
+3	that doesn't make sends.	send for book
+3	that hiding place is too obvious.	hide vial behind man
+3	that would be a good trick.	dive in man
+3	that would involve quite a contortion!	enter book
+3	that's pretty weird.	launch man
+3	that's silly!	play book
+3	there was no verb in that sentence!	master, temple
+3	this cannot be tied, so it cannot be untied!	free man
+3	use # directions for movement.	go around compass rose
+3	use compass directions for movement.	go
+3	what a  # idea.	molest strange key
+3	what a  strange idea.	molest man
+3	what a bizarre concept!	banish man
+3	what a concept!	carry dial
+3	what a loony!	curse book
+3	whoosh!	swing book
+3	why would you send for #?	send for man
+3	you already have that!	carry book
+3	you are already standing, i think.	stand
+3	you aren't an accomplished enough juggler.	pull book
+3	you aren't even holding #.	cut guardians with panel
+3	you can't blast anything by using words.	blast
+3	you can't climb onto #.	carry on man
+3	you can't do that to #.	close pine panel
+3	you can't pick that.	pick man
+3	you can't pour that.	pour man on rope
+3	you can't see any # here!	move indicator torch
+3	you can't see any # of # here!	move Royal Seal of Flathead book
+3	you can't take that!	carry lake
+3	you can't talk to #!	ask book
+3	you can't throw anything off of that!	chuck vial off man
+3	you can't turn that off.	douse book
+3	you can't turn that on.	light book
+3	you can't wear #.	wear man
+3	you cannot talk to that!	comman book
+3	you cannot wind up #.	wind man
+3	you could certainly never tie it with that!	attach up man with vial
+3	you don't have that!	chuck indicator torch
+3	you have it.	find book
+3	you have lost your mind.	count man
+3	you haven't enough strength to climb #.	go up cliff
+3	you hit your head on the ceiling and fall off #.	climb ladder
+3	you probably put spinach in your gas tank, too.	grease man with rope
+3	you should supply #!	go book
+3	you're not carrying #.	pour man
+3	you're not holding that.	drink piece of waybread
+3	you're not in that!	disemb man
+3	you're nuts!	chase

@@ -34,6 +34,21 @@ static void check_clue_word(const char *word, bool visible) {
     require(command_word_offered(word[0] - 'a', word) == visible, "Cyclops name visibility did not match the clue state");
     tap_button('b');
     expect_screen(ROOM_ACTIONS);
+    for (unsigned row = 0; row < 2; row++) { // Say and Answer
+        room_option("Speak...");
+        select_row(row);
+        tap_button('a');
+        expect_screen(SPEECH);
+        require(command_word_offered(word[0] - 'a', word) == visible,
+                "Speak's Cyclops name visibility did not match the clue state");
+        tap_button('b');
+        expect_screen(SPEAK);
+        tap_button('b');
+        expect_screen(ROOM_ACTIONS);
+    }
+    char line[COMMAND_SIZE];
+    require(spoken_command(WORDS_SAY, word, line) && !strcmp(line, word),
+            "a spelled-out Cyclops name was not sent by itself");
     tap_button('b');
     expect_screen(EXPLORE);
 }
@@ -330,6 +345,123 @@ void check_cake_flask_reading(void) {
     finish_command("read lamp through flask");
     require(text_has(response, "magnifies the lamp"), "the flask did not read the lamp in hand");
     puts("Zork II button replay passed reading the cakes through the flask from the cake and flask menus.");
+}
+
+// Actions the menus once left to Enter command. Some end badly, as the story
+// means them to.
+void check_once_typed_actions(void) {
+    fixture = "once typed actions";
+    fixture_line = 0;
+    replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "enter magic boat", 1);
+    open_target(ZORK1_MAGIC_BOAT);
+    choose_group(USE);
+    choose_verb("deflate");
+    finish_command("deflate magic boat");
+    require(text_has(response, "The boat deflates."), "Deflate did not fold the boat");
+    open_target(ZORK1_PILE_OF_PLASTIC);
+    choose_group(USE);
+    choose_verb("blow into");
+    finish_command("blow into plastic");
+    require(text_has(response, "enough lung power"), "blowing into the plastic did not get its own answer");
+
+    replay_route_commands(0, "tests/fixtures/zork1-alternate-button-route.tsv", 7, "unlock grating with skeleton key", 1);
+    award_command("unlock grating with skeleton key");
+    open_target(ZORK1_GRATING);
+    choose_group(TOOLS);
+    choose_action("lock", "with");
+    choose_argument("skeleton key");
+    finish_command("lock grating with skeleton key");
+    require(text_has(response, "The grate is locked."), "Lock with... did not lock the grating");
+
+    replay_route_commands(1, "tests/fixtures/zork2-button-route.tsv", 4372, "drop fancy violin", 1);
+    open_bag_item("fancy violin");
+    choose_group(USE);
+    choose_verb("play");
+    finish_command("play fancy violin");
+    require(text_has(response, "amazingly offensive noise"), "Play did not play the violin");
+
+    // The cage falls on whoever takes the red sphere, the robot included.
+    replay_route_commands(1, "tests/fixtures/zork2-button-route.tsv", 4372, "take red sphere", 1);
+    open_target(ZORK2_ROBOT);
+    for (unsigned row = 0; row < action_count; row++)
+        if (action_list[row].kind == SHOW_ORDERS) select_row(row);
+    tap_button('a');
+    expect_screen(ORDERS_MENU);
+    for (unsigned row = 0; row < action_count; row++)
+        if (!strcmp(action_list[row].name, "Take...")) select_row(row);
+    tap_button('a');
+    choose_argument("red sphere");
+    finish_command("robot, take red sphere");
+    require(text_has(response, "The robot has died"), "the robot took the red sphere and lived");
+    require(nav.screen == DEAD_END, "losing the red sphere with the robot showed no alert");
+
+    replay_route_commands(2, "tests/fixtures/zork3-button-route.tsv", 15, "break red beam of light with sword", 1);
+    open_target(ZORK3_RED_BEAM_OF_LIGHT);
+    choose_group(MOVE);
+    choose_verb("jump over");
+    finish_command("jump over red beam of light");
+    require(text_has(response, "You jump over the beam") && here.room_object != ZORK3_BEAM_ROOM,
+            "Jump over did not cross the beam");
+
+    replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "ulysses", 1);
+    award_attempt &= (uint8_t)~ATTEMPT_TYPED_COMMAND;
+    // Spelled out by a player who has not read the black book.
+    visual_state_reset();
+    open_room_actions();
+    room_option("Speak...");
+    select_row(0);
+    tap_button('a');
+    require(!command_word_offered('u' - 'a', "ulysses"), "Say offered Ulysses before the black book was read");
+    for (const char *letter = "ulysses"; *letter; letter++) {
+        focus_command_letter((unsigned)(*letter - 'a'));
+        tap_button('a');
+    }
+    tap_button('t');
+    finish_command("ulysses");
+    require(text_has(response, "deadly nemesis"), "saying Ulysses did not scare off the Cyclops");
+
+    // The jokes: one on an object, one on a held item, and one that names nothing.
+    start_story(0, 7);
+    award_attempt &= (uint8_t)~ATTEMPT_TYPED_COMMAND;
+    open_room_actions();
+    room_option("Other actions...");
+    expect_screen(OTHER_ACTIONS);
+    require(list_count() == OTHER_ACTION_COUNT, "Other actions left some out");
+    tap_button('b');
+    expect_screen(ROOM_ACTIONS);
+    room_option("Other actions...");
+    unsigned wish = 0;
+    while (wish < OTHER_ACTION_COUNT && strcmp(other_actions[wish].command, "wish")) wish++;
+    select_row(wish);
+    tap_button('a');
+    finish_command("wish");
+    require(text_has(response, "your wish will come true"), "Make a wish got no answer");
+    open_target(ZORK1_WHITE_HOUSE);
+    choose_group(INSPECT);
+    choose_verb("find");
+    finish_command("find white house");
+    require(text_has(response, "blind or something"), "Find did not find the house");
+    replay_route_commands(1, "tests/fixtures/zork2-button-route.tsv", 4372, "light match", 1);
+    open_bag_item("match");
+    choose_group(INSPECT);
+    choose_verb("count");
+    finish_command("count match");
+    require(text_has(response, "You have "), "Count did not count the matches");
+
+    require(!(award_attempt & ATTEMPT_TYPED_COMMAND), "a menu action cost Controller in Hand");
+    restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/route-109-lit.sav");
+    require(here.room_object == ZORK3_CLIFF_TOP && carried.count, "expected something to throw at the cliff's top");
+    open_target(ZORK3_CLIFF_220);
+    choose_action("throw", "over");
+    expect_screen(SECOND_OBJECT);
+    require(second.count == carried.count, "Throw over... did not list what is carried");
+    unsigned thrown = second.id[0];
+    tap_button('a');
+    require(status.busy, "Throw over... sent nothing");
+    finish_turn();
+    require(text_has(response, "goes over the cliff") && z_parent(thrown) != chapters[2].player,
+            "Throw over... did not throw the item off the cliff");
+    puts("Button replay passed the boat, grating, violin, robot, beam, cliff, Cyclops and joke actions once left to typing.");
 }
 
 void check_bulk_story_commands(void) {
@@ -951,7 +1083,7 @@ void check_room_action_filter(void) {
     fixture_line = 0;
     start_story(0, 7);
     open_room_actions();
-    require(list_count() == 9 && room_action_offered("Listen") && room_action_offered("Look") &&
+    require(list_count() == 10 && room_action_offered("Listen") && room_action_offered("Other actions...") && room_action_offered("Look") &&
             !room_action_offered("Take all") && !room_action_offered("Drop all") &&
             !room_action_offered("Pray") && !room_action_offered("Launch") && !room_action_offered("Dive"),
             "West of House offered room actions that do nothing there");

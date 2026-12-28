@@ -68,6 +68,8 @@ Run `make test` with a host C compiler. It covers story loading, parser behavior
 
 The primary-action menus are compiled from `data/action-profiles.tsv`. `make test-action-profiles` checks it against the stories, and `make regen-action-profiles` rewrites it after a change to which actions a room accepts.
 
+`make test-typed-only` looks for story answers that only **Enter command** can reach. It tries well over four million commands from about 1,100 saved and replayed states, then compares what no menu gets with the reviewed list in `tests/golden/typed-only.tsv`. When it fails, give the new answer a menu action. If it isn't worth one, run `make typed-only-update` and commit the list.
+
 Every pull request runs the same tests and ROM checks, and compares the ROM's memory use with its base branch (`make rom-budget`). Every push to `main` runs the tests, builds the trilogy ROM, and publishes a release with its SHA-256 checksum. [GitHub Releases](https://github.com/jfgordon2/zork/releases)
 
 ## Project documentation

@@ -114,14 +114,17 @@ static const Action robot[] = {
     DIRECTION("Go toward...", "robot, go"), SENTENCE("Lift cage", "robot, lift cage"),
     SENTENCE("Push round button", "robot, push round button"),
     SENTENCE("Push square button", "robot, push square button"),
-    SENTENCE("Push triangle button", "robot, push triangular button")
+    SENTENCE("Push triangle button", "robot, push triangular button"),
+    {"Take...", "robot, take", NULL, PICK_TARGET}, {"Read...", "robot, read", NULL, PICK_TARGET},
+    {"Eat...", "robot, eat", NULL, PICK_TARGET}, SENTENCE("Follow me", "robot, follow me")
 };
 
 static const Action demon[] = {
     {"Give me...", "demon, give me", NULL, PICK_TARGET},
     {"Move...", "demon, move", NULL, PICK_TARGET},
     {"Take...", "demon, take", NULL, PICK_TARGET},
-    {"Attack...", "demon, attack", NULL, PICK_TARGET}
+    {"Attack...", "demon, attack", NULL, PICK_TARGET}, {"Find...", "demon, find", NULL, PICK_TARGET},
+    {"Describe...", "demon, describe", NULL, PICK_TARGET}
 };
 
 // The robot only lifts the cage from inside it, and only the Machine Room has buttons.
@@ -138,8 +141,11 @@ static unsigned zork2_orders(const char *name, Action list[MAX_ACTIONS]) {
     }
     list[count++] = robot[0];
     if (room == ZORK2_MACHINE_ROOM) {
-        for (unsigned i = 2; i < sizeof(robot) / sizeof(robot[0]); i++) list[count++] = robot[i];
+        for (unsigned i = 2; i < 5; i++) list[count++] = robot[i];
     }
+    // Taking the red sphere drops the cage on the robot, as the story means it to.
+    // The other orders get its excuses.
+    for (unsigned i = 5; i < sizeof(robot) / sizeof(robot[0]); i++) list[count++] = robot[i];
     return count;
 }
 
@@ -165,6 +171,8 @@ static const NounAlias zork2_nouns[] = {
     {"cake frosted with green letters", "green cake"}, {"cake frosted with blue letters", "blue cake"},
     {"cake frosted with orange letters", "orange cake"}, {"cake frosted with red letters", "red cake"},
     {"stoppered glass flask filled with liquid", "flask"},
+    // The story has no word for the debris, and would take "an" as one. Naming it leaves it out of Nearby.
+    {"debris from an explosion", "debris"},
     {"red crystal sphere", "red sphere"}, {"blue crystal sphere", "blue sphere"},
     {"clear crystal sphere", "clear sphere"}, {"black crystal sphere", "black sphere"},
     {"door made of oak", "door"}, {"door partly covered in cobwebs", "door"},

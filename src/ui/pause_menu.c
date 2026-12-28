@@ -88,7 +88,7 @@ bool can_pause_from_room(Screen s) {
     switch (s) {
         case EXPLORE: case BAG: case NEARBY: case VERBS: case CATEGORIES: case GROUP:
         case ORDERS_MENU: case SECOND_OBJECT: case HEADING: case DIAL: case ROOM_ACTIONS:
-        case SPEAK: case PATHS: case LEARNED_SPELLS:
+        case SPEAK: case PATHS: case LEARNED_SPELLS: case OTHER_ACTIONS:
             return true;
         default:
             return false;

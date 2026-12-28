@@ -147,12 +147,15 @@ const char *zork2_dead_end(uint64_t *seen, uint64_t alerted, uint64_t *kind) {
     }
     // The black sphere comes only from the red, blue and clear ones, put on
     // their stands together. Either gnome takes one as his fee, and the gas in
-    // the cage over the red one ruins its room.
+    // the cage over the red one ruins its room. If the cage falls on the robot
+    // instead, the story leaves that sphere under it, hidden for good.
     static const uint8_t crystals[] = {ZORK2_RUBY_SPHERE, ZORK2_SAPPHIRE_SPHERE, ZORK2_DIAMOND_SPHERE};
     enum { CRYSTAL = 1u << 29 }; // and the next two bits
     for (unsigned i = 0; i < sizeof crystals; i++) {
         uint32_t bit = (uint32_t)CRYSTAL << i;
-        if (!(alerted & bit) && lost_since_seen(crystals[i], seen, bit) && !(*seen & SPHERE_SEEN)) {
+        bool caged = crystals[i] == ZORK2_RUBY_SPHERE && z_attr(ZORK2_RUBY_SPHERE, ZORK2_ATTR_INVISIBLE) &&
+                     !object_in_play(ZORK2_ROBOT);
+        if (!(alerted & bit) && (lost_since_seen(crystals[i], seen, bit) || caged) && !(*seen & SPHERE_SEEN)) {
             *kind = bit;
             return lost_for_good(1, crystals[i]);
         }

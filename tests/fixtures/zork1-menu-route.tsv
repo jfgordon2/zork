@@ -35,9 +35,9 @@
 75	15	badddddda	look
 33	40	udda	down
 127	40	ua	n
-127	40	sdddadabddabdaabdabdaabdabdabdabdabdabbdaabdabbdabbbbbadaadabdabdada	attack troll with sword
-127	40	sdddadabddabdaabdabdaabdabdabdabdabdabbdaabdabbdabbbbbadaadabdabdada	attack troll with sword
-127	40	sdddadabddabdaabdabdaabdabdabdabdabdabbdaabdabbdabbbbbadadadabdabdada	attack troll with sword
+127	40	sdddadabddabdaabdabdaabdabdabdabdabdabbdaabdabdabbdabbbbbadaadabdabdada	attack troll with sword
+127	40	sdddadabddabdaabdabdaabdabdabdabdabdabbdaabdabdabbdabbbbbadaadabdabdada	attack troll with sword
+127	40	sdddadabddabdaabdabdaabdabdabdabdabdabbdaabdabdabbdabbbbbadadadabdabdada	attack troll with sword
 127	40	badddddda	look
 127	40	sdddadabda	drop sword
 127	40	badddddda	look
@@ -67,7 +67,7 @@
 34	55	uda	e
 152	55	udda	up
 216	55	ua	ne
-216	55	saddabdaabdabdaabdabdabdabdabdabbdaabdabbdabbbbbadaadaa	unlock grating with skeleton key
+216	55	saddabdaabdabdaabdabdabdabdabdabbdaabdabdabbdabbbbbadaadaa	unlock grating with skeleton key
 216	55	badaada	open grating
 160	55	buda	up
 216	55	uddda	down
@@ -204,7 +204,7 @@
 224	85	badadddddadda	press yellow button
 120	85	bua	s
 178	85	uda	s
-178	85	saddabddaabdabdaabdabdabdabdabdabbdaabdabbdabbbbbadadddadaa	turn bolt with wrench
+178	85	saddabddaabdabdaabdabdabdabdabdabbdaabdabdabbdabbbbbadadddadaa	turn bolt with wrench
 178	85	sada	drop wrench
 123	85	budda	w
 123	85	baddddda	wait
@@ -263,11 +263,11 @@
 170	120	uda	s
 78	120	ua	se
 82	120	udda	up
-82	120	sdddadabddabdaabdabdaabdabdabdabdabdabbdaabdabbdabbbbbadaadabdaa	attack thief with nasty knife
-82	120	sdddadabddabdaabdabdaabdabdabdabdabdabbdaabdabbdabbbbbadaadabdaa	attack thief with nasty knife
-82	120	sdddadabddabdaabdabdaabdabdabdabdabdabbdaabdabbdabbbbbadaadabdaa	attack thief with nasty knife
-82	120	sdddadabddabdaabdabdaabdabdabdabdabdabbdaabdabbdabbbbbadaadabdaa	attack thief with nasty knife
-82	120	sdddadabddabdaabdabdaabdabdabdabdabdabbdaabdabbdabbbbbadaadabdaa	attack thief with nasty knife
+82	120	sdddadabddabdaabdabdaabdabdabdabdabdabbdaabdabdabbdabbbbbadaadabdaa	attack thief with nasty knife
+82	120	sdddadabddabdaabdabdaabdabdabdabdabdabbdaabdabdabbdabbbbbadaadabdaa	attack thief with nasty knife
+82	120	sdddadabddabdaabdabdaabdabdabdabdabdabbdaabdabdabbdabbbbbadaadabdaa	attack thief with nasty knife
+82	120	sdddadabddabdaabdabdaabdabdabdabdabdabbdaabdabdabbdabbbbbadaadabdaa	attack thief with nasty knife
+82	120	sdddadabddabdaabdabdaabdabdabdabdabdabbdaabdabdabbdabbbbbadaadabdaa	attack thief with nasty knife
 82	120	badddddda	look
 82	130	badadddada	take chalice
 82	130	badadadda	take egg
@@ -358,7 +358,7 @@
 123	200	ua	ne
 178	200	uda	e
 178	200	badaada	take wrench
-178	200	saddabddaabdabdaabdabdabdabdabdabbdaabdabbdabbbbbadadddadaa	turn bolt with wrench
+178	200	saddabddaabdabdaabdabdabdabdabdabbdaabdabdabbdabbbbbadadddadaa	turn bolt with wrench
 123	200	budda	w
 106	200	uddda	sw
 175	200	uda	s
@@ -370,7 +370,7 @@
 106	210	ua	n
 123	210	ua	ne
 178	210	uda	e
-178	210	sdaddabddaabdabdaabdabdabdabdabdabbdaabdabbdabbbbbadadddadada	turn bolt with wrench
+178	210	sdaddabddaabdabdaabdabdabdabdabdabbdaabdabdabbdabbbbbadadddadada	turn bolt with wrench
 178	210	sdada	drop wrench
 123	210	budda	w
 106	210	uddda	sw
@@ -497,7 +497,7 @@
 89	289	badadada	open machine
 89	289	sdaddaa	put small pile of coal in machine
 89	289	badadada	close machine
-89	289	saddabdaabdabdaabdabdabdabdabdabbdaabdabbdabbbbbadaadaa	turn switch with screwdriver
+89	289	saddabdaabdabdaabdabdabdabdabdabbdaabdabdabbdabbbbbadaadaa	turn switch with screwdriver
 89	289	badadada	open machine
 89	299	badaddada	take huge diamond
 249	299	bua	n
@@ -540,7 +540,7 @@
 123	319	ua	ne
 178	319	uda	e
 111	319	uddda	down
-111	319	saddabddaabdabdaabdabdabdabdabdabbdaabdabbdabbbbbadaadaa	inflate plastic with pump
+111	319	saddabddaabdabdaabdabdabdabdabdabbdaabdabdabbdabbbbbadaadaa	inflate plastic with pump
 111	319	sada	drop pump
 111	319	badadada	enter magic boat
 37	319	badddddddddda	launch
@@ -562,10 +562,10 @@
 30	324	sdadda	drop red buoy
 30	324	badadddada	take shovel
 155	324	bua	ne
-155	324	saddabdaabdabdaabdabdabdabdabdabbdaabdabbdabbbbbadaadaa	dig sand with shovel
-155	324	saddabdaabdabdaabdabdabdabdabdabbdaabdabbdabbbbbadaadaa	dig sand with shovel
-155	324	saddabdaabdabdaabdabdabdabdabdabbdaabdabbdabbbbbadaadaa	dig sand with shovel
-155	324	saddabdaabdabdaabdabdabdabdabdabbdaabdabbdabbbbbadaadaa	dig sand with shovel
+155	324	saddabdaabdabdaabdabdabdabdabdabbdaabdabdabbdabbbbbadaadaa	dig sand with shovel
+155	324	saddabdaabdabdaabdabdabdabdabdabbdaabdabdabbdabbbbbadaadaa	dig sand with shovel
+155	324	saddabdaabdabdaabdabdabdabdabdabbdaabdabdabbdabbbbbadaadaa	dig sand with shovel
+155	324	saddabdaabdabdaabdabdabdabdabdabbdaabdabdabbdabbbbbadaadaa	dig sand with shovel
 155	329	badaada	take beautiful jeweled scarab
 155	329	sdada	drop shovel
 30	329	bua	sw

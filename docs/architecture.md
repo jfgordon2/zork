@@ -30,7 +30,8 @@ and implements the version-specific difficulty hooks at the opcode boundary.
 ## Verification
 
 Use `make test` for the host tests and golden controller playthroughs,
-`make test-action-profiles` for the generated action data, and
+`make test-action-profiles` for the generated action data,
+`make test-typed-only` for answers no menu reaches, and
 `make test-button-screens` for gallery states. Use `make test-roms` for the
 cartridge build and `make rom-budget` to check RAM headroom. Timing changes
 need emulator or hardware measurements in addition to the host replays.

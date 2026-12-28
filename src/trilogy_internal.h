@@ -77,7 +77,11 @@ typedef struct {
 
 // A Room actions row: a menu to open, or a command to run.
 typedef struct { const char *name; Screen destination; const char *command; } RoomOption;
-enum { ROOM_OPTION_COUNT = 14 };
+enum { ROOM_OPTION_COUNT = 15 };
+
+// An Other actions row and the command it runs.
+typedef struct { const char *name, *command; } OtherAction;
+enum { OTHER_ACTION_COUNT = 14 };
 // A Speak row: a spoken line to write on the keyboard, or a reply to send.
 typedef struct { const char *name; WordMode mode; const char *command; } SpeechOption;
 enum { SPEECH_OPTION_COUNT = 5 };
@@ -101,6 +105,7 @@ extern Dial dial;
 extern unsigned page_before_review;
 extern char pending_command[COMMAND_SIZE];
 extern const RoomOption room_options[ROOM_OPTION_COUNT];
+extern const OtherAction other_actions[OTHER_ACTION_COUNT];
 extern const SpeechOption speech_options[SPEECH_OPTION_COUNT];
 extern ActionGroup groups[];
 extern const ZPlatform io;
@@ -140,6 +145,7 @@ void open_command(Screen back);
 
 // Lists and the drawer.
 unsigned room_option_at(unsigned row);
+bool spoken_command(WordMode mode, const char *phrase, char line[COMMAND_SIZE]);
 unsigned view_start(unsigned total);
 unsigned list_count(void);
 const char *learned_spell_at(unsigned row);

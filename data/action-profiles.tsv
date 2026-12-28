@@ -2248,7 +2248,6 @@
 1	182	225	163	0	04020814	4	Examine	examine	-	0	Take	take	-	0	Light	light	-	0	More actions...	-	-	8
 1	182	213	225	0	04020004	5	Examine	examine	-	0	Burn with...	burn	with	2	Take	take	-	0	Light	light	-	0	More actions...	-	-	8
 1	182	23	40	1	020b0004	7	Examine	examine	-	0	Light	light	-	0	Read	read	-	0	Drop	drop	-	0	Put in...	put	in	2	Extinguish	extinguish	-	0	More actions...	-	-	8
-1	182	101	182	0	00000000	7	Examine	examine	-	0	Extinguish	extinguish	-	0	Knock on	knock on	-	0	Listen to	listen to	-	0	Look under	look under	-	0	Look inside	look in	-	0	More actions...	-	-	8
 1	182	132	182	0	00044800	5	Examine	examine	-	0	Close	close	-	0	Take	take	-	0	Look inside	look in	-	0	More actions...	-	-	8
 1	182	132	182	0	00044800	5	Examine	examine	-	0	Close	close	-	0	Take	take	-	0	Look inside	look in	-	0	More actions...	-	-	8
 1	182	146	132	0	00020408	3	Examine	examine	-	0	Take	take	-	0	More actions...	-	-	8
@@ -2833,7 +2832,7 @@
 2	109	99	109	0	00120000	4	Examine	examine	-	0	Eat	eat	-	0	Take	take	-	0	More actions...	-	-	8
 2	109	14	41	0	00004000	2	Examine	examine	-	0	More actions...	-	-	8
 2	109	193	41	0	00004000	2	Examine	examine	-	0	More actions...	-	-	8
-2	109	220	41	0	00000000	2	Examine	examine	-	0	More actions...	-	-	8
+2	109	220	41	0	00000000	3	Examine	examine	-	0	Throw over...	throw	over	4	More actions...	-	-	8
 2	112	14	41	0	00004000	2	Examine	examine	-	0	More actions...	-	-	8
 2	112	193	41	0	00004000	2	Examine	examine	-	0	More actions...	-	-	8
 2	113	96	41	0	00000000	4	Examine	examine	-	0	Pull	pull	-	0	Move	move	-	0	More actions...	-	-	8
@@ -2923,7 +2922,7 @@
 2	218	65	218	0	00060000	3	Examine	examine	-	0	Take	take	-	0	More actions...	-	-	8
 2	218	14	41	0	00004000	2	Examine	examine	-	0	More actions...	-	-	8
 2	218	137	41	0	00000000	3	Examine	examine	-	0	Tie to...	tie	to	2	More actions...	-	-	8
-2	218	31	41	0	00004000	2	Examine	examine	-	0	More actions...	-	-	8
+2	218	31	41	0	00004000	3	Examine	examine	-	0	Throw over...	throw	over	4	More actions...	-	-	8
 2	218	220	41	0	00000000	2	Examine	examine	-	0	More actions...	-	-	8
 2	221	106	41	0	00000000	5	Examine	examine	-	0	Push	push	-	0	Press	press	-	0	Look inside	look in	-	0	More actions...	-	-	8
 2	221	29	41	0	00000000	4	Examine	examine	-	0	Push	push	-	0	Press	press	-	0	More actions...	-	-	8
@@ -3041,7 +3040,7 @@
 2	109	99	109	0	00120000	4	Examine	examine	-	0	Eat	eat	-	0	Take	take	-	0	More actions...	-	-	8
 2	109	14	41	0	00004000	2	Examine	examine	-	0	More actions...	-	-	8
 2	109	193	41	0	00004000	2	Examine	examine	-	0	More actions...	-	-	8
-2	109	220	41	0	00000000	2	Examine	examine	-	0	More actions...	-	-	8
+2	109	220	41	0	00000000	3	Examine	examine	-	0	Throw over...	throw	over	4	More actions...	-	-	8
 2	109	18	35	1	820a0200	5	Examine	examine	-	0	Switch off	turn off	-	0	Drop	drop	-	0	Put in...	put	in	2	More actions...	-	-	8
 2	109	13	35	1	00020200	4	Examine	examine	-	0	Drop	drop	-	0	Put in...	put	in	2	More actions...	-	-	8
 2	109	195	35	1	00030200	7	Examine	examine	-	0	Spray on...	spray	on	3	Read	read	-	0	Drop	drop	-	0	Put in...	put	in	2	Shake	shake	-	0	More actions...	-	-	8
@@ -3051,7 +3050,7 @@
 2	218	65	218	0	00060000	3	Examine	examine	-	0	Take	take	-	0	More actions...	-	-	8
 2	218	14	41	0	00004000	2	Examine	examine	-	0	More actions...	-	-	8
 2	218	137	41	0	00000000	3	Examine	examine	-	0	Tie to...	tie	to	2	More actions...	-	-	8
-2	218	31	41	0	00004000	2	Examine	examine	-	0	More actions...	-	-	8
+2	218	31	41	0	00004000	3	Examine	examine	-	0	Throw over...	throw	over	4	More actions...	-	-	8
 2	218	220	41	0	00000000	2	Examine	examine	-	0	More actions...	-	-	8
 2	218	99	35	1	00120200	5	Examine	examine	-	0	Eat	eat	-	0	Drop	drop	-	0	Put in...	put	in	2	More actions...	-	-	8
 2	218	18	35	1	820a0200	5	Examine	examine	-	0	Switch off	turn off	-	0	Drop	drop	-	0	Put in...	put	in	2	More actions...	-	-	8
