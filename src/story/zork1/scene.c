@@ -127,6 +127,10 @@ static const Color *zork1_location_art(void) {
         case ZORK1_FRIGID_RIVER_182: return art_z1_river_beach;
         case ZORK1_FOREST_PATH: return zork1_songbird_visible() ? art_z1_forest_songbird : art_z1_forest_path;
         case ZORK1_ATTIC: return art_z1_attic;
+        case ZORK1_FALLS:
+            return z_global(ZORK1_RAINBOW_SOLID) ? art_z1_falls_solid : art_aragain_falls;
+        case ZORK1_RAINBOW_END:
+            return z_global(ZORK1_RAINBOW_SOLID) ? art_z1_rainbow_end_solid : art_end_of_rainbow;
         case ZORK1_RAINBOW: return art_z1_rainbow_top;
         case ZORK1_LOUD_ROOM: return art_z1_loud_room;
         case ZORK1_GRATING_ROOM:
@@ -147,8 +151,7 @@ const Color *zork1_scene(const char *room) {
         {"The Troll Room", art_troll_room},
         {"Canyon View", art_canyon}, {"Egyptian Room", art_egyptian},
         {"Treasure Room", art_treasure_room}, {"Atlantis Room", art_atlantis}, {"Bat Room", art_z1_bat_room},
-        {"Cyclops Room", art_cyclops_room}, {"Aragain Falls", art_aragain_falls},
-        {"End of Rainbow", art_end_of_rainbow}, {"Entrance to Hades", art_hades},
+        {"Cyclops Room", art_cyclops_room}, {"Entrance to Hades", art_hades},
         {"Land of the Dead", art_hades_inside},
     };
     for (unsigned i = 0; i < sizeof(illustrated) / sizeof(illustrated[0]); i++)

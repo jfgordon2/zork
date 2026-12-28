@@ -270,6 +270,11 @@ static void zork1_props(unsigned room, const Color *background, const Targets *t
 }
 
 static bool zork1_target_anchor(unsigned room, const Targets *targets, unsigned focused) {
+    if (room == ZORK1_FALLS && focused == ZORK1_RAINBOW_59 && z_global(ZORK1_RAINBOW_SOLID) &&
+        in_scene(targets, focused)) {
+        focus_feature_box(focused, 24, 30, 144, 58, 4);
+        return true;
+    }
     // The story's global basket names the far end of the shaft when the
     // movable basket is in the other room. Focus the visible shaft opening.
     if (focused == ZORK1_BASKET_203 && in_scene(targets, focused)) {
@@ -564,7 +569,7 @@ static const ItemPlacement zork1_placements[] = {
     {ZORK1_DRAFTY_ROOM, ZORK1_SHAFT_BASKET, ZORK1_DRAFTY_ROOM, {119, 82}, true, NULL},
     {ZORK1_DAM, ZORK1_BOLT, ZORK1_DAM, {120, 79}, false, NULL},
     {ZORK1_ATLANTIS_ROOM, ZORK1_CRYSTAL_TRIDENT, ZORK1_ATLANTIS_ROOM, {57, 88}, true, NULL},
-    {ZORK1_RAINBOW_END, ZORK1_POT_OF_GOLD, ZORK1_RAINBOW_END, {95, 82}, true, NULL},
+    {ZORK1_RAINBOW_END, ZORK1_POT_OF_GOLD, ZORK1_RAINBOW_END, {86, 84}, true, NULL},
     {ZORK1_TROLL_ROOM, ZORK1_BLOODY_AXE, ZORK1_TROLL_ROOM, {97, 84}, true, NULL},
 };
 
@@ -608,11 +613,11 @@ static const RoomAnchor zork1_anchors[] = {
     {ZORK1_CANYON_BOTTOM, ZORK1_CLIFF, 16, 20, 220, 49},
     {ZORK1_CANYON_BOTTOM, ZORK1_RIVER, 17, 62, 99, 27},
     {ZORK1_RAINBOW_END, ZORK1_WATER_6, 151, 64, 87, 25},
-    {ZORK1_RAINBOW_END, ZORK1_RAINBOW_59, 95, 34, 129, 43},
+    {ZORK1_RAINBOW_END, ZORK1_RAINBOW_59, 91, 29, 131, 49},
     {ZORK1_RAINBOW_END, ZORK1_RIVER, 151, 64, 87, 25},
-    {ZORK1_FALLS, ZORK1_RAINBOW_59, 54, 35, 124, 35},
+    {ZORK1_FALLS, ZORK1_RAINBOW_59, 52, 33, 116, 40},
     {ZORK1_FALLS, ZORK1_RIVER, 112, 63, 51, 26},
-    {ZORK1_RAINBOW, ZORK1_RAINBOW_59, 27, 70, 187, 19},
+    {ZORK1_RAINBOW, ZORK1_RAINBOW_59, 11, 64, 218, 26},
     {ZORK1_DAM_BASE, ZORK1_WATER_6, 108, 61, 128, 26},
     {ZORK1_DAM_BASE, ZORK1_RIVER, 108, 61, 128, 26},
     {ZORK1_FRIGID_RIVER_53, ZORK1_WATER_6, 2, 56, 236, 12},
