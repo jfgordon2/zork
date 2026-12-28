@@ -55,6 +55,7 @@ enum {
     ZORK1_COAL_MINE_90 = 90,         // Coal Mine
     ZORK1_SMELLY_ROOM = 93,          // Smelly Room
     ZORK1_RESERVOIR = 95,            // Reservoir
+    ZORK1_TWISTING_PASSAGE = 102,    // Twisting Passage
     ZORK1_MAZE_ENTRANCE = 104,       // Maze
     ZORK1_CHASM = 106,               // Chasm
     ZORK1_MIRROR_SOUTH = 110,        // Mirror Room
@@ -74,6 +75,7 @@ enum {
     ZORK1_COLD_PASSAGE = 139,        // Cold Passage
     ZORK1_DEAD_END_141 = 141,        // Dead End
     ZORK1_DEAD_END_143 = 143,        // Dead End
+    ZORK1_WINDING_PASSAGE = 145,     // Winding Passage
     ZORK1_DEAD_END_147 = 147,        // Dead End
     ZORK1_MAZE_152 = 152,            // Maze
     ZORK1_DEAD_END_153 = 153,        // Dead End
@@ -250,6 +252,7 @@ enum {
     ZORK1_GRATE_UNLOCKED = 26,
     ZORK1_LIT = 51,                     // LIT: 0 when the player's room is dark
     ZORK1_MIRROR_BROKEN = 35,           // the Mirror Room's mirror is smashed
+    ZORK1_DIG_DEPTH = 62,               // -1 before digging, 0 through 3 on successive digs
     ZORK1_HADES_BELL_RUNG = 63,         // XB: the bell has rung at the Entrance to Hades
     ZORK1_SLUICES_OPEN = 56,
     ZORK1_LOAD_ALLOWED = 70,            // LOAD-ALLOWED: how much the player can carry

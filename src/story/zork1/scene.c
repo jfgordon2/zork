@@ -55,7 +55,16 @@ static const Color *zork1_location_art(void) {
         case ZORK1_CHASM: return art_z1_chasm_south;
         case ZORK1_EAST_WEST_PASSAGE: return art_z1_east_west_passage;
         case ZORK1_COLD_PASSAGE: return art_z1_cold_passage;
-        case ZORK1_SANDY_CAVE: return art_z1_sandy_cave;
+        case ZORK1_TWISTING_PASSAGE: return art_z1_twisting_passage;
+        case ZORK1_WINDING_PASSAGE: return art_z1_winding_passage;
+        case ZORK1_CLEARING_128: return art_z1_clearing;
+        case ZORK1_SANDY_CAVE:
+            switch (z_global(ZORK1_DIG_DEPTH)) {
+                case 0: return art_z1_sand_shallow;
+                case 1: return art_z1_sand_deep;
+                case 2: case 3: return art_z1_sand_pit; // Fourth dig exposes the separate scarab.
+                default: return art_z1_sandy_cave;
+            }
         case ZORK1_NORTH_SOUTH_PASSAGE: return art_z1_north_south_passage;
         case ZORK1_MINE_ENTRANCE: return art_z1_mine_entrance;
         case ZORK1_NARROW_PASSAGE: return art_z1_narrow_passage;
@@ -116,7 +125,7 @@ static const Color *zork1_location_art(void) {
         case ZORK1_WHITE_CLIFFS_BEACH: return art_z1_white_cliffs;
         case ZORK1_FRIGID_RIVER_174: return art_z1_river_bend;
         case ZORK1_FRIGID_RIVER_182: return art_z1_river_beach;
-        case ZORK1_FOREST_PATH: return art_z1_forest_path;
+        case ZORK1_FOREST_PATH: return zork1_songbird_visible() ? art_z1_forest_songbird : art_z1_forest_path;
         case ZORK1_ATTIC: return art_z1_attic;
         case ZORK1_RAINBOW: return art_z1_rainbow_top;
         case ZORK1_LOUD_ROOM: return art_z1_loud_room;

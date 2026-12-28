@@ -83,8 +83,8 @@ const Color *zork3_scene(const char *room) {
     if (here == ZORK3_LADDER_BOTTOM) return art_z3_ladder_bottom;
     if (here == ZORK3_MINE_DEAD_END) return art_z3_mine_dead_end;
     if (here == ZORK3_SIDE_ROOM || here == ZORK3_SIDE_ROOM_ALT) return art_z3_side_room;
-    if (here == ZORK3_UNDERWATER) return art_z3_underwater;
-    if (here == ZORK3_LAKE) return art_z3_lake_surface;
+    if (here == ZORK3_UNDERWATER) return zork3_lake_roc_pending() ? art_z3_underwater_roc : art_z3_underwater;
+    if (here == ZORK3_LAKE) return zork3_lake_roc_pending() ? art_z3_lake_roc : art_z3_lake_surface;
     if (here == ZORK3_WEST_SHORE) return art_z3_west_shore;
     if (here == ZORK3_SOUTH_SHORE) return art_z3_south_shore;
     if (here == ZORK3_AQUEDUCT) return art_z3_aqueduct;
@@ -93,7 +93,8 @@ const Color *zork3_scene(const char *room) {
     if (here == ZORK3_WATER_SLIDE)
         return z_global(ZORK3_AQUEDUCT_LINK_OPEN) ? art_z3_water_slide : art_z3_water_slide_broken;
     if (here == ZORK3_DAMP_PASSAGE) return art_z3_damp_passage;
-    if (here == ZORK3_AQUEDUCT_VIEW) return art_z3_aqueduct_view;
+    if (here == ZORK3_AQUEDUCT_VIEW)
+        return z_global(ZORK3_AQUEDUCT_LINK_OPEN) ? art_z3_aqueduct_view : art_z3_aqueduct_view_broken;
     if (here == ZORK3_SCENIC_VISTA) return art_z3_scenic_vista;
     if (here == ZORK3_ROOM_8) return art_z2_room8;
     if (here == ZORK3_TECHNOLOGY_PAST) return art_z3_technology_unfinished;

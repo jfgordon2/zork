@@ -282,6 +282,12 @@ static bool zork1_target_anchor(unsigned room, const Targets *targets, unsigned 
             return true;
         }
     }
+    // From the bottom of the pit, sand walls rise on every side.
+    if (room == ZORK1_SANDY_CAVE && focused == ZORK1_SAND && (int16_t)z_global(ZORK1_DIG_DEPTH) >= 2 &&
+        in_scene(targets, focused)) {
+        focus_feature_box(focused, 2, 19, 236, 70, 4);
+        return true;
+    }
     // Drained, the only water left is a stream or pool on the lake bed.
     if (focused == ZORK1_WATER_6 && z_global(ZORK1_RESERVOIR_DRAINED) && in_scene(targets, focused)) {
         switch (room) {
@@ -352,6 +358,8 @@ static ItemPlace zork1_place_item(unsigned room, unsigned object, const Targets 
     // the room items) replaces the shore-side boat sprite.
     if (object == ZORK1_MAGIC_BOAT && aboard_boat()) return PLACE_IN_SCENE;
     // These story props initially sit on scenery but share the room as a parent with dropped items.
+    if (object == ZORK1_BAUBLE && !zork1_songbird_visible()) return PLACE_ELSEWHERE;
+    if (object == ZORK1_SCARAB && story_touched(0, object)) return PLACE_ELSEWHERE;
     if (room == ZORK1_LIVING_ROOM && story_touched(0, object)) return PLACE_ELSEWHERE;
     if (room == ZORK1_STUDIO && object == ZORK1_OWNERS_MANUAL && story_touched(0, object)) return PLACE_ELSEWHERE;
     if (room == ZORK1_DOME_ROOM && object == ZORK1_ROPE && !z_global(ZORK1_DOME_ROPE_TIED)) return PLACE_ELSEWHERE;
@@ -495,6 +503,8 @@ static const ItemPlacement zork1_placements[] = {
     {ZORK1_UP_A_TREE, ZORK1_BROKEN_EGG, ZORK1_BIRDS_NEST, {110, 74}, false, NULL},
     {ZORK1_DOME_ROOM, ZORK1_ROPE, ZORK1_DOME_ROOM, {113, 87}, false, &ArtDomeRopeTied},
     {ZORK1_TORCH_ROOM, ZORK1_TORCH, ZORK1_PEDESTAL, {123, 59}, false, NULL},
+    {ZORK1_SANDY_CAVE, ZORK1_SCARAB, ZORK1_SANDY_CAVE, {121, 89}, true, NULL},
+    {ZORK1_FOREST_PATH, ZORK1_BAUBLE, ZORK1_FOREST_PATH, {71, 64}, false, NULL},
     {ZORK1_SANDY_BEACH, ZORK1_MAGIC_BOAT, ZORK1_SANDY_BEACH, {145, 85}, true, NULL},
     {ZORK1_SANDY_BEACH, ZORK1_SHOVEL, ZORK1_SANDY_BEACH, {185, 73}, true, NULL},
     {ZORK1_FRIGID_RIVER_37, ZORK1_MAGIC_BOAT, ZORK1_FRIGID_RIVER_37, {153, 86}, false, NULL},

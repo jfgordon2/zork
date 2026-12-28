@@ -19,6 +19,7 @@ bool zork1_word_hidden(const char *word) {
 }
 
 unsigned zork1_turn_events(unsigned before, unsigned after, const char *response) {
+    zork1_show_songbird(after == ZORK1_FOREST_PATH && text_has(response, "flies a lovely songbird"));
     unsigned events = 0;
     if (zork1_barrow_finished() && text_has(response, "mastered the first part")) events |= TURN_VICTORY;
     if (before != after && text_has(response, "bat grabs you by the scruff")) events |= TURN_BAT_CARRY;

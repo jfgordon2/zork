@@ -41,6 +41,7 @@ Z1_FIXED_SCENES = {
     53: 'z1_river_rapids', 72: 'z1_ladder_bottom', 89: 'z1_machine_room',
     93: 'z1_smelly_room', 111: 'z1_dam_base', 117: 'z1_strange_passage',
     120: 'z1_dam_lobby', 122: 'z1_gallery', 129: 'z1_altar',
+    102: 'z1_twisting_passage', 128: 'z1_clearing', 145: 'z1_winding_passage',
     156: 'z1_mine_dead_end', 160: 'z1_grate_clearing_leaves', 166: 'z1_white_cliffs_south',
     167: 'z1_forest167',
     171: 'z1_squeaky_room', 174: 'z1_river_bend', 182: 'z1_river_beach',
@@ -121,6 +122,9 @@ Z3_FIXED_SCENES.update({
     221: 'z3_narrow_mirror_west',
 })
 Z3_STATEFUL_SCENES = {
+    12: {'z3_underwater', 'z3_underwater_roc'},
+    75: {'z3_aqueduct_view', 'z3_aqueduct_view_broken'},
+    184: {'z3_lake_surface', 'z3_lake_roc'},
     172: {'engravings', 'engravings_open'},
     169: {'z3_mirror_hall_closed', 'z3_mirror_hall_open', 'z3_mirror_hall_wood', 'z3_guardian_hallway_v3'},
     113: {'z3_guardian_hallway_v3', 'z3_mirror_hall_wood'},
@@ -135,10 +139,18 @@ Z3_STATEFUL_SCENES = {
 
 def current_scene(chapter: int, room_id: int, previous: str) -> str:
     if chapter == 0:
+        if room_id == 155 and previous in {'z1_sand_shallow', 'z1_sand_deep', 'z1_sand_pit'}:
+            return previous
+        if room_id == 238 and previous == 'z1_forest_songbird':
+            return previous
         if room_id in Z1_FIXED_SCENES:
             return Z1_FIXED_SCENES[room_id]
         return previous
     if chapter == 1:
+        if room_id == 218 and previous in {'z2_topiary_moved', 'z2_topiary_closing'}:
+            return previous
+        if room_id == 177 and previous == 'z2_volcano_collapsed':
+            return previous
         if room_id not in Z2_STATEFUL_ROOMS:
             return Z2_SCENE_BY_ROOM.get(room_id, previous)
         return previous

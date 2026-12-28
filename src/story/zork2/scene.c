@@ -43,6 +43,13 @@ static bool zork2_crypt_has_light(void) {
 static const Color *zork2_location_art(void) {
     unsigned room = z_global(Z_GLOBAL_LOCATION);
     switch (room) {
+        case ZORK2_TOPIARY:
+            if (z_global(ZORK2_TOPIARY_CLOSING)) return art_z2_topiary_closing;
+            if (z_global(ZORK2_TOPIARY_MOVED)) return art_z2_topiary_moved;
+            break;
+        case ZORK2_VOLCANO_NEAR_WIDE_LEDGE:
+            if (z_attr(ZORK2_WIDE_LEDGE, ATTR_RUINED)) return art_z2_volcano_collapsed;
+            break;
         case ZORK2_ROOM_OF_RED_MIST:
             // The Red Mist has a separate illustration for the story's
             // "You see only darkness" state; the normal view shows the room.

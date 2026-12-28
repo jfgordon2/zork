@@ -248,6 +248,8 @@ enum {
     ZORK2_MATCH_COUNT = 79,
     ZORK2_PRINCESS_AWAKE = 82,
     ZORK2_GLACIER_MELTED = 90,        // also opens the Dragon's Lair
+    ZORK2_TOPIARY_MOVED = 100,        // Release 63 hedge warnings at 0xee1e and 0xee69
+    ZORK2_TOPIARY_CLOSING = 158,
     ZORK2_DEATHS = 106,               // the fourth is final
     ZORK2_DEMON_PAID = 81,            // he grants one wish now
     ZORK2_DEMON_GIFTS = 92,           // treasures given to the demon
