@@ -868,6 +868,55 @@ void check_other_conditional_passages(void) {
     send_command("open crypt door"); finish_turn();
     require(world_route_len == 1 && displayed_route_direction() == 2,
             "opening the Crypt door did not restore the marked route");
+
+    fixture = "Zork II Dragon's Lair named from the Dragon Room";
+    restore_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-art/re-audit/chest-closed-lair.sav");
+    require(here.room_object == ZORK2_DRAGONS_LAIR && z_global(ZORK2_GLACIER_MELTED),
+            "expected the open Dragon's Lair");
+    walk_to(2, ZORK2_DRAGON_ROOM);
+    tap_button('u');
+    expect_screen(PATHS);
+    unsigned north = path_count;
+    for (unsigned row = 0; row < path_count; row++) {
+        require(path_options[row] != GRAPH_DIR_IN, "Paths listed In beside North to the Dragon's Lair");
+        if (path_options[row] == GRAPH_DIR_NORTH) north = row;
+    }
+    require(north < path_count, "Paths omitted North to the Dragon's Lair");
+    select_row(north);
+    render();
+    require(frame_has_label(48, TEXT_Y + 3, "Dragon's Lair", UI_PAPER),
+            "Paths did not name the visited Dragon's Lair");
+    tap_button('a');
+    finish_turn();
+    require(here.room_object == ZORK2_DRAGONS_LAIR, "North did not reach the Dragon's Lair");
+
+    // Exits that open once a story flag or door allows them lead where the story says.
+    fixture = "conditional exits that open later";
+    start_story(1, 4372);
+    require(!known_travel_destination(here.chapter, ZORK2_DRAGON_ROOM, GRAPH_DIR_NORTH) &&
+            !known_travel_destination(here.chapter, ZORK2_WIDE_LEDGE, GRAPH_DIR_WEST),
+            "guidance offered the dragon's lair or the gnome's door too early");
+    stage_global(ZORK2_VOLCANO_ESCAPE_OPEN, 1);
+    require(known_travel_destination(here.chapter, ZORK2_WIDE_LEDGE, GRAPH_DIR_WEST) == ZORK2_VOLCANO_BOTTOM,
+            "the gnome's door left the Wide Ledge's West unnamed");
+    start_story(0, 7);
+    require(!known_travel_destination(here.chapter, ZORK1_WEST_OF_HOUSE, GRAPH_DIR_SOUTHWEST),
+            "guidance offered the barrow before the trophy case was full");
+    stage_global(ZORK1_ALL_TREASURES_IN_CASE, 1);
+    require(known_travel_destination(here.chapter, ZORK1_WEST_OF_HOUSE, GRAPH_DIR_SOUTHWEST) ==
+                ZORK1_STONE_BARROW_244 &&
+            canonical_routine_path(here.chapter, ZORK1_WEST_OF_HOUSE, GRAPH_DIR_IN) == GRAPH_DIR_SOUTHWEST,
+            "the barrow path was unnamed or listed twice");
+    start_story(2, 15);
+    require(!known_travel_destination(here.chapter, ZORK3_DUNGEON_ENTRANCE, GRAPH_DIR_NORTH) &&
+            !known_travel_destination(here.chapter, ZORK3_KEY_ROOM, GRAPH_DIR_DOWN),
+            "guidance offered a shut door or manhole");
+    stage_attribute(ZORK3_DUNGEON_DOOR, ATTR_OPEN, true);
+    stage_global(ZORK3_MANHOLE_OPEN, 1);
+    require(known_travel_destination(here.chapter, ZORK3_DUNGEON_ENTRANCE, GRAPH_DIR_NORTH) == ZORK3_NARROW_CORRIDOR &&
+            known_travel_destination(here.chapter, ZORK3_NARROW_CORRIDOR, GRAPH_DIR_SOUTH) == ZORK3_DUNGEON_ENTRANCE &&
+            known_travel_destination(here.chapter, ZORK3_KEY_ROOM, GRAPH_DIR_DOWN) == ZORK3_AQUEDUCT,
+            "an open door or manhole left its room unnamed");
 }
 
 void check_workshop_cerberus_and_marble_routes(void) {
