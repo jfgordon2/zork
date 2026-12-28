@@ -1,5 +1,15 @@
 # Zork Trilogy for Game Boy Advance
 
+<p align="center">
+  <a href="docs/images/zork-trilogy-gba-cover.png">
+    <img src="docs/images/zork-trilogy-gba-cover.png" width="360" alt="Zork Trilogy fan cover for Game Boy Advance featuring the white house, a brass lantern, and the underground aqueduct">
+  </a>
+  <br>
+  <a href="docs/images/zork-trilogy-marquee.png?raw=true">Emulator marquee (transparent PNG)</a> ·
+  <a href="docs/images/zork-trilogy-gameplay.png?raw=true">Screenshot (PNG)</a> ·
+  <a href="docs/images/zork-trilogy-gameplay.mp4?raw=true">Gameplay preview (MP4)</a>
+</p>
+
 Play Infocom’s complete Zork I, II, and III on one GBA cartridge. The original story programs drive the puzzles, movement, and scoring, while the GBA interface adds illustrated rooms, selectable commands, and an exploration map.
 
 **[Download Zork Trilogy](https://github.com/jfgordon2/zork/releases/latest/download/zork-trilogy.gba)** · [mGBA screenshot gallery](https://jfgordon2.github.io/zork/)
