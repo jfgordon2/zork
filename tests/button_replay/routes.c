@@ -737,6 +737,17 @@ void check_moving_art(void) {
     stage_global(ZORK1_SLUICES_OPEN, 1);
     stage_global(ZORK1_RESERVOIR_DRAINED, 1);
     require_motion(0, 0, "the drained reservoir still runs through the sluices");
+    restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/route-111-lit.sav");
+    for (unsigned drained = 0; drained < 2; drained++) {
+        for (unsigned open = 0; open < 2; open++) {
+            stage_global(ZORK1_RESERVOIR_DRAINED, (uint16_t)drained);
+            stage_global(ZORK1_SLUICES_OPEN, (uint16_t)open);
+            bool dry = drained && !open; // refilling behind closed gates
+            require(story_scene(0, here.room_name) == (dry ? art_z1_dam_base_dry : art_z1_dam_base),
+                    "the Dam Base does not match the water at the dam");
+            require_motion(dry ? 0 : 8, dry ? 0 : WATER, "the water at the Dam Base does not match the dam");
+        }
+    }
     restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/route-47-lit.sav");
     for (unsigned solid = 0; solid < 2; solid++) {
         stage_global(ZORK1_RAINBOW_SOLID, solid);
@@ -802,6 +813,32 @@ void check_moving_art(void) {
     // Each glint has four strengths, and the crystals rest between them.
     require_motion(GLINTS * 4 + 1, WATER, "the grotto does not sparkle one crystal at a time");
 #undef AUDIT
+
+    fixture = "leaking pipe";
+    enum { PIPE_LEVELS = 11, FLOOD_LEVELS = 14 };
+    restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/maintenance-flooding.sav");
+    for (unsigned level = 0; level <= FLOOD_LEVELS; level++) {
+        // It neither runs before it breaks nor once the water covers it.
+        bool runs = level && level <= PIPE_LEVELS;
+        stage_global(ZORK1_MAINTENANCE_WATER_LEVEL, (uint16_t)level);
+        require_motion(runs ? 8 : 0, runs ? WATER : 0, "the pipe's leak does not match the flood");
+    }
+
+    fixture = "smoke, steam and fog";
+#define DRAGON "qa/mgba-room-gallery/route-data/zork-ii-art/re-audit/dragon-"
+    static const char *const dragons[] = {DRAGON "resting.sav", DRAGON "provoked.sav", DRAGON "following.sav"};
+#undef DRAGON
+    for (unsigned i = 0; i < 3; i++) {
+        restore_checkpoint(1, dragons[i]);
+        focus_object(ZORK2_DRAGON);
+        require_motion(4, FLAME, "the dragon's smoke is still");
+    }
+    stage_object(ZORK2_DRAGON, 0);
+    require_motion(0, 0, "smoke rose without the dragon");
+    restore_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-art/re-audit/ice-melted.sav");
+    require_motion(8, CRACK, "the Ice Room's steam is still");
+    restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/route-64-lit.sav");
+    require_motion(8, CRACK, "the Foggy Room's fog is still");
 
     fixture = "still scenes";
     restore_checkpoint(1, "qa/mgba-room-gallery/checkpoints/zork-2-room-185.sav");

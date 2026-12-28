@@ -228,7 +228,7 @@ void draw_cargo_aboard(unsigned chapter, unsigned vehicle, unsigned skip, const 
 void draw_scaled_scene_sprite(const SceneSprite *art, int x, int y, int width, int height);
 // Draws a layer; strength 16 is its full strength.
 void draw_scene_film(const SceneFilm *film, unsigned strength);
-// The layer moved by dx, dy to follow the item it belongs to, cut off at the art band's last row.
+// The layer moved by dx, dy to follow what it belongs to, cut off at the art band's top and bottom.
 SceneFilm film_beside(const SceneFilm *film, int dx, int dy);
 // Draws a layer in front of the scene's items, which still show dimly through it.
 void draw_scene_film_over(const SceneFilm *film, const Color *background, unsigned strength);

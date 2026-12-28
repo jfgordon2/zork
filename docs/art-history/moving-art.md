@@ -8,20 +8,27 @@ Small loops for things the story describes as moving. Every loop runs on the clo
 | Candles, Zork I | They are lit | ImageGen frames |
 | Balloon burner, Zork II | The newspaper burns, seen from the basket or outside | ImageGen frames |
 | Dam sluices, Zork I | The gates are open and the reservoir is still full | `tools/build_water_loops.py` |
+| Dam Base, Zork I | Water comes over the dam or through its gates; the face is dry while a drained reservoir refills | `tools/build_water_loops.py` |
+| Leaking pipe, Zork I | The Maintenance Room is flooding, until the water covers the pipe | `tools/build_glow_loops.py` |
 | Aragain Falls, Zork I | Always, from its own room (with or without the solid rainbow), On the Rainbow, Canyon View and Rocky Ledge | `tools/build_water_loops.py` |
 | Curtain of light, Zork II | Always in the Safety Depository | `tools/build_glow_loops.py` |
 | Leak, Zork II | Always in the Pool Room; rings spread on the pool until it drains | `tools/build_glow_loops.py` |
 | Glowing crack, Zork II | Always in the Dreary Room, brightening and dimming | `tools/build_glow_loops.py` |
+| Dragon's smoke, Zork II | The dragon is in the room, resting or standing | ImageGen frames |
+| Steam, Zork II | The Ice Room's glacier has melted | `tools/build_glow_loops.py` |
 | Fire pit, Zork III | Always from the Parapet and the North Corridor | `tools/build_glow_loops.py` |
+| Fog, Zork III | Always in the Foggy Room, drifting slowly | `tools/build_glow_loops.py` |
 | Crystals, Zork III | One glint at a time in the Crystal Grotto | `tools/build_glow_loops.py` |
 
 - Each flame's first step is its original sprite. The other steps change only the flame's own pixels, and the item's focus box stays the same.
 - ImageGen's frames of falling water shimmered in place, so the water keeps its scene's own pixels and lightens them in short bands that travel down each streak.
 - The falls stay still where they are only a few pixels wide: End of Rainbow, the Shore and the river.
-- The story calls for each of the last five: a "shimmering curtain of light", water flowing from a leak, a red glow from a crack, a pit filled with smoke and flame, and crystals that "glow and sparkle".
+- The story calls for the older rooms' loops too: a "shimmering curtain of light", water flowing from a leak, a red glow from a crack, a pit filled with smoke and flame, and crystals that "glow and sparkle".
 - The Parapet's dial never moves, so its numbers stay easy to read.
-- The depository, pool, crack and fire loops only lighten and darken their scenes' own pixels. The glints are drawn.
+- The depository, pool, crack and fire loops only lighten and darken their scenes' own pixels. The steam and fog loops do the same. The glints, and the droplets and rings under the leaking pipe, are drawn.
 - The diamond window in the oddly angled rooms stays still. Its brightness is the puzzle's clue.
+- With the reservoir full and the gates closed, the story has water "pouring over the top" of the dam, and with the gates open it "rushes through" even when the reservoir is low. So the Dam Base is dry only when the reservoir is low and the gates are closed.
+- The splash's droplets are no longer in `maintenance_flood.png`, so the still flood and the moving splash don't show them twice.
 - A flame scaled down inside a container or vehicle stays still.
 
 `check_moving_art` in `tests/button_replay/routes.c` covers each state.
@@ -31,3 +38,23 @@ Small loops for things the story describes as moving. Every loop runs on the clo
 Each flame was made as an edit of a 2 by 2 sheet holding four copies of its crop from the game, enlarged with nearest neighbour.
 
 > Turn the four copies into a four-frame looping animation, read left to right and then top to bottom. Animate only the flame: a small natural sway and a slight change of height, always attached to the same point and about the same size. Everything not named as moving must be identical in all four cells. Keep the same clustered pixel art on the same pixel grid, and the same palette. No flashing and no overall change of brightness.
+
+## Smoke prompt
+
+The first four frames of the sheet are used, as a soft grey layer.
+
+> Edit image 1. It is a black sheet of 4 columns by 2 rows with no gaps: eight equal cells, read left to right and then top to bottom. Each cell is 32 by 48 art pixels, enlarged 12x, and one grey art pixel in each cell marks a dragon's left nostril, at column 26 and row 41 of the cell. Image 2 shows the same area of the game, for scale, lighting and pixel style only: do not copy the dragon into the sheet.
+>
+> Draw one thin wisp of smoke curling from the nostril, as an eight-frame looping animation for a 16-bit adventure game. It is a single continuous ribbon with two or three lazy S-shaped curls. In every frame the wisp starts exactly at the marked nostril pixel. It leaves to the left, clear of the dragon's face, then rises. It is 1 to 2 art pixels wide near the nostril and 3 to 5 near the top, and fades to nothing before it reaches the top or the sides of the cell. From one frame to the next the same curls move steadily up by about 4 art pixels while new ones form at the nostril, and frame 8 leads smoothly back into frame 1. The amount of smoke and its brightness stay the same throughout. It must be subtle, not a plume.
+>
+> Use only soft warm greys on a pure black (0,0,0) background: brighter grey means denser smoke. Use clustered pixel art on the same 12x pixel grid, with no blur, color, glow, sparks, dragon, scenery, borders, gutters, labels or text.
+
+## Foggy Room and Dam Base prompts
+
+Both are edits of the scene, enlarged with nearest neighbour. The Foggy Room (`z3_foggy_room.png`) uses the whole result.
+
+> Edit the supplied 1440 × 612 panoramic cave bitmap in place. Preserve the full 40:17 canvas edge to edge, exact framing and every existing rock, path, shadow, light and opening in its original position. Keep the original chunky nearest-neighbor 6×6 pixel blocks of a 240 × 102 16-bit adventure game background. The sole change is clearly visible wispy fog suspended in the dank passage. Add several translucent cool pale grey-lavender veils in long, loose, mostly horizontal strands with gentle undulations, broken tapered ends and gaps of clear air. A few drift out from the wide left opening onto the dim purple landscape and the narrow dark north opening at center. Some float at waist height visibly crossing in front of the brown rock walls, others skim across the foreground path. Vary their length and density, with thin luminous centers fading through clustered pixel steps to transparent edges. Make the fog immediately legible even at 240 × 102, airy enough to see the rocks and path clearly through it. Cool the orange-brown stone very slightly only behind the mist. Leave all other pixels unchanged. No dense white clouds, smoke plumes, dust, outlines, overall haze, blur, new details, characters, objects, additional openings, text, labels or borders.
+
+The dry Dam Base (`z1_dam_base_dry.png`) takes only the dam's face and waterline from the result. The rest is the original picture.
+
+> Edit image 1, a scene from a 16-bit adventure game enlarged 6x with nearest neighbour: the foot of a great stone dam beside a river. In it, water pours down the bays between the dam's piers and throws up white spray. Show the same dam with its gates shut. No water falls anywhere: each bay between the piers shows a dry, dark, mossy stone wall with old water stains, and the arches along the top stay as they are. Remove all the spray and mist at the dam's foot, and let the calm dark river meet the stone at a clean waterline with only a faint reflection. The river, near masonry, paving, small puddle, cliffs and trees stay as they are.
