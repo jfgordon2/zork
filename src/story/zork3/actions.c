@@ -67,6 +67,8 @@ static unsigned zork3_puzzle_actions(unsigned id, unsigned room, Action list[MAX
     if (id == ZORK3_RED_BEAM_OF_LIGHT) STORY_ADD(TARGET("Break with...", "break", "with"));
     if (id == ZORK3_GOLDEN_RING && held && z_parent(ZORK3_GOLD_MACHINE) == room)
         STORY_ADD(TARGET("Put under...", "put", "under"));
+    if ((id == ZORK3_CLIFF_220 && room == ZORK3_CLIFF_TOP) || (id == ZORK3_LEDGE && room == ZORK3_CLIFF_LEDGE))
+        STORY_ADD(OFFER("Throw over...", "throw", "over"));
     if (id == ZORK3_BRONZE_DOOR && !z_attr(id, ATTR_OPEN)) STORY_ADD(TARGET("Unlock with...", "unlock", "with"));
     return count;
 }
@@ -101,7 +103,8 @@ static const Action master[] = {
     SENTENCE("Stay here", "master, stay"),
     SENTENCE("Open door", "master, open door"), SENTENCE("Close door", "master, close door"),
     SENTENCE("Push button", "master, push button"),
-    {"Turn dial...", "master, turn dial to", NULL, PICK_DIGIT}
+    {"Turn dial...", "master, turn dial to", NULL, PICK_DIGIT},
+    SENTENCE("Go to parapet", "master, go to parapet"), {"Take...", "master, take", NULL, PICK_TARGET}
 };
 
 static unsigned zork3_orders(const char *name, Action list[MAX_ACTIONS]) {
@@ -137,6 +140,7 @@ static const OwnReply zork3_own_replies[] = {
     {ZORK3_MANHOLE_COVER, "take", NULL},
     {ZORK3_TREE, "burn", "with"}, {ZORK3_ROPE_47, "burn", "with"},
     {ZORK3_CHEST, "tie", "to"},
+    {ZORK3_STEEL_DOOR, "close", NULL},
 };
 
 // The Royal Puzzle's ladder leads out only from the square under the opening,

@@ -84,6 +84,7 @@ int main(int argc, char **argv) {
     check_place_mat_actions();
     check_oak_door_key();
     check_cake_flask_reading();
+    check_once_typed_actions();
     check_bulk_story_commands();
     check_failed_story_turn_recovery();
     check_missing_object_replies();

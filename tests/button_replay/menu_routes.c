@@ -238,7 +238,7 @@ static bool row_fields(char *line, unsigned *room, unsigned *score, char **keys,
     return true;
 }
 
-// Zork I's route has two words only Enter command can say. The cyclops sleeps
+// Zork I's route has two spoken words, and this one speaks neither. The cyclops sleeps
 // after the lunch and a drink of water instead of fleeing from ULYSSES, which
 // leaves his strange passage shut, so the route walks home through the
 // grating. Closing the dam's gates after draining the reservoir quiets the

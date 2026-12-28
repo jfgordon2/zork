@@ -47,7 +47,7 @@ CONFIG_STAMP := build/.config
 STORY_DUMP_STAMP := build/story-dump/.stamp
 
 .DELETE_ON_ERROR:
-.PHONY: all test check-cartridge memory-audit test-tools test-transcripts test-buttons test-golden golden-update menu-routes test-button-screens test-action-profiles regen-action-profiles test-roms rom-budget FORCE clean distclean
+.PHONY: all test check-cartridge memory-audit test-tools test-transcripts test-buttons test-golden golden-update test-typed-only typed-only-update menu-routes test-button-screens test-action-profiles regen-action-profiles test-roms rom-budget FORCE clean distclean
 all: zork-trilogy.gba
 
 test: test-tools test-golden build/world-graph-test build/world-map-test build/visual-state-test build/transcript-codec-test build/story-test build/transcript-replay-test build/button-replay-test build/route-saves check-cartridge
@@ -91,6 +91,16 @@ menu-routes: build/button-replay-test
 golden-update: build/button-replay-test
 	@mkdir -p $(dir $(GOLDEN_TRACE))
 	build/button-replay-test --golden-trace $(GOLDEN_TRACE)
+
+# Every answer the stories give only to a typed command, against the reviewed
+# list: a clue or an outcome with no button fails here. Give it a menu action, or
+# run `make typed-only-update` and review the list's diff.
+TYPED_ONLY = tests/golden/typed-only.tsv
+test-typed-only: build/typed-only-sweep
+	$(PYTHON) tools/typed_only.py $< $(TYPED_ONLY) build
+
+typed-only-update: build/typed-only-sweep
+	$(PYTHON) tools/typed_only.py $< $(TYPED_ONLY) build --update
 
 test-action-profiles: build/transcript-replay-test
 	build/transcript-replay-test --dump-action-profiles build/action-profiles-check.tsv \
@@ -152,7 +162,8 @@ host_deps = $(HOST_CC) $(1) -MM -MP -MT $@ $(filter %.c,$(2)) | \
 	{ out = ""; for (i = 1; i <= NF; i++) if (!($$i in input)) out = out (out == "" ? "" : " ") $$i; print out }' > $@.deps
 HOST_DEPS = build/world-graph-test build/world-map-test build/visual-state-test \
             build/transcript-codec-test build/route-saves build/story-test \
-            build/transcript-replay-test build/trilogy-qa.o build/button-replay-test build/memory-audit
+            build/transcript-replay-test build/trilogy-qa.o build/button-replay-test build/typed-only-sweep \
+            build/memory-audit
 -include $(HOST_DEPS:=.deps)
 # A build with no list yet is rebuilt once, so its list exists from then on.
 $(foreach target,$(HOST_DEPS),$(if $(wildcard $(target).deps),,$(eval $(target): FORCE)))
@@ -211,6 +222,12 @@ build/transcript-replay-test: $(TRANSCRIPT_SUITES) tests/fixtures/zork1-winning-
 	$(HOST_CC) $(HOST_APP_FLAGS) $(TRANSCRIPT_SUITES) $(HOST_APP_SOURCES) \
 		build/trilogy-scenes-host.o build/trilogy-qa.o -o $@
 	$(call host_deps,-DVISUAL_QA -Isrc -Ibuild,$(TRANSCRIPT_SUITES) $(HOST_APP_SOURCES))
+
+TYPED_ONLY_SOURCES = tests/typed_only_sweep.c tests/transcript_replay/harness.c
+build/typed-only-sweep: $(TYPED_ONLY_SOURCES) $(HOST_APP_SOURCES) $(HOST_APP_INPUTS) | build
+	$(HOST_CC) $(HOST_APP_FLAGS) $(TYPED_ONLY_SOURCES) $(HOST_APP_SOURCES) \
+		build/trilogy-scenes-host.o build/trilogy-qa.o -o $@
+	$(call host_deps,-DVISUAL_QA -Isrc -Ibuild,$(TYPED_ONLY_SOURCES) $(HOST_APP_SOURCES))
 
 build/trilogy-qa.o: src/trilogy.c | build
 	$(HOST_CC) $(HOST_APP_FLAGS) -Dmain=trilogy_qa_main -c $< -o $@

@@ -143,15 +143,24 @@ TRILOGY_INTERNAL const RoomOption room_options[] = {
     {"Wait", EXPLORE, "wait"}, {"Look", EXPLORE, "look"}, {"Check health", EXPLORE, "diagnose"},
     {"Take all", EXPLORE, "take all"}, {"Drop all", EXPLORE, "drop all"},
     {"Pray", EXPLORE, "pray"}, {"Launch", EXPLORE, "launch"}, {"Dive", EXPLORE, "dive"},
-    {"Listen", EXPLORE, "listen"}
+    {"Listen", EXPLORE, "listen"}, {"Other actions...", OTHER_ACTIONS, NULL}
 };
 _Static_assert(sizeof room_options / sizeof room_options[0] == ROOM_OPTION_COUNT, "room_options count");
+
+// Commands that name nothing and mostly earn a joke, but stay within reach of
+// the menus. Jump is no joke on a cliff.
+TRILOGY_INTERNAL const OtherAction other_actions[] = {
+    {"Jump", "jump"}, {"Swim", "swim"}, {"Pray", "pray"}, {"Stay here", "stay"}, {"Yell", "yell"},
+    {"Curse", "curse"}, {"Mumble", "mumble"}, {"Chant", "chant"}, {"Make a wish", "wish"}, {"Repent", "repent"},
+    {"Say Xyzzy", "xyzzy"}, {"Say Zork", "zork"}, {"Say Frobozz", "frobozz"}, {"Launch", "launch"}
+};
+_Static_assert(sizeof other_actions / sizeof other_actions[0] == OTHER_ACTION_COUNT, "other_actions count");
 
 // Room actions lists an option only where it can do something. Take all needs
 // something in view to take and Drop all something carried. Pray, Launch and Dive
 // otherwise only give the story's stock reply, so they appear only where the
 // story moves the player: the altar, the river bank in the boat, and Zork III's
-// lake. Command words still offer all of them anywhere.
+// lake. Other actions and command words still offer them anywhere.
 static bool room_option_offered(unsigned option) {
     const char *command = room_options[option].command;
     if (!command) return true;
@@ -977,6 +986,7 @@ TRILOGY_INTERNAL unsigned list_count(void) {
             return count;
         }
         case ROOM_ACTIONS: return room_option_count();
+        case OTHER_ACTIONS: return OTHER_ACTION_COUNT;
         case PATHS: return path_count;
         case PAUSE: return PAUSE_OPTION_COUNT;
         case AUDIO_SETTINGS: return 2;
@@ -1127,6 +1137,7 @@ static void draw_drawer(void) {
             break;
         case SPEAK: title_text = "Speak"; break;
         case LEARNED_SPELLS: title_text = "Learned spells"; break;
+        case OTHER_ACTIONS: title_text = "Other actions"; break;
         case ROOM_ACTIONS: title_text = "Room actions"; break;
         case PATHS: title_text = "Paths"; break;
         case RETURN_CONFIRM: title_text = "Leave this game?"; break;
@@ -1177,6 +1188,7 @@ static void draw_drawer(void) {
                 if (item[0] >= 'a' && item[0] <= 'z') item[0] -= 'a' - 'A';
                 break;
             case ROOM_ACTIONS: name = room_options[room_option_at(i)].name; break;
+            case OTHER_ACTIONS: name = other_actions[i].name; break;
             case PATHS: name = path_name(path_options[i]); break;
             case RETURN_CONFIRM: name = return_options[i]; break;
             case DEAD_END_CONFIRM:
@@ -1535,7 +1547,9 @@ static void collect_second(Action action) {
             for (unsigned i = 0; i < here.nearby.count; i++) add_target(here.nearby.id[i]);
         return;
     }
-    if (action.kind == PICK_SELF) add_target(TARGET_SELF);
+    // Throwing something at yourself is a last resort, so it is listed last.
+    bool self_last = action.argument && text_equal(action.argument, "at");
+    if (action.kind == PICK_SELF && !self_last) add_target(TARGET_SELF);
     bool tools_first = action.argument && text_equal(action.argument, "with");
     const Targets *first = tools_first ? &carried : &here.nearby;
     const Targets *last = tools_first ? &here.nearby : &carried;
@@ -1555,6 +1569,7 @@ static void collect_second(Action action) {
     for (unsigned rank = 0; rank < 3; rank++)
         for (unsigned i = 0; i < count; i++)
             if (target_rank(action, found[i]) == rank) second.id[second.count++] = found[i];
+    if (action.kind == PICK_SELF && self_last) add_target(TARGET_SELF);
 }
 
 static void open_categories(void) {
@@ -1719,6 +1734,7 @@ TRILOGY_INTERNAL void back_out(void) {
         case SECOND_OBJECT:
         case HEADING: return_to(argument_origin); break;
         case SPEAK:
+        case OTHER_ACTIONS:
         case PATHS:
         case NEARBY: return_to(room_menu_origin); break;
         case LEARNED_SPELLS:
@@ -1960,6 +1976,7 @@ static InputFeedback list_choose(void) {
             else open_room_menu(option->destination);
         }
             break;
+        case OTHER_ACTIONS: send_command(other_actions[nav.selected].command); break;
         case SPEAK:
             if (nav.selected == sizeof(speech_options) / sizeof(speech_options[0])) open_menu(LEARNED_SPELLS);
             else if (speech_options[nav.selected].command) send_command(speech_options[nav.selected].command);
@@ -2033,6 +2050,19 @@ static InputFeedback explore_feedback(uint16_t pressed) {
     return INPUT_DEFAULT;
 }
 
+// The command a spoken phrase sends. The Cyclops hears his father's enemy only
+// when the name is the whole command. Until the black book gives the name away,
+// saying it gets the story's usual reply.
+TRILOGY_INTERNAL bool spoken_command(WordMode mode, const char *phrase, char line[COMMAND_SIZE]) {
+    const ChapterRules *rules = &chapter_rules[here.chapter];
+    bool enemy = text_equal(phrase, "odysseus") || text_equal(phrase, "ulysses");
+    if (enemy && mode != WORDS_GREET && !(rules->word_hidden && rules->word_hidden(phrase))) {
+        line[0] = 0;
+        return append_text(line, COMMAND_SIZE, phrase);
+    }
+    return speech_command(mode, phrase, line);
+}
+
 static InputFeedback keyboard_feedback(uint16_t pressed) {
     switch (keyboard_press(&keyboard, pressed)) {
         case KEYBOARD_BACK: return_to(speech_origin); return INPUT_BACK;
@@ -2040,7 +2070,7 @@ static InputFeedback keyboard_feedback(uint16_t pressed) {
             char phrase[COMMAND_SIZE], line[COMMAND_SIZE];
             keyboard_phrase(&keyboard, phrase);
             if (keyboard.speaking) {
-                if (speech_command(keyboard.mode, phrase, line)) send_command(line);
+                if (spoken_command(keyboard.mode, phrase, line)) send_command(line);
             } else if (text_equal(phrase, "save") && save_needs_confirming()) confirm_save();
             else send_command(keyboard.text);
             return INPUT_DEFAULT;
