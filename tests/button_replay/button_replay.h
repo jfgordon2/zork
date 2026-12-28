@@ -133,6 +133,7 @@ void check_maintenance_flood_guidance(void);
 void check_underwater_route_guidance(void);
 void check_route_hazard_restrictions(void);
 void check_scene_transitions(void);
+void check_moving_art(void);
 void check_safe_blast(void);
 void check_collapse_guidance_and_banker_escort(void);
 void check_guardian_route_guidance(void);

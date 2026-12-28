@@ -205,8 +205,24 @@ static void draw_thief_gear(ScenePoint at, const Targets *targets, unsigned focu
                              (ScenePoint){at.x + 13, at.y - 20}, 8, 9, focused == ZORK1_EGG);
 }
 
+// Water running through the open sluice gates, and over Aragain Falls.
+static void draw_moving_water(const Color *background) {
+    enum { STEPS = 8, WATER_SHIFT = 2 };
+    static const SceneFilm *const sluices[STEPS] = {
+        &ArtDamSluicesFlow0, &ArtDamSluicesFlow1, &ArtDamSluicesFlow2, &ArtDamSluicesFlow3,
+        &ArtDamSluicesFlow4, &ArtDamSluicesFlow5, &ArtDamSluicesFlow6, &ArtDamSluicesFlow7,
+    };
+    static const SceneFilm *const falls[STEPS] = {
+        &ArtFallsWaterFlow0, &ArtFallsWaterFlow1, &ArtFallsWaterFlow2, &ArtFallsWaterFlow3,
+        &ArtFallsWaterFlow4, &ArtFallsWaterFlow5, &ArtFallsWaterFlow6, &ArtFallsWaterFlow7,
+    };
+    const SceneFilm *const *water = background == art_z1_dam_open ? sluices :
+        background == art_aragain_falls || background == art_z1_falls_solid ? falls : NULL;
+    if (water) draw_scene_film(water[scene_loop_step(WATER_SHIFT) % STEPS], 16);
+}
+
 static bool zork1_scenery(unsigned room, const Color *background, const Targets *targets, unsigned focused) {
-    (void)background;
+    draw_moving_water(background);
     if (room == ZORK1_CELLAR) draw_cellar_chute(focused);
     if (room == ZORK1_TORCH_ROOM && z_global(ZORK1_DOME_ROPE_TIED)) draw_scene_film(&ArtTorchRoomRopeTied, 16);
     if (room == ZORK1_GRATING_CLEARING || room == ZORK1_GRATING_ROOM) draw_grating(room, targets, focused);

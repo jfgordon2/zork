@@ -12,7 +12,7 @@ static const Color oak_plate_pixels[] = {
     0x0000, 0x9ce8, 0xa109, 0x9ce8, 0x0000,
     0x0000, 0x0000, 0x98c7, 0x0000, 0x0000,
 };
-static const SceneSprite oak_plate = {5, 9, oak_plate_pixels};
+static const SceneSprite oak_plate = {5, 9, oak_plate_pixels, NULL};
 static const Color oak_lid_pixels[] = {
     0x8c63, 0x9ce8, 0x9ce8, 0x9ce8, 0x8c63,
     0x98c6, 0x9ce8, 0xa108, 0x9ce8, 0x98c7,
@@ -24,7 +24,7 @@ static const Color oak_lid_pixels[] = {
     0x0000, 0x9ce8, 0x9ce8, 0x9ce8, 0x0000,
     0x0000, 0x0000, 0xa108, 0x0000, 0x0000,
 };
-static const SceneSprite oak_lid = {5, 9, oak_lid_pixels};
+static const SceneSprite oak_lid = {5, 9, oak_lid_pixels, NULL};
 static const Color oak_lid_up_pixels[] = {
     0x0000, 0x0000, 0xa108, 0x0000, 0x0000,
     0x0000, 0x9ce8, 0x9ce8, 0x9ce8, 0x0000,
@@ -36,5 +36,5 @@ static const Color oak_lid_up_pixels[] = {
     0x98c6, 0x9ce8, 0xa108, 0x9ce8, 0x98c7,
     0x8c63, 0x9ce8, 0x9ce8, 0x9ce8, 0x8c63,
 };
-static const SceneSprite oak_lid_up = {5, 9, oak_lid_up_pixels};
+static const SceneSprite oak_lid_up = {5, 9, oak_lid_up_pixels, NULL};
 #endif

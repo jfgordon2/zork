@@ -9,9 +9,13 @@
 // The drawing kit that room_visuals.c shares with each story's room art
 // (story/zorkN/room_art.c), and the hooks a story fills in to add to a scene.
 
-typedef struct {
+enum { SPRITE_LOOP = 4 }; // steps in a moving sprite's loop, counting its own pose
+
+typedef struct SceneSprite {
     uint8_t width, height;
     const Color *pixels; // The high bit marks an opaque pixel.
+    // The other steps of a flame's loop, SPRITE_LOOP - 1 of them; NULL when it is still.
+    const struct SceneSprite *const *loop;
 } SceneSprite;
 
 // A layer drawn at one fixed place in a scene: a rope, a chain, a light.
@@ -244,6 +248,10 @@ void draw_scene_focus_box(void);
 bool room_art_measuring(void);
 // The animation clock: frames drawn, and the Zork II finale's stage and age.
 unsigned room_art_frame(void);
+// The step a loop in this scene has reached, for art that moves for as long as
+// it is on screen. Each step lasts 1 << shift frames. Calling it is what keeps
+// the scene redrawing, so call it only when drawing the art that moves.
+unsigned scene_loop_step(unsigned shift);
 unsigned room_art_finale_age(void);
 unsigned room_art_finale_stage(void);
 

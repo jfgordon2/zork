@@ -687,6 +687,99 @@ static void require_scene(const Color *art, const Color *restored, const char *m
     require(story_scene(here.chapter, here.room_name) == restored, message);
 }
 
+// Watches the room for whole turns of every loop, and requires it to show this
+// many different pictures and to redraw this often. A still room never redraws.
+static void require_motion(unsigned pictures, unsigned redraws, const char *message) {
+    enum { FRAMES = 192, PICTURE_LIMIT = 16 };
+    uint32_t seen[PICTURE_LIMIT];
+    unsigned count = 0, drawn = 0;
+    // The first pass only notices that the room is new.
+    for (unsigned i = 0; i < FRAMES; i++) room_visuals_animate(here.chapter, here.room_object, scene_animation_stage());
+    rendered_box_object = 0;
+    render();
+    unsigned box_object = rendered_box_object, box_at = rendered_box_position;
+    unsigned box_width = rendered_box_width, box_height = rendered_box_height;
+    for (unsigned i = 0; i < FRAMES; i++) {
+        if (!room_visuals_animate(here.chapter, here.room_object, scene_animation_stage())) continue;
+        drawn++;
+        render();
+        require(rendered_box_object == box_object && rendered_box_position == box_at &&
+                rendered_box_width == box_width && rendered_box_height == box_height,
+                "a focus box moved with the art");
+        uint32_t picture = FNV_OFFSET;
+        for (int y = 15; y < 91; y++) for (int x = 0; x < SCREEN_W; x++) {
+            Color color = visual_qa_pixel(x, y);
+            picture = fnv1a(picture, &color, sizeof(color));
+        }
+        unsigned known = 0;
+        while (known < count && seen[known] != picture) known++;
+        if (known == count && count < PICTURE_LIMIT) seen[count++] = picture;
+    }
+    require(count == pictures && drawn == redraws, message);
+}
+
+static void focus_object(unsigned object) {
+    for (unsigned i = 0; i <= here.nearby.count; i++) {
+        if (focus < here.nearby.count && here.nearby.id[focus] == object) return;
+        tap_button('r');
+    }
+    require(false, "could not focus the object");
+}
+
+void check_moving_art(void) {
+    enum { WATER = 192 / 4, FLAME = 192 / 8 };
+    fixture = "sluices and falls";
+    restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/dam-sluice-open.sav");
+    require(story_scene(0, here.room_name) == art_z1_dam_open, "the sluices were not running");
+    require_motion(8, WATER, "the open sluices do not run");
+    stage_global(ZORK1_SLUICES_OPEN, 0);
+    require_motion(0, 0, "the closed sluices still run");
+    stage_global(ZORK1_SLUICES_OPEN, 1);
+    stage_global(ZORK1_RESERVOIR_DRAINED, 1);
+    require_motion(0, 0, "the drained reservoir still runs through the sluices");
+    restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/route-47-lit.sav");
+    for (unsigned solid = 0; solid < 2; solid++) {
+        stage_global(ZORK1_RAINBOW_SOLID, solid);
+        require_motion(8, WATER, "Aragain Falls does not run");
+    }
+
+    fixture = "torch and candle flames";
+    restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/route-18-lit.sav");
+    focus_object(ZORK1_TORCH);
+    require_motion(4, FLAME, "the torch's flame is still");
+    send_command("take torch"); finish_turn();
+    require(z_parent(ZORK1_TORCH) == chapters[0].player, "could not take the torch");
+    require_motion(0, 0, "the Torch Room moved without the torch");
+    restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/ritual-altar.sav");
+    focus_object(ZORK1_CANDLES);
+    require_motion(4, FLAME, "the candles' flames are still");
+    send_command("blow out candles"); finish_turn();
+    require(!z_attr(ZORK1_CANDLES, ATTR_LIT), "could not put out the candles");
+    require_motion(0, 0, "the unlit candles moved");
+    replay_route_commands(2, "tests/fixtures/zork3-button-route.tsv", 124, "take torch", 1);
+    require_motion(4, FLAME, "the Scenic Vista's torch is still");
+
+    fixture = "balloon burner";
+#define BALLOON "qa/mgba-room-gallery/route-data/zork-ii-art/re-audit/balloon-"
+    restore_checkpoint(1, BALLOON "air.sav");
+    require_motion(4, FLAME, "the burner is still from the basket");
+    restore_checkpoint(1, BALLOON "inflated-outside.sav");
+    require_motion(4, FLAME, "the burner is still from outside");
+    restore_checkpoint(1, BALLOON "unlit.sav");
+    require_motion(0, 0, "the unlit burner moved");
+#undef BALLOON
+
+    fixture = "still scenes";
+    restore_checkpoint(1, "qa/mgba-room-gallery/checkpoints/zork-2-room-185.sav");
+    for (unsigned glow = 0; glow < 5; glow++) {
+        // Its brightness is the puzzle's clue, so nothing may vary it.
+        stage_global(ZORK2_DIAMOND_GLOW, (uint16_t)glow);
+        require_motion(0, 0, "the diamond window's light varied");
+    }
+    restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/route-181-lit.sav");
+    require_motion(0, 0, "the Flathead Ocean moved");
+}
+
 void check_scene_transitions(void) {
     fixture = "Solid rainbow from both banks";
     restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/rainbow-immaterial.sav");

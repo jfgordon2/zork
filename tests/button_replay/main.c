@@ -63,6 +63,7 @@ int main(int argc, char **argv) {
     check_underwater_route_guidance();
     check_route_hazard_restrictions();
     check_scene_transitions();
+    check_moving_art();
     check_safe_blast();
     check_collapse_guidance_and_banker_escort();
     check_guardian_revival();

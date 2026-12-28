@@ -28,7 +28,7 @@ def write_sprite_header():
         for i in range(0, len(values), image.width):
             lines.append("    " + ", ".join(f"0x{v:04x}" for v in values[i:i + image.width]) + ",")
         lines.append("};")
-        lines.append(f"static const SceneSprite oak_{name} = {{{image.width}, {image.height}, oak_{name}_pixels}};")
+        lines.append(f"static const SceneSprite oak_{name} = {{{image.width}, {image.height}, oak_{name}_pixels, NULL}};")
     lines.append("#endif")
     Path("src/story/zork2/oak_lock_art.h").write_text("\n".join(lines) + "\n")
 

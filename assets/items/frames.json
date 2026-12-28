@@ -418,13 +418,10 @@
   },
   "torch": {
     "cells": [
-      {
-        "pose": "Flame",
-        "x": 0,
-        "y": 0,
-        "width": 14,
-        "height": 13
-      }
+      {"pose": "Flame", "x": 0, "y": 0, "width": 14, "height": 13, "loop": ["Flame1", "Flame2", "Flame3"]},
+      {"pose": "Flame1", "x": 16, "y": 0, "width": 14, "height": 13, "trim": false},
+      {"pose": "Flame2", "x": 32, "y": 0, "width": 14, "height": 14, "trim": false},
+      {"pose": "Flame3", "x": 48, "y": 0, "width": 14, "height": 13, "trim": false}
     ]
   },
   "sword_rock": {
@@ -623,20 +620,11 @@
   },
   "candles": {
     "cells": [
-      {
-        "pose": "Off",
-        "x": 0,
-        "y": 3,
-        "width": 12,
-        "height": 14
-      },
-      {
-        "pose": "On",
-        "x": 14,
-        "y": 0,
-        "width": 12,
-        "height": 17
-      }
+      {"pose": "Off", "x": 0, "y": 3, "width": 12, "height": 14},
+      {"pose": "On", "x": 14, "y": 0, "width": 12, "height": 17, "loop": ["On1", "On2", "On3"]},
+      {"pose": "On1", "x": 28, "y": 0, "width": 12, "height": 17, "trim": false},
+      {"pose": "On2", "x": 42, "y": 0, "width": 12, "height": 17, "trim": false},
+      {"pose": "On3", "x": 56, "y": 0, "width": 12, "height": 17, "trim": false}
     ]
   },
   "bell_hot": {
@@ -1441,7 +1429,10 @@
   },
   "vista_torch": {
     "cells": [
-      {"pose": "Mounted", "x": 0, "y": 0, "width": 7, "height": 19}
+      {"pose": "Mounted", "x": 0, "y": 0, "width": 7, "height": 19, "loop": ["Mounted1", "Mounted2", "Mounted3"]},
+      {"pose": "Mounted1", "x": 9, "y": 0, "width": 7, "height": 19, "trim": false},
+      {"pose": "Mounted2", "x": 18, "y": 0, "width": 7, "height": 20, "trim": false},
+      {"pose": "Mounted3", "x": 27, "y": 0, "width": 7, "height": 19, "trim": false}
     ]
   },
   "vista_indicator": {
@@ -1532,7 +1523,13 @@
   "balloon_flame": {
     "cells": [
       {"pose": "Pov", "x": 0, "y": 0, "width": 36, "height": 35, "screen": [156, 42], "soft": true},
-      {"pose": "Vehicle", "x": 38, "y": 0, "width": 18, "height": 19, "screen": [101, 63], "soft": true}
+      {"pose": "Vehicle", "x": 38, "y": 0, "width": 18, "height": 19, "screen": [101, 63], "soft": true},
+      {"pose": "Pov1", "x": 58, "y": 0, "width": 36, "height": 35, "soft": true, "screen": [156, 42]},
+      {"pose": "Pov2", "x": 96, "y": 0, "width": 36, "height": 35, "soft": true, "screen": [156, 42]},
+      {"pose": "Pov3", "x": 134, "y": 0, "width": 36, "height": 35, "soft": true, "screen": [156, 42]},
+      {"pose": "Vehicle1", "x": 172, "y": 0, "width": 18, "height": 19, "soft": true, "screen": [101, 63]},
+      {"pose": "Vehicle2", "x": 192, "y": 0, "width": 18, "height": 19, "soft": true, "screen": [101, 63]},
+      {"pose": "Vehicle3", "x": 212, "y": 0, "width": 18, "height": 19, "soft": true, "screen": [101, 63]}
     ]
   },
   "balloon_shrouds": {
@@ -1754,6 +1751,30 @@
     "cells": [
       {"pose": "Pov", "x": 0, "y": 0, "width": 100, "height": 6, "screen": [70, 84]},
       {"pose": "Hung", "x": 102, "y": 0, "width": 14, "height": 3, "screen": [75, 55]}
+    ]
+  },
+  "dam_sluices": {
+    "cells": [
+      {"pose": "Flow0", "x": 0, "y": 0, "width": 90, "height": 23, "screen": [139, 26]},
+      {"pose": "Flow1", "x": 90, "y": 0, "width": 90, "height": 23, "screen": [139, 26]},
+      {"pose": "Flow2", "x": 180, "y": 0, "width": 90, "height": 23, "screen": [139, 26]},
+      {"pose": "Flow3", "x": 270, "y": 0, "width": 90, "height": 23, "screen": [139, 26]},
+      {"pose": "Flow4", "x": 360, "y": 0, "width": 90, "height": 23, "screen": [139, 26]},
+      {"pose": "Flow5", "x": 450, "y": 0, "width": 90, "height": 23, "screen": [139, 26]},
+      {"pose": "Flow6", "x": 540, "y": 0, "width": 90, "height": 23, "screen": [139, 26]},
+      {"pose": "Flow7", "x": 630, "y": 0, "width": 90, "height": 23, "screen": [139, 26]}
+    ]
+  },
+  "falls_water": {
+    "cells": [
+      {"pose": "Flow0", "x": 0, "y": 0, "width": 39, "height": 54, "screen": [0, 31]},
+      {"pose": "Flow1", "x": 39, "y": 0, "width": 39, "height": 54, "screen": [0, 31]},
+      {"pose": "Flow2", "x": 78, "y": 0, "width": 39, "height": 54, "screen": [0, 31]},
+      {"pose": "Flow3", "x": 117, "y": 0, "width": 39, "height": 54, "screen": [0, 31]},
+      {"pose": "Flow4", "x": 156, "y": 0, "width": 39, "height": 54, "screen": [0, 31]},
+      {"pose": "Flow5", "x": 195, "y": 0, "width": 39, "height": 54, "screen": [0, 31]},
+      {"pose": "Flow6", "x": 234, "y": 0, "width": 39, "height": 54, "screen": [0, 31]},
+      {"pose": "Flow7", "x": 273, "y": 0, "width": 39, "height": 54, "screen": [0, 31]}
     ]
   }
 }

@@ -216,8 +216,15 @@ static void draw_zork2_balloon(unsigned room, const Color *background, const Tar
         draw_contents_sprite(ZORK2_NEWSPAPER, paper, (ScenePoint){burner_x, burner_y},
                              aboard ? 15 : 8, aboard ? 18 : 9, focused == ZORK2_NEWSPAPER);
         if (z_attr(ZORK2_NEWSPAPER, ATTR_LIT)) {
-            SceneFilm flame = aboard ? ArtBalloonFlamePov :
-                              film_beside(&ArtBalloonFlameVehicle, burner_x - 109, burner_y - 81);
+            enum { STEPS = 4, FLAME_SHIFT = 3 };
+            static const SceneFilm *const near[STEPS] = {
+                &ArtBalloonFlamePov, &ArtBalloonFlamePov1, &ArtBalloonFlamePov2, &ArtBalloonFlamePov3,
+            };
+            static const SceneFilm *const far[STEPS] = {
+                &ArtBalloonFlameVehicle, &ArtBalloonFlameVehicle1, &ArtBalloonFlameVehicle2, &ArtBalloonFlameVehicle3,
+            };
+            unsigned step = scene_loop_step(FLAME_SHIFT) % STEPS;
+            SceneFilm flame = aboard ? *near[step] : film_beside(far[step], burner_x - 109, burner_y - 81);
             draw_scene_film(&flame, 16);
         }
     }
