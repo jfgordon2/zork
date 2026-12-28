@@ -98,7 +98,7 @@ static void check_hint_section(unsigned *topics, unsigned *clues, unsigned *long
 
 void check_full_hint_guides(void) {
     static const unsigned expected_topics[] = {96, 104, 91};
-    static const unsigned expected_clues[] = {259, 284, 253};
+    static const unsigned expected_clues[] = {259, 286, 253};
     fixture = "Trilogy InvisiClues guide";
     fixture_line = 0;
     for (unsigned game = 0; game < CHAPTERS; game++) {

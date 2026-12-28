@@ -321,6 +321,18 @@
         "replaces": true
       },
       {
+        "question": "What do the cakes do?",
+        "clue": 1,
+        "shows": "Reading them",
+        "text": "The green cake's icing says \"Eat Me.\" The writing on the other three is too small to read, but the flask in the Pool Room magnifies it. Read each cake through the flask before you eat or throw it."
+      },
+      {
+        "question": "Can the writing on the cakes be read?",
+        "clue": 3,
+        "shows": "through the flask",
+        "text": "Take the flask, then choose Read through... on a cake and pick the flask, or Read through... on the flask and pick a cake."
+      },
+      {
         "question": "How do I cast a spell?",
         "clue": 2,
         "shows": "FLOAT",

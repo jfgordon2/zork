@@ -78,6 +78,13 @@ static unsigned zork2_puzzle_actions(unsigned id, Action list[MAX_ACTIONS], unsi
     // Water is held in the teapot or another vessel.
     if (id == ZORK2_WATER_186 && (held || z_parent(z_parent(id)) == chapters[1].player))
         STORY_ADD(TARGET("Pour in...", "pour", "in"));
+    // The flask's glass magnifies the tiny icing on the other cakes; the green
+    // cake's "Eat Me" reads without it. The flask itself can be held up to
+    // anything in view.
+    if (z_parent(ZORK2_FLASK) == chapters[1].player) {
+        if (zork2_cake(id) && id != ZORK2_GREEN_CAKE) STORY_ADD(TARGET("Read through...", "read", "through"));
+        if (id == ZORK2_FLASK) STORY_ADD(OFFER("Read through...", "read", "through"));
+    }
     if (!held) return count;
     if (id == ZORK2_WAND) STORY_ADD(TARGET("Wave at...", "wave", "at"));
     if (id == ZORK2_GRUE_REPELLENT) STORY_ADD(SELF("Spray on...", "spray", "on"));
@@ -157,6 +164,7 @@ static const NounAlias zork2_nouns[] = {
     {"enormous menhir", "menhir"},
     {"cake frosted with green letters", "green cake"}, {"cake frosted with blue letters", "blue cake"},
     {"cake frosted with orange letters", "orange cake"}, {"cake frosted with red letters", "red cake"},
+    {"stoppered glass flask filled with liquid", "flask"},
     {"red crystal sphere", "red sphere"}, {"blue crystal sphere", "blue sphere"},
     {"clear crystal sphere", "clear sphere"}, {"black crystal sphere", "black sphere"},
     {"door made of oak", "door"}, {"door partly covered in cobwebs", "door"},

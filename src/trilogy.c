@@ -1530,6 +1530,9 @@ static void collect_second(Action action) {
     second.count = 0;
     if (action.kind == PICK_ITEM) {
         for (unsigned i = 0; i < carried.count; i++) add_target(carried.id[i]);
+        // A lens reads anything in view as well as what is held.
+        if (action.argument && text_equal(action.argument, "through"))
+            for (unsigned i = 0; i < here.nearby.count; i++) add_target(here.nearby.id[i]);
         return;
     }
     if (action.kind == PICK_SELF) add_target(TARGET_SELF);
