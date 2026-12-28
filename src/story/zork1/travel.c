@@ -213,8 +213,8 @@ static bool zork1_refusal_worth_reading(unsigned room, unsigned direction) {
 static const char *zork1_path_restriction(unsigned room, unsigned direction, unsigned fixed) {
     if (direction == PATH_COMMAND)
         return !zork1_launch_destination(room) || boat_occupied_at(room) ? NULL : boat_needed(room);
-    if (dome_descent(0, room, direction) && !z_global(ZORK1_DOME_ROPE_TIED))
-        return dome_rope_available(0) ? "Tie rope" : "Need rope";
+    // Paths names the drop, not the rope that solves it.
+    if (dome_descent(0, room, direction) && !z_global(ZORK1_DOME_ROPE_TIED)) return "Long drop";
     if (altar_descent(0, room, direction) && z_parent(ZORK1_COFFIN) == chapters[0].player)
         return "Drop coffin";
     if (white_cliffs_footpath_destination(room, direction))

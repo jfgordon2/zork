@@ -54,11 +54,8 @@ static const char *zork2_movement_cue(unsigned room, unsigned direction, bool da
 }
 
 static const char *zork2_hazard(unsigned room, unsigned *escape) {
-    if (room == ZORK2_GAS_CAGE) {
-        unsigned robot_room = z_parent(ZORK2_ROBOT);
-        return robot_room == ZORK2_DINGY_CLOSET || robot_room == ZORK2_GAS_CAGE
-            ? "Gas - robot, lift cage" : "Poison gas";
-    }
+    // The warning names the danger only. How to get out is the cage's puzzle.
+    if (room == ZORK2_GAS_CAGE) return "Poison gas";
     // The burning black string only makes an explosive hazard in the brick.
     if (room != ZORK2_DUSTY_ROOM || z_parent(ZORK2_BLACK_STRING) != ZORK2_BRICK || !zork2_fuse_burning())
         return NULL;

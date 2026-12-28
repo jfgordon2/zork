@@ -497,7 +497,7 @@ zork2-button-route.tsv	43	robot, go East	187	45	2	2	3cdd2b6c	64a1152d	9a561918	b
 zork2-button-route.tsv	44	east	87	45	2	19	3e7efac4	6950cc78	e8ed1166	83a0fdf0	a8b66439
 zork2-button-route.tsv	45	robot, go South	87	45	2	19	3ce16d7e	239bb40f	46bbb1f4	2ee84aee	1dae369e
 zork2-button-route.tsv	46	south	54	45	2	19	e59c71de	2a2e2e4b	d1e3bccb	2de1df5e	e29d377f
-zork2-button-route.tsv	47	take red sphere	106	45	2	19	2c756f02	5fd14e71	78921b5d	7c7439e9	18335443
+zork2-button-route.tsv	47	take red sphere	106	45	2	19	2c756f02	5fd14e71	78921b5d	d140d933	18335443
 zork2-button-route.tsv	48	robot, lift cage	54	45	2	19	2d86ff1f	670a164a	ae0e4ef0	98d00cb9	e010b8ee
 zork2-button-route.tsv	49	take red sphere	54	65	2	19	e9574112	a100b53f	6e9d6dbd	e41c865d	bb0c4014
 zork2-button-route.tsv	50	look in red sphere	54	65	2	19	de066b74	cd520554	d09eea2e	4f740a15	478c7dae
@@ -1601,7 +1601,7 @@ zork2-alternate-button-route.tsv	44	robot, go East	187	45	2	2	3cdd2b6c	64a1152d	
 zork2-alternate-button-route.tsv	45	east	87	45	2	19	3e7efac4	6950cc78	e8ed1166	83a0fdf0	a8b66439
 zork2-alternate-button-route.tsv	46	robot, go South	87	45	2	19	3ce16d7e	239bb40f	46bbb1f4	2ee84aee	1dae369e
 zork2-alternate-button-route.tsv	47	south	54	45	2	19	e59c71de	2a2e2e4b	d1e3bccb	2de1df5e	e29d377f
-zork2-alternate-button-route.tsv	48	take red sphere	106	45	2	19	2c756f02	5fd14e71	78921b5d	7c7439e9	18335443
+zork2-alternate-button-route.tsv	48	take red sphere	106	45	2	19	2c756f02	5fd14e71	78921b5d	d140d933	18335443
 zork2-alternate-button-route.tsv	49	robot, lift cage	54	45	2	19	2d86ff1f	670a164a	ae0e4ef0	98d00cb9	e010b8ee
 zork2-alternate-button-route.tsv	50	take red sphere	54	65	2	19	e9574112	a100b53f	6e9d6dbd	e41c865d	bb0c4014
 zork2-alternate-button-route.tsv	51	look in red sphere	54	65	2	19	de066b74	cd520554	d09eea2e	4f740a15	478c7dae
