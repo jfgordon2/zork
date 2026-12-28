@@ -30,6 +30,9 @@ static int focus_box[4];
 static int focus_box_length;
 static unsigned current_focused;
 
+enum { FLAME_SHIFT = 3 };
+static unsigned loop_frames; // frames between the scene's quickest loop steps; 0 when nothing in it loops
+
 static bool focus_measured(void) {
     return measuring_focus && focus_box_pending;
 }
@@ -39,6 +42,7 @@ static bool focus_measured(void) {
 void begin_scene_focus(unsigned focused) {
     focus_box_pending = false;
     current_focused = focused;
+    if (!measuring_focus) loop_frames = 0;
 }
 
 void report_focused(unsigned object, int x, int y, int width, int height) {
@@ -118,6 +122,12 @@ unsigned room_art_finale_age(void) { return finale_age; }
 unsigned room_art_finale_stage(void) { return finale_stage; }
 bool room_art_measuring(void) { return measuring_focus; }
 
+unsigned scene_loop_step(unsigned shift) {
+    unsigned frames = 1u << shift;
+    if (!measuring_focus && (!loop_frames || frames < loop_frames)) loop_frames = frames;
+    return visual_frame >> shift;
+}
+
 bool room_visuals_animate(unsigned chapter, unsigned room, unsigned story_stage) {
     visual_frame++;
     bool changed = animation_room != room || finale_stage != story_stage;
@@ -126,8 +136,8 @@ bool room_visuals_animate(unsigned chapter, unsigned room, unsigned story_stage)
     unsigned previous_age = finale_age;
     if (finale_age < 64) finale_age++;
     const RoomArt *art = chapter_rules[chapter].art;
-    if (!art->animates) return false;
-    return changed || art->animates(room, story_stage, previous_age);
+    if (loop_frames && !(visual_frame & (loop_frames - 1))) return true;
+    return art->animates && (changed || art->animates(room, story_stage, previous_age));
 }
 
 bool in_scene(const Targets *targets, unsigned object) {
@@ -233,7 +243,11 @@ void draw_room_item(unsigned focused_object, const SceneSprite *art,
                     ItemBounds bounds, bool shadow, bool selected) {
     int x = bounds.x, y = bounds.y, width = bounds.width, height = bounds.height;
     if (shadow && width >= 10) ground_shadow(x + width / 8, y + height - 3, width * 3 / 4);
-    draw_masked_pixels(x, y, width, height, art->pixels, false);
+    unsigned step = art->loop ? scene_loop_step(FLAME_SHIFT) % SPRITE_LOOP : 0;
+    if (step) {
+        const SceneSprite *moved = art->loop[step - 1];
+        draw_masked_pixels(x, y + height - moved->height, moved->width, moved->height, moved->pixels, false);
+    } else draw_masked_pixels(x, y, width, height, art->pixels, false);
     if (selected) {
         report_focused(focused_object, x, y, width, height);
         corners(focused_object, x - 1, y - 1, width + 2, height + 2, 3);
@@ -319,7 +333,7 @@ void draw_contents_sprite(unsigned object, const SceneSprite *art, ScenePoint at
 // Host-test hooks: draw one opaque pixel through the content paths at a chosen
 // anchor so the replay tests can prove they clip instead of touching memory.
 static const Color qa_content_pixel = 0x8000u | RGB(255, 255, 255);
-static const SceneSprite qa_content_sprite = {1, 1, &qa_content_pixel};
+static const SceneSprite qa_content_sprite = {1, 1, &qa_content_pixel, NULL};
 void visual_qa_draw_contents_at(int x, int y) {
     draw_contents_sprite(0, &qa_content_sprite, (ScenePoint){(uint8_t)x, (uint8_t)y}, 5, 5, false);
 }
