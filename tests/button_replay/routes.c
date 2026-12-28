@@ -810,8 +810,9 @@ void check_moving_art(void) {
         require_motion(8, FLAME, "the fire is still through the arch");
     }
     restore_checkpoint(2, AUDIT "zork-iii-audit/route-81-lit.sav");
-    // Each glint has four strengths, and the crystals rest between them.
-    require_motion(GLINTS * 4 + 1, WATER, "the grotto does not sparkle one crystal at a time");
+    // Each glint has four strengths. Between them only the moss changes, and it
+    // is at one of four strengths each time.
+    require_motion(GLINTS * 4 + 4, WATER, "the grotto does not sparkle one crystal at a time");
 #undef AUDIT
 
     fixture = "leaking pipe";
@@ -831,14 +832,55 @@ void check_moving_art(void) {
     for (unsigned i = 0; i < 3; i++) {
         restore_checkpoint(1, dragons[i]);
         focus_object(ZORK2_DRAGON);
-        require_motion(4, FLAME, "the dragon's smoke is still");
+        // The Cool Room's mist, half as fast, moves behind the dragon.
+        bool misty = here.room_object == ZORK2_COOL_ROOM;
+        require_motion(misty ? 16 : 4, FLAME, "the dragon's smoke is still");
+        stage_object(ZORK2_DRAGON, 0);
+        require_motion(misty ? 8 : 0, misty ? CRACK : 0, "the room without the dragon is wrong");
     }
-    stage_object(ZORK2_DRAGON, 0);
-    require_motion(0, 0, "smoke rose without the dragon");
     restore_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-art/re-audit/ice-melted.sav");
     require_motion(8, CRACK, "the Ice Room's steam is still");
     restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/route-64-lit.sav");
     require_motion(8, CRACK, "the Foggy Room's fog is still");
+
+    fixture = "moss, mist, torchlight and menhir";
+#define ART2 "qa/mgba-room-gallery/route-data/zork-ii-art/re-audit/"
+#define ROOM2 "qa/mgba-room-gallery/route-data/zork-ii-finish/re-audit/route-"
+#define ROOM3 "qa/mgba-room-gallery/route-data/zork-iii-audit/route-"
+    enum { MOSS_LEVELS = 7, TORCH_LEVELS = 13, MENHIR_LEVELS = 3 };
+    static const char *const mossy[] = {
+        ROOM2 "183-lit.sav", ROOM2 "168-lit.sav", ROOM2 "157-lit.sav", ROOM2 "234-lit.sav", ROOM2 "218-lit.sav",
+    };
+    for (unsigned i = 0; i < sizeof(mossy) / sizeof(mossy[0]); i++) {
+        restore_checkpoint(1, mossy[i]);
+        require_motion(MOSS_LEVELS, FLAME, "the glowing moss is still");
+    }
+    // The Topiary's picture changes as its hedges close in.
+    stage_global(ZORK2_TOPIARY_MOVED, 1);
+    require(story_scene(1, here.room_name) == art_z2_topiary_moved, "the hedges had not moved");
+    require_motion(MOSS_LEVELS, FLAME, "the moss is still over the moved hedges");
+    stage_global(ZORK2_TOPIARY_CLOSING, 1);
+    require(story_scene(1, here.room_name) == art_z2_topiary_closing, "the hedges were not closing");
+    require_motion(MOSS_LEVELS, FLAME, "the moss is still over the closing hedges");
+    static const char *const ruined_wall[] = {ROOM3 "112-lit.sav", ROOM3 "109-lit.sav"};
+    for (unsigned i = 0; i < 2; i++) {
+        restore_checkpoint(2, ruined_wall[i]);
+        require_motion(8, CRACK, "the mist through the ruined wall is still");
+    }
+    restore_checkpoint(2, ROOM3 "172-lit.sav");
+    tap_button('r'); // clears "Game restored.", which covers the door
+    stage_attribute(ZORK3_ENGRAVINGS_SECRET_DOOR, ATTR_OPEN, false);
+    require_motion(0, 0, "torchlight showed through the closed secret door");
+    stage_attribute(ZORK3_ENGRAVINGS_SECRET_DOOR, ATTR_OPEN, true);
+    require_motion(TORCH_LEVELS, WATER, "the torchlight beyond the secret door is still");
+    restore_checkpoint(1, ART2 "menhir-before-float.sav");
+    require_motion(0, 0, "the menhir moved before it floated");
+    restore_checkpoint(1, ART2 "menhir-floated.sav");
+    focus_object(ZORK2_MENHIR_84);
+    require_motion(MENHIR_LEVELS, CRACK, "the floating menhir is still");
+#undef ART2
+#undef ROOM2
+#undef ROOM3
 
     fixture = "still scenes";
     restore_checkpoint(1, "qa/mgba-room-gallery/checkpoints/zork-2-room-185.sav");

@@ -2078,5 +2078,70 @@
       {"pose": "Step2", "x": 64, "y": 0, "width": 32, "height": 48, "soft": true, "screen": [88, 15]},
       {"pose": "Step3", "x": 96, "y": 0, "width": 32, "height": 48, "soft": true, "screen": [88, 15]}
     ]
+  },
+  "cool_mist": {
+    "cells": [
+      {"pose": "Tunnel0", "x": 0, "y": 0, "width": 44, "height": 47, "screen": [3, 19]},
+      {"pose": "Tunnel1", "x": 44, "y": 0, "width": 44, "height": 47, "screen": [3, 19]},
+      {"pose": "Tunnel2", "x": 88, "y": 0, "width": 44, "height": 47, "screen": [3, 19]},
+      {"pose": "Tunnel3", "x": 132, "y": 0, "width": 44, "height": 47, "screen": [3, 19]},
+      {"pose": "Tunnel4", "x": 176, "y": 0, "width": 44, "height": 47, "screen": [3, 19]},
+      {"pose": "Tunnel5", "x": 220, "y": 0, "width": 44, "height": 47, "screen": [3, 19]},
+      {"pose": "Tunnel6", "x": 264, "y": 0, "width": 44, "height": 47, "screen": [3, 19]},
+      {"pose": "Tunnel7", "x": 308, "y": 0, "width": 44, "height": 47, "screen": [3, 19]},
+      {"pose": "Left0", "x": 0, "y": 47, "width": 63, "height": 30, "screen": [47, 36]},
+      {"pose": "Left1", "x": 63, "y": 47, "width": 63, "height": 30, "screen": [47, 36]},
+      {"pose": "Left2", "x": 126, "y": 47, "width": 63, "height": 30, "screen": [47, 36]},
+      {"pose": "Left3", "x": 189, "y": 47, "width": 63, "height": 30, "screen": [47, 36]},
+      {"pose": "Left4", "x": 252, "y": 47, "width": 63, "height": 30, "screen": [47, 36]},
+      {"pose": "Left5", "x": 315, "y": 47, "width": 63, "height": 30, "screen": [47, 36]},
+      {"pose": "Left6", "x": 378, "y": 47, "width": 63, "height": 30, "screen": [47, 36]},
+      {"pose": "Left7", "x": 441, "y": 47, "width": 63, "height": 30, "screen": [47, 36]},
+      {"pose": "Right0", "x": 0, "y": 77, "width": 118, "height": 36, "screen": [110, 25]},
+      {"pose": "Right1", "x": 118, "y": 77, "width": 118, "height": 36, "screen": [110, 25]},
+      {"pose": "Right2", "x": 236, "y": 77, "width": 118, "height": 36, "screen": [110, 25]},
+      {"pose": "Right3", "x": 354, "y": 77, "width": 118, "height": 36, "screen": [110, 25]},
+      {"pose": "Right4", "x": 472, "y": 77, "width": 118, "height": 36, "screen": [110, 25]},
+      {"pose": "Right5", "x": 590, "y": 77, "width": 118, "height": 36, "screen": [110, 25]},
+      {"pose": "Right6", "x": 708, "y": 77, "width": 118, "height": 36, "screen": [110, 25]},
+      {"pose": "Right7", "x": 826, "y": 77, "width": 118, "height": 36, "screen": [110, 25]}
+    ]
+  },
+  "barren_mist": {
+    "cells": [
+      {"pose": "Glow0", "x": 0, "y": 0, "width": 49, "height": 21, "screen": [101, 42]},
+      {"pose": "Glow1", "x": 49, "y": 0, "width": 49, "height": 21, "screen": [101, 42]},
+      {"pose": "Glow2", "x": 98, "y": 0, "width": 49, "height": 21, "screen": [101, 42]},
+      {"pose": "Glow3", "x": 147, "y": 0, "width": 49, "height": 21, "screen": [101, 42]},
+      {"pose": "Glow4", "x": 196, "y": 0, "width": 49, "height": 21, "screen": [101, 42]},
+      {"pose": "Glow5", "x": 245, "y": 0, "width": 49, "height": 21, "screen": [101, 42]},
+      {"pose": "Glow6", "x": 294, "y": 0, "width": 49, "height": 21, "screen": [101, 42]},
+      {"pose": "Glow7", "x": 343, "y": 0, "width": 49, "height": 21, "screen": [101, 42]}
+    ]
+  },
+  "cliff_mist": {
+    "cells": [
+      {"pose": "Glow0", "x": 0, "y": 0, "width": 37, "height": 21, "screen": [89, 42]},
+      {"pose": "Glow1", "x": 37, "y": 0, "width": 37, "height": 21, "screen": [89, 42]},
+      {"pose": "Glow2", "x": 74, "y": 0, "width": 37, "height": 21, "screen": [89, 42]},
+      {"pose": "Glow3", "x": 111, "y": 0, "width": 37, "height": 21, "screen": [89, 42]},
+      {"pose": "Glow4", "x": 148, "y": 0, "width": 37, "height": 21, "screen": [89, 42]},
+      {"pose": "Glow5", "x": 185, "y": 0, "width": 37, "height": 21, "screen": [89, 42]},
+      {"pose": "Glow6", "x": 222, "y": 0, "width": 37, "height": 21, "screen": [89, 42]},
+      {"pose": "Glow7", "x": 259, "y": 0, "width": 37, "height": 21, "screen": [89, 42]}
+    ]
+  },
+  "room_glow": {
+    "cells": [
+      {"pose": "Cavern", "x": 0, "y": 0, "width": 236, "height": 76, "screen": [0, 15]},
+      {"pose": "Grotto", "x": 0, "y": 76, "width": 237, "height": 76, "screen": [3, 15]},
+      {"pose": "Tunnel", "x": 0, "y": 152, "width": 101, "height": 25, "screen": [72, 15]},
+      {"pose": "Topiary", "x": 0, "y": 177, "width": 177, "height": 12, "screen": [46, 15]},
+      {"pose": "TopiaryMoved", "x": 0, "y": 189, "width": 238, "height": 13, "screen": [1, 15]},
+      {"pose": "TopiaryClosing", "x": 0, "y": 202, "width": 237, "height": 13, "screen": [2, 15]},
+      {"pose": "Garden", "x": 0, "y": 215, "width": 233, "height": 17, "screen": [3, 15]},
+      {"pose": "GardenNorth", "x": 0, "y": 232, "width": 163, "height": 16, "screen": [17, 16]},
+      {"pose": "Torchlight", "x": 0, "y": 248, "width": 27, "height": 27, "screen": [113, 41]}
+    ]
   }
 }

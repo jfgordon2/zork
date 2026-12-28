@@ -16,8 +16,14 @@ Small loops for things the story describes as moving. Every loop runs on the clo
 | Glowing crack, Zork II | Always in the Dreary Room, brightening and dimming | `tools/build_glow_loops.py` |
 | Dragon's smoke, Zork II | The dragon is in the room, resting or standing | ImageGen frames |
 | Steam, Zork II | The Ice Room's glacier has melted | `tools/build_glow_loops.py` |
+| Mist, Zork II | Always in the Cool Room, out of its west tunnel | `tools/build_glow_loops.py` |
+| Glowing moss, Zork II | Always in the Great Cavern, Narrow Tunnel, Topiary (all three pictures), Formal Garden and North End of Garden | `tools/build_glow_loops.py` |
+| Floating menhir, Zork II | Once it has been floated, rising and sinking two pixels | The game moves its sprite |
 | Fire pit, Zork III | Always from the Parapet and the North Corridor | `tools/build_glow_loops.py` |
 | Fog, Zork III | Always in the Foggy Room, drifting slowly | `tools/build_glow_loops.py` |
+| Mist, Zork III | Always in the Barren Area and on the Cliff, through the gap in the ruined wall | `tools/build_glow_loops.py` |
+| Torchlight, Zork III | The Engravings Room's secret door is open | `tools/build_glow_loops.py` |
+| Glowing moss, Zork III | Always in the Crystal Grotto, behind the glints | `tools/build_glow_loops.py` |
 | Crystals, Zork III | One glint at a time in the Crystal Grotto | `tools/build_glow_loops.py` |
 
 - Each flame's first step is its original sprite. The other steps change only the flame's own pixels, and the item's focus box stays the same.
@@ -29,6 +35,9 @@ Small loops for things the story describes as moving. Every loop runs on the clo
 - The diamond window in the oddly angled rooms stays still. Its brightness is the puzzle's clue.
 - With the reservoir full and the gates closed, the story has water "pouring over the top" of the dam, and with the gates open it "rushes through" even when the reservoir is low. So the Dam Base is dry only when the reservoir is low and the gates are closed.
 - The splash's droplets are no longer in `maintenance_flood.png`, so the still flood and the moving splash don't show them twice.
+- The moss and torchlight are one picture each, at their brightest, which the game fades in and out over the scene.
+- The Shallow Ford has only "dim light" in the story and no moss in its picture, so it stays still.
+- The menhir's shadow stays on the floor, and its focus box covers the whole of its travel.
 - A flame scaled down inside a container or vehicle stays still.
 
 `check_moving_art` in `tests/button_replay/routes.c` covers each state.
@@ -58,3 +67,13 @@ Both are edits of the scene, enlarged with nearest neighbour. The Foggy Room (`z
 The dry Dam Base (`z1_dam_base_dry.png`) takes only the dam's face and waterline from the result. The rest is the original picture.
 
 > Edit image 1, a scene from a 16-bit adventure game enlarged 6x with nearest neighbour: the foot of a great stone dam beside a river. In it, water pours down the bays between the dam's piers and throws up white spray. Show the same dam with its gates shut. No water falls anywhere: each bay between the piers shows a dry, dark, mossy stone wall with old water stains, and the arches along the top stay as they are. Remove all the spray and mist at the dam's foot, and let the calm dark river meet the stone at a clean waterline with only a faint reflection. The river, near masonry, paving, small puddle, cliffs and trees stay as they are.
+
+## Secret door prompt
+
+The stairs beyond the Engravings Room's secret door (`engravings_open.png`) used to look as if they climbed. Only the inside of the doorway comes from the result.
+
+> Edit image 1, a scene from a 16-bit adventure game enlarged 6x with nearest neighbour (image 2 is the same scene at its real size, 240x76). It is a stone room whose carved north wall has a secret door standing open at the center. The story says: "Beyond the secret door are dark, forbidding stairs leading down to a passage below. Flickering torchlight illuminates the passage."
+>
+> The steps now painted in the doorway wrongly look as if they climb. Repaint only what is inside the doorway. The stairs drop away steeply right behind the threshold, so from this eye level no steps, treads or horizontal stripes are visible at all. Show the room's floor reaching the doorway and ending at a clean worn stone edge just inside it. Behind that edge is an open drop into darkness. Beyond the drop, show the passage's two side walls and its low stone ceiling slanting down and away from the viewer into the dark, so it clearly descends. A warm orange-amber torchlight rises from below: brightest low in the opening just above the floor's edge, touching the lower side walls and fading to deep shadow toward the top. No torch, flame or floor beyond the edge is visible. The light is modest and the passage feels dark and forbidding.
+>
+> Keep the exact framing, camera, architecture, colors, light and clustered 16-bit pixel art of image 1, on the same 6x pixel grid. Everything outside the doorway, and the doorway's own size, shape and position, must stay identical. No characters, items, new openings, railings, borders, labels or text.

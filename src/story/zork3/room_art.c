@@ -367,6 +367,28 @@ static void draw_z3_fog(void) {
     draw_scene_film(fog[scene_loop_step(FOG_SHIFT) % STEPS], 16);
 }
 
+// Thin mist through the gap in the ruined wall, seen from both sides.
+static void draw_z3_mist(const Color *background) {
+    enum { STEPS = 8, MIST_SHIFT = 4 };
+    static const SceneFilm *const barren[STEPS] = {
+        &ArtBarrenMistGlow0, &ArtBarrenMistGlow1, &ArtBarrenMistGlow2, &ArtBarrenMistGlow3,
+        &ArtBarrenMistGlow4, &ArtBarrenMistGlow5, &ArtBarrenMistGlow6, &ArtBarrenMistGlow7,
+    };
+    static const SceneFilm *const cliff[STEPS] = {
+        &ArtCliffMistGlow0, &ArtCliffMistGlow1, &ArtCliffMistGlow2, &ArtCliffMistGlow3,
+        &ArtCliffMistGlow4, &ArtCliffMistGlow5, &ArtCliffMistGlow6, &ArtCliffMistGlow7,
+    };
+    if (background == art_z3_barren_area) draw_scene_film(barren[scene_loop_step(MIST_SHIFT) % STEPS], 16);
+    if (background == art_cliff_top) draw_scene_film(cliff[scene_loop_step(MIST_SHIFT) % STEPS], 16);
+}
+
+// Torchlight from the passage below the secret door flickers on its walls.
+static void draw_z3_torchlight(void) {
+    enum { STEPS = 16, TORCH_SHIFT = 2 };
+    static const uint8_t brightness[STEPS] = {8, 13, 6, 14, 9, 3, 11, 5, 10, 15, 7, 12, 4, 9, 13, 6};
+    draw_scene_film(&ArtRoomGlowTorchlight, brightness[scene_loop_step(TORCH_SHIFT) % STEPS]);
+}
+
 // The Crystal Grotto's crystals sparkle one at a time, with a rest between.
 static void draw_z3_glints(void) {
     enum { STEPS = 32, GLINT_STEPS = 6, BRIGHT_STEPS = 4, GLINT_SHIFT = 2, REACH = 2 };
@@ -389,7 +411,12 @@ static void draw_z3_glints(void) {
 static bool zork3_scenery(unsigned room, const Color *background, const Targets *targets, unsigned focused) {
     draw_z3_fire(background);
     if (background == art_z3_foggy_room) draw_z3_fog();
-    if (room == ZORK3_CRYSTAL_GROTTO) draw_z3_glints();
+    draw_z3_mist(background);
+    if (background == art_engravings_open) draw_z3_torchlight();
+    if (room == ZORK3_CRYSTAL_GROTTO) {
+        draw_moss_glow(&ArtRoomGlowGrotto);
+        draw_z3_glints();
+    }
     if (room == ZORK3_PRISON_CELL && !room_art_measuring()) {
         // Use the same bronze panel as the other cell, with either wooden door state.
         for (int y = 15; y < 53; y++)

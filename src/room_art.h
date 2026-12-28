@@ -230,6 +230,8 @@ void draw_scaled_scene_sprite(const SceneSprite *art, int x, int y, int width, i
 void draw_scene_film(const SceneFilm *film, unsigned strength);
 // The layer moved by dx, dy to follow what it belongs to, cut off at the art band's top and bottom.
 SceneFilm film_beside(const SceneFilm *film, int dx, int dy);
+// Slowly brightens and dims glowing moss: moss is the scene's own, at its brightest.
+void draw_moss_glow(const SceneFilm *moss);
 // Draws a layer in front of the scene's items, which still show dimly through it.
 void draw_scene_film_over(const SceneFilm *film, const Color *background, unsigned strength);
 
