@@ -1812,5 +1812,123 @@
       {"pose": "Flow6", "x": 102, "y": 0, "width": 17, "height": 21, "screen": [187, 29]},
       {"pose": "Flow7", "x": 119, "y": 0, "width": 17, "height": 21, "screen": [187, 29]}
     ]
+  },
+  "bank_curtain": {
+    "cells": [
+      {"pose": "Glow0", "x": 0, "y": 0, "width": 84, "height": 39, "screen": [78, 26]},
+      {"pose": "Glow1", "x": 84, "y": 0, "width": 84, "height": 39, "screen": [78, 26]},
+      {"pose": "Glow2", "x": 168, "y": 0, "width": 84, "height": 39, "screen": [78, 26]},
+      {"pose": "Glow3", "x": 252, "y": 0, "width": 84, "height": 39, "screen": [78, 26]},
+      {"pose": "Glow4", "x": 336, "y": 0, "width": 84, "height": 39, "screen": [78, 26]},
+      {"pose": "Glow5", "x": 420, "y": 0, "width": 84, "height": 39, "screen": [78, 26]},
+      {"pose": "Glow6", "x": 504, "y": 0, "width": 84, "height": 39, "screen": [78, 26]},
+      {"pose": "Glow7", "x": 588, "y": 0, "width": 84, "height": 39, "screen": [78, 26]}
+    ]
+  },
+  "pool_leak": {
+    "cells": [
+      {"pose": "Glow0", "x": 0, "y": 0, "width": 76, "height": 65, "screen": [89, 15]},
+      {"pose": "Glow1", "x": 76, "y": 0, "width": 76, "height": 65, "screen": [89, 15]},
+      {"pose": "Glow2", "x": 152, "y": 0, "width": 76, "height": 65, "screen": [89, 15]},
+      {"pose": "Glow3", "x": 228, "y": 0, "width": 76, "height": 65, "screen": [89, 15]},
+      {"pose": "Glow4", "x": 304, "y": 0, "width": 76, "height": 65, "screen": [89, 15]},
+      {"pose": "Glow5", "x": 380, "y": 0, "width": 76, "height": 65, "screen": [89, 15]},
+      {"pose": "Glow6", "x": 456, "y": 0, "width": 76, "height": 65, "screen": [89, 15]},
+      {"pose": "Glow7", "x": 532, "y": 0, "width": 76, "height": 65, "screen": [89, 15]}
+    ]
+  },
+  "dry_pool_leak": {
+    "cells": [
+      {"pose": "Glow0", "x": 0, "y": 0, "width": 3, "height": 58, "screen": [126, 15]},
+      {"pose": "Glow1", "x": 3, "y": 0, "width": 3, "height": 58, "screen": [126, 15]},
+      {"pose": "Glow2", "x": 6, "y": 0, "width": 3, "height": 58, "screen": [126, 15]},
+      {"pose": "Glow3", "x": 9, "y": 0, "width": 3, "height": 58, "screen": [126, 15]},
+      {"pose": "Glow4", "x": 12, "y": 0, "width": 3, "height": 58, "screen": [126, 15]},
+      {"pose": "Glow5", "x": 15, "y": 0, "width": 3, "height": 58, "screen": [126, 15]},
+      {"pose": "Glow6", "x": 18, "y": 0, "width": 3, "height": 58, "screen": [126, 15]},
+      {"pose": "Glow7", "x": 21, "y": 0, "width": 3, "height": 58, "screen": [126, 15]}
+    ]
+  },
+  "parapet_fire": {
+    "cells": [
+      {"pose": "Pit0", "x": 0, "y": 0, "width": 238, "height": 44, "screen": [2, 15]},
+      {"pose": "Pit1", "x": 238, "y": 0, "width": 238, "height": 44, "screen": [2, 15]},
+      {"pose": "Pit2", "x": 476, "y": 0, "width": 238, "height": 44, "screen": [2, 15]},
+      {"pose": "Pit3", "x": 714, "y": 0, "width": 238, "height": 44, "screen": [2, 15]},
+      {"pose": "Pit4", "x": 952, "y": 0, "width": 238, "height": 44, "screen": [2, 15]},
+      {"pose": "Pit5", "x": 1190, "y": 0, "width": 238, "height": 44, "screen": [2, 15]},
+      {"pose": "Pit6", "x": 1428, "y": 0, "width": 238, "height": 44, "screen": [2, 15]},
+      {"pose": "Pit7", "x": 1666, "y": 0, "width": 238, "height": 44, "screen": [2, 15]},
+      {"pose": "Left0", "x": 0, "y": 44, "width": 68, "height": 17, "screen": [0, 66]},
+      {"pose": "Left1", "x": 68, "y": 44, "width": 68, "height": 17, "screen": [0, 66]},
+      {"pose": "Left2", "x": 136, "y": 44, "width": 68, "height": 17, "screen": [0, 66]},
+      {"pose": "Left3", "x": 204, "y": 44, "width": 68, "height": 17, "screen": [0, 66]},
+      {"pose": "Left4", "x": 272, "y": 44, "width": 68, "height": 17, "screen": [0, 66]},
+      {"pose": "Left5", "x": 340, "y": 44, "width": 68, "height": 17, "screen": [0, 66]},
+      {"pose": "Left6", "x": 408, "y": 44, "width": 68, "height": 17, "screen": [0, 66]},
+      {"pose": "Left7", "x": 476, "y": 44, "width": 68, "height": 17, "screen": [0, 66]},
+      {"pose": "Right0", "x": 0, "y": 61, "width": 65, "height": 17, "screen": [175, 66]},
+      {"pose": "Right1", "x": 65, "y": 61, "width": 65, "height": 17, "screen": [175, 66]},
+      {"pose": "Right2", "x": 130, "y": 61, "width": 65, "height": 17, "screen": [175, 66]},
+      {"pose": "Right3", "x": 195, "y": 61, "width": 65, "height": 17, "screen": [175, 66]},
+      {"pose": "Right4", "x": 260, "y": 61, "width": 65, "height": 17, "screen": [175, 66]},
+      {"pose": "Right5", "x": 325, "y": 61, "width": 65, "height": 17, "screen": [175, 66]},
+      {"pose": "Right6", "x": 390, "y": 61, "width": 65, "height": 17, "screen": [175, 66]},
+      {"pose": "Right7", "x": 455, "y": 61, "width": 65, "height": 17, "screen": [175, 66]}
+    ]
+  },
+  "marble_hall_fire": {
+    "cells": [
+      {"pose": "Glow0", "x": 0, "y": 0, "width": 102, "height": 39, "screen": [90, 17]},
+      {"pose": "Glow1", "x": 102, "y": 0, "width": 102, "height": 39, "screen": [90, 17]},
+      {"pose": "Glow2", "x": 204, "y": 0, "width": 102, "height": 39, "screen": [90, 17]},
+      {"pose": "Glow3", "x": 306, "y": 0, "width": 102, "height": 39, "screen": [90, 17]},
+      {"pose": "Glow4", "x": 408, "y": 0, "width": 102, "height": 39, "screen": [90, 17]},
+      {"pose": "Glow5", "x": 510, "y": 0, "width": 102, "height": 39, "screen": [90, 17]},
+      {"pose": "Glow6", "x": 612, "y": 0, "width": 102, "height": 39, "screen": [90, 17]},
+      {"pose": "Glow7", "x": 714, "y": 0, "width": 102, "height": 39, "screen": [90, 17]}
+    ]
+  },
+  "marble_open_fire": {
+    "cells": [
+      {"pose": "Glow0", "x": 0, "y": 0, "width": 102, "height": 40, "screen": [90, 16]},
+      {"pose": "Glow1", "x": 102, "y": 0, "width": 102, "height": 40, "screen": [90, 16]},
+      {"pose": "Glow2", "x": 204, "y": 0, "width": 102, "height": 40, "screen": [90, 16]},
+      {"pose": "Glow3", "x": 306, "y": 0, "width": 102, "height": 40, "screen": [90, 16]},
+      {"pose": "Glow4", "x": 408, "y": 0, "width": 102, "height": 40, "screen": [90, 16]},
+      {"pose": "Glow5", "x": 510, "y": 0, "width": 102, "height": 40, "screen": [90, 16]},
+      {"pose": "Glow6", "x": 612, "y": 0, "width": 102, "height": 40, "screen": [90, 16]},
+      {"pose": "Glow7", "x": 714, "y": 0, "width": 102, "height": 40, "screen": [90, 16]}
+    ]
+  },
+  "dreary_crack": {
+    "cells": [
+      {"pose": "Glow0", "x": 0, "y": 0, "width": 22, "height": 62, "screen": [188, 17]},
+      {"pose": "Glow1", "x": 22, "y": 0, "width": 22, "height": 62, "screen": [188, 17]},
+      {"pose": "Glow2", "x": 44, "y": 0, "width": 22, "height": 62, "screen": [188, 17]},
+      {"pose": "Glow3", "x": 66, "y": 0, "width": 22, "height": 62, "screen": [188, 17]},
+      {"pose": "Glow4", "x": 88, "y": 0, "width": 22, "height": 62, "screen": [188, 17]}
+    ]
+  },
+  "dreary_open_crack": {
+    "cells": [
+      {"pose": "Glow0", "x": 0, "y": 0, "width": 22, "height": 62, "screen": [188, 17]},
+      {"pose": "Glow1", "x": 22, "y": 0, "width": 22, "height": 62, "screen": [188, 17]},
+      {"pose": "Glow2", "x": 44, "y": 0, "width": 22, "height": 62, "screen": [188, 17]},
+      {"pose": "Glow3", "x": 66, "y": 0, "width": 22, "height": 62, "screen": [188, 17]},
+      {"pose": "Glow4", "x": 88, "y": 0, "width": 22, "height": 62, "screen": [188, 17]}
+    ]
+  },
+  "crystal_glint": {
+    "cells": [
+      {"pose": "Small0", "x": 0, "y": 0, "width": 5, "height": 5, "soft": true, "screen": [0, 15]},
+      {"pose": "Small1", "x": 5, "y": 0, "width": 5, "height": 5, "soft": true, "screen": [0, 15]},
+      {"pose": "Small2", "x": 10, "y": 0, "width": 5, "height": 5, "soft": true, "screen": [0, 15]},
+      {"pose": "Small3", "x": 15, "y": 0, "width": 5, "height": 5, "soft": true, "screen": [0, 15]},
+      {"pose": "Large0", "x": 20, "y": 0, "width": 5, "height": 5, "soft": true, "screen": [0, 15]},
+      {"pose": "Large1", "x": 25, "y": 0, "width": 5, "height": 5, "soft": true, "screen": [0, 15]},
+      {"pose": "Large2", "x": 30, "y": 0, "width": 5, "height": 5, "soft": true, "screen": [0, 15]},
+      {"pose": "Large3", "x": 35, "y": 0, "width": 5, "height": 5, "soft": true, "screen": [0, 15]}
+    ]
   }
 }
