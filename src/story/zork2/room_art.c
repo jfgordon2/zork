@@ -268,10 +268,10 @@ static void draw_z2_oak_door_hardware(unsigned room, const Targets *targets, uns
     draw_masked_pixels(x, y, oak_plate.width, oak_plate.height, oak_plate.pixels, !tiny);
     const SceneSprite *cover = lid_open ? &oak_lid_up : &oak_lid;
     draw_masked_pixels(x, lid_open ? y - 8 : y, cover->width, cover->height, cover->pixels, !tiny);
-    // The key stands out from the lock, in front of its plate.
-    if (!tiny && in_scene(targets, ZORK2_RUSTY_IRON_KEY) && z_parent(ZORK2_RUSTY_IRON_KEY) == ZORK2_KEYHOLE_108) {
+    // A key in this side's lock stands out from it, in front of its plate.
+    if (in_scene(targets, ZORK2_RUSTY_IRON_KEY) && z_parent(ZORK2_RUSTY_IRON_KEY) == keyhole) {
         const SceneSprite *key = &ArtRustyKeyInserted;
-        draw_room_item(ZORK2_RUSTY_IRON_KEY, key, item_bounds(key, (ScenePoint){102, 66}), false,
+        draw_room_item(ZORK2_RUSTY_IRON_KEY, key, item_bounds(key, (ScenePoint){x + 2, 66}), false,
                        focused == ZORK2_RUSTY_IRON_KEY);
     }
     if (focused == ZORK2_OAK_DOOR) {
@@ -629,6 +629,8 @@ static const ItemPlacement zork2_placements[] = {
     {ZORK2_GUARDED_ROOM, ZORK2_LIZARD, ZORK2_GUARDED_ROOM, {175, 59}, false, NULL},
     {ZORK2_TINY_ROOM, ZORK2_PLACE_MAT, ZORK2_TINY_ROOM, {160, 84}, false, NULL},
     {ZORK2_TINY_ROOM, ZORK2_LETTER_OPENER, ZORK2_KEYHOLE_130, {136, 66}, false, &ArtLetterOpenerInserted},
+    {ZORK2_TINY_ROOM, ZORK2_RUSTY_IRON_KEY, ZORK2_KEYHOLE_130, {137, 66}, false, &ArtRustyKeyInserted},
+    {ZORK2_DREARY_ROOM, ZORK2_LETTER_OPENER, ZORK2_KEYHOLE_108, {101, 66}, false, &ArtLetterOpenerInserted},
     {ZORK2_CHAIRMANS_OFFICE, ZORK2_BANK_PORTRAIT, ZORK2_CHAIRMANS_OFFICE, {125, 59}, false, &ArtPortraitBanker},
     {ZORK2_DREARY_ROOM, ZORK2_SAPPHIRE_SPHERE, ZORK2_DREARY_ROOM, {143, 66}, false, NULL},
     {ZORK2_LIBRARY, ZORK2_PURPLE_BOOK, ZORK2_LIBRARY, {67, 82}, true, NULL},

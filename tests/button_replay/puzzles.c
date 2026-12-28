@@ -232,6 +232,57 @@ void check_place_mat_actions(void) {
             "the menu kept the key-discovery actions after revealing the key");
 }
 
+// Whatever sits in the oak door's lock on this side shows there and takes the focus.
+static void require_in_lock_drawn(unsigned object, const char *message) {
+    focus = 0;
+    while (focus < here.nearby.count && here.nearby.id[focus] != object) focus++;
+    require(focus < here.nearby.count, message);
+    rendered_box_object = 0;
+    render();
+    require(rendered_box_object == object, message);
+}
+
+// The story turns the rusty key in the lock only "with hands", and refuses to
+// lock or unlock the keyhole itself; the menus and typed commands do both.
+void check_oak_door_key(void) {
+    fixture = "oak door key";
+    fixture_line = 0;
+    replay_route_commands(1, "tests/fixtures/zork2-button-route.tsv", 4372, "unlock door with rusty iron key", 1);
+    award_command("put key in keyhole");
+    require(z_parent(ZORK2_RUSTY_IRON_KEY) == ZORK2_KEYHOLE_130, "the key did not go into the Tiny Room lock");
+    require_in_lock_drawn(ZORK2_RUSTY_IRON_KEY, "the key in the Tiny Room lock was not drawn");
+    open_target(ZORK2_RUSTY_IRON_KEY);
+    choose_verb("turn key");
+    finish_command("turn key");
+    require(z_global(ZORK2_OAK_DOOR_UNLOCKED), "turning the key in the lock did not unlock the door");
+    award_command("turn key");
+    require(!z_global(ZORK2_OAK_DOOR_UNLOCKED), "turning the key again did not lock the door");
+    open_target(ZORK2_KEYHOLE_130);
+    choose_action("unlock", "with");
+    choose_argument("rusty iron key");
+    finish_command("unlock keyhole with rusty iron key");
+    require(z_global(ZORK2_OAK_DOOR_UNLOCKED) && z_parent(ZORK2_RUSTY_IRON_KEY) == ZORK2_KEYHOLE_130,
+            "unlocking the keyhole with the key did not turn it in the lock");
+    award_command("lock keyhole with key");
+    require(!z_global(ZORK2_OAK_DOOR_UNLOCKED), "locking the keyhole with the key did not lock the door");
+    award_command("take key");
+    award_command("unlock keyhole with key");
+    require(z_global(ZORK2_OAK_DOOR_UNLOCKED), "unlocking the keyhole with the key in hand did not unlock the door");
+    award_command("take letter opener");
+    award_command("open door");
+    award_command("north");
+    award_command("put letter opener in keyhole");
+    require(z_parent(ZORK2_LETTER_OPENER) == ZORK2_KEYHOLE_108, "the letter opener did not go into the Dreary Room lock");
+    require_in_lock_drawn(ZORK2_LETTER_OPENER, "the letter opener in the Dreary Room lock was not drawn");
+    award_command("take letter opener");
+    award_command("put key in keyhole");
+    require_in_lock_drawn(ZORK2_RUSTY_IRON_KEY, "the key in the Dreary Room lock was not drawn");
+    award_command("close door");
+    award_command("turn key");
+    require(!z_global(ZORK2_OAK_DOOR_UNLOCKED), "turning the key in the Dreary Room lock did not lock the door");
+    puts("Zork II button replay passed drawing, turning, locking and unlocking the key in the oak door's locks.");
+}
+
 void check_bulk_story_commands(void) {
     fixture = "bulk story commands";
     fixture_line = 0;

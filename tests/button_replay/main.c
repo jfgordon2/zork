@@ -82,6 +82,7 @@ int main(int argc, char **argv) {
     check_white_cliffs_footpaths();
     check_temporary_map_passages();
     check_place_mat_actions();
+    check_oak_door_key();
     check_bulk_story_commands();
     check_failed_story_turn_recovery();
     check_missing_object_replies();

@@ -65,6 +65,13 @@ static unsigned zork2_puzzle_actions(unsigned id, Action list[MAX_ACTIONS], unsi
         STORY_ADD(OBJECT("Untie", "untie"));
     }
     if (id == ZORK2_BALLOON && z_parent(chapters[1].player) == id) STORY_ADD(SENTENCE("Land", "land"));
+    // The oak door's lock on this side. The story turns the rusty key in it
+    // and unlocks the keyhole only in other words; zork2_command_alias sends them.
+    unsigned keyhole = room == ZORK2_TINY_ROOM ? ZORK2_KEYHOLE_130 : room == ZORK2_DREARY_ROOM ? ZORK2_KEYHOLE_108 : 0;
+    if (keyhole && id == ZORK2_RUSTY_IRON_KEY && z_parent(id) == keyhole)
+        STORY_ADD(SENTENCE("Turn", "turn key"));
+    if (keyhole && id == keyhole && !z_global(ZORK2_OAK_DOOR_UNLOCKED) && !z_attr(ZORK2_OAK_DOOR, ATTR_OPEN))
+        STORY_ADD(TARGET("Unlock with...", "unlock", "with"));
     if (((id == ZORK2_OAK_DOOR && !z_global(ZORK2_OAK_DOOR_UNLOCKED)) || id == ZORK2_COBWEB_DOOR) &&
         !z_attr(id, ATTR_OPEN))
         STORY_ADD(TARGET("Unlock with...", "unlock", "with"));

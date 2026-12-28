@@ -658,7 +658,11 @@ TRILOGY_INTERNAL void send_command(const char *line) {
         length++;
     }
     pending_command[length] = 0;
-    if (!z_submit_player_command(line)) {
+    // The transcript keeps the player's own words; the story gets the ones it takes.
+    char alias[COMMAND_SIZE];
+    bool (*command_alias)(const char *, char *, unsigned) = chapter_rules[here.chapter].command_alias;
+    const char *submitted = command_alias && command_alias(line, alias, sizeof alias) ? alias : line;
+    if (!z_submit_player_command(submitted)) {
         set_response("That command is too long or empty.");
         audio_play_ui_cue(AUDIO_CUE_ERROR);
         text_pages();
@@ -675,7 +679,7 @@ TRILOGY_INTERNAL void send_command(const char *line) {
     unsigned parent = z_parent(chapters[here.chapter].player);
     turn_container = (uint8_t)parent;
     award_before_turn(here.chapter, parent);
-    capture_sound_state(line);
+    capture_sound_state(submitted);
     unsigned swim = swim_direction(here.chapter, here.room_object);
     if (swim != GRAPH_DIR_OTHER && text_equal(line, swim_command(here.chapter))) {
         travel_room = here.room_object;
