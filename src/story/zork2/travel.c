@@ -35,8 +35,11 @@ bool cage_transfer(unsigned chapter, unsigned from, unsigned to) {
             (from == ZORK2_GAS_CAGE && to == ZORK2_DINGY_CLOSET));
 }
 
+// The gnome's door opens in both ledges' west walls.
+static bool volcano_ledge(unsigned room) { return room == ZORK2_NARROW_LEDGE || room == ZORK2_WIDE_LEDGE; }
+
 static bool volcano_escape(unsigned chapter, unsigned from, unsigned to) {
-    return chapter == 1 && from == ZORK2_NARROW_LEDGE && to == ZORK2_VOLCANO_BOTTOM;
+    return chapter == 1 && volcano_ledge(from) && to == ZORK2_VOLCANO_BOTTOM;
 }
 
 bool bank_portal(unsigned chapter, unsigned from, unsigned to) {
@@ -110,8 +113,12 @@ static const char *zork2_path_restriction(unsigned room, unsigned direction, uns
 }
 
 static unsigned zork2_passage_destination(unsigned room, unsigned direction) {
-    if (room == ZORK2_NARROW_LEDGE && direction == GRAPH_DIR_WEST && zork2_volcano_escape_open())
+    if (volcano_ledge(room) && direction == GRAPH_DIR_WEST && zork2_volcano_escape_open())
         return ZORK2_VOLCANO_BOTTOM;
+    // The dragon's lair stays shut until the dragon melts the glacier.
+    if (room == ZORK2_DRAGON_ROOM && (direction == GRAPH_DIR_NORTH || direction == GRAPH_DIR_IN) &&
+        z_global(ZORK2_GLACIER_MELTED))
+        return ZORK2_DRAGONS_LAIR;
     if (room == ZORK2_DEPOSITORY && (direction == GRAPH_DIR_EAST || direction == GRAPH_DIR_WEST) &&
         !bank_alarm_blocks_exit(1))
         return direction == GRAPH_DIR_EAST ? ZORK2_EAST_TELLER : ZORK2_WEST_TELLER;
@@ -191,6 +198,7 @@ static unsigned zork2_routine_path(unsigned room, unsigned direction) {
         {ZORK2_CRYPT_ANTEROOM, 2, 1 << 10}, // Crypt door: South.
         {ZORK2_CERBERUS_ROOM, 1, 1 << 10},  // Crypt Anteroom entrance: East.
         {ZORK2_LOW_ROOM, 5, 1 << 11},       // Tea Room exit: Southeast.
+        {ZORK2_DRAGON_ROOM, 0, 1 << 10},    // Dragon's Lair: North.
     };
     if (room == ZORK2_LOW_ROOM && carousel_stopped(1)) return direction;
     return routine_alias_path(groups, sizeof(groups) / sizeof(*groups), room, direction);

@@ -44,7 +44,8 @@ static const char *zork2_path_hint(unsigned room) {
 
 static const char *zork2_movement_cue(unsigned room, unsigned direction, bool dark) {
     if ((room == ZORK2_CRYPT && direction == GRAPH_DIR_SOUTH && z_attr(ZORK2_CRYPT_SECRET_DOOR, ATTR_OPEN)) ||
-        (room == ZORK2_NARROW_LEDGE && direction == GRAPH_DIR_WEST && zork2_volcano_escape_open()))
+        ((room == ZORK2_NARROW_LEDGE || room == ZORK2_WIDE_LEDGE) && direction == GRAPH_DIR_WEST &&
+         zork2_volcano_escape_open()))
         return "One-way descent";
     if (dark) return NULL;
     if (room == ZORK2_TINY_ROOM && direction == GRAPH_DIR_DOWN) return "Climb down";

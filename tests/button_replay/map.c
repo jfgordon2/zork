@@ -4,6 +4,7 @@
 #include "story/zork1/ids.h"
 #include "story/zork2/ids.h"
 #include "story/zork3/ids.h"
+#include "story/screens.h"
 
 void check_temporary_map_passages(void) {
     fixture = "solid and immaterial rainbow guidance";
@@ -893,6 +894,20 @@ void check_path_refusals(void) {
         restore_checkpoint(2, save);
         expect_refusal(refused[i].direction, refused[i].label, refused[i].command, refused[i].reply);
     }
+    // Empty-handed, the Timber Room's squeeze opens and Paths names the Drafty Room.
+    start_story(2, 15);
+    stage_object(ZORK3_PLAYER, ZORK3_TIMBER_ROOM);
+    stage_global(Z_GLOBAL_LOCATION, ZORK3_TIMBER_ROOM);
+    send_command("look"); finish_turn();
+    require(!chapter_rules[2].screens->path_refusal(ZORK3_TIMBER_ROOM, GRAPH_DIR_WEST) &&
+            known_travel_destination(here.chapter, ZORK3_TIMBER_ROOM, GRAPH_DIR_WEST) == ZORK3_DRAFTY_ROOM,
+            "the empty-handed squeeze was refused or left the Drafty Room unnamed");
+    stage_object(ZORK3_LAMP_126, ZORK3_PLAYER);
+    send_command("look"); finish_turn();
+    const char *bulky = chapter_rules[2].screens->path_refusal(ZORK3_TIMBER_ROOM, GRAPH_DIR_WEST);
+    require(bulky && !strcmp(bulky, "Too bulky") &&
+            !known_travel_destination(here.chapter, ZORK3_TIMBER_ROOM, GRAPH_DIR_WEST),
+            "the squeeze stayed open with the lamp in hand");
     // The box can be pushed along the hallways, and blocks whichever it stands in.
     restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/route-160-lit.sav");
     static const char *const push[] = {"lift short pole", "push black panel", "push black panel", "lower short pole",

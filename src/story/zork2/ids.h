@@ -247,7 +247,7 @@ enum {
     ZORK2_VOLCANO_ESCAPE_OPEN = 72,
     ZORK2_MATCH_COUNT = 79,
     ZORK2_PRINCESS_AWAKE = 82,
-    ZORK2_GLACIER_MELTED = 90,
+    ZORK2_GLACIER_MELTED = 90,        // also opens the Dragon's Lair
     ZORK2_DEATHS = 106,               // the fourth is final
     ZORK2_DEMON_PAID = 81,            // he grants one wish now
     ZORK2_DEMON_GIFTS = 92,           // treasures given to the demon

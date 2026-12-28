@@ -169,6 +169,17 @@ static unsigned zork3_passage_destination(unsigned room, unsigned direction) {
         if (room == ZORK3_ENGRAVINGS_ROOM && (direction == GRAPH_DIR_DOWN || direction == GRAPH_DIR_NORTH))
             return ZORK3_BUTTON_ROOM;
     }
+    if (z_attr(ZORK3_DUNGEON_DOOR, ATTR_OPEN)) {
+        if (room == ZORK3_DUNGEON_ENTRANCE && direction == GRAPH_DIR_NORTH) return ZORK3_NARROW_CORRIDOR;
+        if (room == ZORK3_NARROW_CORRIDOR && direction == GRAPH_DIR_SOUTH) return ZORK3_DUNGEON_ENTRANCE;
+    }
+    // The story resets this at the start of each turn in the Timber Room, from what the player holds.
+    if (room == ZORK3_TIMBER_ROOM && direction == GRAPH_DIR_WEST && z_global(ZORK3_EMPTY_HANDED))
+        return ZORK3_DRAFTY_ROOM;
+    // After the earthquake there is no climbing back up, so only Paths offers it.
+    if (room == ZORK3_KEY_ROOM && direction == GRAPH_DIR_DOWN && z_global(ZORK3_MANHOLE_OPEN) &&
+        !z_global(ZORK3_EARTHQUAKE_DONE))
+        return ZORK3_AQUEDUCT;
     if (room == ZORK3_CLIFF_TOP && direction == GRAPH_DIR_DOWN && zork3_cliff_rope_lowered())
         return ZORK3_CLIFF_LEDGE;
     if (zork3_great_door_cleft_open()) {

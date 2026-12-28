@@ -238,7 +238,7 @@ enum {
     ZORK3_REPELLENT_USED = 134,        // the grue repellent's one spray is gone
     ZORK3_HOOD_BLOCKED_PROPERTY = 128,
     ZORK3_MIRROR_ANGLE = 191,          // degrees; 0 or 180 is lengthwise in the hallway
-    ZORK3_EMPTY_HANDED = 212,          // lets the player through the Timber Room's passage
+    ZORK3_EMPTY_HANDED = 155,          // lets the player through the Timber Room's passage
     ZORK3_SAILOR_DONE = 164,           // set once the sailor is hailed or his ship sails away
 };
 

@@ -247,6 +247,10 @@ static unsigned zork1_passage_destination(unsigned room, unsigned direction) {
         return room == ZORK1_GRATING_CLEARING ? ZORK1_GRATING_ROOM : ZORK1_GRATING_CLEARING;
     if (room == ZORK1_LIVING_ROOM && direction == GRAPH_DIR_DOWN && trapdoor_open()) return ZORK1_CELLAR;
     if (room == ZORK1_CELLAR && direction == GRAPH_DIR_UP && trapdoor_open()) return ZORK1_LIVING_ROOM;
+    // The path to the barrow opens once every treasure is in the trophy case.
+    if (room == ZORK1_WEST_OF_HOUSE && (direction == GRAPH_DIR_SOUTHWEST || direction == GRAPH_DIR_IN) &&
+        z_global(ZORK1_ALL_TREASURES_IN_CASE))
+        return ZORK1_STONE_BARROW_244;
     if (room == ZORK1_HADES_GATE && (direction == GRAPH_DIR_SOUTH || direction == GRAPH_DIR_IN) &&
         z_global(ZORK1_HADES_CLEARED))
         return ZORK1_LAND_OF_THE_DEAD;
@@ -312,6 +316,7 @@ static unsigned zork1_routine_path(unsigned room, unsigned direction) {
         {ZORK1_RAINBOW_END, 8, (1 << 1) | (1 << 4)},
         {ZORK1_BEHIND_HOUSE, 10, 1 << 3},            // Behind House window: In.
         {ZORK1_DRAFTY_ROOM, 1, 1 << 11},             // Drafty Room: East.
+        {ZORK1_WEST_OF_HOUSE, 6, 1 << 10},           // Path to the barrow: Southwest.
     };
     return routine_alias_path(groups, sizeof(groups) / sizeof(*groups), room, direction);
 }
