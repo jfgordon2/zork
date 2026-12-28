@@ -2051,12 +2051,11 @@ static InputFeedback explore_feedback(uint16_t pressed) {
 }
 
 // The command a spoken phrase sends. The Cyclops hears his father's enemy only
-// when the name is the whole command. Until the black book gives the name away,
-// saying it gets the story's usual reply.
+// when the name is the whole command. The word lists hide the name until the
+// black book gives it away, but a player who already knows it can spell it out.
 TRILOGY_INTERNAL bool spoken_command(WordMode mode, const char *phrase, char line[COMMAND_SIZE]) {
-    const ChapterRules *rules = &chapter_rules[here.chapter];
     bool enemy = text_equal(phrase, "odysseus") || text_equal(phrase, "ulysses");
-    if (enemy && mode != WORDS_GREET && !(rules->word_hidden && rules->word_hidden(phrase))) {
+    if (enemy && mode != WORDS_GREET) {
         line[0] = 0;
         return append_text(line, COMMAND_SIZE, phrase);
     }

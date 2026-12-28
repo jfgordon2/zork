@@ -47,8 +47,8 @@ static void check_clue_word(const char *word, bool visible) {
         expect_screen(ROOM_ACTIONS);
     }
     char line[COMMAND_SIZE];
-    require(spoken_command(WORDS_SAY, word, line) && (strcmp(line, word) == 0) == visible,
-            "saying the Cyclops name did not match the clue state");
+    require(spoken_command(WORDS_SAY, word, line) && !strcmp(line, word),
+            "a spelled-out Cyclops name was not sent by itself");
     tap_button('b');
     expect_screen(EXPLORE);
 }
@@ -405,12 +405,17 @@ void check_once_typed_actions(void) {
 
     replay_route_commands(0, "tests/fixtures/zork1-button-route.tsv", 7, "ulysses", 1);
     award_attempt &= (uint8_t)~ATTEMPT_TYPED_COMMAND;
-    zork1_mark_cyclops_clue_read();
+    // Spelled out by a player who has not read the black book.
+    visual_state_reset();
     open_room_actions();
     room_option("Speak...");
     select_row(0);
     tap_button('a');
-    append_picker_word("ulysses");
+    require(!command_word_offered('u' - 'a', "ulysses"), "Say offered Ulysses before the black book was read");
+    for (const char *letter = "ulysses"; *letter; letter++) {
+        focus_command_letter((unsigned)(*letter - 'a'));
+        tap_button('a');
+    }
     tap_button('t');
     finish_command("ulysses");
     require(text_has(response, "deadly nemesis"), "saying Ulysses did not scare off the Cyclops");

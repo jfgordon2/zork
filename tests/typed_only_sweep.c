@@ -9,7 +9,6 @@
 // reply. Rows starting with N name the story's objects.
 
 #include "transcript_replay/transcript_replay.h"
-#include "story/zork1/rules.h"
 #include "story/zork2/ids.h"
 #include "trilogy_internal.h"
 
@@ -185,12 +184,9 @@ static void sweep_state(void) {
         ask('B', room_commands[i], NULL, NULL);
     for (unsigned i = 0; i < OTHER_ACTION_COUNT; i++) ask('B', other_actions[i].command, NULL, NULL);
     // Speak sends any words, so it covers a magic word but not an order.
-    // The black book teaches the names, so hear them as a player who has read it.
     static const char *const names[] = {"ulysses", "odysseus"};
-    if (chapter == 0) zork1_mark_cyclops_clue_read();
     for (unsigned i = 0; i < sizeof names / sizeof *names; i++) {
         char line[COMMAND_SIZE];
-        here.chapter = chapter;
         if (spoken_command(WORDS_SAY, names[i], line)) ask('B', line, NULL, NULL);
     }
     for (unsigned f = 0; f < form_count[0]; f++) {
