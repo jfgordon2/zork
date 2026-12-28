@@ -150,6 +150,7 @@ z1_chasm_south				147	86	194	86
 z1_coal_mine				72	87	168	87
 z1_cold_passage				64	87	171	87
 z1_dam_base				70	88	85	88
+z1_dam_base_dry				70	88	85	88
 z1_dam_lobby				50	84	180	85
 z1_dam_low				56	87	180	87
 z1_dam_open				56	87	180	87

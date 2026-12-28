@@ -157,6 +157,29 @@ static void draw_dam_indicator(unsigned focused) {
     if (focused == ZORK1_GREEN_BUBBLE) focus_feature_box(ZORK1_GREEN_BUBBLE, 114, 57, 12, 10, 3);
 }
 
+// The jet from the broken pipe, and its splash where it meets the rising water.
+static void draw_pipe_leak(unsigned level) {
+    enum { STEPS = 8, LEAK_SHIFT = 2, LEVELS = 11 };
+#define JET(level) {&ArtPipeLeakLevel##level##Step0, &ArtPipeLeakLevel##level##Step1, \
+                    &ArtPipeLeakLevel##level##Step2, &ArtPipeLeakLevel##level##Step3, \
+                    &ArtPipeLeakLevel##level##Step4, &ArtPipeLeakLevel##level##Step5, \
+                    &ArtPipeLeakLevel##level##Step6, &ArtPipeLeakLevel##level##Step7}
+    static const SceneFilm *const jets[LEVELS][STEPS] = {
+        JET(1), JET(2), JET(3), JET(4), JET(5), JET(6), JET(7), JET(8), JET(9), JET(10), JET(11),
+    };
+#undef JET
+    static const SceneFilm *const splashes[STEPS] = {
+        &ArtPipeSplashStep0, &ArtPipeSplashStep1, &ArtPipeSplashStep2, &ArtPipeSplashStep3,
+        &ArtPipeSplashStep4, &ArtPipeSplashStep5, &ArtPipeSplashStep6, &ArtPipeSplashStep7,
+    };
+    if (level > LEVELS) return; // the pipe is under water
+    unsigned step = scene_loop_step(LEAK_SHIFT) % STEPS;
+    draw_scene_film(jets[level - 1][step], 16);
+    // The splash was drawn for the highest of these levels, each three rows apart.
+    SceneFilm splash = film_beside(splashes[step], 0, 3 * (int)(LEVELS - level));
+    draw_scene_film(&splash, 16);
+}
+
 static void draw_maintenance_water(const Color *background, unsigned focused) {
     static const SceneFilm *const levels[] = {
         &ArtMaintenanceFloodLevel1, &ArtMaintenanceFloodLevel2, &ArtMaintenanceFloodLevel3,
@@ -169,6 +192,7 @@ static void draw_maintenance_water(const Color *background, unsigned focused) {
     if (level == 0 || level > sizeof(levels) / sizeof(*levels)) return;
     int surface = 89 - 3 * (int)level;
     draw_scene_film_over(levels[level - 1], background, 16);
+    draw_pipe_leak(level);
     // The leak is above the water until the room is over half full.
     if (surface > 53 && focused == ZORK1_LEAK) focus_feature_box(ZORK1_LEAK, 184, 49, 9, surface - 47, 2);
 }
@@ -205,12 +229,16 @@ static void draw_thief_gear(ScenePoint at, const Targets *targets, unsigned focu
                              (ScenePoint){at.x + 13, at.y - 20}, 8, 9, focused == ZORK1_EGG);
 }
 
-// Water running through the open sluice gates, and over Aragain Falls.
+// Water running through the open sluice gates, down the dam, and over Aragain Falls.
 static void draw_moving_water(const Color *background) {
     enum { STEPS = 8, WATER_SHIFT = 2 };
     static const SceneFilm *const sluices[STEPS] = {
         &ArtDamSluicesFlow0, &ArtDamSluicesFlow1, &ArtDamSluicesFlow2, &ArtDamSluicesFlow3,
         &ArtDamSluicesFlow4, &ArtDamSluicesFlow5, &ArtDamSluicesFlow6, &ArtDamSluicesFlow7,
+    };
+    static const SceneFilm *const dam_base[STEPS] = {
+        &ArtDamBaseWaterFlow0, &ArtDamBaseWaterFlow1, &ArtDamBaseWaterFlow2, &ArtDamBaseWaterFlow3,
+        &ArtDamBaseWaterFlow4, &ArtDamBaseWaterFlow5, &ArtDamBaseWaterFlow6, &ArtDamBaseWaterFlow7,
     };
     static const SceneFilm *const falls[STEPS] = {
         &ArtFallsWaterFlow0, &ArtFallsWaterFlow1, &ArtFallsWaterFlow2, &ArtFallsWaterFlow3,
@@ -230,6 +258,7 @@ static void draw_moving_water(const Color *background) {
     };
     static const struct { const Color *scene; const SceneFilm *const *water; } moving[] = {
         {art_z1_dam_open, sluices},
+        {art_z1_dam_base, dam_base},
         {art_aragain_falls, falls},
         {art_z1_falls_solid, falls},
         {art_z1_rainbow_top, from_rainbow},

@@ -1,4 +1,4 @@
-"""Build the moving water for the open dam and each view of Aragain Falls.
+"""Build the moving water for the open dam, its base and each view of Aragain Falls.
 
 Run from the repository root with Pillow installed. Each frame keeps the
 scene's own pixels and only lightens or darkens them, in short bands that run
@@ -23,6 +23,12 @@ LOOPS = {
                   [(50, 28), (54, 14), (65, 11), (64, 28)], [(68, 28), (72, 13), (84, 10), (82, 28)],
                   [(85, 33), (92, 24), (104, 18), (103, 33)]],
         "length": 8, "gain": 0.12,
+    },
+    "dam_base_water": {
+        "scenes": ["z1_dam_base"],
+        "at": (0, 15), "size": (240, 76),
+        "water": [[(68, 0), (92, 0), (110, 14), (128, 16), (142, 22), (146, 38), (128, 41), (84, 41), (82, 34)]],
+        "length": 15, "gain": 0.11, "between_piers": True,
     },
     "falls_water": {
         "scenes": ["z1_falls_solid", "aragain_falls"],
@@ -63,6 +69,10 @@ def flow_directions(name, art, water, size, lean):
     width, height = size
     if name == "dam_sluices":
         return {(x, y): (-.62, .78) if x < 85 else (-.55, .83)
+                for y in range(height) for x in range(width) if water[x, y]}
+    if name == "dam_base_water":  # The bays are steeper the farther along the dam they are.
+        leans = [.38 - .25 * min(1, max(0, (x - 70) / 68)) for x in range(width)]
+        return {(x, y): (leans[x] / math.hypot(leans[x], 1), 1 / math.hypot(leans[x], 1))
                 for y in range(height) for x in range(width) if water[x, y]}
     grey = art.convert("L").filter(ImageFilter.GaussianBlur(.7)).load()
     slopes = {}
@@ -114,10 +124,13 @@ def build(name, loop):
         ImageDraw.Draw(area).polygon(outline, fill=255)
     water, edge = area.load(), area.filter(ImageFilter.GaussianBlur(1.5)).load()
     flow = flow_directions(name, art, water, size, loop.get("lean", (0, .75)))
-    pixels = art.load()
+    pixels, smooth = art.load(), art.filter(ImageFilter.GaussianBlur(1)).load()
     frames = [Image.new("RGBA", size) for _ in range(FRAMES)]
     for x, y in flow:
         blend = min(1, max(0, (edge[x, y] / 255 - .35) / .5))
+        if loop.get("between_piers"):  # The mossy piers are greener than the water.
+            red, _, blue = smooth[x, y]
+            blend *= min(1, max(0, (blue - red - 8) / 20))
         if not blend or differs[x, y]:
             continue
         distance, lip_x, lip_y = path_from_lip(flow, x, y)
@@ -127,6 +140,11 @@ def build(name, loop):
             # A short bright head, with the darker water between one and the next.
             bright = 1 - place / .25 if place < .25 else (place - .8) / .2 if place > .8 else 0
             light = 1 + blend * loop["gain"] * (1.6 * bright - .42)
+            if loop.get("between_piers"):  # Spray: long soft swells, uneven from one bay to the next.
+                across = x - y * flow[x, y][0] / flow[x, y][1]
+                sway = .34 * math.sin(across / 4.3) + .16 * math.sin(across / 2.1 + 1)
+                swell = math.sin(2 * math.pi * (y / loop["length"] - index / FRAMES + sway))
+                light = 1 + blend * loop["gain"] * swell
             frame.putpixel((x, y), (*(min(255, round(c * light)) for c in pixels[x, y]), 255))
     left, top, right, bottom = frames[0].getchannel("A").getbbox()
     sheet = Image.new("RGBA", (FRAMES * (right - left), bottom - top))

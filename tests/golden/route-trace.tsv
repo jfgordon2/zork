@@ -406,12 +406,12 @@ zork1-button-route.tsv	403	north	175	319	2	2	7fa9d764	c042db35	fbad6e4e	daa0638f
 zork1-button-route.tsv	404	north	106	319	2	27	ebdcd945	21a0114e	69499b27	dbab081a	1e363846
 zork1-button-route.tsv	405	ne	123	319	2	2	e0259797	89a7e478	f0ee724a	acf9379f	3e4ba5d7
 zork1-button-route.tsv	406	east	178	319	2	7	0f111aad	d350a489	1cda2482	30ae8783	260e261c
-zork1-button-route.tsv	407	down	111	319	2	7	dbd0cacb	c206ee64	b0f79671	2732c630	59c543a9
-zork1-button-route.tsv	408	inflate plastic with pump	111	319	2	7	c441ccfd	7e62b334	e3482fbc	dd8110b0	c6fcd3eb
-zork1-button-route.tsv	409	drop pump	111	319	2	7	d78885f1	412062e9	f535918a	2982b580	bd2ac82e
-zork1-button-route.tsv	410	enter magic boat	111	319	2	7	55b895dd	6f7c8407	036c6784	c8223fd4	d41fd9be
-zork1-button-route.tsv	411	launch	37	319	2	7	0d5cfc2c	f03bccaa	5210786f	fae069fb	1713b8fc
-zork1-button-route.tsv	412	wait	174	319	2	7	24821297	f7e3080c	1688188d	f462ff62	d408f485
+zork1-button-route.tsv	407	down	111	319	2	7	dbd0cacb	c206ee64	b0f79671	6d0b431e	59c543a9
+zork1-button-route.tsv	408	inflate plastic with pump	111	319	2	7	c441ccfd	7e62b334	430bbb61	c4f4d9be	c6fcd3eb
+zork1-button-route.tsv	409	drop pump	111	319	2	7	d78885f1	412062e9	55f83ec8	8e10fef2	bd2ac82e
+zork1-button-route.tsv	410	enter magic boat	111	319	2	7	55b895dd	6f7c8407	dcb71278	b8cb88ce	d41fd9be
+zork1-button-route.tsv	411	launch	37	319	2	7	0d5cfc2c	f03bccaa	61ce6d4e	8a2b48dd	1713b8fc
+zork1-button-route.tsv	412	wait	174	319	2	7	24821297	f7e3080c	3cde7d84	f462ff62	d408f485
 zork1-button-route.tsv	413	wait	174	319	2	7	3b06f26d	431120a6	8e020a78	f6cee8a2	3861cd84
 zork1-button-route.tsv	414	look	45	319	2	7	c342c687	58c58842	17bef732	7d53aa59	f3c88b00
 zork1-button-route.tsv	415	wait	182	319	2	7	65789d43	505f29e2	7d7a053e	f16edb50	c4f08457
@@ -556,14 +556,14 @@ zork2-button-route.tsv	102	look in blue sphere	59	105	2	4	de066b74	66de0f4d	9e21
 zork2-button-route.tsv	103	south	46	105	2	4	1f634040	ad6df6fe	2c768724	5fcbfd8a	67fa4346
 zork2-button-route.tsv	104	down	124	105	2	27	8d6dc7ba	a166ddb7	c656828b	f97d9f82	4fccb8d4
 zork2-button-route.tsv	105	west	171	105	2	23	11f085dd	29b81ec9	826780c9	8138eed5	3111f3a9
-zork2-button-route.tsv	106	north	248	105	2	4	2b8d34dc	cd85ec1d	40ca7331	2c70f0be	1b9acbc8
-zork2-button-route.tsv	107	attack dragon with elvish sword	248	105	2	4	e2106acd	70e27fa2	085aafa7	d701a136	4f915be8
-zork2-button-route.tsv	108	south	80	105	2	7	bf43af09	0fe8c847	34837f3f	e276756e	352f7591
-zork2-button-route.tsv	109	attack dragon with elvish sword	80	105	2	7	aae5eb73	88a27d70	3dd3eebc	8e349dbe	eedde45d
-zork2-button-route.tsv	110	south	172	105	2	23	bf761400	de779e13	b87f103c	b23242a9	c46b9341
-zork2-button-route.tsv	111	attack dragon with elvish sword	172	105	2	23	2b921cfa	6cdb8be5	e680b6b8	c8e1bc1b	07e3f07d
-zork2-button-route.tsv	112	west	161	110	2	23	9c49c8ad	64de3f56	45c64e7d	652242be	d7b24fa4
-zork2-button-route.tsv	113	east	172	110	2	23	a440590f	3ad8d516	388371e1	92581aa8	d40b0eef
+zork2-button-route.tsv	106	north	248	105	2	4	2b8d34dc	cd85ec1d	40ca7331	05787849	1b9acbc8
+zork2-button-route.tsv	107	attack dragon with elvish sword	248	105	2	4	e2106acd	70e27fa2	7a6380c4	0d0cb800	4f915be8
+zork2-button-route.tsv	108	south	80	105	2	7	bf43af09	0fe8c847	7af1918d	b5343334	352f7591
+zork2-button-route.tsv	109	attack dragon with elvish sword	80	105	2	7	aae5eb73	88a27d70	c4692e02	23d6a9cf	eedde45d
+zork2-button-route.tsv	110	south	172	105	2	23	bf761400	de779e13	1ba3bdbb	3dcdd732	c46b9341
+zork2-button-route.tsv	111	attack dragon with elvish sword	172	105	2	23	2b921cfa	6cdb8be5	5eeb685c	5f39d2b7	07e3f07d
+zork2-button-route.tsv	112	west	161	110	2	23	9c49c8ad	64de3f56	858cf02a	bef10aae	d7b24fa4
+zork2-button-route.tsv	113	east	172	110	2	23	a440590f	3ad8d516	87e4684c	92581aa8	d40b0eef
 zork2-button-route.tsv	114	north	80	110	2	7	af8fbd87	36da6c5a	1a502882	f41cf81a	3a7445c3
 zork2-button-route.tsv	115	north	248	110	2	4	0c046a58	5bc68725	fe4cd295	8f90d385	cc7182a7
 zork2-button-route.tsv	116	north	201	110	2	4	ad475296	dfd2be50	054c6144	0aab4e84	7a99474a
@@ -623,8 +623,8 @@ zork2-button-route.tsv	169	east	45	185	2	15	b9c6721d	c54b7879	b6dbf29c	65a19898	
 zork2-button-route.tsv	170	north	28	185	2	2	48c4e3f9	dbf6028a	81ebf94f	74522960	cd9970c8
 zork2-button-route.tsv	171	north	206	185	2	2	383448b0	999213b5	66eb3254	8e262fd6	15e9db80
 zork2-button-route.tsv	172	north	184	185	2	23	c74204fc	59352526	7f732cbf	080b563e	787e776f
-zork2-button-route.tsv	173	down	161	185	2	23	f73a49c3	0a826b08	3b70bd8f	a387de69	52a12dca
-zork2-button-route.tsv	174	west	15	185	2	23	88ea6d8e	d60f4cc5	59233d06	8134e2b7	c8c76993
+zork2-button-route.tsv	173	down	161	185	2	23	f73a49c3	0a826b08	3b70bd8f	de0fde7d	52a12dca
+zork2-button-route.tsv	174	west	15	185	2	23	88ea6d8e	d60f4cc5	83e82403	8134e2b7	c8c76993
 zork2-button-route.tsv	175	take ruby	15	200	2	23	e9574112	12aa82f8	c70ef32c	19fb2943	c0c92ffd
 zork2-button-route.tsv	176	south	176	200	2	10	b30fefa2	0debd9ab	203e91de	d88c9abe	32a5fade
 zork2-button-route.tsv	177	enter basket	176	200	2	10	14989d9a	1c33461d	946595f6	4d9cb071	1edb9e6e
@@ -673,8 +673,8 @@ zork2-button-route.tsv	219	wait	176	250	2	10	09d7928d	ec898692	e45b4463	c8afc565
 zork2-button-route.tsv	220	drop card	176	250	2	10	d78885f1	4cf7efcd	055e6736	050a8aca	1e37c1cd
 zork2-button-route.tsv	221	stand	176	250	2	10	7e479a34	5fd59adf	dedea00e	6ad1176f	b73e1168
 zork2-button-route.tsv	222	north	15	250	2	23	bbf6d67e	dbd4a84a	a9ef73c9	8e8693ab	f0755630
-zork2-button-route.tsv	223	east	161	250	2	23	f73a49c3	9ef00043	777b84e8	544a6de1	9d6f5f44
-zork2-button-route.tsv	224	east	172	250	2	23	a440590f	71c6197b	19ffda1d	9bd74835	0efa9ab9
+zork2-button-route.tsv	223	east	161	250	2	23	f73a49c3	9ef00043	777b84e8	42aee135	9d6f5f44
+zork2-button-route.tsv	224	east	172	250	2	23	a440590f	71c6197b	0617fd39	9bd74835	0efa9ab9
 zork2-button-route.tsv	225	se	144	250	2	2	fdc29699	36115e89	f5aca43a	b44850ea	3ae58152
 zork2-button-route.tsv	226	sw	206	250	2	2	383448b0	6c728272	2478c620	0c845a93	f5b2984e
 zork2-button-route.tsv	227	sw	28	250	2	2	48c4e3f9	490341fb	c711a8a9	f73f2d91	7bc9bf90
@@ -843,8 +843,8 @@ zork3-button-route.tsv	3	take lamp	211	0	2	25	e9574112	a854116c	19133c60	2eefaeb
 zork3-button-route.tsv	4	turn on lamp	211	0	2	25	fc0bb893	24ab42e7	9054ce71	fbc13c91	5c1e3133
 zork3-button-route.tsv	5	south	217	0	2	2	ee6e4278	d4cc5726	5ca2fa7d	41713cb5	908280ef
 zork3-button-route.tsv	6	south	55	0	2	2	f7962c37	9a66ed00	c9a6612e	77e5b6f7	1fad4991
-zork3-button-route.tsv	7	south	64	0	2	4	dd770a3e	17dc6749	fc5f4453	f7a9dfba	fc2a80c7
-zork3-button-route.tsv	8	south	102	0	2	12	9f1b3741	ad44cb25	5fc16197	8151123b	452e13af
+zork3-button-route.tsv	7	south	64	0	2	4	dd770a3e	17dc6749	fc5f4453	a56c627a	fc2a80c7
+zork3-button-route.tsv	8	south	102	0	2	12	9f1b3741	ad44cb25	700da6db	8151123b	452e13af
 zork3-button-route.tsv	9	drop lamp	102	0	2	12	d78885f1	f2fc887b	1989490b	90b99ab7	dd4d3d02
 zork3-button-route.tsv	10	enter lake	184	1	2	12	5236d08b	44c73eb6	8f5338f5	81714a44	4de768e2
 zork3-button-route.tsv	11	down	12	1	2	17	fca454d9	7977bf40	d6ff1f1e	f0505b7e	353b3038
@@ -1022,8 +1022,8 @@ zork3-button-route.tsv	182	north	116	5	2	24	3f98220b	4b3dbdf2	2d3944de	fb49527e	
 zork3-button-route.tsv	183	north	81	5	2	24	10275c28	682de314	b92f426a	23db223e	7714055d
 zork3-button-route.tsv	184	west	40	5	2	2	db8bdd47	cca72f75	2f776e60	967dca05	bdc750c1
 zork3-button-route.tsv	185	west	55	5	2	2	e2a86bd6	062f9e0b	fdb5f7ee	db50176c	33f3a5b7
-zork3-button-route.tsv	186	south	64	5	2	4	1159a226	2da228b5	3faa5e45	f6e4e514	b9c772f2
-zork3-button-route.tsv	187	west	30	5	2	4	5d11fbfd	5dbe4888	d215d069	1e298918	923917cd
+zork3-button-route.tsv	186	south	64	5	2	4	1159a226	2da228b5	3faa5e45	261cc388	b9c772f2
+zork3-button-route.tsv	187	west	30	5	2	4	5d11fbfd	5dbe4888	62b50c6a	1e298918	923917cd
 zork3-button-route.tsv	188	wait	30	5	2	4	3b06f26d	522d918a	095f46f3	9cf023f1	925a75ad
 zork3-button-route.tsv	189	wait	30	5	2	4	3b06f26d	e5c14c8c	8aef7be9	59360ec4	df8a940e
 zork3-button-route.tsv	190	look	30	5	2	4	5d11fbfd	591f4fe7	d2b79fe8	e7e1ecb5	69499e84
@@ -1510,12 +1510,12 @@ zork1-alternate-button-route.tsv	418	north	175	319	2	2	7fa9d764	a43d6f84	4c2981d
 zork1-alternate-button-route.tsv	419	north	106	319	2	27	ebdcd945	55c26099	0f752b5a	be75c5de	f39dec6e
 zork1-alternate-button-route.tsv	420	ne	123	319	2	2	e0259797	37586661	75db9390	f2857763	6087c262
 zork1-alternate-button-route.tsv	421	east	178	319	2	7	0f111aad	d5707b30	ce212a90	db033a43	97a485a7
-zork1-alternate-button-route.tsv	422	down	111	319	2	7	dbd0cacb	703a6e9b	1e5fbcff	ccfca038	887d4ec0
-zork1-alternate-button-route.tsv	423	inflate plastic with pump	111	319	2	7	c441ccfd	c04ab4c9	2cff7fd4	e0d447b4	fdea6aba
-zork1-alternate-button-route.tsv	424	drop pump	111	319	2	7	d78885f1	e1eebe7e	3e177be8	ce5d2824	9eb360eb
-zork1-alternate-button-route.tsv	425	enter magic boat	111	319	2	7	55b895dd	d6209de6	a310c231	5f6765ad	ec967405
-zork1-alternate-button-route.tsv	426	launch	37	319	2	7	0d5cfc2c	2c0fa085	ce0e3e2a	1bb6ace2	5df13a19
-zork1-alternate-button-route.tsv	427	wait	174	319	2	7	24821297	6d436cbb	d3fd7a9f	29f501cb	d64397a1
+zork1-alternate-button-route.tsv	422	down	111	319	2	7	dbd0cacb	703a6e9b	1e5fbcff	78572736	887d4ec0
+zork1-alternate-button-route.tsv	423	inflate plastic with pump	111	319	2	7	c441ccfd	c04ab4c9	0611dd5a	8aa19762	fdea6aba
+zork1-alternate-button-route.tsv	424	drop pump	111	319	2	7	d78885f1	e1eebe7e	6e116153	33dfc6e6	9eb360eb
+zork1-alternate-button-route.tsv	425	enter magic boat	111	319	2	7	55b895dd	d6209de6	a29f1dab	7f0edd77	ec967405
+zork1-alternate-button-route.tsv	426	launch	37	319	2	7	0d5cfc2c	2c0fa085	1b227022	9513211c	5df13a19
+zork1-alternate-button-route.tsv	427	wait	174	319	2	7	24821297	6d436cbb	9f24b6d6	29f501cb	d64397a1
 zork1-alternate-button-route.tsv	428	wait	174	319	2	7	3b06f26d	4b76ea75	27c08855	11d7dc82	bda54ab2
 zork1-alternate-button-route.tsv	429	look	45	319	2	7	c342c687	c8bd4767	5f81006b	83ba7255	c668c5d0
 zork1-alternate-button-route.tsv	430	wait	182	319	2	7	65789d43	8bc19a4b	d0f7090c	75b6111c	4c77fc31
@@ -1660,14 +1660,14 @@ zork2-alternate-button-route.tsv	103	look in blue sphere	59	105	2	4	de066b74	66d
 zork2-alternate-button-route.tsv	104	south	46	105	2	4	1f634040	ad6df6fe	2c768724	5fcbfd8a	67fa4346
 zork2-alternate-button-route.tsv	105	down	124	105	2	27	8d6dc7ba	a166ddb7	c656828b	f97d9f82	4fccb8d4
 zork2-alternate-button-route.tsv	106	west	171	105	2	23	11f085dd	29b81ec9	826780c9	8138eed5	3111f3a9
-zork2-alternate-button-route.tsv	107	north	248	105	2	4	2b8d34dc	cd85ec1d	40ca7331	2c70f0be	1b9acbc8
-zork2-alternate-button-route.tsv	108	kick dragon	248	105	2	4	e2106acd	47aca700	fd8380b5	d701a136	b459161d
-zork2-alternate-button-route.tsv	109	south	80	105	2	7	bf43af09	13527d2d	34837f3f	e276756e	85fbe01c
-zork2-alternate-button-route.tsv	110	kick dragon	80	105	2	7	aae5eb73	6da8fd8c	4edfb59c	8e349dbe	ff964f90
-zork2-alternate-button-route.tsv	111	south	172	105	2	23	bf761400	db7c523f	b87f103c	b23242a9	85980afd
-zork2-alternate-button-route.tsv	112	kick dragon	172	105	2	23	2b921cfa	38a19a13	6ee3e8fb	c8e1bc1b	b9a4c368
-zork2-alternate-button-route.tsv	113	west	161	110	2	23	9c49c8ad	66a67334	45c64e7d	652242be	17b39a2c
-zork2-alternate-button-route.tsv	114	east	172	110	2	23	a440590f	f4edebe8	388371e1	92581aa8	b6a20888
+zork2-alternate-button-route.tsv	107	north	248	105	2	4	2b8d34dc	cd85ec1d	40ca7331	05787849	1b9acbc8
+zork2-alternate-button-route.tsv	108	kick dragon	248	105	2	4	e2106acd	47aca700	7d885d4e	0d0cb800	b459161d
+zork2-alternate-button-route.tsv	109	south	80	105	2	7	bf43af09	13527d2d	7af1918d	b5343334	85fbe01c
+zork2-alternate-button-route.tsv	110	kick dragon	80	105	2	7	aae5eb73	6da8fd8c	41ae884d	23d6a9cf	ff964f90
+zork2-alternate-button-route.tsv	111	south	172	105	2	23	bf761400	db7c523f	1ba3bdbb	3dcdd732	85980afd
+zork2-alternate-button-route.tsv	112	kick dragon	172	105	2	23	2b921cfa	38a19a13	122d6447	5f39d2b7	b9a4c368
+zork2-alternate-button-route.tsv	113	west	161	110	2	23	9c49c8ad	66a67334	858cf02a	bef10aae	17b39a2c
+zork2-alternate-button-route.tsv	114	east	172	110	2	23	a440590f	f4edebe8	87e4684c	92581aa8	b6a20888
 zork2-alternate-button-route.tsv	115	north	80	110	2	7	af8fbd87	fb8c0a28	1a502882	f41cf81a	e3f4bdb9
 zork2-alternate-button-route.tsv	116	north	248	110	2	4	0c046a58	64978baf	fe4cd295	8f90d385	286b0c00
 zork2-alternate-button-route.tsv	117	north	201	110	2	4	ad475296	2699c42e	054c6144	0aab4e84	6de7fa38
@@ -1727,8 +1727,8 @@ zork2-alternate-button-route.tsv	170	east	45	185	2	15	b9c6721d	6eab671b	b6dbf29c
 zork2-alternate-button-route.tsv	171	north	28	185	2	2	48c4e3f9	f6c79f1c	81ebf94f	74522960	cd9970c8
 zork2-alternate-button-route.tsv	172	north	206	185	2	2	383448b0	03e585e7	66eb3254	8e262fd6	15e9db80
 zork2-alternate-button-route.tsv	173	north	184	185	2	23	c74204fc	4cc80908	7f732cbf	080b563e	787e776f
-zork2-alternate-button-route.tsv	174	down	161	185	2	23	f73a49c3	18eab842	3b70bd8f	a387de69	52a12dca
-zork2-alternate-button-route.tsv	175	west	15	185	2	23	88ea6d8e	e3e8876f	59233d06	8134e2b7	c8c76993
+zork2-alternate-button-route.tsv	174	down	161	185	2	23	f73a49c3	18eab842	3b70bd8f	de0fde7d	52a12dca
+zork2-alternate-button-route.tsv	175	west	15	185	2	23	88ea6d8e	e3e8876f	83e82403	8134e2b7	c8c76993
 zork2-alternate-button-route.tsv	176	take ruby	15	200	2	23	e9574112	b726691a	c70ef32c	19fb2943	c0c92ffd
 zork2-alternate-button-route.tsv	177	south	176	200	2	10	b30fefa2	6ce2ab19	203e91de	d88c9abe	32a5fade
 zork2-alternate-button-route.tsv	178	enter basket	176	200	2	10	14989d9a	a1671d5f	946595f6	4d9cb071	1edb9e6e
@@ -1777,8 +1777,8 @@ zork2-alternate-button-route.tsv	220	wait	176	250	2	10	09d7928d	3e8124c4	e45b446
 zork2-alternate-button-route.tsv	221	drop card	176	250	2	10	d78885f1	21e7e8a3	055e6736	050a8aca	1e37c1cd
 zork2-alternate-button-route.tsv	222	stand	176	250	2	10	7e479a34	d562e1d5	dedea00e	6ad1176f	b73e1168
 zork2-alternate-button-route.tsv	223	north	15	250	2	23	bbf6d67e	1ac5b7b4	a9ef73c9	8e8693ab	f0755630
-zork2-alternate-button-route.tsv	224	east	161	250	2	23	f73a49c3	5e2d3b99	777b84e8	544a6de1	9d6f5f44
-zork2-alternate-button-route.tsv	225	east	172	250	2	23	a440590f	ba7d266d	19ffda1d	9bd74835	0efa9ab9
+zork2-alternate-button-route.tsv	224	east	161	250	2	23	f73a49c3	5e2d3b99	777b84e8	42aee135	9d6f5f44
+zork2-alternate-button-route.tsv	225	east	172	250	2	23	a440590f	ba7d266d	0617fd39	9bd74835	0efa9ab9
 zork2-alternate-button-route.tsv	226	se	144	250	2	2	fdc29699	4494dc47	f5aca43a	b44850ea	3ae58152
 zork2-alternate-button-route.tsv	227	sw	206	250	2	2	383448b0	82afec48	2478c620	0c845a93	f5b2984e
 zork2-alternate-button-route.tsv	228	sw	28	250	2	2	48c4e3f9	974ffbd1	c711a8a9	f73f2d91	7bc9bf90
@@ -1947,8 +1947,8 @@ zork3-alternate-button-route.tsv	4	take lamp	211	0	2	25	e9574112	a854116c	19133c
 zork3-alternate-button-route.tsv	5	turn on lamp	211	0	2	25	fc0bb893	24ab42e7	9054ce71	dcf1eb85	5c1e3133
 zork3-alternate-button-route.tsv	6	south	217	0	2	2	ee6e4278	d4cc5726	773ee269	ec1c0dd0	908280ef
 zork3-alternate-button-route.tsv	7	south	55	0	2	2	f7962c37	9a66ed00	c9a6612e	a08d12b4	1fad4991
-zork3-alternate-button-route.tsv	8	south	64	0	2	4	dd770a3e	17dc6749	fc5f4453	f7a9dfba	fc2a80c7
-zork3-alternate-button-route.tsv	9	south	102	0	2	12	9f1b3741	ad44cb25	5fc16197	8151123b	452e13af
+zork3-alternate-button-route.tsv	8	south	64	0	2	4	dd770a3e	17dc6749	fc5f4453	a56c627a	fc2a80c7
+zork3-alternate-button-route.tsv	9	south	102	0	2	12	9f1b3741	ad44cb25	700da6db	8151123b	452e13af
 zork3-alternate-button-route.tsv	10	drop lamp	102	0	2	12	d78885f1	f2fc887b	1989490b	90b99ab7	dd4d3d02
 zork3-alternate-button-route.tsv	11	enter lake	184	1	2	12	5236d08b	44c73eb6	8f5338f5	81714a44	4de768e2
 zork3-alternate-button-route.tsv	12	down	12	1	2	17	fca454d9	7977bf40	d6ff1f1e	f0505b7e	353b3038
@@ -2129,8 +2129,8 @@ zork3-alternate-button-route.tsv	186	north	116	5	2	24	3f98220b	d69a4ebc	743dac07
 zork3-alternate-button-route.tsv	187	north	81	5	2	24	10275c28	d52f601a	01ca106e	9c8854d7	9bdb5897
 zork3-alternate-button-route.tsv	188	west	40	5	2	2	db8bdd47	a3f1dc9f	8fa86ed6	931487e4	a5b2f18d
 zork3-alternate-button-route.tsv	189	west	55	5	2	2	e2a86bd6	4b94c14d	3084bfed	5f69975d	03d7af41
-zork3-alternate-button-route.tsv	190	south	64	5	2	4	1159a226	c6d2dec3	0fb42b1d	a7dd7b4d	f358da29
-zork3-alternate-button-route.tsv	191	west	30	5	2	4	08192ac6	38bc468d	7380b90b	a97019df	7dfc9b11
+zork3-alternate-button-route.tsv	190	south	64	5	2	4	1159a226	c6d2dec3	0fb42b1d	7a98b5d5	f358da29
+zork3-alternate-button-route.tsv	191	west	30	5	2	4	08192ac6	38bc468d	3d1fb947	a97019df	7dfc9b11
 zork3-alternate-button-route.tsv	192	wait	30	5	2	4	3b06f26d	738ddadf	6ab8c711	edd49df1	2e387d80
 zork3-alternate-button-route.tsv	193	wait	30	6	2	4	32e92e1c	4ed9f286	3aca0350	10b09fc0	250893e4
 zork3-alternate-button-route.tsv	194	attack hooded figure with sword	30	7	2	4	ae799941	34752f6f	29f9d648	75a55910	87ca7353

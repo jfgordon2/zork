@@ -380,10 +380,10 @@ static void draw_zork2_cues(unsigned room, const Color *background, const Target
     }
 }
 
-// The depository's curtain of light, the leak in the Pool Room, and the glow
-// through the crack in the Dreary Room.
+// The depository's curtain of light, the leak in the Pool Room, the glow
+// through the crack in the Dreary Room, and the steam where the ice melted.
 static void draw_moving_light(const Color *background) {
-    enum { STEPS = 8, LEAK_SHIFT = 2, CURTAIN_SHIFT = 3, CRACK_SHIFT = 4 };
+    enum { STEPS = 8, LEAK_SHIFT = 2, CURTAIN_SHIFT = 3, CRACK_SHIFT = 4, STEAM_SHIFT = 4 };
     static const SceneFilm *const curtain[] = {
         &ArtBankCurtainGlow0, &ArtBankCurtainGlow1, &ArtBankCurtainGlow2, &ArtBankCurtainGlow3,
         &ArtBankCurtainGlow4, &ArtBankCurtainGlow5, &ArtBankCurtainGlow6, &ArtBankCurtainGlow7,
@@ -395,6 +395,10 @@ static void draw_moving_light(const Color *background) {
     static const SceneFilm *const dry_pool[] = {
         &ArtDryPoolLeakGlow0, &ArtDryPoolLeakGlow1, &ArtDryPoolLeakGlow2, &ArtDryPoolLeakGlow3,
         &ArtDryPoolLeakGlow4, &ArtDryPoolLeakGlow5, &ArtDryPoolLeakGlow6, &ArtDryPoolLeakGlow7,
+    };
+    static const SceneFilm *const steam[] = {
+        &ArtIceSteamGlow0, &ArtIceSteamGlow1, &ArtIceSteamGlow2, &ArtIceSteamGlow3,
+        &ArtIceSteamGlow4, &ArtIceSteamGlow5, &ArtIceSteamGlow6, &ArtIceSteamGlow7,
     };
     static const SceneFilm *const crack[] = {
         &ArtDrearyCrackGlow0, &ArtDrearyCrackGlow1, &ArtDrearyCrackGlow2, &ArtDrearyCrackGlow3,
@@ -409,6 +413,7 @@ static void draw_moving_light(const Color *background) {
     if (background == art_bank_depository) draw_scene_film(curtain[scene_loop_step(CURTAIN_SHIFT) % STEPS], 16);
     if (background == art_z2_pool) draw_scene_film(pool[scene_loop_step(LEAK_SHIFT) % STEPS], 16);
     if (background == art_z2_pool_dry) draw_scene_film(dry_pool[scene_loop_step(LEAK_SHIFT) % STEPS], 16);
+    if (background == art_z2_ice_melted) draw_scene_film(steam[scene_loop_step(STEAM_SHIFT) % STEPS], 16);
     if (background == art_z2_dreary_room || background == art_z2_dreary_open) {
         unsigned glow = brightness[scene_loop_step(CRACK_SHIFT) % STEPS];
         draw_scene_film(background == art_z2_dreary_room ? crack[glow] : open_crack[glow], 16);
@@ -465,9 +470,29 @@ static void draw_ford_waterline(ScenePoint at) {
                        ArtFordRipplesCurrent.pixels, false);
 }
 
+static bool dragon_resting(unsigned room) {
+    return room == ZORK2_DRAGON_ROOM && z_global(ZORK2_DRAGON_ANGER) < 2;
+}
+
+// A wisp of smoke from the dragon's nostril. Its head is higher when it stands.
+static void draw_dragon_smoke(unsigned room, ScenePoint at) {
+    enum { STEPS = 4, SMOKE_SHIFT = 3, SMOKE_LEFT = 50, RESTING_RISE = 50, STANDING_RISE = 61 };
+    static const SceneFilm *const smoke[STEPS] = {
+        &ArtDragonSmokeStep0, &ArtDragonSmokeStep1, &ArtDragonSmokeStep2, &ArtDragonSmokeStep3,
+    };
+    const SceneFilm *wisp = smoke[scene_loop_step(SMOKE_SHIFT) % STEPS];
+    int rise = dragon_resting(room) ? RESTING_RISE : STANDING_RISE;
+    SceneFilm placed = film_beside(wisp, at.x - SMOKE_LEFT - wisp->x, at.y - rise - wisp->y);
+    draw_scene_film(&placed, 16);
+}
+
 static void zork2_figure_gear(unsigned object, unsigned room, ScenePoint at, const Targets *targets, unsigned focused) {
     if (object == ZORK2_DEAD_DRAGON && room == ZORK2_DEEP_FORD) {
         draw_ford_waterline(at);
+        return;
+    }
+    if (object == ZORK2_DRAGON) {
+        draw_dragon_smoke(room, at);
         return;
     }
     if (object == ZORK2_WIZARD) {
@@ -525,7 +550,7 @@ static bool zork2_animates(unsigned room, unsigned story_stage, unsigned previou
 static const SceneSprite *zork2_figure_pose(unsigned object, unsigned room) {
     switch (object) {
         case ZORK2_DRAGON:
-            if (room == ZORK2_DRAGON_ROOM && z_global(ZORK2_DRAGON_ANGER) < 2) return &ArtDragonResting;
+            if (dragon_resting(room)) return &ArtDragonResting;
             break;
         case ZORK2_PRINCESS:
             // Release 63 sets this flag when the princess comes out of her trance.

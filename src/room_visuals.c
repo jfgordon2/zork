@@ -522,10 +522,15 @@ void draw_scene_film(const SceneFilm *film, unsigned strength) {
 }
 
 SceneFilm film_beside(const SceneFilm *film, int dx, int dy) {
-    enum { ART_BOTTOM = 91 };
+    enum { ART_TOP = 15, ART_BOTTOM = 91 };
     SceneFilm moved = *film;
+    int top = film->y + dy, hidden = top < ART_TOP ? ART_TOP - top : 0;
+    if (hidden > film->height) hidden = film->height;
     moved.x = (uint8_t)(film->x + dx);
-    moved.y = (uint8_t)(film->y + dy);
+    moved.y = (uint8_t)(top + hidden);
+    moved.height = (uint8_t)(film->height - hidden);
+    moved.pixels += hidden * film->width;
+    if (moved.strength) moved.strength += hidden * film->width;
     if (moved.y + moved.height > ART_BOTTOM) moved.height = (uint8_t)(ART_BOTTOM - moved.y);
     return moved;
 }

@@ -357,6 +357,16 @@ static void draw_z3_fire(const Color *background) {
         draw_scene_film(hall_open[scene_loop_step(FIRE_SHIFT) % STEPS], 16);
 }
 
+// Fog drifting slowly along the Foggy Room's floor.
+static void draw_z3_fog(void) {
+    enum { STEPS = 8, FOG_SHIFT = 4 };
+    static const SceneFilm *const fog[STEPS] = {
+        &ArtRoomFogGlow0, &ArtRoomFogGlow1, &ArtRoomFogGlow2, &ArtRoomFogGlow3,
+        &ArtRoomFogGlow4, &ArtRoomFogGlow5, &ArtRoomFogGlow6, &ArtRoomFogGlow7,
+    };
+    draw_scene_film(fog[scene_loop_step(FOG_SHIFT) % STEPS], 16);
+}
+
 // The Crystal Grotto's crystals sparkle one at a time, with a rest between.
 static void draw_z3_glints(void) {
     enum { STEPS = 32, GLINT_STEPS = 6, BRIGHT_STEPS = 4, GLINT_SHIFT = 2, REACH = 2 };
@@ -378,6 +388,7 @@ static void draw_z3_glints(void) {
 
 static bool zork3_scenery(unsigned room, const Color *background, const Targets *targets, unsigned focused) {
     draw_z3_fire(background);
+    if (background == art_z3_foggy_room) draw_z3_fog();
     if (room == ZORK3_CRYSTAL_GROTTO) draw_z3_glints();
     if (room == ZORK3_PRISON_CELL && !room_art_measuring()) {
         // Use the same bronze panel as the other cell, with either wooden door state.

@@ -82,7 +82,11 @@ static const Color *zork1_location_art(void) {
         case ZORK1_SANDY_BEACH: return art_z1_sandy_beach;
         case ZORK1_CELLAR: return z_attr(ZORK1_TRAP_DOOR, ATTR_OPEN) ? art_z1_cellar_hatch_open : art_z1_cellar_hatch;
         case ZORK1_FRIGID_RIVER_37:
-        case ZORK1_DAM_BASE: return art_z1_dam_base;
+        case ZORK1_DAM_BASE:
+            // Water comes over a full dam or through its open gates, so its face
+            // is only dry while a drained reservoir refills behind closed gates.
+            return z_global(ZORK1_RESERVOIR_DRAINED) && !z_global(ZORK1_SLUICES_OPEN) ? art_z1_dam_base_dry
+                                                                                      : art_z1_dam_base;
         case ZORK1_SHORE: return art_z1_shore;
         case ZORK1_FRIGID_RIVER_45: return art_z1_river_valley;
         case ZORK1_STREAM_VIEW: return art_z1_stream_view;
