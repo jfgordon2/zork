@@ -1,4 +1,4 @@
-"""Build the moving light, fire, leaks, steam and fog from their scenes.
+"""Build the moving light, fire, leaks, steam, fog and moss from their scenes.
 
 Run from the repository root with Pillow installed. Each frame keeps the
 scene's own pixels and only lightens or darkens them. Pixels that never change
@@ -135,9 +135,46 @@ def fog(x, y, turn, art):
     return 1 + thick * (.13 * drift + .05 * wave((x - y) / 30 - turn + .4))
 
 
+def clamp(value):
+    return max(0, min(1, value))
+
+
+def tunnel_mist(x, y, turn, art):
+    """Mist drifting out of the Cool Room's west tunnel, and on past the bridge."""
+    if y > 50:
+        return 1
+    red, green, blue = art[x, y]
+    thick = clamp((blue - red - 8) / 26) * clamp(((red + green + blue) / 3 - 38) / 30)
+    if thick < .1:
+        return 1
+    if x < 47:
+        return 1 + .15 * thick * wave(math.hypot(x - 20, (y - 30) * 1.1) / 15 - turn)
+    return 1 + .17 * thick * wave((x + 4 * math.sin(y / 5)) / 46 - turn + y / 40)
+
+
+def seeping_mist(x, y, turn, art, middle, reach, most):
+    """Thin mist curling out of a gap in the ruined wall and down over the path."""
+    away = ((x - middle) / reach) ** 2 + ((y - 37) / 11) ** 2
+    if away >= 1:
+        return 1
+    curl = (x - middle + 4 * math.sin(y / 3.2)) / 26 * (1 if x > middle else -1)
+    swell = .5 + .5 * wave(curl + (y - 37) / 14 - turn)
+    cover = most * (1 - away) * swell * (.55 + .45 * math.sin(y * .95 + x * .11))
+    return tuple(c * (1 - cover) + mist * cover for c, mist in zip(art[x, y], (150, 168, 186)))
+
+
+def barren_mist(x, y, turn, art):
+    return seeping_mist(x, y, turn, art, 125, 25, .4)
+
+
+def cliff_mist(x, y, turn, art):
+    return seeping_mist(x, y, turn, art, 107, 19, .55)
+
+
 # Each sheet's scene, the light on its pixels, its frames, and the areas its
 # frames are cut into, so a large still middle isn't stored.
 WHOLE = {"Glow": (0, 0, WIDTH, HEIGHT)}
+BRIDGE = {"Tunnel": (0, 0, 47, HEIGHT), "Left": (47, 0, 110, HEIGHT), "Right": (110, 0, WIDTH, HEIGHT)}
 LOOPS = {
     "bank_curtain": ("bank_depository", curtain, STEPS, WHOLE),
     "pool_leak": ("z2_pool", full_pool, STEPS, WHOLE),
@@ -149,6 +186,9 @@ LOOPS = {
     "marble_open_fire": ("z3_marble_hall_prison_open", marble_hall, STEPS, WHOLE),
     "ice_steam": ("z2_ice_melted", steam, STEPS, WHOLE),
     "room_fog": ("z3_foggy_room", fog, STEPS, WHOLE),
+    "cool_mist": ("z2_cool_room", tunnel_mist, STEPS, BRIDGE),
+    "barren_mist": ("z3_barren_area", barren_mist, STEPS, WHOLE),
+    "cliff_mist": ("cliff_top", cliff_mist, STEPS, WHOLE),
     # Dimmest to brightest; the game plays them up and back down.
     "dreary_crack": ("z2_dreary_room", crack, BRIGHTNESSES, WHOLE),
     "dreary_open_crack": ("z2_dreary_open", crack, BRIGHTNESSES, WHOLE),
@@ -161,7 +201,11 @@ def build(name, scene, light, count, areas):
     turns = [step / (count - 1 if light is crack else count) for step in range(count)]
     for y in range(HEIGHT):
         for x in range(WIDTH):
-            colors = [tuple(max(0, min(255, round(c * light(x, y, turn, art)))) for c in art[x, y]) for turn in turns]
+            colors = []
+            for turn in turns:
+                lit = light(x, y, turn, art)  # how much brighter, or the color itself
+                color = lit if isinstance(lit, tuple) else [c * lit for c in art[x, y]]
+                colors.append(tuple(max(0, min(255, round(c))) for c in color))
             if len(set(colors)) == 1:
                 continue
             for frame, color in zip(frames, colors):
@@ -261,6 +305,65 @@ def build_pipe_leak():
     save("pipe_splash", sheet, cells)
 
 
+def open_moss(red, green, blue):
+    return clamp((green - red - 30) / 40) * clamp((green - 75) / 45)
+
+
+def hanging_moss(red, green, blue):
+    return clamp((green - red - 4) / 22) * clamp((green - blue + 6) / 18) * clamp((green - 62) / 40)
+
+
+def roof_moss(red, green, blue):
+    return clamp((min(red, green) - blue - 22) / 28) * clamp((green - 58) / 40)
+
+
+def torchlight(red, green, blue):
+    return clamp((red - blue - 18) / 45)
+
+
+# Light the game fades in and out: its scene, its color, and how strongly it
+# glows at a place there. The hedges, topiary animals and gazebo are the same
+# colors as the moss.
+PULSES = {
+    "Cavern": ("great_cavern", open_moss, lambda x, y: 1),
+    "Grotto": ("z3_crystal_grotto", open_moss, lambda x, y: 1),
+    "Tunnel": ("z2_narrow_tunnel", hanging_moss, lambda x, y: 70 <= x <= 178 and clamp(1.1 - y / 24)),
+    "Topiary": ("z2_topiary", hanging_moss,
+                lambda x, y: y <= 11 and x > 40 and not 60 <= x <= 106 and not (166 <= x <= 200 and y >= 5)),
+    "TopiaryMoved": ("z2_topiary_moved", hanging_moss,
+                     lambda x, y: 1.7 * (y <= 12 and not (54 <= x <= 98 and y >= 5) and not (148 <= x <= 168 and y >= 8))),
+    "TopiaryClosing": ("z2_topiary_closing", hanging_moss,
+                       lambda x, y: 1.7 * (y <= 12 and not (54 <= x <= 100 and y >= 5) and not (148 <= x <= 168 and y >= 8))),
+    "Garden": ("z2_formal_garden", roof_moss,
+               lambda x, y: y <= 16 and not 128 <= x <= 156 and not 196 <= x <= 228 and not (x <= 44 and y >= 6)),
+    "GardenNorth": ("z2_garden_north", roof_moss,
+                    lambda x, y: x < 180 and y <= (9 + x * .09 if x < 92 else 17 if x < 150 else 14)),
+    "Torchlight": ("engravings_open", torchlight, lambda x, y: 1.7 if 113 <= x <= 139 and 26 <= y <= 52 else 0),
+}
+
+
+def build_pulses():
+    """Each light at its brightest, for the game to fade in and out over its scene."""
+    lit = []
+    for pose, (scene, color, place) in PULSES.items():
+        art = visible(scene).load()
+        layer = Image.new("RGBA", (WIDTH, HEIGHT))
+        for y in range(HEIGHT):
+            for x in range(WIDTH):
+                glow = color(*art[x, y]) * place(x, y)
+                if glow >= .1:
+                    layer.putpixel((x, y), (*(min(255, round(c * (1 + .32 * glow))) for c in art[x, y]), 255))
+        left, top, right, bottom = layer.getchannel("A").getbbox()
+        lit.append((pose, left, top, layer.crop((left, top, right, bottom))))
+    sheet, cells, row = Image.new("RGBA", (WIDTH, sum(part[3].height for part in lit))), [], 0
+    for pose, left, top, layer in lit:
+        sheet.paste(layer, (0, row))
+        cells.append({"pose": pose, "x": 0, "y": row, "width": layer.width, "height": layer.height,
+                      "screen": [left, top + SCREEN_TOP]})
+        row += layer.height
+    save("room_glow", sheet, cells)
+
+
 def save(name, sheet, cells):
     """Write the sheet, and its cells for assets/items/frames.json."""
     sheet.save(Path("assets/items") / f"{name}.png")
@@ -280,3 +383,4 @@ if __name__ == "__main__":
         build(loop_name, *loop)
     build_glints()
     build_pipe_leak()
+    build_pulses()

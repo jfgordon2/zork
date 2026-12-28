@@ -100,10 +100,25 @@ static void draw_menhir(unsigned focused) {
     // In Release 63, waving the wand at the upright menhir sets G63 to -1
     // until the follow-up "float" command. That is the short-lived dim-glow state.
     bool enchanted = position == 0 && z_global(ZORK2_MENHIR_ENCHANTED) == 0xffff;
-    // Afloat, its shadow stays on the floor it left.
-    if (position == 3) ground_shadow(30, 78, 20);
     bool selected = focused == ZORK2_MENHIR_84 || focused == ZORK2_MENHIR_166;
-    draw_room_item(focused, art, bounds, position != 3, selected && !enchanted);
+    if (position == 3) {
+        // Afloat, it rises and sinks a little. Its shadow stays on the floor it
+        // left, and its focus box covers the whole of its travel.
+        enum { STEPS = 8, FLOAT_SHIFT = 4, TRAVEL = 2 };
+        static const uint8_t lift[STEPS] = {0, 0, 1, TRAVEL, TRAVEL, TRAVEL, 1, 0};
+        ground_shadow(30, 78, 20);
+        ItemBounds afloat = bounds;
+        afloat.y -= lift[scene_loop_step(FLOAT_SHIFT) % STEPS];
+        draw_room_item(focused, art, afloat, false, false);
+        if (selected) {
+            bounds.y -= TRAVEL;
+            bounds.height += TRAVEL;
+            report_focused(focused, bounds.x, bounds.y, bounds.width, bounds.height);
+            corners(focused, bounds.x - 1, bounds.y - 1, bounds.width + 2, bounds.height + 2, 3);
+        }
+        return;
+    }
+    draw_room_item(focused, art, bounds, true, selected && !enchanted);
     if (enchanted) {
         // The glow spreads past the stone, so its focus box goes on last.
         draw_scene_film(&ArtMenhirGlowEnchanted, 16);
@@ -420,9 +435,47 @@ static void draw_moving_light(const Color *background) {
     }
 }
 
+// The mist that comes from the Cool Room's west tunnel.
+static void draw_cool_mist(void) {
+    enum { STEPS = 8, MIST_SHIFT = 4 };
+    static const SceneFilm *const tunnel[STEPS] = {
+        &ArtCoolMistTunnel0, &ArtCoolMistTunnel1, &ArtCoolMistTunnel2, &ArtCoolMistTunnel3,
+        &ArtCoolMistTunnel4, &ArtCoolMistTunnel5, &ArtCoolMistTunnel6, &ArtCoolMistTunnel7,
+    };
+    static const SceneFilm *const left[STEPS] = {
+        &ArtCoolMistLeft0, &ArtCoolMistLeft1, &ArtCoolMistLeft2, &ArtCoolMistLeft3,
+        &ArtCoolMistLeft4, &ArtCoolMistLeft5, &ArtCoolMistLeft6, &ArtCoolMistLeft7,
+    };
+    static const SceneFilm *const right[STEPS] = {
+        &ArtCoolMistRight0, &ArtCoolMistRight1, &ArtCoolMistRight2, &ArtCoolMistRight3,
+        &ArtCoolMistRight4, &ArtCoolMistRight5, &ArtCoolMistRight6, &ArtCoolMistRight7,
+    };
+    unsigned step = scene_loop_step(MIST_SHIFT) % STEPS;
+    draw_scene_film(tunnel[step], 16);
+    draw_scene_film(left[step], 16);
+    draw_scene_film(right[step], 16);
+}
+
+// The moss that lights the great cavern and the garden.
+static void draw_cavern_moss(const Color *background) {
+    static const struct { const Color *scene; const SceneFilm *moss; } rooms[] = {
+        {art_great_cavern, &ArtRoomGlowCavern},
+        {art_z2_narrow_tunnel, &ArtRoomGlowTunnel},
+        {art_z2_topiary, &ArtRoomGlowTopiary},
+        {art_z2_topiary_moved, &ArtRoomGlowTopiaryMoved},
+        {art_z2_topiary_closing, &ArtRoomGlowTopiaryClosing},
+        {art_z2_formal_garden, &ArtRoomGlowGarden},
+        {art_z2_garden_north, &ArtRoomGlowGardenNorth},
+    };
+    for (unsigned i = 0; i < sizeof(rooms) / sizeof(rooms[0]); i++)
+        if (background == rooms[i].scene) draw_moss_glow(rooms[i].moss);
+}
+
 static bool zork2_scenery(unsigned room, const Color *background, const Targets *targets, unsigned focused) {
     (void)targets;
     draw_moving_light(background);
+    draw_cavern_moss(background);
+    if (background == art_z2_cool_room) draw_cool_mist();
     if (room == ZORK2_CRYPT) {
         if (background == art_z2_crypt_dark || background == art_z2_crypt_secret_open) {
             if (focused == ZORK2_CRYPT_SECRET_DOOR) focus_feature_box(ZORK2_CRYPT_SECRET_DOOR, 103, 29, 35, 45, 3);

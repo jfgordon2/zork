@@ -535,6 +535,12 @@ SceneFilm film_beside(const SceneFilm *film, int dx, int dy) {
     return moved;
 }
 
+void draw_moss_glow(const SceneFilm *moss) {
+    enum { STEPS = 16, MOSS_SHIFT = 3 };
+    static const uint8_t brightness[STEPS] = {0, 0, 3, 5, 8, 11, 14, 16, 16, 16, 14, 11, 8, 5, 3, 0};
+    draw_scene_film(moss, brightness[scene_loop_step(MOSS_SHIFT) % STEPS]);
+}
+
 void draw_scene_film_over(const SceneFilm *film, const Color *background, unsigned strength) {
     // The background's first row is the screen's row 5.
     draw_layer(film->x, film->y, film->width, film->height, film->pixels, film->strength, strength,
