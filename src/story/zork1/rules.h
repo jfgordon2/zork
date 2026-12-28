@@ -23,6 +23,8 @@ bool zork1_villain_unconscious(unsigned object);
 // What Zork I's text has shown (sights.c): the troll's body vanishing, and the
 // altar's commandment, which reveals the cyclops's name.
 bool zork1_troll_disappeared(void);
+bool zork1_songbird_visible(void);
+void zork1_show_songbird(bool visible);
 bool zork1_cyclops_clue_read(void);
 void zork1_mark_cyclops_clue_read(void);
 

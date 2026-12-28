@@ -472,6 +472,11 @@ static bool zork3_target_anchor(unsigned room, const Targets *targets, unsigned 
             return true;
         }
     }
+    if (room == ZORK3_AQUEDUCT_VIEW && focused == ZORK3_AQUEDUCT_156 &&
+        !z_global(ZORK3_AQUEDUCT_LINK_OPEN) && in_scene(targets, focused)) {
+        focus_feature_box(focused, 60, 23, 59, 46, 4);
+        return true;
+    }
     if (room == ZORK3_HIGH_ARCH && focused == ZORK3_CHANNEL && !z_global(ZORK3_AQUEDUCT_LINK_OPEN) &&
         in_scene(targets, focused)) {
         focus_feature_box(focused, 70, 72, 150, 18, 4); // what is left of the channel floor

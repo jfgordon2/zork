@@ -8,7 +8,16 @@
 
 static bool troll_disappeared, cyclops_clue_read;
 
+// Illustrate the one response in which the bird arrives, sings and flies away.
+// The bauble itself remains a normal story object after that response.
+static bool songbird_visible;
+
+bool zork1_songbird_visible(void) { return songbird_visible; }
+
+void zork1_show_songbird(bool visible) { songbird_visible = visible; }
+
 static void zork1_reset(void) {
+    songbird_visible = false;
     troll_disappeared = false;
     cyclops_clue_read = false;
 }

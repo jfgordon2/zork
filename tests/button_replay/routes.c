@@ -666,14 +666,91 @@ void check_route_hazard_restrictions(void) {
     route_destination = ZORK3_LAKE;
     refresh_route_guidance();
     render();
+    require(story_scene(2, here.room_name) == art_z3_underwater_roc, "the submerged roc shadow is missing");
     require(zork3_lake_roc_pending() && room_warning_visible("Roc above") && !world_route_len,
             "the roc did not suppress the surfacing route and warn the player");
     send_command("look"); finish_turn();
     render();
+    require(story_scene(2, here.room_name) == art_z3_underwater, "the roc shadow lingered after the attack");
     require(!zork3_lake_roc_pending() && room_warning_visible(low_air_warning) &&
             world_route_len == 1 && urgent_route_direction() == 8,
             "safe surfacing did not return after the roc passed");
     walk_to(8, ZORK3_LAKE);
+}
+
+// The scene drawn now, and again after a save and restore.
+static void require_scene(const Color *art, const Color *restored, const char *message) {
+    require(story_scene(here.chapter, here.room_name) == art, message);
+    require(write_progress(), "could not save the scene");
+    visual_state_reset();
+    restore_saved_game(); finish_turn();
+    require(story_scene(here.chapter, here.room_name) == restored, message);
+}
+
+void check_scene_transitions(void) {
+    fixture = "Sandy Cave excavation";
+    const char *zork1_route = "tests/fixtures/zork1-button-route.tsv";
+    const Color *const dug[] = {art_z1_sandy_cave, art_z1_sand_shallow, art_z1_sand_deep, art_z1_sand_pit};
+    for (unsigned digs = 0; digs < 4; digs++) {
+        replay_route_commands(0, zork1_route, 7, "dig sand with shovel", digs + 1);
+        require_scene(dug[digs], dug[digs], "the hole did not match how deep it was dug");
+    }
+    send_command("dig sand with shovel"); finish_turn();
+    require(text_has(response, "scarab") && story_scene(0, here.room_name) == art_z1_sand_pit,
+            "finding the scarab filled in the pit");
+    send_command("southwest"); finish_turn();
+    send_command("northeast"); finish_turn();
+    require(story_scene(0, here.room_name) == art_z1_sand_pit, "leaving the Sandy Cave filled in the pit");
+
+    fixture = "Forest Path songbird";
+    replay_route_commands(0, zork1_route, 7, "wind golden clockwork canary", 1);
+    require(story_scene(0, here.room_name) == art_z1_forest_path, "the songbird came before the canary sang");
+    send_command("wind canary"); finish_turn();
+    require_scene(art_z1_forest_songbird, art_z1_forest_path, "the songbird did not visit for one reply");
+
+    fixture = "rooms with their own scenes";
+    restore_checkpoint(0, "qa/mgba-room-gallery/checkpoints/zork-1-room-102.sav");
+    require(story_scene(0, here.room_name) == art_z1_twisting_passage, "the Twisting Passage has the wrong scene");
+    restore_checkpoint(0, "qa/mgba-room-gallery/checkpoints/zork-1-room-145.sav");
+    require(story_scene(0, here.room_name) == art_z1_winding_passage, "the Winding Passage has the wrong scene");
+    restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/route-128-lit.sav");
+    require(story_scene(0, here.room_name) == art_z1_clearing, "the forest clearing has the wrong scene");
+
+    fixture = "roc over the lake";
+    replay_route_commands(2, "tests/fixtures/zork3-button-route.tsv", 15, "enter lake", 1);
+    send_command("enter lake"); finish_turn();
+    require(zork3_lake_roc_pending(), "the roc did not come for the swimmer");
+    require_scene(art_z3_lake_roc, art_z3_lake_roc, "the attacking roc is missing");
+
+    fixture = "Topiary hedge warnings";
+    restore_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-finish/re-audit/route-218-lit.sav");
+    require(story_scene(1, here.room_name) == art_z2_topiary, "hedges already moving on arrival");
+    for (unsigned i = 0; i < 20 && !z_global(ZORK2_TOPIARY_MOVED); i++) {
+        send_command("wait"); finish_turn();
+    }
+    require(text_has(response, "changed position slightly") && story_scene(1, here.room_name) == art_z2_topiary_moved,
+            "first topiary warning did not move the hedges");
+    require_scene(art_z2_topiary_moved, art_z2_topiary_moved, "a restore moved the hedges back");
+    for (unsigned i = 0; i < 20 && !z_global(ZORK2_TOPIARY_CLOSING); i++) {
+        send_command("wait"); finish_turn();
+    }
+    require(text_has(response, "close in on you") && story_scene(1, here.room_name) == art_z2_topiary_closing,
+            "second topiary warning did not bring the animals closer");
+    require_scene(art_z2_topiary_closing, art_z2_topiary_closing, "a restore moved the animals back");
+
+    fixture = "Volcano landing after the explosion";
+    restore_checkpoint(1, "qa/mgba-room-gallery/route-data/zork-ii-finish/re-audit/route-177-lit.sav");
+    require(story_scene(1, here.room_name) == art_z2_volcano_wide, "missing intact volcano ledge");
+    stage_attribute(ZORK2_WIDE_LEDGE, ATTR_RUINED, true);
+    require(story_scene(1, here.room_name) == art_z2_volcano_collapsed, "destroyed ledge still visible");
+
+    fixture = "Aqueduct balcony shares the High Arch collapse";
+    restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/route-75-lit.sav");
+    stage_global(ZORK3_AQUEDUCT_LINK_OPEN, 1);
+    require(story_scene(2, here.room_name) == art_z3_aqueduct_view, "missing intact aqueduct");
+    stage_global(ZORK3_AQUEDUCT_LINK_OPEN, 0);
+    require(story_scene(2, here.room_name) == art_z3_aqueduct_view_broken, "balcony still shows intact span");
+    puts("Button replay passed the dug pit, songbird, roc, hedges and collapses, saved and restored.");
 }
 
 void check_safe_blast(void) {

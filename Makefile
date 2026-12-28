@@ -137,7 +137,7 @@ test-button-screens: build/button-replay-test build/trilogy.elf $(STORY_DUMP_STA
 		build/button-object-action-results.tsv > build/button-screen-results.tsv
 
 TEST_SOURCES = tests/story_test.c tests/reference_filter.c src/zmachine.c src/save.c src/chapter.c src/text.c src/interaction.c src/menu_filter.c src/puzzle_map.c src/world_graph.c src/world_map.c src/video.c src/font.c src/timers.c src/visual_state.c src/transcript_codec.c
-TEST_SOURCES += tests/scene_stubs.c $(STORY_CORE)
+TEST_SOURCES += tests/scene_stubs.c src/story/zork3/clocks.c $(STORY_CORE)
 # Each story's room backgrounds, the story state they read, and its action menu
 # additions. chapter.c, interaction.c and menu_filter.c call them, so the story
 # test links them without the rest of the rules.
