@@ -283,6 +283,55 @@ void check_oak_door_key(void) {
     puts("Zork II button replay passed drawing, turning, locking and unlocking the key in the oak door's locks.");
 }
 
+// The cakes' icing is too small to read until the flask's glass magnifies it.
+// Once the flask is held, the orange, red and blue cakes offer Read through...,
+// and the flask offers it for anything held or in view.
+static void require_no_reading_through(const char *message) {
+    for (unsigned row = 0; row < action_count; row++)
+        require(!action_list[row].argument || strcmp(action_list[row].argument, "through"), message);
+    tap_button('b');
+    tap_button('b');
+}
+
+void check_cake_flask_reading(void) {
+    fixture = "cake flask reading";
+    fixture_line = 0;
+    replay_route_commands(1, "tests/fixtures/zork2-button-route.tsv", 4372, "drop orange cake", 1);
+    require(here.room_object == ZORK2_POOL_ROOM, "expected the Pool Room");
+    open_bag_item("orange cake");
+    require_no_reading_through("a cake offered Read through... before the flask was held");
+    open_target(ZORK2_FLASK);
+    require_no_reading_through("the flask offered Read through... before it was held");
+    award_command("take flask");
+    award_command("drop blue cake");
+    static const struct {
+        const char *cake, *command, *word;
+        bool from_flask;
+    } cakes[] = {
+        {"orange cake", "read orange cake through flask", "Explode", false},
+        {"red cake", "read red cake through flask", "Evaporate", false},
+        {"blue cake", "read blue cake through flask", "Enlarge", true},
+    };
+    for (unsigned i = 0; i < sizeof cakes / sizeof cakes[0]; i++) {
+        open_bag_item(cakes[i].from_flask ? "flask" : cakes[i].cake);
+        choose_action("read", "through");
+        choose_argument(cakes[i].from_flask ? cakes[i].cake : "flask");
+        finish_command(cakes[i].command);
+        require(text_has(response, cakes[i].word), "reading a cake through the flask did not show its word");
+    }
+    open_bag_item("flask");
+    choose_action("read", "through");
+    choose_argument("pool");
+    finish_command("read pool through flask");
+    require(text_has(response, "magnifies the pool of tears"), "the flask did not read the pool in view");
+    open_bag_item("flask");
+    choose_action("read", "through");
+    choose_argument("lamp");
+    finish_command("read lamp through flask");
+    require(text_has(response, "magnifies the lamp"), "the flask did not read the lamp in hand");
+    puts("Zork II button replay passed reading the cakes through the flask from the cake and flask menus.");
+}
+
 void check_bulk_story_commands(void) {
     fixture = "bulk story commands";
     fixture_line = 0;
