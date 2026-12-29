@@ -232,6 +232,8 @@ static bool focus_allowlisted(unsigned chapter_id, unsigned room, unsigned objec
         return true; // The chasm is outside the Tiny Room view.
     if (chapter_id == 1 && room == 204 && object == 199)
         return true; // The south wall is behind the camera in the viewing-room view.
+    if (chapter_id == 1 && room == ZORK2_CRYPT && object == ZORK2_CRYPT_DOOR)
+        return true; // The Crypt looks south; its north door is behind the camera.
     if (chapter_id == 2 && (object == ZORK3_WOODEN_WALL || object == ZORK3_MIRROR || object == ZORK3_PANEL_29) &&
         (room == ZORK3_HALLWAY_113 || room == ZORK3_GUARDIANS_SOUTH || room == ZORK3_GUARDIANS_HALL ||
          room == ZORK3_GUARDIANS_NORTH || room == ZORK3_DUNGEON_ENTRANCE) && zork3_hall_view(room) == HALL_CLEAR)
