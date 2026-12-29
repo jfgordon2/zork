@@ -80,11 +80,14 @@ typedef struct {
 // the note keeps, with a newline where the story starts a line and spaces after
 // it for the story's indent. A note that reveals shows its objective as found
 // once read; the rest wait until the objective shows, so they spoil nothing.
+// `gloss`, when set, is this cartridge's own line under the story's words,
+// saying what a clue points at without giving the answer.
 enum { OBJECTIVE_NOTE_MAX = 16 };
 typedef struct {
     uint8_t objective;
     bool reveals;
     const char *where, *match, *text;
+    const char *gloss;
 } ObjectiveNote;
 
 // Trips the story moves the player on by its own rule, which the player works

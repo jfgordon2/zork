@@ -424,8 +424,9 @@ void draw_objectives(void) {
 }
 
 // The Notes page, laid out as lines: where each note was read, then its words
-// wrapped to the page, keeping the story's own line breaks and indents.
-enum { NOTE_WHERE, NOTE_TEXT, NOTE_BLANK, NOTE_GAP };
+// wrapped to the page, keeping the story's own line breaks and indents, then
+// any gloss of the cartridge's own, set apart from the story's words.
+enum { NOTE_WHERE, NOTE_TEXT, NOTE_BLANK, NOTE_GAP, NOTE_GLOSS };
 enum { NOTE_LINE_MAX = 64, NOTES_TOP = 19, NOTES_BOTTOM = FOOT_Y - 2, NOTE_TEXT_X = 16, NOTE_TEXT_W = 200, NOTE_HANG = 12 };
 typedef struct {
     uint8_t kind;
@@ -435,7 +436,8 @@ typedef struct {
 static unsigned notes_first;
 
 static int note_line_height(const NoteLine *line) {
-    return line->kind == NOTE_WHERE ? 11 : line->kind == NOTE_TEXT ? 10 : line->kind == NOTE_BLANK ? 5 : 6;
+    return line->kind == NOTE_WHERE ? 11 : line->kind == NOTE_TEXT || line->kind == NOTE_GLOSS ? 10
+         : line->kind == NOTE_BLANK ? 5 : 6;
 }
 
 static unsigned note_lines(const ObjectiveNote *const *notes, unsigned count, NoteLine lines[NOTE_LINE_MAX]) {
@@ -475,6 +477,14 @@ static unsigned note_lines(const ObjectiveNote *const *notes, unsigned count, No
                 }
                 text = next;
             }
+        }
+        const char *gloss = notes[n]->gloss;
+        if (gloss && *gloss && total < NOTE_LINE_MAX) lines[total++] = (NoteLine){NOTE_GAP, 0, NULL, NULL};
+        while (gloss && *gloss && total < NOTE_LINE_MAX) {
+            const char *end;
+            const char *next = wrap_line(gloss, NOTE_TEXT_W + NOTE_TEXT_X - 8, &end);
+            lines[total++] = (NoteLine){NOTE_GLOSS, 0, gloss, end};
+            gloss = next;
         }
     }
     return total;
@@ -516,6 +526,12 @@ void draw_objective_notes(void) {
         const NoteLine *line = &lines[i];
         if (line->kind == NOTE_WHERE) {
             label(8, y, line->text, UI_BACK);
+        } else if (line->kind == NOTE_GLOSS) {
+            char text[96];
+            unsigned length = 0;
+            for (const char *c = line->text; c < line->end && length + 1 < sizeof text; c++) text[length++] = *c;
+            text[length] = 0;
+            label(8, y, text, UI_DIM);
         } else if (line->kind != NOTE_GAP) {
             // A gold bar beside the story's words, the way a quotation is set off.
             fill(10, y, 1, note_line_height(line), UI_GOLD);

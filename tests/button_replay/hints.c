@@ -98,7 +98,7 @@ static void check_hint_section(unsigned *topics, unsigned *clues, unsigned *long
 
 void check_full_hint_guides(void) {
     static const unsigned expected_topics[] = {96, 104, 91};
-    static const unsigned expected_clues[] = {259, 286, 253};
+    static const unsigned expected_clues[] = {259, 287, 253};
     fixture = "Trilogy InvisiClues guide";
     fixture_line = 0;
     for (unsigned game = 0; game < CHAPTERS; game++) {
@@ -1318,7 +1318,36 @@ void check_objective_notes(void) {
     require(objective_row_of(riddle) < 0 && !notes_for(riddle), "the riddle showed before the Riddle Room");
     award_command("se");
     require(objective_row_of(riddle) >= 0 && notes_for(riddle) == 1, "the riddle's words did not show its objective");
-    puts("Objective notes passed the story's words for all 22 clues, revealing, the Notes page, and save and restore.");
+
+    // Zork II grue repellent: the label read before the Crypt is kept, but its
+    // gloss about the Crypt waits with the objective until the Crypt is seen.
+    const char *crypt = "Search the Crypt", *gloss = "A crypt is a tomb";
+    replay_route_commands(1, "tests/fixtures/zork2-button-route.tsv", 4372, "take repellent", 1);
+    fixture = "Objective notes";
+    award_command("take repellent");
+    award_command("read repellent");
+    require(notes_for(crypt) == 1 && objective_row_of(crypt) < 0,
+            "reading the label did not keep its note, or showed the Crypt before it was seen");
+    replay_route_commands(1, "tests/fixtures/zork2-button-route.tsv", 4372, "apply repellent to me", 1);
+    fixture = "Objective notes";
+    award_command("read repellent");
+    row = objective_row_of(crypt);
+    require(row >= 0 && notes_for(crypt) == 1, "the Crypt had no note in the Crypt");
+    require(open_next_steps(), "Objectives was not available in the Crypt");
+    select_row((unsigned)row);
+    tap_button('r');
+    expect_screen(OBJECTIVE_NOTES);
+    render();
+    require(frame_has_label(8, 19, "The grue repellent label", UI_BACK), "the Crypt's note did not name the label");
+    bool glossed = false;
+    for (int y = 30; y < FOOT_Y && !glossed; y++) glossed = frame_has_label(8, y, gloss, UI_DIM);
+    require(glossed, "the label's note did not explain where it points");
+    tap_button('b');
+    expect_screen(OBJECTIVES);
+    tap_button('b');
+    close_objectives();
+    puts("Objective notes passed the story's words for all 22 clues, revealing, glosses, the Notes page, and save and "
+         "restore.");
 }
 
 // The lines the objective's trip log shows now, or 0 when it shows none.

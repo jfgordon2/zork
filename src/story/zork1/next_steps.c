@@ -423,26 +423,26 @@ static const ObjectiveNote zork1_notes[] = {
      "Surely, thy eye shall be put out with a sharp stick!\n"
      "Even unto the ends of the earth shalt thou wander and\n"
      "Unto the land of the dead shalt thou be sent at last.\n"
-     "Surely thou shalt repent of thy cunning."},
+     "Surely thou shalt repent of thy cunning.", NULL},
     {Z1_DAM, true, "Dam", "Directly above the bolt is a small green plastic bubble.",
      "There is a control panel here, on which a large metal bolt is mounted. Directly above the bolt is a small "
-     "green plastic bubble."},
+     "green plastic bubble.", NULL},
     {Z1_DAM, true, "Maintenance Room", "a group of buttons colored blue, yellow, brown, and red",
-     "On the wall in front of you is a group of buttons colored blue, yellow, brown, and red."},
+     "On the wall in front of you is a group of buttons colored blue, yellow, brown, and red.", NULL},
     {Z1_RIVER, true, "The tan label", "FROBOZZ MAGIC BOAT COMPANY",
      "Instructions for use:\n"
      "   To get into a body of water, say \"Launch\".\n"
-     "   To get to shore, say \"Land\" or the direction in which you want to maneuver the boat."},
+     "   To get to shore, say \"Land\" or the direction in which you want to maneuver the boat.", NULL},
     {Z1_MACHINE, true, "Machine Room", "On its face is a switch which is labelled \"START\".",
      "On its face is a switch which is labelled \"START\". The switch does not appear to be manipulable by any "
-     "human hand (unless the fingers are about 1/16 by 1/4 inch)."},
+     "human hand (unless the fingers are about 1/16 by 1/4 inch).", NULL},
     {Z1_MAP, true, "The ancient map", "The map shows a forest with three clearings.",
      "The map shows a forest with three clearings. The largest clearing contains a house. Three paths leave the "
-     "large clearing. One of these paths, leading southwest, is marked \"To Stone Barrow\"."},
+     "large clearing. One of these paths, leading southwest, is marked \"To Stone Barrow\".", NULL},
     // Fed the lunch, the cyclops says what else would satisfy him.
     {Z1_CYCLOPS, true, "Cyclops Room, after the lunch", "But oh, could I use a drink.",
      "The cyclops says \"Mmm Mmm. I love hot peppers! But oh, could I use a drink. Perhaps I could drink the blood "
-     "of that thing.\""},
+     "of that thing.\"", NULL},
 };
 enum { Z1_NOTES = sizeof zork1_notes / sizeof *zork1_notes };
 _Static_assert((unsigned)Z1_NOTES <= (unsigned)OBJECTIVE_NOTE_MAX, "Zork I has too many notes");

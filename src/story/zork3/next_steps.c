@@ -83,17 +83,17 @@ static const ObjectiveNote zork3_notes[] = {
     {Z3_PUZZLE_EXIT, true, "Royal Puzzle Entrance, the note", "The Royal Puzzle is dangerous",
      "Warning:\n"
      "    The Royal Puzzle is dangerous and it is possible to become trapped within its confines. Please do not "
-     "enter the puzzle after hours when museum personnel are not present."},
+     "enter the puzzle after hours when museum personnel are not present.", NULL},
     {Z3_JEWELS, true, "Jewel Room, the plaque", "The plaque explains that this room was to be the home",
      "The plaque explains that this room was to be the home of the Crown Jewels of the Empire. However, following "
      "the unexplained disappearance of a priceless ring during the final stages of construction, Lord Flathead "
      "decided to place the remaining jewels in a safer location. Interestingly, he placed his most prized "
      "possesion, an incredibly gaudy crown, in a locked safe in a volcano specifically hollowed out for that "
-     "purpose."},
+     "purpose.", NULL},
     {Z3_PARAPET, true, "The lore book", "The Dungeon and Treasury of Zork.",
      "The book seems to will itself open to a specific page. It shows a picture of eight small rooms located around "
      "a great circle of flame. All are identical save one, which has a bronze door leading to a room bathed in "
-     "golden light. A legend beneath the picture says \"The Dungeon and Treasury of Zork.\""},
+     "golden light. A legend beneath the picture says \"The Dungeon and Treasury of Zork.\"", NULL},
 };
 enum { Z3_NOTES = sizeof zork3_notes / sizeof *zork3_notes };
 _Static_assert((unsigned)Z3_NOTES <= (unsigned)OBJECTIVE_NOTE_MAX, "Zork III has too many notes");
