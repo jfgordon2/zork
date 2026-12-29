@@ -51,6 +51,7 @@ typedef struct {
     uint8_t notes;
     uint32_t objectives_found, objectives_done;
     uint16_t clues_read; // which of the story's objective notes the player has read
+    uint16_t trips_made; // which of the story's logged trips the player has made
     uint8_t last_seen_item_room[ITEM_ROOM_COUNT];
     PuzzleMap puzzle_map;
 } WorldKnowledge;

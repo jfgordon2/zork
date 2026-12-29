@@ -271,7 +271,7 @@ TRILOGY_INTERNAL void reset_run_state(bool clear_text) {
     for (unsigned i = 0; i < VISITED_BYTES; i++) world.visited[i] = 0;
     world.notes = 0;
     world.objectives_found = world.objectives_done = 0;
-    world.clues_read = 0;
+    world.clues_read = world.trips_made = 0;
     for (unsigned i = 0; i < ITEM_ROOM_COUNT; i++) world.last_seen_item_room[i] = 0;
     for (unsigned i = 0; i < ROOM_ATTENTION_BYTES; i++) room_attention[i] = 0;
     room_attention_turns = 0;
@@ -388,7 +388,7 @@ TRILOGY_INTERNAL RunState current_run(void) {
         .transcript_trimmed = transcript_trimmed,
         .attempt = award_attempt, .route_destination = route_destination, .notes = world.notes,
         .objectives_found = world.objectives_found, .objectives_done = world.objectives_done,
-        .clues_read = world.clues_read, .item_rooms = world.last_seen_item_room,
+        .clues_read = world.clues_read, .trips_made = world.trips_made, .item_rooms = world.last_seen_item_room,
         .room_attention = room_attention,
     };
 }
@@ -432,6 +432,7 @@ TRILOGY_INTERNAL bool restore_progress(void) {
         world.objectives_found = run.objectives_found;
         world.objectives_done = run.objectives_done;
         world.clues_read = run.clues_read;
+        world.trips_made = run.trips_made;
         transcript_load_saved(run.transcript_size, run.transcript_trimmed);
     }
     room_attention_turns = 0;
@@ -807,6 +808,10 @@ TRILOGY_INTERNAL void complete_turn(void) {
     // The Royal Puzzle's steps and ladder attempts depend on the grid square.
     // Only an actual arrival can establish an edge into or out of that room.
     if (turn_room && after != turn_room) {
+        // The room the player came into this turn's room from, before this move replaces it.
+        unsigned entered_from = graph.last_to == turn_room ? graph.last_from : 0;
+        if (!restore_completed && !(events & TURN_DEATH))
+            trip_log_record(here.chapter, entered_from, turn_room, after, &world.trips_made);
         record_room_arrival(after, events);
     } else if (travel_room && travel_room != rules->puzzle_room &&
                !moving_room(here.chapter, travel_room) && !movable_container(here.chapter, turn_container)) {
