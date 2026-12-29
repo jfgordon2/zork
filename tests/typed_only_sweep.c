@@ -117,6 +117,18 @@ static void press(Action action, const Thing *thing) {
             if (action_command(action, thing->id, NULL, line)) ask('B', line, thing, NULL);
             break;
         case PICK_TARGET: case PICK_SELF: case PICK_ITEM:
+            // An order names what the one ordered holds, then where it goes.
+            if (order_names_held_item(action)) {
+                for (unsigned a = 0; a < thing_count; a++) {
+                    if (things[a].id > z_object_count() || z_parent(things[a].id) != thing->id) continue;
+                    for (unsigned b = 0; b < thing_count; b++)
+                        if (b != a && raw_action_command(action, things[a].noun, things[b].noun, line))
+                            ask('B', line, &things[a], &things[b]);
+                    if (action.kind == PICK_SELF && raw_action_command(action, things[a].noun, "me", line))
+                        ask('B', line, &things[a], NULL);
+                }
+                break;
+            }
             for (unsigned i = 0; i < thing_count; i++) {
                 bool lens = action.argument && !strcmp(action.argument, "through");
                 if (action.kind == PICK_ITEM && !things[i].held && !lens) continue;

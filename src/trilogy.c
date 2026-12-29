@@ -1066,13 +1066,17 @@ static bool finish_sentence(void) {
 // The open menu is still being worked out, with rows that may yet come or go.
 static bool menu_unsettled(void) { return menu_filter_running && !story_menu_filter_previewed(); }
 
+// The held item an order names before where it goes, once picked.
+static unsigned order_item;
+static unsigned order_item_row;
+
 static bool build_menu_sentence(void) {
     char noun[Z_NAME_MAX], line[COMMAND_SIZE];
     Action action = pending_action;
     sentence.before[0] = sentence.live[0] = sentence.after[0] = 0;
     sentence.open = false;
     if (menu_unsettled()) return false;
-    story_parser_noun(action_object, noun);
+    story_parser_noun(order_item ? order_item : action_object, noun);
     switch (nav.screen) {
         case VERBS:
         case GROUP:
@@ -1103,7 +1107,9 @@ static bool build_menu_sentence(void) {
         default: return false;
     }
     // Split the command where the chosen value goes, as the story will receive it.
-    if (!raw_action_command(action, noun, "\x01", line)) return false;
+    // An order's held item is chosen first, so it is the gap until then.
+    bool item_gap = order_names_held_item(action) && !order_item;
+    if (!raw_action_command(action, item_gap ? "\x01" : noun, item_gap ? NULL : "\x01", line)) return false;
     unsigned gap = 0;
     while (line[gap] && line[gap] != 1) gap++;
     if (!line[gap]) return false;
@@ -1509,11 +1515,13 @@ TRILOGY_INTERNAL void open_command(Screen back) {
 
 static void run_action(Action action, const char *value) {
     char line[COMMAND_SIZE];
-    if (action_command(action, action_object, value, line)) send_command(line);
+    unsigned object = order_item ? order_item : action_object;
+    order_item = 0;
+    if (action_command(action, object, value, line)) send_command(line);
 }
 
 static void add_target(unsigned id) {
-    if (id == action_object || second.count == TARGET_LIMIT) return;
+    if (id == action_object || id == order_item || second.count == TARGET_LIMIT) return;
     for (unsigned i = 0; i < second.count; i++) if (second.id[i] == id) return;
     second.id[second.count++] = id;
 }
@@ -1546,8 +1554,8 @@ static bool order_to_drop(Action action) {
 
 static void collect_second(Action action) {
     second.count = 0;
-    // The one given the order can drop only what it holds.
-    if (order_to_drop(action)) {
+    // The one given the order can drop or hand on only what it holds.
+    if (order_to_drop(action) || (order_names_held_item(action) && !order_item)) {
         for (unsigned i = 0; i < here.nearby.count; i++)
             if (z_parent(here.nearby.id[i]) == action_object) add_target(here.nearby.id[i]);
         return;
@@ -1610,6 +1618,7 @@ TRILOGY_INTERNAL void handle_verb(void) {
         default:
             argument_origin = origin;
             pending_action = action;
+            order_item = 0;
             if (action.kind == PICK_TARGET || action.kind == PICK_SELF || action.kind == PICK_ITEM) {
                 collect_second(action);
                 open_menu(SECOND_OBJECT);
@@ -1744,6 +1753,14 @@ TRILOGY_INTERNAL void back_out(void) {
             break;
         case GROUP: nav.screen = CATEGORIES; nav.selected = category_row; break;
         case SECOND_OBJECT:
+            if (order_item) {
+                order_item = 0;
+                collect_second(pending_action);
+                nav.selected = order_item_row;
+                break;
+            }
+            return_to(argument_origin);
+            break;
         case HEADING: return_to(argument_origin); break;
         case SPEAK:
         case OTHER_ACTIONS:
@@ -1974,6 +1991,14 @@ static InputFeedback list_choose(void) {
             choose_action_list(GROUP, groups[nav.selected]);
             break;
         case SECOND_OBJECT: {
+            // An order's held item comes first, then where it goes.
+            if (order_names_held_item(pending_action) && !order_item) {
+                order_item_row = nav.selected;
+                order_item = second.id[nav.selected];
+                collect_second(pending_action);
+                open_menu(SECOND_OBJECT);
+                break;
+            }
             char noun[Z_NAME_MAX];
             story_parser_noun(second.id[nav.selected], noun);
             run_action(pending_action, noun);
