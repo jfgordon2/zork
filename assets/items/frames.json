@@ -2143,5 +2143,87 @@
       {"pose": "GardenNorth", "x": 0, "y": 232, "width": 163, "height": 16, "screen": [17, 16]},
       {"pose": "Torchlight", "x": 0, "y": 248, "width": 27, "height": 27, "screen": [113, 41]}
     ]
+  },
+  "carousel_field": {
+    "cells": [
+      {"pose": "Left0", "x": 0, "y": 0, "width": 80, "height": 15, "screen": [0, 76]},
+      {"pose": "Left1", "x": 80, "y": 0, "width": 80, "height": 15, "screen": [0, 76]},
+      {"pose": "Left2", "x": 160, "y": 0, "width": 80, "height": 15, "screen": [0, 76]},
+      {"pose": "Left3", "x": 240, "y": 0, "width": 80, "height": 15, "screen": [0, 76]},
+      {"pose": "Left4", "x": 320, "y": 0, "width": 80, "height": 15, "screen": [0, 76]},
+      {"pose": "Left5", "x": 400, "y": 0, "width": 80, "height": 15, "screen": [0, 76]},
+      {"pose": "Left6", "x": 480, "y": 0, "width": 80, "height": 15, "screen": [0, 76]},
+      {"pose": "Left7", "x": 560, "y": 0, "width": 80, "height": 15, "screen": [0, 76]},
+      {"pose": "Middle0", "x": 0, "y": 15, "width": 80, "height": 5, "screen": [80, 76]},
+      {"pose": "Middle1", "x": 80, "y": 15, "width": 80, "height": 5, "screen": [80, 76]},
+      {"pose": "Middle2", "x": 160, "y": 15, "width": 80, "height": 5, "screen": [80, 76]},
+      {"pose": "Middle3", "x": 240, "y": 15, "width": 80, "height": 5, "screen": [80, 76]},
+      {"pose": "Middle4", "x": 320, "y": 15, "width": 80, "height": 5, "screen": [80, 76]},
+      {"pose": "Middle5", "x": 400, "y": 15, "width": 80, "height": 5, "screen": [80, 76]},
+      {"pose": "Middle6", "x": 480, "y": 15, "width": 80, "height": 5, "screen": [80, 76]},
+      {"pose": "Middle7", "x": 560, "y": 15, "width": 80, "height": 5, "screen": [80, 76]},
+      {"pose": "Right0", "x": 0, "y": 20, "width": 80, "height": 15, "screen": [160, 76]},
+      {"pose": "Right1", "x": 80, "y": 20, "width": 80, "height": 15, "screen": [160, 76]},
+      {"pose": "Right2", "x": 160, "y": 20, "width": 80, "height": 15, "screen": [160, 76]},
+      {"pose": "Right3", "x": 240, "y": 20, "width": 80, "height": 15, "screen": [160, 76]},
+      {"pose": "Right4", "x": 320, "y": 20, "width": 80, "height": 15, "screen": [160, 76]},
+      {"pose": "Right5", "x": 400, "y": 20, "width": 80, "height": 15, "screen": [160, 76]},
+      {"pose": "Right6", "x": 480, "y": 20, "width": 80, "height": 15, "screen": [160, 76]},
+      {"pose": "Right7", "x": 560, "y": 20, "width": 80, "height": 15, "screen": [160, 76]}
+    ]
+  },
+  "machine_tubes": {
+    "cells": [
+      {"pose": "LeftOff", "x": 0, "y": 0, "width": 11, "height": 16, "screen": [173, 15]},
+      {"pose": "LeftOn0", "x": 11, "y": 0, "width": 11, "height": 16, "screen": [173, 15]},
+      {"pose": "LeftOn1", "x": 22, "y": 0, "width": 11, "height": 16, "screen": [173, 15]},
+      {"pose": "LeftOn2", "x": 33, "y": 0, "width": 11, "height": 16, "screen": [173, 15]},
+      {"pose": "LeftOn3", "x": 44, "y": 0, "width": 11, "height": 16, "screen": [173, 15]},
+      {"pose": "RightOff", "x": 55, "y": 0, "width": 11, "height": 16, "screen": [184, 15]},
+      {"pose": "RightOn0", "x": 66, "y": 0, "width": 11, "height": 16, "screen": [184, 15]},
+      {"pose": "RightOn1", "x": 77, "y": 0, "width": 11, "height": 16, "screen": [184, 15]},
+      {"pose": "RightOn2", "x": 88, "y": 0, "width": 11, "height": 16, "screen": [184, 15]},
+      {"pose": "RightOn3", "x": 99, "y": 0, "width": 11, "height": 16, "screen": [184, 15]}
+    ]
+  },
+  "low_room_gear": {
+    "cells": [
+      {"pose": "Glow0", "x": 0, "y": 0, "width": 24, "height": 25, "screen": [88, 33]},
+      {"pose": "Glow1", "x": 24, "y": 0, "width": 24, "height": 25, "screen": [88, 33]},
+      {"pose": "Glow2", "x": 48, "y": 0, "width": 24, "height": 25, "screen": [88, 33]},
+      {"pose": "Glow3", "x": 72, "y": 0, "width": 24, "height": 25, "screen": [88, 33]},
+      {"pose": "Glow4", "x": 96, "y": 0, "width": 24, "height": 25, "screen": [88, 33]},
+      {"pose": "Glow5", "x": 120, "y": 0, "width": 24, "height": 25, "screen": [88, 33]},
+      {"pose": "Glow6", "x": 144, "y": 0, "width": 24, "height": 25, "screen": [88, 33]},
+      {"pose": "Glow7", "x": 168, "y": 0, "width": 24, "height": 25, "screen": [88, 33]}
+    ]
+  },
+  "low_room_floor": {
+    "cells": [
+      {"pose": "Left0", "x": 0, "y": 0, "width": 80, "height": 12, "screen": [0, 79]},
+      {"pose": "Left1", "x": 80, "y": 0, "width": 80, "height": 12, "screen": [0, 79]},
+      {"pose": "Left2", "x": 160, "y": 0, "width": 80, "height": 12, "screen": [0, 79]},
+      {"pose": "Left3", "x": 240, "y": 0, "width": 80, "height": 12, "screen": [0, 79]},
+      {"pose": "Left4", "x": 320, "y": 0, "width": 80, "height": 12, "screen": [0, 79]},
+      {"pose": "Left5", "x": 400, "y": 0, "width": 80, "height": 12, "screen": [0, 79]},
+      {"pose": "Left6", "x": 480, "y": 0, "width": 80, "height": 12, "screen": [0, 79]},
+      {"pose": "Left7", "x": 560, "y": 0, "width": 80, "height": 12, "screen": [0, 79]},
+      {"pose": "Middle0", "x": 0, "y": 12, "width": 80, "height": 10, "screen": [80, 79]},
+      {"pose": "Middle1", "x": 80, "y": 12, "width": 80, "height": 10, "screen": [80, 79]},
+      {"pose": "Middle2", "x": 160, "y": 12, "width": 80, "height": 10, "screen": [80, 79]},
+      {"pose": "Middle3", "x": 240, "y": 12, "width": 80, "height": 10, "screen": [80, 79]},
+      {"pose": "Middle4", "x": 320, "y": 12, "width": 80, "height": 10, "screen": [80, 79]},
+      {"pose": "Middle5", "x": 400, "y": 12, "width": 80, "height": 10, "screen": [80, 79]},
+      {"pose": "Middle6", "x": 480, "y": 12, "width": 80, "height": 10, "screen": [80, 79]},
+      {"pose": "Middle7", "x": 560, "y": 12, "width": 80, "height": 10, "screen": [80, 79]},
+      {"pose": "Right0", "x": 0, "y": 22, "width": 80, "height": 11, "screen": [160, 80]},
+      {"pose": "Right1", "x": 80, "y": 22, "width": 80, "height": 11, "screen": [160, 80]},
+      {"pose": "Right2", "x": 160, "y": 22, "width": 80, "height": 11, "screen": [160, 80]},
+      {"pose": "Right3", "x": 240, "y": 22, "width": 80, "height": 11, "screen": [160, 80]},
+      {"pose": "Right4", "x": 320, "y": 22, "width": 80, "height": 11, "screen": [160, 80]},
+      {"pose": "Right5", "x": 400, "y": 22, "width": 80, "height": 11, "screen": [160, 80]},
+      {"pose": "Right6", "x": 480, "y": 22, "width": 80, "height": 11, "screen": [160, 80]},
+      {"pose": "Right7", "x": 560, "y": 22, "width": 80, "height": 11, "screen": [160, 80]}
+    ]
   }
 }

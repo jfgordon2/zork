@@ -486,6 +486,56 @@ static void draw_cavern_moss(const Color *background) {
         if (background == rooms[i].scene) draw_moss_glow(rooms[i].moss);
 }
 
+// The spin field. The Machine Room's square and round buttons set how fast it
+// turns, and its triangular button sends it between the Carousel Room and the
+// Low Room. Light turns around the floor of the room it is in. While it turns
+// the Carousel Room, the Low Room's carved gear turns with it. The Machine
+// Room's left tube glows while it is in the Carousel Room, the right one while
+// it is in the Low Room. Everything turns or flickers faster when it does.
+static void draw_spin_field(unsigned room) {
+    enum { STEPS = 8, SLOW_SHIFT = 3, FAST_SHIFT = 1, FLICKERS = 4, SLOW_FLICKER = 4, FAST_FLICKER = 2 };
+    static const SceneFilm *const carousel[3][STEPS] = {
+        {&ArtCarouselFieldLeft0, &ArtCarouselFieldLeft1, &ArtCarouselFieldLeft2, &ArtCarouselFieldLeft3,
+         &ArtCarouselFieldLeft4, &ArtCarouselFieldLeft5, &ArtCarouselFieldLeft6, &ArtCarouselFieldLeft7},
+        {&ArtCarouselFieldMiddle0, &ArtCarouselFieldMiddle1, &ArtCarouselFieldMiddle2, &ArtCarouselFieldMiddle3,
+         &ArtCarouselFieldMiddle4, &ArtCarouselFieldMiddle5, &ArtCarouselFieldMiddle6, &ArtCarouselFieldMiddle7},
+        {&ArtCarouselFieldRight0, &ArtCarouselFieldRight1, &ArtCarouselFieldRight2, &ArtCarouselFieldRight3,
+         &ArtCarouselFieldRight4, &ArtCarouselFieldRight5, &ArtCarouselFieldRight6, &ArtCarouselFieldRight7},
+    };
+    static const SceneFilm *const low_room_floor[3][STEPS] = {
+        {&ArtLowRoomFloorLeft0, &ArtLowRoomFloorLeft1, &ArtLowRoomFloorLeft2, &ArtLowRoomFloorLeft3,
+         &ArtLowRoomFloorLeft4, &ArtLowRoomFloorLeft5, &ArtLowRoomFloorLeft6, &ArtLowRoomFloorLeft7},
+        {&ArtLowRoomFloorMiddle0, &ArtLowRoomFloorMiddle1, &ArtLowRoomFloorMiddle2, &ArtLowRoomFloorMiddle3,
+         &ArtLowRoomFloorMiddle4, &ArtLowRoomFloorMiddle5, &ArtLowRoomFloorMiddle6, &ArtLowRoomFloorMiddle7},
+        {&ArtLowRoomFloorRight0, &ArtLowRoomFloorRight1, &ArtLowRoomFloorRight2, &ArtLowRoomFloorRight3,
+         &ArtLowRoomFloorRight4, &ArtLowRoomFloorRight5, &ArtLowRoomFloorRight6, &ArtLowRoomFloorRight7},
+    };
+    static const SceneFilm *const gear[STEPS] = {
+        &ArtLowRoomGearGlow0, &ArtLowRoomGearGlow1, &ArtLowRoomGearGlow2, &ArtLowRoomGearGlow3,
+        &ArtLowRoomGearGlow4, &ArtLowRoomGearGlow5, &ArtLowRoomGearGlow6, &ArtLowRoomGearGlow7,
+    };
+    static const SceneFilm *const tubes[2][FLICKERS] = {
+        {&ArtMachineTubesLeftOn0, &ArtMachineTubesLeftOn1, &ArtMachineTubesLeftOn2, &ArtMachineTubesLeftOn3},
+        {&ArtMachineTubesRightOn0, &ArtMachineTubesRightOn1, &ArtMachineTubesRightOn2, &ArtMachineTubesRightOn3},
+    };
+    bool fast = z_global(ZORK2_MACHINE_SPEED) == 1, low_room = carousel_stopped(1);
+    if (room == ZORK2_MACHINE_ROOM) {
+        unsigned flicker = scene_loop_step(fast ? FAST_FLICKER : SLOW_FLICKER) & (FLICKERS - 1);
+        draw_scene_film(low_room ? &ArtMachineTubesLeftOff : &ArtMachineTubesRightOff, 16);
+        draw_scene_film(tubes[low_room][flicker], 16);
+        return;
+    }
+    if (room != ZORK2_LOW_ROOM && room != ZORK2_CAROUSEL) return;
+    if (room == ZORK2_CAROUSEL && low_room) return;
+    unsigned step = scene_loop_step(fast ? FAST_SHIFT : SLOW_SHIFT) & (STEPS - 1);
+    if (room == ZORK2_LOW_ROOM && !low_room) {
+        draw_scene_film(gear[step], 16);
+        return;
+    }
+    const SceneFilm *const (*floor)[STEPS] = room == ZORK2_LOW_ROOM ? low_room_floor : carousel;
+    for (unsigned part = 0; part < 3; part++) draw_scene_film(floor[part][step], 16);
+}
+
 static bool zork2_scenery(unsigned room, const Color *background, const Targets *targets, unsigned focused) {
     (void)targets;
     draw_moving_light(background);
@@ -499,6 +549,7 @@ static bool zork2_scenery(unsigned room, const Color *background, const Targets 
         if (focused == ZORK2_CRYPT_SECRET_DOOR && z_attr(ZORK2_CRYPT_SECRET_DOOR, ATTR_OPEN))
             focus_feature_box(ZORK2_CRYPT_SECRET_DOOR, 103, 29, 35, 45, 4);
     }
+    draw_spin_field(room);
     if (room == ZORK2_MENHIR_ROOM) draw_menhir(focused);
     // The princess sits on this rock until she wakes; it stays when she leaves.
     if (room == ZORK2_DRAGONS_LAIR)

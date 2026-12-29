@@ -18,6 +18,8 @@ Small loops for things the story describes as moving. Every loop runs on the clo
 | Steam, Zork II | The Ice Room's glacier has melted | `tools/build_glow_loops.py` |
 | Mist, Zork II | Always in the Cool Room, out of its west tunnel | `tools/build_glow_loops.py` |
 | Glowing moss, Zork II | Always in the Great Cavern, Narrow Tunnel, Topiary (all three pictures), Formal Garden and North End of Garden | `tools/build_glow_loops.py` |
+| Spin field, Zork II | Light turns around the floor of the room the field is in: the Carousel Room's floor ring, or the Low Room's floor once the triangular button sends it there. While the field turns the Carousel Room, the Low Room's carved gear turns with it. Everything turns four times as fast after the square button | `tools/build_glow_loops.py` |
+| Machine Room tubes, Zork II | Always. The left tube glows while the field is in the Carousel Room and the right one while it is in the Low Room; the other is dark. They flicker faster after the square button, as the flywheel does | `tools/build_glow_loops.py` |
 | Floating menhir, Zork II | Once it has been floated, rising and sinking two pixels | The game moves its sprite |
 | Fire pit, Zork III | Always from the Parapet and the North Corridor | `tools/build_glow_loops.py` |
 | Fog, Zork III | Always in the Foggy Room, drifting slowly | `tools/build_glow_loops.py` |
@@ -38,6 +40,7 @@ Small loops for things the story describes as moving. Every loop runs on the clo
 - The moss and torchlight are one picture each, at their brightest, which the game fades in and out over the scene.
 - The Shallow Ford has only "dim light" in the story and no moss in its picture, so it stays still.
 - The menhir's shadow stays on the floor, and its focus box covers the whole of its travel.
+- The story tells of the spin field only by sound: "The whirring increases in intensity", "A dull thump is heard in the distance", and in the Low Room "your compass starts spinning wildly". The tubes and the turning light show the same state. Nothing marks the danger: the Low Room kills anyone who enters while the field there is fast.
 - A flame scaled down inside a container or vehicle stays still.
 
 `check_moving_art` in `tests/button_replay/routes.c` covers each state.

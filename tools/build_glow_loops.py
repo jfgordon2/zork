@@ -171,9 +171,69 @@ def cliff_mist(x, y, turn, art):
     return seeping_mist(x, y, turn, art, 107, 19, .55)
 
 
+def field_light(color, strength):
+    """The spin field's pale blue light, laid over a scene pixel."""
+    red, green, blue = color
+    return (red + strength * (150 - .2 * red), green + strength * (190 - .2 * green), blue + strength * (255 - .1 * blue))
+
+
+def field_arms(angle, turn, arms, tail):
+    """Bright arms that turn with the field, each fading behind its head.
+
+    The loop's last step meets its first, because the arms are a quarter turn
+    apart and the loop turns them a quarter turn."""
+    behind = (turn - angle * arms) % 1
+    return max(0, 1 - behind / tail)
+
+
+def carousel_field(x, y, turn, art):
+    """Four arms of light turning around the Carousel Room's floor ring."""
+    across, down = (x - 120) / 130, (y - 76) / 15.4
+    reach = math.hypot(across, down)
+    if down > 0 or not .72 <= reach <= 1.03:
+        return 1
+    edge = min(1, (reach - .72) / .06, (1.03 - reach) / .06)
+    angle = math.atan2(across, -down) / (2 * math.pi)
+    return field_light(art[x, y], .65 * edge * field_arms(angle, turn, 4, .6))
+
+
+def low_room_floor(x, y, turn, art):
+    """Four arms of light turning around the Low Room's floor."""
+    across, down = (x - 112) / 165, (y - 95) / 32
+    reach = math.hypot(across, down)
+    if down > 0 or not .72 <= reach <= 1:
+        return 1
+    edge = min(1, (reach - .72) / .07, (1 - reach) / .07)
+    behind = (turn - math.atan2(across, -down) / (2 * math.pi) * 4) % 1
+    lit = behind / .05 if behind < .05 else max(0, 1 - (behind - .05) / .55)
+    return field_light(art[x, y], .6 * edge * lit)
+
+
+GEAR_TEETH, GEAR_X, GEAR_Y, GEAR_REACH = 12, 99.5, 29.75, 12.3
+
+
+def low_room_gear(x, y, turn, art):
+    """The Low Room's carved gear, turned one tooth over the loop."""
+    across, down = x - GEAR_X, y - GEAR_Y
+    if math.hypot(across, down) > GEAR_REACH:
+        return 1
+    angle = -2 * math.pi * turn / GEAR_TEETH
+    from_x = GEAR_X + across * math.cos(angle) - down * math.sin(angle)
+    from_y = GEAR_Y + across * math.sin(angle) + down * math.cos(angle)
+    left, top = math.floor(from_x), math.floor(from_y)
+    right, below = from_x - left, from_y - top
+    color = [0, 0, 0]
+    for dx, dy, weight in ((0, 0, (1 - right) * (1 - below)), (1, 0, right * (1 - below)),
+                           (0, 1, (1 - right) * below), (1, 1, right * below)):
+        for channel in range(3):
+            color[channel] += art[left + dx, top + dy][channel] * weight
+    return tuple(color)
+
+
 # Each sheet's scene, the light on its pixels, its frames, and the areas its
 # frames are cut into, so a large still middle isn't stored.
 WHOLE = {"Glow": (0, 0, WIDTH, HEIGHT)}
+THIRDS = {"Left": (0, 0, 80, HEIGHT), "Middle": (80, 0, 160, HEIGHT), "Right": (160, 0, WIDTH, HEIGHT)}
 BRIDGE = {"Tunnel": (0, 0, 47, HEIGHT), "Left": (47, 0, 110, HEIGHT), "Right": (110, 0, WIDTH, HEIGHT)}
 LOOPS = {
     "bank_curtain": ("bank_depository", curtain, STEPS, WHOLE),
@@ -189,6 +249,12 @@ LOOPS = {
     "cool_mist": ("z2_cool_room", tunnel_mist, STEPS, BRIDGE),
     "barren_mist": ("z3_barren_area", barren_mist, STEPS, WHOLE),
     "cliff_mist": ("cliff_top", cliff_mist, STEPS, WHOLE),
+    # The Zork II spin field, in whichever room the Machine Room sends it.
+    "carousel_field": ("carousel", carousel_field, STEPS, THIRDS),
+    # The Low Room's gear turns while the field turns the Carousel Room; its
+    # floor turns once the field is sent there.
+    "low_room_gear": ("z2_low_room", low_room_gear, STEPS, WHOLE),
+    "low_room_floor": ("z2_low_room", low_room_floor, STEPS, THIRDS),
     # Dimmest to brightest; the game plays them up and back down.
     "dreary_crack": ("z2_dreary_room", crack, BRIGHTNESSES, WHOLE),
     "dreary_open_crack": ("z2_dreary_open", crack, BRIGHTNESSES, WHOLE),
@@ -342,6 +408,36 @@ PULSES = {
 }
 
 
+def build_machine_tubes():
+    """The Machine Room's two glowing tubes: each one dark, and lit in four flickers.
+
+    The game lights the left tube while the spin field turns the Carousel Room
+    and the right one once it is sent to the Low Room, and darkens the other."""
+    art = visible("robot_machine").load()
+    tubes = {"Left": (173, 0, 184, 16), "Right": (184, 0, 195, 16)}
+    flicker = [1, 1.06, 1.16, 1.1]
+    sheet, cells, across = Image.new("RGBA", (5 * 11 * 2, 16)), [], 0
+    for tube, (left, top, right, bottom) in tubes.items():
+        width, height = right - left, bottom - top
+        looks = [("Off", .3)] + [(f"On{step}", gain) for step, gain in enumerate(flicker)]
+        for pose, gain in looks:
+            frame = Image.new("RGBA", (width, height))
+            for y in range(height):
+                for x in range(width):
+                    red, green, blue = art[left + x, top + y]
+                    if red - blue <= 50 or gain == 1:
+                        continue
+                    lit = [c * gain for c in (red, green, blue)]
+                    if gain < 1:  # the glass of an unlit tube keeps a little of the room's light
+                        lit = [lit[0] + 8, lit[1] + 10, lit[2] + 16]
+                    frame.putpixel((x, y), (*(max(0, min(255, round(c))) for c in lit), 255))
+            sheet.paste(frame, (across, 0))
+            cells.append({"pose": f"{tube}{pose}", "x": across, "y": 0, "width": width, "height": height,
+                          "screen": [left, top + SCREEN_TOP]})
+            across += width
+    save("machine_tubes", sheet.crop((0, 0, across, 16)), cells)
+
+
 def build_pulses():
     """Each light at its brightest, for the game to fade in and out over its scene."""
     lit = []
@@ -384,3 +480,4 @@ if __name__ == "__main__":
     build_glints()
     build_pipe_leak()
     build_pulses()
+    build_machine_tubes()
