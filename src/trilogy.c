@@ -1538,8 +1538,20 @@ static unsigned target_rank(Action action, unsigned id) {
     return portable;
 }
 
+// An order to drop something, such as "robot, drop".
+static bool order_to_drop(Action action) {
+    const char *comma = action.verb ? text_find(action.verb, ", ") : NULL;
+    return comma && text_equal(comma + 2, "drop");
+}
+
 static void collect_second(Action action) {
     second.count = 0;
+    // The one given the order can drop only what it holds.
+    if (order_to_drop(action)) {
+        for (unsigned i = 0; i < here.nearby.count; i++)
+            if (z_parent(here.nearby.id[i]) == action_object) add_target(here.nearby.id[i]);
+        return;
+    }
     if (action.kind == PICK_ITEM) {
         for (unsigned i = 0; i < carried.count; i++) add_target(carried.id[i]);
         // A lens reads anything in view as well as what is held.

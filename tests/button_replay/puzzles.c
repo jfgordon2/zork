@@ -347,6 +347,22 @@ void check_cake_flask_reading(void) {
     puts("Zork II button replay passed reading the cakes through the flask from the cake and flask menus.");
 }
 
+// Opens the robot's orders.
+static void open_robot_orders(void) {
+    open_target(ZORK2_ROBOT);
+    for (unsigned row = 0; row < action_count; row++)
+        if (action_list[row].kind == SHOW_ORDERS) select_row(row);
+    tap_button('a');
+    expect_screen(ORDERS_MENU);
+}
+
+// The order's row plus one, or 0 when it is not offered.
+static unsigned order_row(const char *name) {
+    for (unsigned row = 0; row < action_count; row++)
+        if (!strcmp(action_list[row].name, name)) return row + 1;
+    return 0;
+}
+
 // Actions the menus once left to Enter command. Some end badly, as the story
 // means them to.
 void check_once_typed_actions(void) {
@@ -380,15 +396,34 @@ void check_once_typed_actions(void) {
     finish_command("play fancy violin");
     require(text_has(response, "amazingly offensive noise"), "Play did not play the violin");
 
+    // The robot drops by order what it was told to take, and is offered nothing
+    // else to drop.
+    replay_route_commands(1, "tests/fixtures/zork2-button-route.tsv", 4372, "robot, go East", 1);
+    require(z_parent(ZORK2_GREEN_PIECE_OF_PAPER) == here.room_object, "expected the green paper on the floor");
+    open_robot_orders();
+    require(!order_row("Drop..."), "the robot was offered Drop while holding nothing");
+    select_row(order_row("Take...") - 1);
+    tap_button('a');
+    choose_argument("green piece of paper");
+    finish_command("robot, take green piece of paper");
+    require(z_parent(ZORK2_GREEN_PIECE_OF_PAPER) == ZORK2_ROBOT, "the robot did not take the paper");
+    open_robot_orders();
+    unsigned drop = order_row("Drop...");
+    require(drop, "the robot had no Drop order while holding the paper");
+    select_row(drop - 1);
+    tap_button('a');
+    expect_screen(SECOND_OBJECT);
+    require(second.count == 1 && second.id[0] == ZORK2_GREEN_PIECE_OF_PAPER,
+            "Drop... listed something the robot was not holding");
+    tap_button('a');
+    finish_command("robot, drop green piece of paper");
+    require(text_has(response, "Dropped.") && z_parent(ZORK2_GREEN_PIECE_OF_PAPER) == here.room_object,
+            "the robot did not drop the paper");
+
     // The cage falls on whoever takes the red sphere, the robot included.
     replay_route_commands(1, "tests/fixtures/zork2-button-route.tsv", 4372, "take red sphere", 1);
-    open_target(ZORK2_ROBOT);
-    for (unsigned row = 0; row < action_count; row++)
-        if (action_list[row].kind == SHOW_ORDERS) select_row(row);
-    tap_button('a');
-    expect_screen(ORDERS_MENU);
-    for (unsigned row = 0; row < action_count; row++)
-        if (!strcmp(action_list[row].name, "Take...")) select_row(row);
+    open_robot_orders();
+    select_row(order_row("Take...") - 1);
     tap_button('a');
     choose_argument("red sphere");
     finish_command("robot, take red sphere");

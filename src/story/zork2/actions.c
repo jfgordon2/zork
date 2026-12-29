@@ -110,13 +110,15 @@ static unsigned zork2_menu(unsigned id, const char *name, StoryActionSlot slot, 
     return count;
 }
 
+enum { ROBOT_DROP = 6 };
 static const Action robot[] = {
     DIRECTION("Go toward...", "robot, go"), SENTENCE("Lift cage", "robot, lift cage"),
     SENTENCE("Push round button", "robot, push round button"),
     SENTENCE("Push square button", "robot, push square button"),
     SENTENCE("Push triangle button", "robot, push triangular button"),
-    {"Take...", "robot, take", NULL, PICK_TARGET}, {"Read...", "robot, read", NULL, PICK_TARGET},
-    {"Eat...", "robot, eat", NULL, PICK_TARGET}, SENTENCE("Follow me", "robot, follow me")
+    {"Take...", "robot, take", NULL, PICK_TARGET}, {"Drop...", "robot, drop", NULL, PICK_TARGET},
+    {"Read...", "robot, read", NULL, PICK_TARGET}, {"Eat...", "robot, eat", NULL, PICK_TARGET},
+    SENTENCE("Follow me", "robot, follow me")
 };
 
 static const Action demon[] = {
@@ -144,8 +146,9 @@ static unsigned zork2_orders(const char *name, Action list[MAX_ACTIONS]) {
         for (unsigned i = 2; i < 5; i++) list[count++] = robot[i];
     }
     // Taking the red sphere drops the cage on the robot, as the story means it to.
-    // The other orders get its excuses.
-    for (unsigned i = 5; i < sizeof(robot) / sizeof(robot[0]); i++) list[count++] = robot[i];
+    // It drops only what it holds. The other orders get its excuses.
+    for (unsigned i = 5; i < sizeof(robot) / sizeof(robot[0]); i++)
+        if (i != ROBOT_DROP || z_child(ZORK2_ROBOT)) list[count++] = robot[i];
     return count;
 }
 
