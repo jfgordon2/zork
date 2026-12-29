@@ -247,14 +247,56 @@ void check_place_mat_actions(void) {
             "the menu kept the key-discovery actions after revealing the key");
 }
 
-// Whatever sits in the oak door's lock on this side shows there and takes the focus.
-static void require_in_lock_drawn(unsigned object, const char *message) {
+// Whatever sits in the oak door's lock on this side, or on a table or the like,
+// shows there and takes the focus.
+static void require_drawn_with_focus(unsigned object, const char *message) {
     focus = 0;
     while (focus < here.nearby.count && here.nearby.id[focus] != object) focus++;
     require(focus < here.nearby.count, message);
     rendered_box_object = 0;
     render();
     require(rendered_box_object == object, message);
+}
+
+// What the story puts on a table, an altar, a stand or in the pentagram shows
+// there and takes the focus, though no placement names it.
+void check_holder_contents_drawn(void) {
+    fixture = "holder contents";
+    fixture_line = 0;
+    replay_route_commands(1, "tests/fixtures/zork2-button-route.tsv", 4372, "give pearl necklace to demon", 1);
+    award_command("take fancy violin");
+    award_command("put fancy violin in pentagram");
+    require(z_parent(ZORK2_VIOLIN) == ZORK2_PENTAGRAM, "the violin did not go into the pentagram");
+    require_drawn_with_focus(ZORK2_VIOLIN, "the violin in the pentagram was not drawn");
+    static const struct {
+        unsigned chapter, room, holder, item;
+        const char *message;
+    } holders[] = {
+        {0, ZORK1_KITCHEN, ZORK1_KITCHEN_TABLE, ZORK1_GARLIC, "the garlic on the kitchen table was not drawn"},
+        {0, ZORK1_ATTIC, ZORK1_TABLE, ZORK1_GARLIC, "the garlic on the attic table was not drawn"},
+        {0, ZORK1_TORCH_ROOM, ZORK1_PEDESTAL, ZORK1_GARLIC, "the garlic on the Torch Room pedestal was not drawn"},
+        {0, ZORK1_ALTAR, ZORK1_TEMPLE_ALTAR, ZORK1_GARLIC, "the garlic on the altar was not drawn"},
+        {1, ZORK2_WORKROOM, ZORK2_WORKBENCH, ZORK2_RUBY, "the ruby on the workbench was not drawn"},
+        {1, ZORK2_WORKROOM, ZORK2_RUBY_STAND, ZORK2_RUBY, "the ruby on the ruby stand was not drawn"},
+        {1, ZORK2_GAZEBO_16, ZORK2_TABLE_178, ZORK2_RUBY, "the ruby on the Gazebo table was not drawn"},
+        {1, ZORK2_TEA_ROOM, ZORK2_OBLONG_TABLE, ZORK2_RUBY, "the ruby on the Tea Room table was not drawn"},
+        {1, ZORK2_DREARY_ROOM, ZORK2_TABLE_251, ZORK2_RUBY, "the ruby on the Dreary Room table was not drawn"},
+        {1, ZORK2_AQUARIUM_ROOM, ZORK2_AQUARIUM, ZORK2_RUBY, "the ruby in the aquarium was not drawn"},
+    };
+    static const unsigned seeds[] = {7, 4372, 15};
+    static const unsigned lamps[] = {ZORK1_BRASS_LANTERN, ZORK2_LAMP};
+    for (unsigned i = 0; i < sizeof holders / sizeof holders[0]; i++) {
+        unsigned chapter = holders[i].chapter;
+        start_story(chapter, seeds[chapter]);
+        stage_object(chapters[chapter].player, holders[i].room);
+        stage_object(lamps[chapter], chapters[chapter].player);
+        stage_attribute(lamps[chapter], ATTR_LIT, true);
+        stage_object(holders[i].item, holders[i].holder);
+        award_command("look");
+        require(here.room_object == holders[i].room, "the holder check started in the wrong room");
+        require_drawn_with_focus(holders[i].item, holders[i].message);
+    }
+    puts("Button replay passed drawing what tables, altars, stands and the pentagram hold.");
 }
 
 // The story turns the rusty key in the lock only "with hands", and refuses to
@@ -265,7 +307,7 @@ void check_oak_door_key(void) {
     replay_route_commands(1, "tests/fixtures/zork2-button-route.tsv", 4372, "unlock door with rusty iron key", 1);
     award_command("put key in keyhole");
     require(z_parent(ZORK2_RUSTY_IRON_KEY) == ZORK2_KEYHOLE_130, "the key did not go into the Tiny Room lock");
-    require_in_lock_drawn(ZORK2_RUSTY_IRON_KEY, "the key in the Tiny Room lock was not drawn");
+    require_drawn_with_focus(ZORK2_RUSTY_IRON_KEY, "the key in the Tiny Room lock was not drawn");
     open_target(ZORK2_RUSTY_IRON_KEY);
     choose_verb("turn key");
     finish_command("turn key");
@@ -288,10 +330,10 @@ void check_oak_door_key(void) {
     award_command("north");
     award_command("put letter opener in keyhole");
     require(z_parent(ZORK2_LETTER_OPENER) == ZORK2_KEYHOLE_108, "the letter opener did not go into the Dreary Room lock");
-    require_in_lock_drawn(ZORK2_LETTER_OPENER, "the letter opener in the Dreary Room lock was not drawn");
+    require_drawn_with_focus(ZORK2_LETTER_OPENER, "the letter opener in the Dreary Room lock was not drawn");
     award_command("take letter opener");
     award_command("put key in keyhole");
-    require_in_lock_drawn(ZORK2_RUSTY_IRON_KEY, "the key in the Dreary Room lock was not drawn");
+    require_drawn_with_focus(ZORK2_RUSTY_IRON_KEY, "the key in the Dreary Room lock was not drawn");
     award_command("close door");
     award_command("turn key");
     require(!z_global(ZORK2_OAK_DOOR_UNLOCKED), "turning the key in the Dreary Room lock did not lock the door");

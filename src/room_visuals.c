@@ -369,6 +369,47 @@ static bool open_item_place(ItemBounds bound, const ItemBounds *occupied, unsign
     return true;
 }
 
+// How much of what already lies in a scene a new item at `at` would cover.
+static unsigned covered_area(ItemBounds at, const ItemBounds *occupied, unsigned count) {
+    unsigned covered = 0;
+    for (unsigned i = 0; i < count; i++) {
+        const ItemBounds *other = &occupied[i];
+        int left = at.x > other->x ? at.x : other->x, top = at.y > other->y ? at.y : other->y;
+        int right = at.x + at.width, bottom = at.y + at.height;
+        if (other->x + other->width < right) right = other->x + other->width;
+        if (other->y + other->height < bottom) bottom = other->y + other->height;
+        if (right <= left || bottom <= top) continue;
+        unsigned overlap = (right - left) * (bottom - top);
+        covered += overlap;
+        // Hiding most of a small item is worse than crossing a large one.
+        if (overlap * 3 > (unsigned)(other->width * other->height)) covered += 4096;
+    }
+    return covered;
+}
+
+// Where along a shelf an item `width` wide stands: the free spot nearest the
+// shelf's middle, or, when the shelf is full, the one that covers the least.
+static int shelf_spot(const ItemShelf *shelf, int width, int height, const ItemBounds *occupied, unsigned count) {
+    int middle = (shelf->left + shelf->right) >> 1;
+    int step = width + 3;
+    for (int offset = 0; middle - offset - width / 2 >= shelf->left ||
+                         middle + offset + (width - width / 2) <= shelf->right; offset += step) {
+        for (int side = 0; side < (offset ? 2 : 1); side++) {
+            int x = side ? middle - offset : middle + offset;
+            ItemBounds at = {x - width / 2, shelf->y - height, width, height};
+            if (at.x < shelf->left || at.x + width > shelf->right) continue;
+            if (open_item_place(at, occupied, count)) return x;
+        }
+    }
+    int best = middle;
+    unsigned least = ~0u;
+    for (int x = shelf->left + width / 2; x + (width - width / 2) <= shelf->right; x += 2) {
+        unsigned covered = covered_area((ItemBounds){x - width / 2, shelf->y - height, width, height}, occupied, count);
+        if (covered < least) { least = covered; best = x; }
+    }
+    return best;
+}
+
 static bool on_solid_floor(ItemBounds bound, const RoomFloor *floor) {
     int left = bound.x, right = bound.x + bound.width;
     return left >= floor->min_x && right <= floor->max_x &&
@@ -394,19 +435,7 @@ static bool choose_item_place(const SceneSprite *art, const RoomFloor *floor, co
     for (int x = floor->min_x + art->width / 2; x < floor->max_x; x += 2) {
         ItemBounds at = item_bounds(art, (ScenePoint){x, floor->right.y});
         if (!on_solid_floor(at, floor)) continue;
-        unsigned covered = 0;
-        for (unsigned i = 0; i < count; i++) {
-            const ItemBounds *other = &occupied[i];
-            int left = at.x > other->x ? at.x : other->x, top = at.y > other->y ? at.y : other->y;
-            int right = at.x + at.width, bottom = at.y + at.height;
-            if (other->x + other->width < right) right = other->x + other->width;
-            if (other->y + other->height < bottom) bottom = other->y + other->height;
-            if (right <= left || bottom <= top) continue;
-            unsigned overlap = (right - left) * (bottom - top);
-            covered += overlap;
-            // Hiding most of a small item is worse than crossing a large one.
-            if (overlap * 3 > (unsigned)(other->width * other->height)) covered += 4096;
-        }
+        unsigned covered = covered_area(at, occupied, count);
         if (covered < least) { least = covered; best = at; }
     }
     if (least == ~0u) return false;
@@ -465,6 +494,30 @@ static void draw_room_items(unsigned chapter, unsigned room, const Color *backgr
         if (story_art->placed_items)
             count += story_art->placed_items(room, object, place->at, targets, focused, occupied + count, drawn);
         if (focus_measured()) return;
+    }
+    // What sits on or in a fixed holder and has no placement of its own.
+    for (unsigned s = 0; s < story_art->shelf_count; s++) {
+        const ItemShelf *shelf = &story_art->shelves[s];
+        if (shelf->room != room || !in_scene(targets, shelf->holder)) continue;
+        for (unsigned i = 0; i < targets->count; i++) {
+            unsigned object = targets->id[i];
+            if (object >= sizeof(drawn) / sizeof(drawn[0]) || drawn[object] || z_parent(object) != shelf->holder)
+                continue;
+            const SceneSprite *art = item_pose(chapter, object);
+            if (!art) continue;
+            bool shrunk = shelf->max_width != 0;
+            ItemBounds bounds = shrunk ? contents_bounds(art, (ScenePoint){0, 0}, shelf->max_width, shelf->max_height)
+                                       : item_bounds(art, (ScenePoint){0, 0});
+            ScenePoint at = {shelf_spot(shelf, bounds.width, bounds.height, occupied, count), shelf->y};
+            bounds.x += at.x;
+            bounds.y += at.y;
+            if (shrunk) draw_contents_sprite(object, art, at, shelf->max_width, shelf->max_height, object == focused);
+            else draw_room_item(object, art, bounds, shelf->shadow, object == focused);
+            if (story_art->item_contents) story_art->item_contents(object, bounds, targets, focused);
+            if (focus_measured()) return;
+            occupied[count++] = bounds;
+            drawn[object] = true;
+        }
     }
     const RoomFloor *floor = room_floor(background);
     if (!floor || !floor->left.y) return;
