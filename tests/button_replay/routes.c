@@ -904,12 +904,14 @@ void check_moving_art(void) {
     restore_checkpoint(1, ART2 "machine-before.sav");
     send_command("west"); finish_turn();
     require(here.room_object == ZORK2_LOW_ROOM, "could not reach the Low Room");
-    require_motion(0, 0, "the Low Room's gear turned without the field");
+    require_motion(FIELD_STEPS, SLOW_TURN, "the Low Room's gear does not turn with the Carousel Room");
+    stage_global(ZORK2_MACHINE_SPEED, 1);
+    require_motion(FIELD_STEPS, FAST_TURN, "the Low Room's gear does not turn faster after the square button");
     restore_checkpoint(1, ART2 "machine-before.sav");
     send_command("robot, push triangular button"); finish_turn();
     send_command("west"); finish_turn();
     require(here.room_object == ZORK2_LOW_ROOM, "could not reach the Low Room");
-    require_motion(FIELD_STEPS, SLOW_TURN, "the field does not turn in the Low Room");
+    require_motion(FIELD_STEPS, SLOW_TURN, "the Low Room's floor does not turn with the field");
     restore_checkpoint(1, ART2 "riddle-closed.sav");
     send_command("down"); finish_turn();
     require(here.room_object == ZORK2_CAROUSEL, "could not reach the Carousel Room");

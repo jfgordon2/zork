@@ -488,9 +488,10 @@ static void draw_cavern_moss(const Color *background) {
 
 // The spin field. The Machine Room's square and round buttons set how fast it
 // turns, and its triangular button sends it between the Carousel Room and the
-// Low Room. Light turns around the floor of the room it is in, and the
-// Machine Room's left tube glows while it is in the Carousel Room, the right
-// one while it is in the Low Room. Both flicker faster when it turns faster.
+// Low Room. Light turns around the floor of the room it is in. While it turns
+// the Carousel Room, the Low Room's carved gear turns with it. The Machine
+// Room's left tube glows while it is in the Carousel Room, the right one while
+// it is in the Low Room. Everything turns or flickers faster when it does.
 static void draw_spin_field(unsigned room) {
     enum { STEPS = 8, SLOW_SHIFT = 3, FAST_SHIFT = 1, FLICKERS = 4, SLOW_FLICKER = 4, FAST_FLICKER = 2 };
     static const SceneFilm *const carousel[3][STEPS] = {
@@ -501,9 +502,17 @@ static void draw_spin_field(unsigned room) {
         {&ArtCarouselFieldRight0, &ArtCarouselFieldRight1, &ArtCarouselFieldRight2, &ArtCarouselFieldRight3,
          &ArtCarouselFieldRight4, &ArtCarouselFieldRight5, &ArtCarouselFieldRight6, &ArtCarouselFieldRight7},
     };
+    static const SceneFilm *const low_room_floor[3][STEPS] = {
+        {&ArtLowRoomFloorLeft0, &ArtLowRoomFloorLeft1, &ArtLowRoomFloorLeft2, &ArtLowRoomFloorLeft3,
+         &ArtLowRoomFloorLeft4, &ArtLowRoomFloorLeft5, &ArtLowRoomFloorLeft6, &ArtLowRoomFloorLeft7},
+        {&ArtLowRoomFloorMiddle0, &ArtLowRoomFloorMiddle1, &ArtLowRoomFloorMiddle2, &ArtLowRoomFloorMiddle3,
+         &ArtLowRoomFloorMiddle4, &ArtLowRoomFloorMiddle5, &ArtLowRoomFloorMiddle6, &ArtLowRoomFloorMiddle7},
+        {&ArtLowRoomFloorRight0, &ArtLowRoomFloorRight1, &ArtLowRoomFloorRight2, &ArtLowRoomFloorRight3,
+         &ArtLowRoomFloorRight4, &ArtLowRoomFloorRight5, &ArtLowRoomFloorRight6, &ArtLowRoomFloorRight7},
+    };
     static const SceneFilm *const gear[STEPS] = {
-        &ArtLowRoomFieldGlow0, &ArtLowRoomFieldGlow1, &ArtLowRoomFieldGlow2, &ArtLowRoomFieldGlow3,
-        &ArtLowRoomFieldGlow4, &ArtLowRoomFieldGlow5, &ArtLowRoomFieldGlow6, &ArtLowRoomFieldGlow7,
+        &ArtLowRoomGearGlow0, &ArtLowRoomGearGlow1, &ArtLowRoomGearGlow2, &ArtLowRoomGearGlow3,
+        &ArtLowRoomGearGlow4, &ArtLowRoomGearGlow5, &ArtLowRoomGearGlow6, &ArtLowRoomGearGlow7,
     };
     static const SceneFilm *const tubes[2][FLICKERS] = {
         {&ArtMachineTubesLeftOn0, &ArtMachineTubesLeftOn1, &ArtMachineTubesLeftOn2, &ArtMachineTubesLeftOn3},
@@ -516,13 +525,15 @@ static void draw_spin_field(unsigned room) {
         draw_scene_film(tubes[low_room][flicker], 16);
         return;
     }
-    if (room != (low_room ? ZORK2_LOW_ROOM : ZORK2_CAROUSEL)) return;
+    if (room != ZORK2_LOW_ROOM && room != ZORK2_CAROUSEL) return;
+    if (room == ZORK2_CAROUSEL && low_room) return;
     unsigned step = scene_loop_step(fast ? FAST_SHIFT : SLOW_SHIFT) & (STEPS - 1);
-    if (low_room) {
+    if (room == ZORK2_LOW_ROOM && !low_room) {
         draw_scene_film(gear[step], 16);
         return;
     }
-    for (unsigned part = 0; part < 3; part++) draw_scene_film(carousel[part][step], 16);
+    const SceneFilm *const (*floor)[STEPS] = room == ZORK2_LOW_ROOM ? low_room_floor : carousel;
+    for (unsigned part = 0; part < 3; part++) draw_scene_film(floor[part][step], 16);
 }
 
 static bool zork2_scenery(unsigned room, const Color *background, const Targets *targets, unsigned focused) {

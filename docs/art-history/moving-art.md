@@ -18,7 +18,7 @@ Small loops for things the story describes as moving. Every loop runs on the clo
 | Steam, Zork II | The Ice Room's glacier has melted | `tools/build_glow_loops.py` |
 | Mist, Zork II | Always in the Cool Room, out of its west tunnel | `tools/build_glow_loops.py` |
 | Glowing moss, Zork II | Always in the Great Cavern, Narrow Tunnel, Topiary (all three pictures), Formal Garden and North End of Garden | `tools/build_glow_loops.py` |
-| Spin field, Zork II | Light turns around the Carousel Room's floor ring while the field is there, or around the Low Room's carved gear once the triangular button sends it there. It turns four times as fast after the square button | `tools/build_glow_loops.py` |
+| Spin field, Zork II | Light turns around the floor of the room the field is in: the Carousel Room's floor ring, or the Low Room's floor once the triangular button sends it there. While the field turns the Carousel Room, the Low Room's carved gear turns with it. Everything turns four times as fast after the square button | `tools/build_glow_loops.py` |
 | Machine Room tubes, Zork II | Always. The left tube glows while the field is in the Carousel Room and the right one while it is in the Low Room; the other is dark. They flicker faster after the square button, as the flywheel does | `tools/build_glow_loops.py` |
 | Floating menhir, Zork II | Once it has been floated, rising and sinking two pixels | The game moves its sprite |
 | Fire pit, Zork III | Always from the Parapet and the North Corridor | `tools/build_glow_loops.py` |

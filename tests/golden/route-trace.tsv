@@ -504,8 +504,8 @@ zork2-button-route.tsv	50	look in red sphere	54	65	2	19	de066b74	cd520554	d09eea
 zork2-button-route.tsv	51	robot, go North	54	65	2	19	3ce16d7e	dc588ff9	3a834b57	fa09a7e7	720a841a
 zork2-button-route.tsv	52	north	87	65	2	19	ab8874b4	6a73a92d	35840bda	1a0504be	c121c002
 zork2-button-route.tsv	53	robot, push triangular button	87	65	2	19	68ddc36c	05ac9477	ec490f8d	2af88589	91cefd61
-zork2-button-route.tsv	54	west	187	65	2	2	538c8999	42de8222	ed877bdb	5a707eb8	313b541c
-zork2-button-route.tsv	55	se	190	65	2	8	7dff51b7	74159312	883109a6	91d936d8	0a93c377
+zork2-button-route.tsv	54	west	187	65	2	2	538c8999	42de8222	ed877bdb	a04e6075	313b541c
+zork2-button-route.tsv	55	se	190	65	2	8	7dff51b7	74159312	eb11ba64	91d936d8	0a93c377
 zork2-button-route.tsv	56	west	8	65	2	7	642bbdb5	440eba93	04f6f9d3	2ca990f6	ade90444
 zork2-button-route.tsv	57	look	8	65	2	7	d7db710a	a69b287b	293e0a1d	b2cc900f	ad34fb95
 zork2-button-route.tsv	58	west	8	65	2	7	abfa6edd	a2f3311e	37dd2e89	b9b197e5	8f403dd5
@@ -1608,8 +1608,8 @@ zork2-alternate-button-route.tsv	51	look in red sphere	54	65	2	19	de066b74	cd520
 zork2-alternate-button-route.tsv	52	robot, go North	54	65	2	19	3ce16d7e	dc588ff9	3a834b57	fa09a7e7	720a841a
 zork2-alternate-button-route.tsv	53	north	87	65	2	19	ab8874b4	6a73a92d	35840bda	1a0504be	c121c002
 zork2-alternate-button-route.tsv	54	robot, push triangular button	87	65	2	19	68ddc36c	05ac9477	ec490f8d	2af88589	91cefd61
-zork2-alternate-button-route.tsv	55	west	187	65	2	2	538c8999	42de8222	ed877bdb	5a707eb8	313b541c
-zork2-alternate-button-route.tsv	56	se	190	65	2	8	7dff51b7	74159312	883109a6	91d936d8	0a93c377
+zork2-alternate-button-route.tsv	55	west	187	65	2	2	538c8999	42de8222	ed877bdb	a04e6075	313b541c
+zork2-alternate-button-route.tsv	56	se	190	65	2	8	7dff51b7	74159312	eb11ba64	91d936d8	0a93c377
 zork2-alternate-button-route.tsv	57	west	8	65	2	7	642bbdb5	440eba93	04f6f9d3	2ca990f6	ade90444
 zork2-alternate-button-route.tsv	58	look	8	65	2	7	d7db710a	a69b287b	293e0a1d	b2cc900f	ad34fb95
 zork2-alternate-button-route.tsv	59	west	8	65	2	7	abfa6edd	a2f3311e	37dd2e89	b9b197e5	8f403dd5

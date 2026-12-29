@@ -197,15 +197,37 @@ def carousel_field(x, y, turn, art):
     return field_light(art[x, y], .65 * edge * field_arms(angle, turn, 4, .6))
 
 
-def low_room_field(x, y, turn, art):
-    """Light turning around the teeth of the Low Room's carved gear."""
-    across, down = x - 100, y - 29.5
-    distance = math.hypot(across, down)
-    if distance > 11.7:
+def low_room_floor(x, y, turn, art):
+    """Four arms of light turning around the Low Room's floor."""
+    across, down = (x - 112) / 165, (y - 95) / 32
+    reach = math.hypot(across, down)
+    if down > 0 or not .72 <= reach <= 1:
         return 1
-    edge = max(0, 1 - abs(distance - 9) / 3)
-    angle = math.atan2(across, -down) / (2 * math.pi)
-    return field_light(art[x, y], .7 * edge * field_arms(angle, turn, 4, .6))
+    edge = min(1, (reach - .72) / .07, (1 - reach) / .07)
+    behind = (turn - math.atan2(across, -down) / (2 * math.pi) * 4) % 1
+    lit = behind / .05 if behind < .05 else max(0, 1 - (behind - .05) / .55)
+    return field_light(art[x, y], .6 * edge * lit)
+
+
+GEAR_TEETH, GEAR_X, GEAR_Y, GEAR_REACH = 12, 99.5, 29.75, 12.3
+
+
+def low_room_gear(x, y, turn, art):
+    """The Low Room's carved gear, turned one tooth over the loop."""
+    across, down = x - GEAR_X, y - GEAR_Y
+    if math.hypot(across, down) > GEAR_REACH:
+        return 1
+    angle = -2 * math.pi * turn / GEAR_TEETH
+    from_x = GEAR_X + across * math.cos(angle) - down * math.sin(angle)
+    from_y = GEAR_Y + across * math.sin(angle) + down * math.cos(angle)
+    left, top = math.floor(from_x), math.floor(from_y)
+    right, below = from_x - left, from_y - top
+    color = [0, 0, 0]
+    for dx, dy, weight in ((0, 0, (1 - right) * (1 - below)), (1, 0, right * (1 - below)),
+                           (0, 1, (1 - right) * below), (1, 1, right * below)):
+        for channel in range(3):
+            color[channel] += art[left + dx, top + dy][channel] * weight
+    return tuple(color)
 
 
 # Each sheet's scene, the light on its pixels, its frames, and the areas its
@@ -229,7 +251,10 @@ LOOPS = {
     "cliff_mist": ("cliff_top", cliff_mist, STEPS, WHOLE),
     # The Zork II spin field, in whichever room the Machine Room sends it.
     "carousel_field": ("carousel", carousel_field, STEPS, THIRDS),
-    "low_room_field": ("z2_low_room", low_room_field, STEPS, WHOLE),
+    # The Low Room's gear turns while the field turns the Carousel Room; its
+    # floor turns once the field is sent there.
+    "low_room_gear": ("z2_low_room", low_room_gear, STEPS, WHOLE),
+    "low_room_floor": ("z2_low_room", low_room_floor, STEPS, THIRDS),
     # Dimmest to brightest; the game plays them up and back down.
     "dreary_crack": ("z2_dreary_room", crack, BRIGHTNESSES, WHOLE),
     "dreary_open_crack": ("z2_dreary_open", crack, BRIGHTNESSES, WHOLE),
