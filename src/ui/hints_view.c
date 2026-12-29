@@ -252,7 +252,7 @@ static void draw_objective_part(int y, const ObjectiveDetail *detail, unsigned p
 }
 
 unsigned objective_notes_read_for(const TrackedObjective *row, const ObjectiveNote *notes[OBJECTIVE_NOTE_MAX]) {
-    return objective_notes(here.chapter, row->id, world.clues_read, notes);
+    return objective_notes(here.chapter, row->id, world.clues_read, world.trips_made, notes);
 }
 
 // A small page with two lines, beside an objective that has notes.

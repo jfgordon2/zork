@@ -87,6 +87,19 @@ typedef struct {
     const char *where, *match, *text;
 } ObjectiveNote;
 
+// Trips the story moves the player on by its own rule, which the player works
+// out by trying them, kept as one more note on an objective. A trip counts when
+// a turn starts in `through`, entered from `from`, and ends in `to`; the note
+// lists each trip made, in this order, and none that has not been made.
+enum { TRIP_LOG_MAX = 16 };
+typedef struct { uint8_t from, to; const char *text; } LoggedTrip;
+typedef struct {
+    uint8_t objective, through;
+    const char *where;
+    const LoggedTrip *trips;
+    unsigned count;
+} TripLog;
+
 // A story's objectives, with the chapter's goal shown above them and the score
 // that completes it. `detail` fills in an objective's parts or count, or the
 // goal's when objective is NO_OBJECTIVE; NULL when the story has none.
@@ -98,6 +111,7 @@ typedef struct {
     void (*detail)(unsigned objective, const uint8_t visited[VISITED_BYTES], ObjectiveDetail *detail);
     const ObjectiveNote *notes;
     unsigned note_count;
+    const TripLog *trip_log; // NULL when the story keeps none
 } StoryObjectives;
 
 // A suggestion appears once the player has found the puzzle it is about and
@@ -158,9 +172,12 @@ void objective_detail(unsigned chapter, unsigned objective, const uint8_t visite
 // Marks in read the notes whose clue this reply shows, and in found the
 // objectives those that reveal belong to.
 void objective_notes_read(unsigned chapter, const char *response, uint16_t *read, uint32_t *found);
-// The objective's notes that have been read, in story order, up to
-// OBJECTIVE_NOTE_MAX of them; returns how many.
-unsigned objective_notes(unsigned chapter, unsigned objective, uint16_t read,
+// Marks in trips the logged trip this turn made: from the room the player
+// entered `from` by, out of `from` and into `to`.
+void trip_log_record(unsigned chapter, unsigned entered_from, unsigned from, unsigned to, uint16_t *trips);
+// The objective's notes that have been read, in story order, then its trip log
+// when a trip has been made, up to OBJECTIVE_NOTE_MAX of them; returns how many.
+unsigned objective_notes(unsigned chapter, unsigned objective, uint16_t read, uint16_t trips,
                          const ObjectiveNote *notes[OBJECTIVE_NOTE_MAX]);
 
 #endif

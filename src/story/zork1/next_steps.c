@@ -448,7 +448,7 @@ enum { Z1_NOTES = sizeof zork1_notes / sizeof *zork1_notes };
 _Static_assert((unsigned)Z1_NOTES <= (unsigned)OBJECTIVE_NOTE_MAX, "Zork I has too many notes");
 
 const StoryObjectives zork1_objectives = {zork1_objective_list, Z1_OBJECTIVES, "Fill the trophy case", 350,
-                                          zork1_objective_detail, zork1_notes, Z1_NOTES};
+                                          zork1_objective_detail, zork1_notes, Z1_NOTES, NULL};
 
 // Graded hints for the room puzzles that Hints offers on the spot.
 static const RoomHint zork1_room_hints[] = {

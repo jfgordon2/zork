@@ -1175,7 +1175,7 @@ static int objective_row_of(const char *title) {
 
 static unsigned notes_for(const char *title) {
     const ObjectiveNote *notes[OBJECTIVE_NOTE_MAX];
-    return objective_notes(here.chapter, objective_titled(title), world.clues_read, notes);
+    return objective_notes(here.chapter, objective_titled(title), world.clues_read, world.trips_made, notes);
 }
 
 // Clue notes: every note is the story's own words, read on a route or by a
@@ -1319,4 +1319,100 @@ void check_objective_notes(void) {
     award_command("se");
     require(objective_row_of(riddle) >= 0 && notes_for(riddle) == 1, "the riddle's words did not show its objective");
     puts("Objective notes passed the story's words for all 22 clues, revealing, the Notes page, and save and restore.");
+}
+
+// The lines the objective's trip log shows now, or 0 when it shows none.
+static unsigned trip_log_lines(const char *title, const char **text) {
+    const ObjectiveNote *notes[OBJECTIVE_NOTE_MAX];
+    unsigned count = objective_notes(here.chapter, objective_titled(title), world.clues_read, world.trips_made, notes);
+    const TripLog *log = story_objectives(here.chapter)->trip_log;
+    if (!count || notes[count - 1]->where != log->where) return 0;
+    *text = notes[count - 1]->text;
+    unsigned lines = 1;
+    for (const char *c = *text; *c; c++) lines += *c == '\n';
+    return lines;
+}
+
+// Walks through the curtain and requires where it led and that the log now
+// holds this trip with the earlier ones, and no trip not yet made.
+static void curtain_trip(const char *command, unsigned to, unsigned lines, const char *line) {
+    award_command(command);
+    require(here.room_object == to, "the curtain led somewhere unexpected");
+    const char *text = "";
+    require(trip_log_lines("Break the bank", &text) == lines, "the curtain log did not gain exactly this trip");
+    require(strstr(text, line) != NULL, "the curtain log did not show this trip");
+}
+
+// Zork II's curtain of light: each trip through it is kept on the bank's Notes
+// page by where the player came into the Safety Depository from and where the
+// curtain led, only once made, and the log is saved with the run.
+void check_curtain_trip_log(void) {
+    for (unsigned chapter = 0; chapter < CHAPTERS; chapter++) {
+        const TripLog *log = story_objectives(chapter)->trip_log;
+        if (!log) continue;
+        require(log->count <= TRIP_LOG_MAX && label_width(log->where) <= 222, "a trip log does not fit its note");
+        for (unsigned i = 0; i < log->count; i++)
+            require(label_width(log->trips[i].text) <= 200, "a logged trip wraps on the Notes page");
+    }
+    const char *bank = "Break the bank", *text = "";
+    // In from the Chairman's Office; the Small Room and Vault send each other on.
+    replay_route_commands(1, "tests/fixtures/zork2-button-route.tsv", 4372, "walk through north wall", 1);
+    fixture = "Curtain trip log";
+    require(here.room_object == ZORK2_DEPOSITORY && !trip_log_lines(bank, &text),
+            "the curtain log showed before any trip");
+    curtain_trip("walk through north wall", ZORK2_BANK_SMALL_ROOM, 1, "From Chairman's Office: Small Room");
+    award_command("walk through south wall");
+    curtain_trip("walk through north wall", ZORK2_VAULT, 2, "From Small Room: Vault");
+    award_command("walk through north wall");
+    curtain_trip("walk through north wall", ZORK2_BANK_SMALL_ROOM, 3, "From Vault: Small Room");
+    require(trip_log_lines(bank, &text) == 3 && !strstr(text, "Teller") && !strstr(text, "Viewing Room:"),
+            "the curtain log listed a trip not yet made");
+
+    // The log is saved with the run.
+    uint16_t trips = world.trips_made;
+    require(write_progress(), "could not save the curtain log");
+    world.trips_made = 0;
+    restore_saved_game();
+    finish_turn();
+    require(world.trips_made == trips, "restoring the save lost the curtain log");
+
+    // In from either teller, and back in through either viewing room's wall.
+    replay_route_commands(1, "tests/fixtures/zork2-button-route.tsv", 4372, "walk through north wall", 1);
+    fixture = "Curtain trip log";
+    award_command("drop portrait");
+    award_command("east");
+    award_command("east");
+    require(!world.trips_made, "walking out to a teller logged a curtain trip");
+    curtain_trip("walk through north wall", ZORK2_EAST_VIEWING_ROOM, 1, "From East Teller's Room: East Viewing Room");
+    award_command("walk through west wall");
+    curtain_trip("walk through north wall", ZORK2_WEST_VIEWING_ROOM, 2, "From East Viewing Room: West Viewing Room");
+    award_command("walk through east wall");
+    curtain_trip("walk through north wall", ZORK2_EAST_VIEWING_ROOM, 3, "From West Viewing Room: East Viewing Room");
+    award_command("south");
+    award_command("nw");
+    award_command("west");
+    curtain_trip("walk through north wall", ZORK2_WEST_VIEWING_ROOM, 4, "From West Teller's Room: West Viewing Room");
+    // Trips list in the log's own order, whatever order they were made in.
+    trip_log_lines(bank, &text);
+    require(strstr(text, "From East Teller's Room") < strstr(text, "From West Teller's Room") &&
+            strstr(text, "From West Teller's Room") < strstr(text, "From East Viewing Room"),
+            "the curtain log did not keep its order");
+
+    // The Notes page shows the log under its own heading.
+    int row = objective_row_of(bank);
+    require(row >= 0, "the bank was not on Objectives");
+    require(open_next_steps(), "Objectives was not available in the bank");
+    select_row((unsigned)row);
+    render();
+    require(footer_key_color(KEY_R, UI_GOLD), "Notes was dimmed with curtain trips logged");
+    tap_button('r');
+    expect_screen(OBJECTIVE_NOTES);
+    render();
+    require(frame_has_label(8, 19, "Curtain of light, where it led you", UI_BACK),
+            "the Notes page did not head the curtain log");
+    tap_button('b');
+    expect_screen(OBJECTIVES);
+    tap_button('b');
+    close_objectives();
+    puts("Curtain trip log passed all seven trips, only once made, in order, on the Notes page, and save and restore.");
 }
