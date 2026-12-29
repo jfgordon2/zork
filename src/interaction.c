@@ -474,6 +474,35 @@ static unsigned keep_applicable(unsigned chapter, unsigned id, bool carried, con
 #define COPY(group) copy_actions(list, group, sizeof(group) / sizeof(group[0]))
 #define APPLICABLE(count) keep_applicable(chapter, id, carried, title, list, count)
 
+// A carried vessel pours what it holds, as the contents' own rows do. The
+// story pours only the contents: "pour teapot in bucket" drops the teapot.
+// So these rows name the contents, and take no noun for the vessel.
+static const struct {
+    const char *contents;
+    Action rows[2];
+} vessel_pours[] = {
+    {"water", {{"Pour on...", "pour water on", NULL, PICK_SELF}, {"Pour in...", "pour water in", NULL, PICK_TARGET}}},
+    {"material", {{"Pour on...", "pour material on", NULL, PICK_SELF},
+                  {"Apply to...", "apply material to", NULL, PICK_SELF}}},
+};
+
+static unsigned add_vessel_pours(unsigned chapter, unsigned id, bool carried, Action list[MAX_ACTIONS],
+                                 unsigned count) {
+    if (!carried || !z_attr(id, ATTR_CONTAINER) ||
+        !(z_attr(id, ATTR_OPEN) || story_transparent(chapter, id))) return count;
+    for (unsigned child = z_child(id); child; child = z_sibling(child)) {
+        char name[Z_NAME_MAX];
+        z_name(child, name, Z_NAME_MAX);
+        for (unsigned i = 0; i < sizeof(vessel_pours) / sizeof(*vessel_pours); i++) {
+            if (!text_has_word(name, vessel_pours[i].contents)) continue;
+            for (unsigned row = 0; row < 2 && count < MAX_ACTIONS; row++)
+                list[count++] = vessel_pours[i].rows[row];
+            return count;
+        }
+    }
+    return count;
+}
+
 // The story's own direction for a climbable it maps by hand, if any.
 static bool story_climb(unsigned chapter, unsigned id, Action *action) {
     if (!story_rules(chapter)->climb) return false;
@@ -594,7 +623,12 @@ static unsigned story_actions_internal(unsigned chapter, unsigned id, bool carri
         case INSPECT: return APPLICABLE(COPY(inspect));
         case HANDLE: return APPLICABLE(COPY(handle));
         case USE: return APPLICABLE(COPY(use));
-        case COMBINE: return APPLICABLE(COPY(with));
+        case COMBINE: {
+            // A vessel's pour rows come first, where the contents' own would.
+            unsigned poured = add_vessel_pours(chapter, id, carried, list, 0), count = sizeof(with) / sizeof(*with);
+            for (unsigned i = 0; i < count; i++) list[poured + i] = with[i];
+            return poured + keep_applicable(chapter, id, carried, title, list + poured, count);
+        }
         case TOOLS: return APPLICABLE(COPY(tools));
         case MOVE: {
             unsigned count = append_vertical_route_actions(chapter, id, carried, MOVE, list, 0);
@@ -700,6 +734,11 @@ unsigned story_actions(unsigned chapter, unsigned id, bool carried, ActionGroup 
 unsigned story_actions_fast(unsigned chapter, unsigned id, bool carried, ActionGroup group,
                             Action list[MAX_ACTIONS]) {
     return story_actions_internal(chapter, id, carried, group, list, false);
+}
+
+bool order_names_held_item(Action action) {
+    return action.verb && action.argument && (action.kind == PICK_TARGET || action.kind == PICK_SELF) &&
+           text_find(action.verb, ", ");
 }
 
 bool action_command(Action action, unsigned object, const char *value, char line[COMMAND_SIZE]) {

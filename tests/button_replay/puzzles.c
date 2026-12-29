@@ -398,6 +398,27 @@ void check_cake_flask_reading(void) {
     puts("Zork II button replay passed reading the cakes through the flask from the cake and flask menus.");
 }
 
+// Opens the robot's orders.
+static void open_robot_orders(void) {
+    open_target(ZORK2_ROBOT);
+    for (unsigned row = 0; row < action_count; row++)
+        if (action_list[row].kind == SHOW_ORDERS) select_row(row);
+    tap_button('a');
+    expect_screen(ORDERS_MENU);
+}
+
+static bool has_second(unsigned id) {
+    for (unsigned i = 0; i < second.count; i++) if (second.id[i] == id) return true;
+    return false;
+}
+
+// The order's row plus one, or 0 when it is not offered.
+static unsigned order_row(const char *name) {
+    for (unsigned row = 0; row < action_count; row++)
+        if (!strcmp(action_list[row].name, name)) return row + 1;
+    return 0;
+}
+
 // Actions the menus once left to Enter command. Some end badly, as the story
 // means them to.
 void check_once_typed_actions(void) {
@@ -431,15 +452,78 @@ void check_once_typed_actions(void) {
     finish_command("play fancy violin");
     require(text_has(response, "amazingly offensive noise"), "Play did not play the violin");
 
+    // The robot drops by order what it was told to take, and is offered nothing
+    // else to drop.
+    replay_route_commands(1, "tests/fixtures/zork2-button-route.tsv", 4372, "robot, go East", 1);
+    require(z_parent(ZORK2_GREEN_PIECE_OF_PAPER) == here.room_object, "expected the green paper on the floor");
+    open_robot_orders();
+    require(!order_row("Drop..."), "the robot was offered Drop while holding nothing");
+    select_row(order_row("Take...") - 1);
+    tap_button('a');
+    choose_argument("green piece of paper");
+    finish_command("robot, take green piece of paper");
+    require(z_parent(ZORK2_GREEN_PIECE_OF_PAPER) == ZORK2_ROBOT, "the robot did not take the paper");
+    open_robot_orders();
+    unsigned drop = order_row("Drop...");
+    require(drop, "the robot had no Drop order while holding the paper");
+    select_row(drop - 1);
+    tap_button('a');
+    expect_screen(SECOND_OBJECT);
+    require(second.count == 1 && second.id[0] == ZORK2_GREEN_PIECE_OF_PAPER,
+            "Drop... listed something the robot was not holding");
+    tap_button('a');
+    finish_command("robot, drop green piece of paper");
+    require(text_has(response, "Dropped.") && z_parent(ZORK2_GREEN_PIECE_OF_PAPER) == here.room_object,
+            "the robot did not drop the paper");
+
+    // Put in and Throw at pick what the robot holds, then where it goes.
+    open_robot_orders();
+    require(!order_row("Put in...") && !order_row("Throw at..."),
+            "the robot was offered Put in or Throw at while holding nothing");
+    select_row(order_row("Take...") - 1);
+    tap_button('a');
+    choose_argument("green piece of paper");
+    finish_command("robot, take green piece of paper");
+    open_robot_orders();
+    select_row(order_row("Put in...") - 1);
+    tap_button('a');
+    expect_screen(SECOND_OBJECT);
+    require(second.count == 1 && second.id[0] == ZORK2_GREEN_PIECE_OF_PAPER,
+            "Put in... first listed something the robot was not holding");
+    tap_button('a');
+    expect_screen(SECOND_OBJECT);
+    require(!has_second(ZORK2_GREEN_PIECE_OF_PAPER) && !has_second(ZORK2_ROBOT) && has_second(ZORK2_TEAPOT),
+            "Put in... listed the wrong places to put the paper");
+    tap_button('b');
+    expect_screen(SECOND_OBJECT);
+    require(second.count == 1 && second.id[0] == ZORK2_GREEN_PIECE_OF_PAPER, "Back did not return to the robot's things");
+    tap_button('a');
+    choose_argument("teapot");
+    finish_command("robot, put green piece of paper in teapot");
+    require(text_has(response, "Done.") && z_parent(ZORK2_GREEN_PIECE_OF_PAPER) == ZORK2_TEAPOT,
+            "the robot did not put the paper in the teapot");
+    open_robot_orders();
+    select_row(order_row("Take...") - 1);
+    tap_button('a');
+    choose_argument("package of candy");
+    finish_command("robot, take package of candy");
+    require(z_parent(ZORK2_CANDY) == ZORK2_ROBOT, "the robot did not take the candy from the player");
+    open_robot_orders();
+    select_row(order_row("Throw at...") - 1);
+    tap_button('a');
+    expect_screen(SECOND_OBJECT);
+    tap_button('a');
+    expect_screen(SECOND_OBJECT);
+    require(second.count && second.id[second.count - 1] == TARGET_SELF, "Throw at... did not offer the player last");
+    select_row(second.count - 1);
+    tap_button('a');
+    finish_command("robot, throw package of candy at me");
+    require(text_has(response, "A terrific throw!"), "the robot's throw at the player missed its joke");
+
     // The cage falls on whoever takes the red sphere, the robot included.
     replay_route_commands(1, "tests/fixtures/zork2-button-route.tsv", 4372, "take red sphere", 1);
-    open_target(ZORK2_ROBOT);
-    for (unsigned row = 0; row < action_count; row++)
-        if (action_list[row].kind == SHOW_ORDERS) select_row(row);
-    tap_button('a');
-    expect_screen(ORDERS_MENU);
-    for (unsigned row = 0; row < action_count; row++)
-        if (!strcmp(action_list[row].name, "Take...")) select_row(row);
+    open_robot_orders();
+    select_row(order_row("Take...") - 1);
     tap_button('a');
     choose_argument("red sphere");
     finish_command("robot, take red sphere");
@@ -667,11 +751,53 @@ void check_well_bucket(void) {
     require(audio_take_story_cue() == AUDIO_CUE_WELL, "lowering the well bucket did not cue the chain");
     require(has_recorded_transfer(8, 119) && !vertical_exit(119, 8),
             "the downward bucket ride appeared as an upward passage");
+    // The teapot's own menu pours its water, in the water's words: the story
+    // would take "pour teapot in bucket" as dropping the teapot.
+    open_bag_item("teapot");
+    choose_verb("pour water in");
+    require(second.count && second.id[0] == 52, "the bucket was not the first place to pour");
+    choose_argument("bucket");
+    finish_command("pour water in bucket");
+    require(here.room_object == 8 && z_parent(player) == 52 && text_has(response, "bucket rises"),
+            "pouring from the teapot did not raise the bucket");
+    open_bag_item("teapot");
+    choose_verb("fill");
+    finish_command("fill teapot");
+    require(here.room_object == 119, "refilling the teapot did not lower the bucket again");
     open_target(52);
     choose_verb("stand");
     finish_command("stand");
     require(z_parent(player) != 52, "standing did not let the player out of the bucket");
     puts("Zork II button replay passed the well bucket round trip.");
+}
+
+// A vessel's More actions pour what it holds, naming the contents.
+void check_vessel_pours(void) {
+    fixture = "vessel pours";
+    fixture_line = 0;
+    restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/bottle-carried.sav");
+    open_bag_item("glass bottle");
+    choose_group(COMBINE);
+    choose_verb("pour water on");
+    choose_argument("kitchen table");
+    finish_command("pour water on kitchen table");
+    require(text_has(response, "spills over the kitchen table") && !z_child(ZORK1_BOTTLE),
+            "the bottle's Pour on did not pour its water");
+
+    restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/maintenance-flooding.sav");
+    send_command("take tube"); finish_turn();
+    Action list[MAX_ACTIONS];
+    unsigned count = story_actions(0, ZORK1_TUBE, true, COMBINE, list);
+    for (unsigned i = 0; i < count; i++)
+        require(strcmp(list[i].verb, "apply material to"), "the closed tube gave away what it holds");
+    send_command("open tube"); finish_turn();
+    open_bag_item("tube");
+    choose_group(COMBINE);
+    choose_verb("apply material to");
+    choose_argument("leak");
+    finish_command("apply material to leak");
+    require(text_has(response, "stop the leak"), "the tube's Apply to did not plug the leak");
+    puts("Zork I bottle and tube pour what they hold.");
 }
 
 void check_aquarium_sphere(void) {

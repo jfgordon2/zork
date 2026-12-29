@@ -512,7 +512,7 @@ zork2-button-route.tsv	58	west	8	65	2	7	abfa6edd	a2f3311e	37dd2e89	b9b197e5	8f40
 zork2-button-route.tsv	59	enter bucket	8	65	2	7	faca14f4	2a4facd0	5fc5501f	6169f6fb	49a88363
 zork2-button-route.tsv	60	fill teapot	119	65	2	7	8b59321c	50760bb2	c702baad	5b1d9f6e	052a51da
 zork2-button-route.tsv	61	stand	119	65	2	7	7e479a34	af7721be	79748829	038db34b	71c2ccbc
-zork2-button-route.tsv	62	drop teapot	119	65	2	7	57b990db	34de72e1	4818a378	3edae3ab	037ced9c
+zork2-button-route.tsv	62	drop teapot	119	65	2	7	57b990db	34de72e1	2bf17639	3edae3ab	037ced9c
 zork2-button-route.tsv	63	west	38	65	2	2	a603ebd6	78937f4e	62f83689	359bde6b	979cf746
 zork2-button-route.tsv	64	west	238	65	2	20	b4047982	cbfaa0fe	27f05ff7	756d952b	f631613d
 zork2-button-route.tsv	65	nw	144	65	2	2	9a08a53b	8d17f0c5	2ed95f62	e1cac958	3be3313e
@@ -1616,7 +1616,7 @@ zork2-alternate-button-route.tsv	59	west	8	65	2	7	abfa6edd	a2f3311e	37dd2e89	b9b
 zork2-alternate-button-route.tsv	60	enter bucket	8	65	2	7	faca14f4	2a4facd0	5fc5501f	6169f6fb	49a88363
 zork2-alternate-button-route.tsv	61	fill teapot	119	65	2	7	8b59321c	50760bb2	c702baad	5b1d9f6e	052a51da
 zork2-alternate-button-route.tsv	62	stand	119	65	2	7	7e479a34	af7721be	79748829	038db34b	71c2ccbc
-zork2-alternate-button-route.tsv	63	drop teapot	119	65	2	7	57b990db	34de72e1	4818a378	3edae3ab	037ced9c
+zork2-alternate-button-route.tsv	63	drop teapot	119	65	2	7	57b990db	34de72e1	2bf17639	3edae3ab	037ced9c
 zork2-alternate-button-route.tsv	64	west	38	65	2	2	a603ebd6	78937f4e	62f83689	359bde6b	979cf746
 zork2-alternate-button-route.tsv	65	west	238	65	2	20	b4047982	cbfaa0fe	27f05ff7	756d952b	f631613d
 zork2-alternate-button-route.tsv	66	nw	144	65	2	2	9a08a53b	8d17f0c5	2ed95f62	e1cac958	3be3313e
