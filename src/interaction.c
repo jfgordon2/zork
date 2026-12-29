@@ -702,6 +702,11 @@ unsigned story_actions_fast(unsigned chapter, unsigned id, bool carried, ActionG
     return story_actions_internal(chapter, id, carried, group, list, false);
 }
 
+bool order_names_held_item(Action action) {
+    return action.verb && action.argument && (action.kind == PICK_TARGET || action.kind == PICK_SELF) &&
+           text_find(action.verb, ", ");
+}
+
 bool action_command(Action action, unsigned object, const char *value, char line[COMMAND_SIZE]) {
     char noun[Z_NAME_MAX];
     if (!action_needs_object_noun(action)) return raw_action_command(action, NULL, value, line);
