@@ -101,7 +101,7 @@ _Static_assert((unsigned)Z3_NOTES <= (unsigned)OBJECTIVE_NOTE_MAX, "Zork III has
 static void zork3_objective_detail(unsigned objective, const uint8_t visited[VISITED_BYTES], ObjectiveDetail *detail);
 const StoryObjectives zork3_objectives = {zork3_objective_list, Z3_OBJECTIVES,
                                           "Learn the Dungeon Master's purpose", 7, zork3_objective_detail,
-                                          zork3_notes, Z3_NOTES};
+                                          zork3_notes, Z3_NOTES, NULL};
 
 // Something the player carried before the time machine left them empty-handed.
 static bool zork3_left_in_jewel_room(void) {

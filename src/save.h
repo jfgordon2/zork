@@ -9,7 +9,7 @@
 #include "story/chapters.h"
 
 // No story has an object numbered ITEM_OBJECT_LIMIT or more, so the side
-// record keeps the clues read in the item slots past it.
+// record keeps the clues read and the trips made in the item slots past it.
 enum { SRAM_SIZE = 32768, ACHIEVEMENT_LEDGER_BYTES = 8,
        ITEM_ROOM_COUNT = 256, ROOM_ATTENTION_BYTES = ITEM_ROOM_COUNT / 4, ITEM_OBJECT_LIMIT = 252 };
 
@@ -43,6 +43,7 @@ typedef struct {
     uint32_t objectives_found;      // objectives the player has met (WorldKnowledge)
     uint32_t objectives_done;       // and those finished
     uint16_t clues_read;            // the story's objective notes read (WorldKnowledge)
+    uint16_t trips_made;            // the story's logged trips made (WorldKnowledge)
     uint8_t *item_rooms;            // ITEM_ROOM_COUNT, where each item was last seen
     uint8_t *room_attention;        // ROOM_ATTENTION_BYTES
 } RunState;

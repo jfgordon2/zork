@@ -117,12 +117,41 @@ void objective_notes_read(unsigned chapter, const char *response, uint16_t *read
     }
 }
 
-unsigned objective_notes(unsigned chapter, unsigned objective, uint16_t read,
+void trip_log_record(unsigned chapter, unsigned entered_from, unsigned from, unsigned to, uint16_t *trips) {
+    const TripLog *log = story_objectives(chapter)->trip_log;
+    if (!log || from != log->through) return;
+    for (unsigned i = 0; i < log->count; i++)
+        if (log->trips[i].from == entered_from && log->trips[i].to == to) *trips |= (uint16_t)(1u << i);
+}
+
+// The trip log as a note, one line for each trip made.
+static char trip_log_text[TRIP_LOG_MAX * 48];
+static ObjectiveNote trip_log_note;
+
+static const ObjectiveNote *trip_log_as_note(const TripLog *log, uint16_t trips) {
+    unsigned length = 0;
+    trip_log_text[0] = 0;
+    for (unsigned i = 0; i < log->count; i++) {
+        if (!(trips & (1u << i))) continue;
+        if (length && length + 1 < sizeof trip_log_text) trip_log_text[length++] = '\n';
+        for (const char *c = log->trips[i].text; *c && length + 1 < sizeof trip_log_text; c++)
+            trip_log_text[length++] = *c;
+        trip_log_text[length] = 0;
+    }
+    trip_log_note = (ObjectiveNote){log->objective, false, log->where, NULL, trip_log_text};
+    return &trip_log_note;
+}
+
+unsigned objective_notes(unsigned chapter, unsigned objective, uint16_t read, uint16_t trips,
                          const ObjectiveNote *notes[OBJECTIVE_NOTE_MAX]) {
     const StoryObjectives *goals = story_objectives(chapter);
     unsigned count = 0;
     for (unsigned i = 0; i < goals->note_count && count < OBJECTIVE_NOTE_MAX; i++)
         if ((read & (1u << i)) && goals->notes[i].objective == objective) notes[count++] = &goals->notes[i];
+    const TripLog *log = goals->trip_log;
+    uint16_t made = log ? (uint16_t)(trips & ((1u << log->count) - 1)) : 0;
+    if (made && log->objective == objective && count < OBJECTIVE_NOTE_MAX)
+        notes[count++] = trip_log_as_note(log, made);
     return count;
 }
 

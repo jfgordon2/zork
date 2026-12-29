@@ -263,6 +263,7 @@ void check_objectives_tracker(void);
 void check_objective_stages(void);
 void check_objective_gaps(void);
 void check_objective_notes(void);
+void check_curtain_trip_log(void);
 
 // ride_steps.c
 void check_ride_next_steps(void);

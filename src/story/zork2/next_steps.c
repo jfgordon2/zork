@@ -126,9 +126,26 @@ static const ObjectiveNote zork2_notes[] = {
 enum { Z2_NOTES = sizeof zork2_notes / sizeof *zork2_notes };
 _Static_assert((unsigned)Z2_NOTES <= (unsigned)OBJECTIVE_NOTE_MAX, "Zork II has too many notes");
 
+// The Safety Depository's curtain of light sends the player on by where they
+// came into the depository from. The log keeps each trip made, so the pattern
+// shows from the player's own tries and never from a trip not yet made.
+static const LoggedTrip zork2_curtain_trips[] = {
+    {ZORK2_EAST_TELLER, ZORK2_EAST_VIEWING_ROOM, "From East Teller's Room: East Viewing Room"},
+    {ZORK2_WEST_TELLER, ZORK2_WEST_VIEWING_ROOM, "From West Teller's Room: West Viewing Room"},
+    {ZORK2_CHAIRMANS_OFFICE, ZORK2_BANK_SMALL_ROOM, "From Chairman's Office: Small Room"},
+    {ZORK2_BANK_SMALL_ROOM, ZORK2_VAULT, "From Small Room: Vault"},
+    {ZORK2_VAULT, ZORK2_BANK_SMALL_ROOM, "From Vault: Small Room"},
+    {ZORK2_EAST_VIEWING_ROOM, ZORK2_WEST_VIEWING_ROOM, "From East Viewing Room: West Viewing Room"},
+    {ZORK2_WEST_VIEWING_ROOM, ZORK2_EAST_VIEWING_ROOM, "From West Viewing Room: East Viewing Room"},
+};
+enum { Z2_CURTAIN_TRIPS = sizeof zork2_curtain_trips / sizeof *zork2_curtain_trips };
+_Static_assert((unsigned)Z2_CURTAIN_TRIPS <= (unsigned)TRIP_LOG_MAX, "Zork II logs too many curtain trips");
+static const TripLog zork2_curtain_log = {Z2_VAULT, ZORK2_DEPOSITORY, "Curtain of light, where it led you",
+                                          zork2_curtain_trips, Z2_CURTAIN_TRIPS};
+
 static void zork2_objective_detail(unsigned objective, const uint8_t visited[VISITED_BYTES], ObjectiveDetail *detail);
 const StoryObjectives zork2_objectives = {zork2_objective_list, Z2_OBJECTIVES, "Outwit the Wizard", 400,
-                                          zork2_objective_detail, zork2_notes, Z2_NOTES};
+                                          zork2_objective_detail, zork2_notes, Z2_NOTES, &zork2_curtain_log};
 
 // The well bucket: pour the teapot's water into it to rise to the Top of Well,
 // and fill the teapot from it there to sink back down.

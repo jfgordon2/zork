@@ -35,25 +35,35 @@ static void draw_zork2_item_contents(unsigned object, ItemBounds bounds,
     }
     if (object == ZORK2_TEAPOT && z_parent(ZORK2_WATER_186) == object && focused == ZORK2_WATER_186)
         focus_feature_box(focused, bounds.x - 1, bounds.y - 1, bounds.width + 2, bounds.height + 2, 2);
-    if (object != ZORK2_STEEL_BOX && object != ZORK2_WOODEN_CHEST && object != ZORK2_PURPLE_BOOK) return;
     int center = bounds.x + bounds.width / 2, baseline = bounds.y + bounds.height;
-    unsigned slot = 0, capacity = object == ZORK2_PURPLE_BOOK ? 1 : 4;
+    // The teapot's water is drawn as a focus box over the pot, not a sprite.
+    if (object == ZORK2_TEAPOT)
+        draw_held_items(1, object, ZORK2_WATER_186, (ScenePoint){center, bounds.y + 4}, 6, 7, 5, targets, focused);
+    if (object == ZORK2_PLACE_MAT) {
+        bool small = bounds.width < 20; // the mat on the Gazebo table is seen from farther off
+        draw_held_items(1, object, 0, (ScenePoint){center, baseline - 1}, small ? 5 : 8, small ? 6 : 10, small ? 5 : 8,
+                        targets, focused);
+    }
+    bool book = object == ZORK2_PURPLE_BOOK || object == ZORK2_GREEN_BOOK || object == ZORK2_BLUE_BOOK ||
+                object == ZORK2_WHITE_BOOK;
+    if (object != ZORK2_STEEL_BOX && object != ZORK2_WOODEN_CHEST && !book) return;
+    unsigned slot = 0, capacity = book ? 1 : 4;
     for (unsigned i = 0; i < targets->count; i++) {
         unsigned child = targets->id[i];
         if (z_parent(child) != object) continue;
         const SceneSprite *art = item_pose(1, child);
         if (!art) continue;
-        ScenePoint at = {center, baseline - (object == ZORK2_PURPLE_BOOK ? 3 : 7)};
+        ScenePoint at = {center, baseline - (book ? 3 : 7)};
         if (slot >= capacity) {
             // Show extra cargo in a separate inspection slot so the visible
             // contents keep their places even in an overfilled container.
             if (child != focused) continue;
             at.y -= 14;
-        } else if (object != ZORK2_PURPLE_BOOK) {
+        } else if (!book) {
             at.x += (slot & 1) ? 6 : -6;
             at.y -= (slot < 2) ? 5 : 0;
         }
-        draw_contents_sprite(child, art, at, object == ZORK2_PURPLE_BOOK ? 12 : 10, object == ZORK2_PURPLE_BOOK ? 8 : 5,
+        draw_contents_sprite(child, art, at, book ? 12 : 10, book ? 8 : 5,
                              child == focused);
         slot++;
     }
@@ -944,7 +954,9 @@ static const RoomAnchor zork2_anchors[] = {
     {ZORK2_CRYPT_ANTEROOM, ZORK2_CRYPT_DOOR, 76, 28, 29, 58},
     {ZORK2_CRYPT, ZORK2_MARBLE_CRYPT, 55, 34, 139, 33},
     {ZORK2_CRYPT, ZORK2_POLED_HEADS, 19, 41, 201, 27},
-    {ZORK2_CRYPT, ZORK2_CRYPT_DOOR, 105, 31, 31, 41},
+    // The Crypt looks south. Its own door, the way back north to the
+    // anteroom, is behind the viewer, so it gets no box; the panel marked F
+    // is the secret door, which the scenery frames.
     {ZORK2_ICE_ROOM, ZORK2_GLACIER, 0, 15, 113, 48},
 };
 
