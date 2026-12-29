@@ -6,7 +6,8 @@ stories/hints/cartridge.json, ahead of the original sections. The originals are
 compiled word for word, except that the same file can add an "On this cartridge"
 note after a clue written for typed commands or disks, or stand in for a drawing
 the GBA screen can't show. A note marked "before" goes ahead of its clue, for a
-question whose first original clue already gives the whole answer.
+question whose first original clue already gives the whole answer, or to give a
+gentler nudge ahead of a clue that narrows the search too far.
 """
 
 import json

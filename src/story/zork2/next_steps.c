@@ -86,42 +86,43 @@ static const ObjectiveNote zork2_notes[] = {
      "  What is tall as a house,\n"
      "    round as a cup,\n"
      "      and all the king's horses\n"
-     "        can't draw it up?\""},
+     "        can't draw it up?\"", NULL},
     {Z2_CAKES, true, "Tea Room, the green cake", "The icing spells out \"Eat Me.\"",
-     "The icing spells out \"Eat Me.\""},
+     "The icing spells out \"Eat Me.\"", NULL},
     {Z2_CAKES, true, "Tea Room, the other cakes", "The first letter is a capital E. The rest is too small to read.",
-     "The first letter is a capital E. The rest is too small to read."},
+     "The first letter is a capital E. The rest is too small to read.", NULL},
     // Seen through the poison flask from the Pool Room, each cake's word says what it does.
     {Z2_CAKES, true, "The orange cake, through the flask", "say \"Explode\"",
-     "The letters, now visible, say \"Explode\"."},
+     "The letters, now visible, say \"Explode\".", NULL},
     {Z2_CAKES, true, "The red cake, through the flask", "say \"Evaporate\"",
-     "The letters, now visible, say \"Evaporate\"."},
+     "The letters, now visible, say \"Evaporate\".", NULL},
     {Z2_CAKES, true, "The blue cake, through the flask", "say \"Enlarge\"",
-     "The letters, now visible, say \"Enlarge\"."},
+     "The letters, now visible, say \"Enlarge\".", NULL},
     // The robot fetches the red sphere from its cage; reading this in the Low Room
     // waits until the cage has been seen.
     {Z2_RED_SPHERE, false, "The green piece of paper", "FROBOZZ MAGIC ROBOT COMPANY",
      "   To activate me, say the following:\n"
-     "        >ROBOT, <things to do>"},
+     "        >ROBOT, <things to do>", NULL},
     {Z2_VAULT, true, "Safety Depository, the worn paper", "The paper is barely readable.",
      "The paper is barely readable. You can only make out \"... valuables are completely safe ... advanced magic "
      "technology ... impossible to take valuables from the depository ... either teller's ... Many customers "
-     "faint ... teller pops in ... seems to walk through ... walls ...\""},
+     "faint ... teller pops in ... seems to walk through ... walls ...\"", NULL},
     {Z2_VOLCANO, true, "The blue label", "FROBOZZ MAGIC BALLOON COMPANY",
      "Hello, Aviator!\n"
      "To land your balloon, say LAND\n"
-     "Otherwise, you're on your own!"},
+     "Otherwise, you're on your own!", NULL},
     {Z2_MENHIR, true, "Menhir Room", "On this side of the menhir is carved an ornate letter \"F\".",
-     "On this side of the menhir is carved an ornate letter \"F\"."},
+     "On this side of the menhir is carved an ornate letter \"F\".", NULL},
     // The white book tells how the wand moves the menhir; read early, these two wait
     // until their objectives are plain.
     {Z2_MENHIR, false, "Library, the white book", "chanting the appropriate magic words",
      "It is written in an unfamiliar tongue and details the use of various magical objects, chiefly the so-called "
      "\"magic wand\". Apparently these devices work by pointing them at the object to be ensorcelled, and then "
-     "chanting the appropriate magic words. (It's truly amazing how credulous these ancients were, isn't it?)"},
+     "chanting the appropriate magic words. (It's truly amazing how credulous these ancients were, isn't it?)", NULL},
     {Z2_CRYPT, false, "The grue repellent label", "Use only in place of death!",
      "Instructions for use: Apply liberally to creature to be protected. Duration of effect is unpredictable. Use "
-     "only in place of death!"},
+     "only in place of death!",
+     "A crypt is a tomb, and the Crypt is the one place of death you've found. The label is pointing there."},
 };
 enum { Z2_NOTES = sizeof zork2_notes / sizeof *zork2_notes };
 _Static_assert((unsigned)Z2_NOTES <= (unsigned)OBJECTIVE_NOTE_MAX, "Zork II has too many notes");

@@ -366,6 +366,13 @@
       },
       {
         "question": "I have all the points but somehow don't feel finished.  What do I do?",
+        "clue": 1,
+        "shows": "very subtle hint",
+        "before": true,
+        "text": "Think back over what you've read in Zork II. One label says more than it seems to."
+      },
+      {
+        "question": "I have all the points but somehow don't feel finished.  What do I do?",
         "clue": 0,
         "shows": "SCORE",
         "text": "Choose Room actions, then Score."

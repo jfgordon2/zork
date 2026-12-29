@@ -138,7 +138,7 @@ static const ObjectiveNote *trip_log_as_note(const TripLog *log, uint16_t trips)
             trip_log_text[length++] = *c;
         trip_log_text[length] = 0;
     }
-    trip_log_note = (ObjectiveNote){log->objective, false, log->where, NULL, trip_log_text};
+    trip_log_note = (ObjectiveNote){log->objective, false, log->where, NULL, trip_log_text, NULL};
     return &trip_log_note;
 }
 

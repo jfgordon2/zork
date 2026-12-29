@@ -30,7 +30,9 @@ questions by title, so each title must be unique within its chapter's guide.
 Its `notes` add a clue right after an original clue that
 assumes typed commands, a disk or paper, saying where to find the same thing in
 the GBA menus. Two notes stand in for drawings the screen can't show: the Zork
-II engraving and the Zork III compass rose. A note that gives the whole answer
+II engraving and the Zork III compass rose. A few notes go ahead of a clue to
+give a gentler first nudge where the original's first real clue already
+narrows the search too far. A note that gives the whole answer
 goes after the question's last clue, so the clues still run from vague to
 specific; it replaces that clue when the two say the same thing. Each note names its question, the
 clue's position, and a phrase from that clue, so the build fails if the
