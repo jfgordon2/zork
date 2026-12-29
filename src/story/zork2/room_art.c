@@ -71,21 +71,26 @@ static unsigned draw_stand_spheres(unsigned stand, ScenePoint stand_at, const Ta
     unsigned socket_height = stand_socket_height(stand);
     if (!socket_height) return 0;
 
-    // Any crystal can be placed here. Additional occupants cluster around the base.
+    // Any crystal can be placed here, and so can anything else the story lets
+    // the stand hold. A crystal takes the socket first; whatever else is on the
+    // stand clusters around its base.
     static const int8_t shifts[] = {0, -14, 14, 28};
     unsigned rendered = 0;
-    for (unsigned i = 0; i < targets->count; i++) {
-        unsigned object = targets->id[i];
-        if ((object != ZORK2_RUBY_SPHERE && object != ZORK2_DIAMOND_SPHERE &&
-             object != ZORK2_SAPPHIRE_SPHERE && object != ZORK2_OBSIDIAN_SPHERE) ||
-            z_parent(object) != stand) continue;
-        const SceneSprite *art = item_pose(1, object);
-        ScenePoint at = {stand_at.x + shifts[rendered], stand_at.y};
-        if (!rendered) at.y -= socket_height;
-        ItemBounds bounds = item_bounds(art, at);
-        draw_room_item(object, art, bounds, rendered != 0, object == focused);
-        occupied[rendered++] = bounds;
-        drawn[object] = true;
+    for (unsigned pass = 0; pass < 2; pass++) {
+        for (unsigned i = 0; i < targets->count; i++) {
+            unsigned object = targets->id[i];
+            bool sphere = object == ZORK2_RUBY_SPHERE || object == ZORK2_DIAMOND_SPHERE ||
+                          object == ZORK2_SAPPHIRE_SPHERE || object == ZORK2_OBSIDIAN_SPHERE;
+            if (sphere != (pass == 0) || z_parent(object) != stand) continue;
+            const SceneSprite *art = item_pose(1, object);
+            if (!art) continue;
+            ScenePoint at = {stand_at.x + shifts[rendered < 4 ? rendered : 3], stand_at.y};
+            if (!rendered) at.y -= socket_height;
+            ItemBounds bounds = item_bounds(art, at);
+            draw_room_item(object, art, bounds, rendered != 0, object == focused);
+            occupied[rendered++] = bounds;
+            drawn[object] = true;
+        }
     }
     return rendered;
 }
@@ -776,6 +781,16 @@ static const ItemPlacement zork2_placements[] = {
     {ZORK2_DRAGONS_LAIR, ZORK2_WOODEN_CHEST, ZORK2_DRAGONS_LAIR, {77, 82}, true, NULL},
 };
 
+static const ItemShelf zork2_shelves[] = {
+    {ZORK2_PENTAGRAM_ROOM, ZORK2_PENTAGRAM, 80, 160, 79, 0, 0, true},
+    {ZORK2_WORKROOM, ZORK2_WORKBENCH, 15, 225, 75, 0, 0, true},
+    {ZORK2_GAZEBO_16, ZORK2_TABLE_178, 37, 74, 63, 12, 10, false},
+    {ZORK2_TEA_ROOM, ZORK2_OBLONG_TABLE, 45, 205, 67, 0, 0, true},
+    {ZORK2_DREARY_ROOM, ZORK2_TABLE_251, 106, 176, 68, 0, 0, true},
+    {ZORK2_AQUARIUM_ROOM, ZORK2_AQUARIUM, 40, 155, 74, 0, 0, false},
+    {ZORK2_DUSTY_ROOM, ZORK2_BOX, 156, 195, 59, 12, 10, false},
+};
+
 static const Encounter zork2_encounters[] = {
     FLOATING(ZORK2_WIZARD, 0, 171, 83, FACE_RIGHT, 13, true, WIZARD, RGB(117, 126, 190),
              &ArtWizardEncounter), // described floating
@@ -911,6 +926,8 @@ const RoomArt zork2_room_art = {
     .item_count = sizeof(zork2_items) / sizeof(zork2_items[0]),
     .placements = zork2_placements,
     .placement_count = sizeof(zork2_placements) / sizeof(zork2_placements[0]),
+    .shelves = zork2_shelves,
+    .shelf_count = sizeof(zork2_shelves) / sizeof(zork2_shelves[0]),
     .icons = zork2_icons,
     .icon_count = sizeof(zork2_icons) / sizeof(zork2_icons[0]),
     .scenery = zork2_scenery,

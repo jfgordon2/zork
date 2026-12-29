@@ -135,6 +135,17 @@ typedef struct {
 // item that more than one room shows (Hades' pile of bodies).
 #define ANY_PARENT 0
 
+// A fixed table, altar or other holder in a room's art, and the row its
+// contents stand on: anything the story puts on or in it that no placement
+// draws is set out along that row, between left and right. A nonzero
+// max_width and max_height shrink each item to fit a small holder.
+typedef struct {
+    uint8_t room, holder;
+    uint8_t left, right, y;
+    uint8_t max_width, max_height;
+    bool shadow;
+} ItemShelf;
+
 // A fixed feature of a room's art that can take the focus: a door, a wall, a
 // stair. The box is in the room's visible crop.
 typedef struct {
@@ -206,6 +217,9 @@ typedef struct RoomArt {
     unsigned item_count;
     const ItemPlacement *placements;
     unsigned placement_count;
+    // Where the rest of a fixed holder's contents stand, after its placements.
+    const ItemShelf *shelves;
+    unsigned shelf_count;
     // Icons for the story's own items, checked before the shared icons chosen by name.
     const ItemIcon *icons;
     unsigned icon_count;

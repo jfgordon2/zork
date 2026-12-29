@@ -202,6 +202,7 @@ void check_cyclops_clue_visibility(void);
 void check_learned_spells(void);
 void check_place_mat_actions(void);
 void check_oak_door_key(void);
+void check_holder_contents_drawn(void);
 void check_cake_flask_reading(void);
 void check_once_typed_actions(void);
 void check_bulk_story_commands(void);

@@ -639,6 +639,14 @@ static const ItemPlacement zork1_placements[] = {
     {ZORK1_TROLL_ROOM, ZORK1_BLOODY_AXE, ZORK1_TROLL_ROOM, {97, 84}, true, NULL},
 };
 
+static const ItemShelf zork1_shelves[] = {
+    {ZORK1_WEST_OF_HOUSE, ZORK1_MAILBOX, 50, 63, 64, 6, 6, false},
+    {ZORK1_KITCHEN, ZORK1_KITCHEN_TABLE, 45, 152, 70, 0, 0, true},
+    {ZORK1_ATTIC, ZORK1_TABLE, 113, 205, 71, 0, 0, true},
+    {ZORK1_TORCH_ROOM, ZORK1_PEDESTAL, 90, 156, 66, 0, 0, false},
+    {ZORK1_ALTAR, ZORK1_TEMPLE_ALTAR, 78, 160, 69, 0, 0, false},
+};
+
 static const Encounter zork1_encounters[] = {
     GROUNDED(ZORK1_TROLL, ZORK1_TROLL_ROOM, 124, 82, FACE_LEFT, TROLL, RGB(130, 165, 91), &ArtTrollArmed),
     GROUNDED(ZORK1_THIEF, ZORK1_TREASURE_ROOM, 169, 87, FACE_RIGHT, THIEF, RGB(102, 127, 121), &ArtThiefEncounter),
@@ -809,6 +817,8 @@ const RoomArt zork1_room_art = {
     .item_count = sizeof(zork1_items) / sizeof(zork1_items[0]),
     .placements = zork1_placements,
     .placement_count = sizeof(zork1_placements) / sizeof(zork1_placements[0]),
+    .shelves = zork1_shelves,
+    .shelf_count = sizeof(zork1_shelves) / sizeof(zork1_shelves[0]),
     .icons = zork1_icons,
     .icon_count = sizeof(zork1_icons) / sizeof(zork1_icons[0]),
     .scenery = zork1_scenery,
