@@ -235,6 +235,11 @@ void draw_contents_sprite(unsigned object, const SceneSprite *art, ScenePoint at
                           unsigned max_width, unsigned max_height, bool selected);
 void draw_contents_marker(unsigned object, const SceneSprite *art, ScenePoint at,
                           unsigned max_width, unsigned max_height);
+// What a carried container holds, shrunk to max_width by max_height and set
+// in a row from first (a contact point), step apart, skipping one object that
+// the story draws its own way. Past five, only the focused one shows, a little higher.
+void draw_held_items(unsigned chapter, unsigned holder, unsigned skip, ScenePoint first, int step,
+                     unsigned max_width, unsigned max_height, const Targets *targets, unsigned focused);
 void draw_boat_cargo(unsigned focused_object, const SceneSprite *art, ScenePoint at, bool selected);
 // Everything a vehicle carries, seen from inside it: full size, closing up when crowded.
 void draw_cargo_aboard(unsigned chapter, unsigned vehicle, unsigned skip, const Targets *targets, unsigned focused,
