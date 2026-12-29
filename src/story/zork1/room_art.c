@@ -50,6 +50,18 @@ static void draw_zork1_item_contents(unsigned object, ItemBounds bounds,
         draw_room_item(ZORK1_SCEPTRE, &ArtSceptreInside, item_bounds(&ArtSceptreInside, at), false,
             focused == ZORK1_SCEPTRE);
     }
+    // Whatever else lies in the open coffin rests beside the sceptre.
+    if (object == ZORK1_COFFIN)
+        draw_held_items(0, object, ZORK1_SCEPTRE,
+                        (ScenePoint){center + (z_parent(ZORK1_SCEPTRE) == object ? 15 : -12), baseline - 11}, 10, 9, 7,
+                        targets, focused);
+    if (object == ZORK1_BIRDS_NEST) {
+        // Up a Tree the egg has its own place in the nest; the rest sits beside it.
+        unsigned egg = z_parent(ZORK1_EGG) == object ? ZORK1_EGG : ZORK1_BROKEN_EGG;
+        bool placed = z_parent(object) == ZORK1_UP_A_TREE && z_parent(egg) == object;
+        draw_held_items(0, object, placed ? egg : 0, (ScenePoint){center + (placed ? 8 : 0), baseline - 3}, 7, 8, 6,
+                        targets, focused);
+    }
     if (object == ZORK1_BOTTLE && z_parent(ZORK1_BOTTLE_WATER) == object && focused == ZORK1_BOTTLE_WATER)
         focus_feature_box(focused, bounds.x - 1, bounds.y - 1, bounds.width + 2, bounds.height + 2, 2);
     if (object == ZORK1_SHAFT_BASKET) draw_shaft_basket_contents(center, baseline, targets, focused);

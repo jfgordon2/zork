@@ -329,6 +329,24 @@ void draw_contents_sprite(unsigned object, const SceneSprite *art, ScenePoint at
     }
 }
 
+void draw_held_items(unsigned chapter, unsigned holder, unsigned skip, ScenePoint first, int step,
+                     unsigned max_width, unsigned max_height, const Targets *targets, unsigned focused) {
+    enum { SLOTS = 5 };
+    unsigned slot = 0;
+    for (unsigned i = 0; i < targets->count; i++) {
+        unsigned child = targets->id[i];
+        if (child == skip || z_parent(child) != holder) continue;
+        const SceneSprite *art = item_pose(chapter, child);
+        if (!art) continue;
+        ScenePoint at = first;
+        if (slot < SLOTS) at.x = (uint8_t)(first.x + (int)slot * step);
+        else if (child != focused) continue;
+        else at.y = (uint8_t)(first.y - max_height - 2);
+        draw_contents_sprite(child, art, at, max_width, max_height, child == focused);
+        slot++;
+    }
+}
+
 #ifdef VISUAL_QA
 // Host-test hooks: draw one opaque pixel through the content paths at a chosen
 // anchor so the replay tests can prove they clip instead of touching memory.

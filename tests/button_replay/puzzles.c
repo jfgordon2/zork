@@ -258,8 +258,9 @@ static void require_drawn_with_focus(unsigned object, const char *message) {
     require(rendered_box_object == object, message);
 }
 
-// What the story puts on a table, an altar, a stand or in the pentagram shows
-// there and takes the focus, though no placement names it.
+// What the story puts on a table, an altar, a stand, in the pentagram or in a
+// container that can be carried shows there and takes the focus, though no
+// placement names it.
 void check_holder_contents_drawn(void) {
     fixture = "holder contents";
     fixture_line = 0;
@@ -270,21 +271,28 @@ void check_holder_contents_drawn(void) {
     require_drawn_with_focus(ZORK2_VIOLIN, "the violin in the pentagram was not drawn");
     static const struct {
         unsigned chapter, room, holder, item;
+        bool open;
         const char *message;
     } holders[] = {
-        {0, ZORK1_KITCHEN, ZORK1_KITCHEN_TABLE, ZORK1_GARLIC, "the garlic on the kitchen table was not drawn"},
-        {0, ZORK1_ATTIC, ZORK1_TABLE, ZORK1_GARLIC, "the garlic on the attic table was not drawn"},
-        {0, ZORK1_TORCH_ROOM, ZORK1_PEDESTAL, ZORK1_GARLIC, "the garlic on the Torch Room pedestal was not drawn"},
-        {0, ZORK1_ALTAR, ZORK1_TEMPLE_ALTAR, ZORK1_GARLIC, "the garlic on the altar was not drawn"},
-        {1, ZORK2_WORKROOM, ZORK2_WORKBENCH, ZORK2_RUBY, "the ruby on the workbench was not drawn"},
-        {1, ZORK2_WORKROOM, ZORK2_RUBY_STAND, ZORK2_RUBY, "the ruby on the ruby stand was not drawn"},
-        {1, ZORK2_GAZEBO_16, ZORK2_TABLE_178, ZORK2_RUBY, "the ruby on the Gazebo table was not drawn"},
-        {1, ZORK2_TEA_ROOM, ZORK2_OBLONG_TABLE, ZORK2_RUBY, "the ruby on the Tea Room table was not drawn"},
-        {1, ZORK2_DREARY_ROOM, ZORK2_TABLE_251, ZORK2_RUBY, "the ruby on the Dreary Room table was not drawn"},
-        {1, ZORK2_AQUARIUM_ROOM, ZORK2_AQUARIUM, ZORK2_RUBY, "the ruby in the aquarium was not drawn"},
+        {0, ZORK1_KITCHEN, ZORK1_KITCHEN_TABLE, ZORK1_GARLIC, false, "the garlic on the kitchen table was not drawn"},
+        {0, ZORK1_ATTIC, ZORK1_TABLE, ZORK1_GARLIC, false, "the garlic on the attic table was not drawn"},
+        {0, ZORK1_TORCH_ROOM, ZORK1_PEDESTAL, ZORK1_GARLIC, false, "the garlic on the Torch Room pedestal was not drawn"},
+        {0, ZORK1_ALTAR, ZORK1_TEMPLE_ALTAR, ZORK1_GARLIC, false, "the garlic on the altar was not drawn"},
+        {0, ZORK1_EGYPTIAN_ROOM, ZORK1_COFFIN, ZORK1_GARLIC, true, "the garlic in the open coffin was not drawn"},
+        {0, ZORK1_UP_A_TREE, ZORK1_BIRDS_NEST, ZORK1_GARLIC, false, "the garlic in the nest was not drawn"},
+        {1, ZORK2_WORKROOM, ZORK2_WORKBENCH, ZORK2_RUBY, false, "the ruby on the workbench was not drawn"},
+        {1, ZORK2_WORKROOM, ZORK2_RUBY_STAND, ZORK2_RUBY, false, "the ruby on the ruby stand was not drawn"},
+        {1, ZORK2_GAZEBO_16, ZORK2_TABLE_178, ZORK2_RUBY, false, "the ruby on the Gazebo table was not drawn"},
+        {1, ZORK2_GAZEBO_16, ZORK2_PLACE_MAT, ZORK2_RUBY, false, "the ruby on the place mat was not drawn"},
+        {1, ZORK2_GAZEBO_16, ZORK2_TEAPOT, ZORK2_FLATHEAD_STAMP, false, "the stamp in the teapot was not drawn"},
+        {1, ZORK2_TEA_ROOM, ZORK2_OBLONG_TABLE, ZORK2_RUBY, false, "the ruby on the Tea Room table was not drawn"},
+        {1, ZORK2_DREARY_ROOM, ZORK2_TABLE_251, ZORK2_RUBY, false, "the ruby on the Dreary Room table was not drawn"},
+        {1, ZORK2_AQUARIUM_ROOM, ZORK2_AQUARIUM, ZORK2_RUBY, false, "the ruby in the aquarium was not drawn"},
+        {1, ZORK2_LIBRARY, ZORK2_GREEN_BOOK, ZORK2_FLATHEAD_STAMP, true, "the stamp in the green book was not drawn"},
+        {2, ZORK3_CLIFF_LEDGE, ZORK3_CHEST, ZORK3_KNIFE, true, "the knife in the open chest was not drawn"},
     };
     static const unsigned seeds[] = {7, 4372, 15};
-    static const unsigned lamps[] = {ZORK1_BRASS_LANTERN, ZORK2_LAMP};
+    static const unsigned lamps[] = {ZORK1_BRASS_LANTERN, ZORK2_LAMP, ZORK3_LAMP_185};
     for (unsigned i = 0; i < sizeof holders / sizeof holders[0]; i++) {
         unsigned chapter = holders[i].chapter;
         start_story(chapter, seeds[chapter]);
@@ -292,11 +300,12 @@ void check_holder_contents_drawn(void) {
         stage_object(lamps[chapter], chapters[chapter].player);
         stage_attribute(lamps[chapter], ATTR_LIT, true);
         stage_object(holders[i].item, holders[i].holder);
+        if (holders[i].open) stage_attribute(holders[i].holder, ATTR_OPEN, true);
         award_command("look");
         require(here.room_object == holders[i].room, "the holder check started in the wrong room");
         require_drawn_with_focus(holders[i].item, holders[i].message);
     }
-    puts("Button replay passed drawing what tables, altars, stands and the pentagram hold.");
+    puts("Button replay passed drawing what tables, altars, stands, the pentagram and carried containers hold.");
 }
 
 // The story turns the rusty key in the lock only "with hands", and refuses to

@@ -11,6 +11,12 @@
 
 static void draw_zork3_item_contents(unsigned object, ItemBounds bounds,
                                     const Targets *targets, unsigned focused) {
+    // What the open chest holds shows in its mouth; the cliffs' chest is farther off.
+    if (object == ZORK3_CHEST) {
+        bool far = bounds.width < 20;
+        draw_held_items(2, object, 0, (ScenePoint){bounds.x + bounds.width / 2, bounds.y + (far ? 8 : 12)},
+                        far ? 5 : 8, far ? 7 : 10, far ? 5 : 8, targets, focused);
+    }
     // The seat, dial and button are drawn as part of the time machine sprite,
     // so frame them wherever the machine itself was placed.
     if (object == ZORK3_GOLD_MACHINE && in_scene(targets, focused)) {
