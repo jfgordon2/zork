@@ -93,6 +93,7 @@ int main(int argc, char **argv) {
     check_lost_run_saves();
     check_bat_routes();
     check_well_bucket();
+    check_vessel_pours();
     check_aquarium_sphere();
     check_beam_entry();
     check_mirror_rotation();

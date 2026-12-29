@@ -1611,28 +1611,28 @@
 1	158	186	107	1	00220000	8	Examine	examine	-	0	Pour in...	pour	in	2	Drop	drop	-	0	Put in...	put	in	2	Eat	eat	-	0	Drink	drink	-	0	Enter	enter	-	0	More actions...	-	-	8
 1	212	105	44	0	00004000	3	Examine	examine	-	0	Cross	cross	-	0	More actions...	-	-	8
 1	212	104	44	0	00004000	3	Examine	examine	-	0	Cross	cross	-	0	More actions...	-	-	8
-1	212	107	40	1	00060884	7	Examine	examine	-	0	Close	close	-	0	Drop	drop	-	0	Put in...	put	in	2	Shake	shake	-	0	Look inside	look in	-	0	More actions...	-	-	8
-1	212	107	40	1	00060884	7	Examine	examine	-	0	Close	close	-	0	Drop	drop	-	0	Put in...	put	in	2	Shake	shake	-	0	Look inside	look in	-	0	More actions...	-	-	8
+1	212	107	40	1	00060884	8	Examine	examine	-	0	Close	close	-	0	Pour in...	pour water in	-	2	Drop	drop	-	0	Put in...	put	in	2	Shake	shake	-	0	Look inside	look in	-	0	More actions...	-	-	8
+1	212	107	40	1	00060884	8	Examine	examine	-	0	Close	close	-	0	Pour in...	pour water in	-	2	Drop	drop	-	0	Put in...	put	in	2	Shake	shake	-	0	Look inside	look in	-	0	More actions...	-	-	8
 1	212	186	107	1	00220000	8	Examine	examine	-	0	Pour in...	pour	in	2	Drop	drop	-	0	Put in...	put	in	2	Eat	eat	-	0	Drink	drink	-	0	Enter	enter	-	0	More actions...	-	-	8
 1	212	223	40	1	20022004	5	Examine	examine	-	0	Swing at...	swing	at	2	Drop	drop	-	0	Put in...	put	in	2	More actions...	-	-	8
 1	212	149	40	1	800a0004	5	Examine	examine	-	0	Switch off	turn off	-	0	Drop	drop	-	0	Put in...	put	in	2	More actions...	-	-	8
-1	144	107	40	1	00060884	7	Examine	examine	-	0	Close	close	-	0	Drop	drop	-	0	Put in...	put	in	2	Shake	shake	-	0	Look inside	look in	-	0	More actions...	-	-	8
-1	144	107	40	1	00060884	7	Examine	examine	-	0	Close	close	-	0	Drop	drop	-	0	Put in...	put	in	2	Shake	shake	-	0	Look inside	look in	-	0	More actions...	-	-	8
+1	144	107	40	1	00060884	8	Examine	examine	-	0	Close	close	-	0	Pour in...	pour water in	-	2	Drop	drop	-	0	Put in...	put	in	2	Shake	shake	-	0	Look inside	look in	-	0	More actions...	-	-	8
+1	144	107	40	1	00060884	8	Examine	examine	-	0	Close	close	-	0	Pour in...	pour water in	-	2	Drop	drop	-	0	Put in...	put	in	2	Shake	shake	-	0	Look inside	look in	-	0	More actions...	-	-	8
 1	144	186	107	1	00220000	8	Examine	examine	-	0	Pour in...	pour	in	2	Drop	drop	-	0	Put in...	put	in	2	Eat	eat	-	0	Drink	drink	-	0	Enter	enter	-	0	More actions...	-	-	8
 1	144	223	40	1	20022004	5	Examine	examine	-	0	Swing at...	swing	at	2	Drop	drop	-	0	Put in...	put	in	2	More actions...	-	-	8
 1	144	149	40	1	800a0004	5	Examine	examine	-	0	Switch off	turn off	-	0	Drop	drop	-	0	Put in...	put	in	2	More actions...	-	-	8
 1	238	7	238	0	00444000	3	Examine	examine	-	0	Open	open	-	0	More actions...	-	-	8
 1	238	7	238	0	00444000	3	Examine	examine	-	0	Open	open	-	0	More actions...	-	-	8
-1	238	107	40	1	00060884	7	Examine	examine	-	0	Close	close	-	0	Drop	drop	-	0	Put in...	put	in	2	Shake	shake	-	0	Look inside	look in	-	0	More actions...	-	-	8
-1	238	107	40	1	00060884	7	Examine	examine	-	0	Close	close	-	0	Drop	drop	-	0	Put in...	put	in	2	Shake	shake	-	0	Look inside	look in	-	0	More actions...	-	-	8
+1	238	107	40	1	00060884	8	Examine	examine	-	0	Close	close	-	0	Pour in...	pour water in	-	2	Drop	drop	-	0	Put in...	put	in	2	Shake	shake	-	0	Look inside	look in	-	0	More actions...	-	-	8
+1	238	107	40	1	00060884	8	Examine	examine	-	0	Close	close	-	0	Pour in...	pour water in	-	2	Drop	drop	-	0	Put in...	put	in	2	Shake	shake	-	0	Look inside	look in	-	0	More actions...	-	-	8
 1	238	186	107	1	00220000	8	Examine	examine	-	0	Pour in...	pour	in	2	Drop	drop	-	0	Put in...	put	in	2	Eat	eat	-	0	Drink	drink	-	0	Enter	enter	-	0	More actions...	-	-	8
 1	238	223	40	1	20022004	5	Examine	examine	-	0	Swing at...	swing	at	2	Drop	drop	-	0	Put in...	put	in	2	More actions...	-	-	8
 1	238	149	40	1	800a0004	5	Examine	examine	-	0	Switch off	turn off	-	0	Drop	drop	-	0	Put in...	put	in	2	More actions...	-	-	8
 1	238	7	238	0	00444800	5	Examine	examine	-	0	Close	close	-	0	Enter	enter	-	0	Look inside	look in	-	0	More actions...	-	-	8
 1	238	7	238	0	00444800	5	Examine	examine	-	0	Close	close	-	0	Enter	enter	-	0	Look inside	look in	-	0	More actions...	-	-	8
 1	38	134	38	0	00020400	3	Examine	examine	-	0	Take	take	-	0	More actions...	-	-	8
-1	38	107	40	1	00060884	7	Examine	examine	-	0	Close	close	-	0	Drop	drop	-	0	Put in...	put	in	2	Shake	shake	-	0	Look inside	look in	-	0	More actions...	-	-	8
-1	38	107	40	1	00060884	7	Examine	examine	-	0	Close	close	-	0	Drop	drop	-	0	Put in...	put	in	2	Shake	shake	-	0	Look inside	look in	-	0	More actions...	-	-	8
+1	38	107	40	1	00060884	8	Examine	examine	-	0	Close	close	-	0	Pour in...	pour water in	-	2	Drop	drop	-	0	Put in...	put	in	2	Shake	shake	-	0	Look inside	look in	-	0	More actions...	-	-	8
+1	38	107	40	1	00060884	8	Examine	examine	-	0	Close	close	-	0	Pour in...	pour water in	-	2	Drop	drop	-	0	Put in...	put	in	2	Shake	shake	-	0	Look inside	look in	-	0	More actions...	-	-	8
 1	38	186	107	1	00220000	8	Examine	examine	-	0	Pour in...	pour	in	2	Drop	drop	-	0	Put in...	put	in	2	Eat	eat	-	0	Drink	drink	-	0	Enter	enter	-	0	More actions...	-	-	8
 1	38	223	40	1	20022004	5	Examine	examine	-	0	Swing at...	swing	at	2	Drop	drop	-	0	Put in...	put	in	2	More actions...	-	-	8
 1	38	149	40	1	800a0004	5	Examine	examine	-	0	Switch off	turn off	-	0	Drop	drop	-	0	Put in...	put	in	2	More actions...	-	-	8
@@ -1642,8 +1642,8 @@
 1	119	9	119	0	00014000	3	Examine	examine	-	0	Read	read	-	0	More actions...	-	-	8
 1	119	6	44	0	00004000	2	Examine	examine	-	0	More actions...	-	-	8
 1	119	134	40	1	00020404	4	Examine	examine	-	0	Drop	drop	-	0	Put in...	put	in	2	More actions...	-	-	8
-1	119	107	40	1	00060884	7	Examine	examine	-	0	Close	close	-	0	Drop	drop	-	0	Put in...	put	in	2	Shake	shake	-	0	Look inside	look in	-	0	More actions...	-	-	8
-1	119	107	40	1	00060884	7	Examine	examine	-	0	Close	close	-	0	Drop	drop	-	0	Put in...	put	in	2	Shake	shake	-	0	Look inside	look in	-	0	More actions...	-	-	8
+1	119	107	40	1	00060884	8	Examine	examine	-	0	Close	close	-	0	Pour in...	pour water in	-	2	Drop	drop	-	0	Put in...	put	in	2	Shake	shake	-	0	Look inside	look in	-	0	More actions...	-	-	8
+1	119	107	40	1	00060884	8	Examine	examine	-	0	Close	close	-	0	Pour in...	pour water in	-	2	Drop	drop	-	0	Put in...	put	in	2	Shake	shake	-	0	Look inside	look in	-	0	More actions...	-	-	8
 1	119	186	107	1	00220000	8	Examine	examine	-	0	Pour in...	pour	in	2	Drop	drop	-	0	Put in...	put	in	2	Eat	eat	-	0	Drink	drink	-	0	Enter	enter	-	0	More actions...	-	-	8
 1	119	223	40	1	20022004	5	Examine	examine	-	0	Swing at...	swing	at	2	Drop	drop	-	0	Put in...	put	in	2	More actions...	-	-	8
 1	119	149	40	1	800a0004	5	Examine	examine	-	0	Switch off	turn off	-	0	Drop	drop	-	0	Put in...	put	in	2	More actions...	-	-	8

@@ -1522,6 +1522,13 @@ static void add_target(unsigned id) {
 // it out. Nothing goes in or on the scenery, but a character or an odd
 // target stays listed, since a story may have an answer for it.
 static unsigned target_rank(Action action, unsigned id) {
+    // A row that names its own object, like a vessel's "pour water in", ends
+    // its verb with the preposition.
+    if (!action.argument && action.verb) {
+        const char *last = action.verb;
+        for (const char *c = action.verb; *c; c++) if (*c == ' ') last = c + 1;
+        if (last != action.verb && text_has_word(last, "in on to at")) action.argument = last;
+    }
     if (!action.argument || id == TARGET_SELF) return 0;
     bool actor = z_attr(id, ATTR_ACTOR), container = z_attr(id, ATTR_CONTAINER);
     bool surface = object_is_surface(here.chapter, id);
