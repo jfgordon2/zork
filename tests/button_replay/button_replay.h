@@ -208,6 +208,7 @@ void check_once_typed_actions(void);
 void check_bulk_story_commands(void);
 void check_boat_launch(void);
 void check_well_bucket(void);
+void check_vessel_pours(void);
 void check_aquarium_sphere(void);
 void check_beam_entry(void);
 void check_mirror_rotation(void);

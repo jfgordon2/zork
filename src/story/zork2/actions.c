@@ -75,9 +75,12 @@ static unsigned zork2_puzzle_actions(unsigned id, Action list[MAX_ACTIONS], unsi
     if (((id == ZORK2_OAK_DOOR && !z_global(ZORK2_OAK_DOOR_UNLOCKED)) || id == ZORK2_COBWEB_DOOR) &&
         !z_attr(id, ATTR_OPEN))
         STORY_ADD(TARGET("Unlock with...", "unlock", "with"));
-    // Water is held in the teapot or another vessel.
+    // Water is held in the teapot or another vessel. The teapot pours it too,
+    // in the water's words, since the story pours only the water itself.
     if (id == ZORK2_WATER_186 && (held || z_parent(z_parent(id)) == chapters[1].player))
         STORY_ADD(TARGET("Pour in...", "pour", "in"));
+    if (id == ZORK2_TEAPOT && held && z_parent(ZORK2_WATER_186) == id)
+        STORY_ADD(((Action){"Pour in...", "pour water in", NULL, PICK_TARGET}));
     // The flask's glass magnifies the tiny icing on the other cakes; the green
     // cake's "Eat Me" reads without it. The flask itself can be held up to
     // anything in view.

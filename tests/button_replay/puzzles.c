@@ -742,11 +742,53 @@ void check_well_bucket(void) {
     require(audio_take_story_cue() == AUDIO_CUE_WELL, "lowering the well bucket did not cue the chain");
     require(has_recorded_transfer(8, 119) && !vertical_exit(119, 8),
             "the downward bucket ride appeared as an upward passage");
+    // The teapot's own menu pours its water, in the water's words: the story
+    // would take "pour teapot in bucket" as dropping the teapot.
+    open_bag_item("teapot");
+    choose_verb("pour water in");
+    require(second.count && second.id[0] == 52, "the bucket was not the first place to pour");
+    choose_argument("bucket");
+    finish_command("pour water in bucket");
+    require(here.room_object == 8 && z_parent(player) == 52 && text_has(response, "bucket rises"),
+            "pouring from the teapot did not raise the bucket");
+    open_bag_item("teapot");
+    choose_verb("fill");
+    finish_command("fill teapot");
+    require(here.room_object == 119, "refilling the teapot did not lower the bucket again");
     open_target(52);
     choose_verb("stand");
     finish_command("stand");
     require(z_parent(player) != 52, "standing did not let the player out of the bucket");
     puts("Zork II button replay passed the well bucket round trip.");
+}
+
+// A vessel's More actions pour what it holds, naming the contents.
+void check_vessel_pours(void) {
+    fixture = "vessel pours";
+    fixture_line = 0;
+    restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/bottle-carried.sav");
+    open_bag_item("glass bottle");
+    choose_group(COMBINE);
+    choose_verb("pour water on");
+    choose_argument("kitchen table");
+    finish_command("pour water on kitchen table");
+    require(text_has(response, "spills over the kitchen table") && !z_child(ZORK1_BOTTLE),
+            "the bottle's Pour on did not pour its water");
+
+    restore_checkpoint(0, "qa/mgba-room-gallery/route-data/zork-i-mine-audit/maintenance-flooding.sav");
+    send_command("take tube"); finish_turn();
+    Action list[MAX_ACTIONS];
+    unsigned count = story_actions(0, ZORK1_TUBE, true, COMBINE, list);
+    for (unsigned i = 0; i < count; i++)
+        require(strcmp(list[i].verb, "apply material to"), "the closed tube gave away what it holds");
+    send_command("open tube"); finish_turn();
+    open_bag_item("tube");
+    choose_group(COMBINE);
+    choose_verb("apply material to");
+    choose_argument("leak");
+    finish_command("apply material to leak");
+    require(text_has(response, "stop the leak"), "the tube's Apply to did not plug the leak");
+    puts("Zork I bottle and tube pour what they hold.");
 }
 
 void check_aquarium_sphere(void) {
