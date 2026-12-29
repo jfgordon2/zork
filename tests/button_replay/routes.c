@@ -718,6 +718,15 @@ static void require_motion(unsigned pictures, unsigned redraws, const char *mess
     require(count == pictures && drawn == redraws, message);
 }
 
+// Whether the Machine Room's left or right tube glows, by the red in its glass.
+static bool machine_tube_lit(bool left) {
+    render();
+    unsigned red = 0;
+    for (int y = 18; y < 29; y++)
+        for (int x = left ? 176 : 187; x < (left ? 182 : 193); x++) red += visual_qa_pixel(x, y) & 31;
+    return red > 66 * 14; // 66 pixels: about 6 each when dark, over 20 when lit
+}
+
 static void focus_object(unsigned object) {
     for (unsigned i = 0; i <= here.nearby.count; i++) {
         if (focus < here.nearby.count && here.nearby.id[focus] == object) return;
@@ -881,6 +890,35 @@ void check_moving_art(void) {
 #undef ART2
 #undef ROOM2
 #undef ROOM3
+
+    fixture = "spin field";
+#define ART2 "qa/mgba-room-gallery/route-data/zork-ii-art/re-audit/"
+    enum { FIELD_STEPS = 8, SLOW_TURN = 192 / 8, FAST_TURN = 192 / 2, FLICKERS = 4, SLOW_FLICKER = 192 / 16 };
+    restore_checkpoint(1, ART2 "machine-before.sav");
+    require_motion(FLICKERS, SLOW_FLICKER, "the Machine Room's tube does not flicker");
+    require(machine_tube_lit(true) && !machine_tube_lit(false), "the left tube is not the lit one");
+    send_command("robot, push square button"); finish_turn();
+    require_motion(FLICKERS, WATER, "the tube does not flicker with the fast flywheel");
+    send_command("robot, push triangular button"); finish_turn();
+    require(!machine_tube_lit(true) && machine_tube_lit(false), "the right tube did not light for the Low Room");
+    restore_checkpoint(1, ART2 "machine-before.sav");
+    send_command("west"); finish_turn();
+    require(here.room_object == ZORK2_LOW_ROOM, "could not reach the Low Room");
+    require_motion(0, 0, "the Low Room's gear turned without the field");
+    restore_checkpoint(1, ART2 "machine-before.sav");
+    send_command("robot, push triangular button"); finish_turn();
+    send_command("west"); finish_turn();
+    require(here.room_object == ZORK2_LOW_ROOM, "could not reach the Low Room");
+    require_motion(FIELD_STEPS, SLOW_TURN, "the field does not turn in the Low Room");
+    restore_checkpoint(1, ART2 "riddle-closed.sav");
+    send_command("down"); finish_turn();
+    require(here.room_object == ZORK2_CAROUSEL, "could not reach the Carousel Room");
+    require_motion(FIELD_STEPS, SLOW_TURN, "the field does not turn in the Carousel Room");
+    stage_global(ZORK2_MACHINE_SPEED, 1);
+    require_motion(FIELD_STEPS, FAST_TURN, "the field does not turn faster after the square button");
+    stage_global(ZORK2_CAROUSEL_STOPPED, 1);
+    require_motion(0, 0, "the Carousel Room turned without the field");
+#undef ART2
 
     fixture = "still scenes";
     restore_checkpoint(1, "qa/mgba-room-gallery/checkpoints/zork-2-room-185.sav");

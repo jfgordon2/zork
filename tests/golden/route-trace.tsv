@@ -470,8 +470,8 @@ zork2-button-route.tsv	16	ne	53	0	2	7	270f1dc8	5b9570ae	fd40c955	3afa5fe5	2e298a
 zork2-button-route.tsv	17	fill teapot	53	0	2	7	78784d4c	89438907	777ca1e4	a9742a6c	1a31bf02
 zork2-button-route.tsv	18	south	158	0	2	2	2c6159f1	1143bb12	18fcb11f	3332b600	7b890059
 zork2-button-route.tsv	19	sw	212	0	2	7	b1bf3678	7f4283be	6369bd5a	8e3cfa67	a9b835d2
-zork2-button-route.tsv	20	sw	144	0	2	2	187d7f15	5efb7c0d	997b5170	708a54fb	71dd2112
-zork2-button-route.tsv	21	se	238	0	2	20	5e66c4f0	5e16bc3a	65d7cead	8c67ca5f	8d253e49
+zork2-button-route.tsv	20	sw	144	0	2	2	187d7f15	5efb7c0d	997b5170	f49b1412	71dd2112
+zork2-button-route.tsv	21	se	238	0	2	20	5e66c4f0	5e16bc3a	faa18ca8	8c67ca5f	8d253e49
 zork2-button-route.tsv	22	west	238	0	2	20	abfa6edd	529c4c2d	3903e61d	47111d25	f2e3cb47
 zork2-button-route.tsv	23	look	238	0	2	20	1e141e02	4ce371ee	0967062d	01413eb3	d1fa84a2
 zork2-button-route.tsv	24	answer "well"	238	5	2	20	70f2344a	b2ad93c7	13d76004	55c09575	5b0994f7
@@ -494,18 +494,18 @@ zork2-button-route.tsv	40	nw	187	45	2	2	b28ebc82	bad84a9e	50fe105a	d15def70	a9f7
 zork2-button-route.tsv	41	read green piece of paper	187	45	2	2	e5941f74	fd55fde0	51aa3eaa	45ce0cfb	03556e73
 zork2-button-route.tsv	42	drop green piece of paper	187	45	2	2	d78885f1	ce9c2d73	bd36fac5	d021f210	db928ba8
 zork2-button-route.tsv	43	robot, go East	187	45	2	2	3cdd2b6c	64a1152d	9a561918	b9adc84d	540ae751
-zork2-button-route.tsv	44	east	87	45	2	19	3e7efac4	6950cc78	e8ed1166	83a0fdf0	a8b66439
-zork2-button-route.tsv	45	robot, go South	87	45	2	19	3ce16d7e	239bb40f	46bbb1f4	2ee84aee	1dae369e
-zork2-button-route.tsv	46	south	54	45	2	19	e59c71de	2a2e2e4b	d1e3bccb	2de1df5e	e29d377f
+zork2-button-route.tsv	44	east	87	45	2	19	3e7efac4	6950cc78	e8ed1166	541838a2	a8b66439
+zork2-button-route.tsv	45	robot, go South	87	45	2	19	3ce16d7e	239bb40f	5f68a10f	22fb09e8	1dae369e
+zork2-button-route.tsv	46	south	54	45	2	19	e59c71de	2a2e2e4b	595463ff	2de1df5e	e29d377f
 zork2-button-route.tsv	47	take red sphere	106	45	2	19	2c756f02	5fd14e71	78921b5d	d140d933	18335443
 zork2-button-route.tsv	48	robot, lift cage	54	45	2	19	2d86ff1f	670a164a	ae0e4ef0	98d00cb9	e010b8ee
 zork2-button-route.tsv	49	take red sphere	54	65	2	19	e9574112	a100b53f	6e9d6dbd	e41c865d	bb0c4014
 zork2-button-route.tsv	50	look in red sphere	54	65	2	19	de066b74	cd520554	d09eea2e	4f740a15	478c7dae
 zork2-button-route.tsv	51	robot, go North	54	65	2	19	3ce16d7e	dc588ff9	3a834b57	fa09a7e7	720a841a
-zork2-button-route.tsv	52	north	87	65	2	19	ab8874b4	6a73a92d	35840bda	b2ba940c	c121c002
-zork2-button-route.tsv	53	robot, push triangular button	87	65	2	19	68ddc36c	05ac9477	5b4c3348	3f1014c0	91cefd61
-zork2-button-route.tsv	54	west	187	65	2	2	538c8999	42de8222	1afd138e	ec64b1e0	313b541c
-zork2-button-route.tsv	55	se	190	65	2	8	7dff51b7	74159312	b5a6d4cf	91d936d8	0a93c377
+zork2-button-route.tsv	52	north	87	65	2	19	ab8874b4	6a73a92d	35840bda	1a0504be	c121c002
+zork2-button-route.tsv	53	robot, push triangular button	87	65	2	19	68ddc36c	05ac9477	ec490f8d	2af88589	91cefd61
+zork2-button-route.tsv	54	west	187	65	2	2	538c8999	42de8222	ed877bdb	5a707eb8	313b541c
+zork2-button-route.tsv	55	se	190	65	2	8	7dff51b7	74159312	883109a6	91d936d8	0a93c377
 zork2-button-route.tsv	56	west	8	65	2	7	642bbdb5	440eba93	04f6f9d3	2ca990f6	ade90444
 zork2-button-route.tsv	57	look	8	65	2	7	d7db710a	a69b287b	293e0a1d	b2cc900f	ad34fb95
 zork2-button-route.tsv	58	west	8	65	2	7	abfa6edd	a2f3311e	37dd2e89	b9b197e5	8f403dd5
@@ -1574,8 +1574,8 @@ zork2-alternate-button-route.tsv	17	ne	53	0	2	7	270f1dc8	5b9570ae	fd40c955	3afa5
 zork2-alternate-button-route.tsv	18	fill teapot	53	0	2	7	78784d4c	89438907	777ca1e4	a9742a6c	1a31bf02
 zork2-alternate-button-route.tsv	19	south	158	0	2	2	2c6159f1	1143bb12	18fcb11f	3332b600	7b890059
 zork2-alternate-button-route.tsv	20	sw	212	0	2	7	b1bf3678	7f4283be	6369bd5a	8e3cfa67	a9b835d2
-zork2-alternate-button-route.tsv	21	sw	144	0	2	2	187d7f15	5efb7c0d	997b5170	708a54fb	71dd2112
-zork2-alternate-button-route.tsv	22	se	238	0	2	20	5e66c4f0	5e16bc3a	65d7cead	8c67ca5f	8d253e49
+zork2-alternate-button-route.tsv	21	sw	144	0	2	2	187d7f15	5efb7c0d	997b5170	f49b1412	71dd2112
+zork2-alternate-button-route.tsv	22	se	238	0	2	20	5e66c4f0	5e16bc3a	faa18ca8	8c67ca5f	8d253e49
 zork2-alternate-button-route.tsv	23	west	238	0	2	20	abfa6edd	529c4c2d	3903e61d	47111d25	f2e3cb47
 zork2-alternate-button-route.tsv	24	look	238	0	2	20	1e141e02	4ce371ee	0967062d	01413eb3	d1fa84a2
 zork2-alternate-button-route.tsv	25	answer "well"	238	5	2	20	70f2344a	b2ad93c7	13d76004	55c09575	5b0994f7
@@ -1598,18 +1598,18 @@ zork2-alternate-button-route.tsv	41	nw	187	45	2	2	b28ebc82	bad84a9e	50fe105a	d15
 zork2-alternate-button-route.tsv	42	read green piece of paper	187	45	2	2	e5941f74	fd55fde0	51aa3eaa	45ce0cfb	03556e73
 zork2-alternate-button-route.tsv	43	drop green piece of paper	187	45	2	2	d78885f1	ce9c2d73	bd36fac5	d021f210	db928ba8
 zork2-alternate-button-route.tsv	44	robot, go East	187	45	2	2	3cdd2b6c	64a1152d	9a561918	b9adc84d	540ae751
-zork2-alternate-button-route.tsv	45	east	87	45	2	19	3e7efac4	6950cc78	e8ed1166	83a0fdf0	a8b66439
-zork2-alternate-button-route.tsv	46	robot, go South	87	45	2	19	3ce16d7e	239bb40f	46bbb1f4	2ee84aee	1dae369e
-zork2-alternate-button-route.tsv	47	south	54	45	2	19	e59c71de	2a2e2e4b	d1e3bccb	2de1df5e	e29d377f
+zork2-alternate-button-route.tsv	45	east	87	45	2	19	3e7efac4	6950cc78	e8ed1166	541838a2	a8b66439
+zork2-alternate-button-route.tsv	46	robot, go South	87	45	2	19	3ce16d7e	239bb40f	5f68a10f	22fb09e8	1dae369e
+zork2-alternate-button-route.tsv	47	south	54	45	2	19	e59c71de	2a2e2e4b	595463ff	2de1df5e	e29d377f
 zork2-alternate-button-route.tsv	48	take red sphere	106	45	2	19	2c756f02	5fd14e71	78921b5d	d140d933	18335443
 zork2-alternate-button-route.tsv	49	robot, lift cage	54	45	2	19	2d86ff1f	670a164a	ae0e4ef0	98d00cb9	e010b8ee
 zork2-alternate-button-route.tsv	50	take red sphere	54	65	2	19	e9574112	a100b53f	6e9d6dbd	e41c865d	bb0c4014
 zork2-alternate-button-route.tsv	51	look in red sphere	54	65	2	19	de066b74	cd520554	d09eea2e	4f740a15	478c7dae
 zork2-alternate-button-route.tsv	52	robot, go North	54	65	2	19	3ce16d7e	dc588ff9	3a834b57	fa09a7e7	720a841a
-zork2-alternate-button-route.tsv	53	north	87	65	2	19	ab8874b4	6a73a92d	35840bda	b2ba940c	c121c002
-zork2-alternate-button-route.tsv	54	robot, push triangular button	87	65	2	19	68ddc36c	05ac9477	5b4c3348	3f1014c0	91cefd61
-zork2-alternate-button-route.tsv	55	west	187	65	2	2	538c8999	42de8222	1afd138e	ec64b1e0	313b541c
-zork2-alternate-button-route.tsv	56	se	190	65	2	8	7dff51b7	74159312	b5a6d4cf	91d936d8	0a93c377
+zork2-alternate-button-route.tsv	53	north	87	65	2	19	ab8874b4	6a73a92d	35840bda	1a0504be	c121c002
+zork2-alternate-button-route.tsv	54	robot, push triangular button	87	65	2	19	68ddc36c	05ac9477	ec490f8d	2af88589	91cefd61
+zork2-alternate-button-route.tsv	55	west	187	65	2	2	538c8999	42de8222	ed877bdb	5a707eb8	313b541c
+zork2-alternate-button-route.tsv	56	se	190	65	2	8	7dff51b7	74159312	883109a6	91d936d8	0a93c377
 zork2-alternate-button-route.tsv	57	west	8	65	2	7	642bbdb5	440eba93	04f6f9d3	2ca990f6	ade90444
 zork2-alternate-button-route.tsv	58	look	8	65	2	7	d7db710a	a69b287b	293e0a1d	b2cc900f	ad34fb95
 zork2-alternate-button-route.tsv	59	west	8	65	2	7	abfa6edd	a2f3311e	37dd2e89	b9b197e5	8f403dd5
