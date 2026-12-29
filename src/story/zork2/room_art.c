@@ -914,7 +914,9 @@ static const RoomAnchor zork2_anchors[] = {
     {ZORK2_CRYPT_ANTEROOM, ZORK2_CRYPT_DOOR, 76, 28, 29, 58},
     {ZORK2_CRYPT, ZORK2_MARBLE_CRYPT, 55, 34, 139, 33},
     {ZORK2_CRYPT, ZORK2_POLED_HEADS, 19, 41, 201, 27},
-    {ZORK2_CRYPT, ZORK2_CRYPT_DOOR, 105, 31, 31, 41},
+    // The Crypt looks south. Its own door, the way back north to the
+    // anteroom, is behind the viewer, so it gets no box; the panel marked F
+    // is the secret door, which the scenery frames.
     {ZORK2_ICE_ROOM, ZORK2_GLACIER, 0, 15, 113, 48},
 };
 
