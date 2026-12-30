@@ -256,6 +256,13 @@ static const RoomHint zork3_room_hints[] = {
         "Leave something solid in the beam, then try the controls nearby.",
         "Use the sword to interrupt the beam. Press the red button in the Button Room, "
         "then go north into the mirror."}},
+    {ZORK3_MIRROR_INTERIOR, {"The arrow on the T-bar shows which way the mahogany panel faces. "
+        "Pushing that panel moves the box.",
+        "Lift the short pole to turn the box with the painted panels. Lower it into the channel "
+        "before pushing the mahogany panel.",
+        "Lift the short pole and push the red panel twice, so the arrow points north. Lower the pole "
+        "and push the mahogany panel three times. Then lift it, push red four times, lower it and "
+        "push the pine panel."}},
     {ZORK3_ROYAL_PUZZLE_ROOM, {"Look to survey the square around you.",
         "Sandstone walls can slide. Marble walls stay put.",
         "At the starting square, push the east wall, then use Paths to move south."}},
