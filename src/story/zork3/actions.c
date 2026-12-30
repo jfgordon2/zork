@@ -18,6 +18,7 @@ static bool zork3_refusal(unsigned id, const char *verb, const char *reply) {
         (text_has(reply, "It's massive and cannot even be moved.") ||
                                    text_has(reply, "It's too heavy to be pushed."))) return true;
     if (id == 2 && text_has(reply, "The pole cannot be lowered further.")) return true;
+    if (id == ZORK3_COMPASS_ROSE && text_has(reply, "You could not possibly turn it or move it.")) return true;
     if (id == ZORK3_SWORD_ROCK && text_has(reply, "The stone is far too massive to be moved.")) return true;
     // The grotto formation is fixed scenery. TAKE returns a fragment
     // of a refusal and leaves it where it is.
