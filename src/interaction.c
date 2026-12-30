@@ -135,6 +135,8 @@ static const char *const no_effect_patterns[] = {
     "makes no sound", "already on", "already off", "already lit",
     "you already have", "a valiant attempt", "isn't notably helpful",
     "you can't move the", "you can't turn that",
+    // The stock reply to TURN with nothing to turn it to.
+    "you should turn the",
     "contortion", "accomplished enough juggler", "can't be done",
     "doesn't seem to work", "you can't open that", "not openable",
     "you should say whether you want to go up or down", "climbing the walls is to no avail",

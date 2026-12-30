@@ -2791,7 +2791,7 @@
 2	51	29	41	0	00000000	4	Examine	examine	-	0	Push	push	-	0	Press	press	-	0	More actions...	-	-	8
 2	54	106	41	0	00000000	5	Examine	examine	-	0	Push	push	-	0	Press	press	-	0	Look inside	look in	-	0	More actions...	-	-	8
 2	54	29	41	0	00000000	4	Examine	examine	-	0	Push	push	-	0	Press	press	-	0	More actions...	-	-	8
-2	54	96	41	0	00000000	4	Examine	examine	-	0	Pull	pull	-	0	Move	move	-	0	More actions...	-	-	8
+2	54	96	41	0	00000000	2	Examine	examine	-	0	More actions...	-	-	8
 2	54	107	41	0	00000000	2	Examine	examine	-	0	More actions...	-	-	8
 2	54	152	41	0	40000000	4	Examine	examine	-	0	Give item...	give	to	4	Attack with...	attack	with	2	More actions...	-	-	8
 2	57	68	41	0	00804000	3	Examine	examine	-	0	Go up	up	-	1	More actions...	-	-	8
@@ -2835,7 +2835,7 @@
 2	109	220	41	0	00000000	3	Examine	examine	-	0	Throw over...	throw	over	4	More actions...	-	-	8
 2	112	14	41	0	00004000	2	Examine	examine	-	0	More actions...	-	-	8
 2	112	193	41	0	00004000	2	Examine	examine	-	0	More actions...	-	-	8
-2	113	96	41	0	00000000	4	Examine	examine	-	0	Pull	pull	-	0	Move	move	-	0	More actions...	-	-	8
+2	113	96	41	0	00000000	2	Examine	examine	-	0	More actions...	-	-	8
 2	113	107	41	0	00000000	2	Examine	examine	-	0	More actions...	-	-	8
 2	116	38	116	0	00014000	3	Examine	examine	-	0	Read	read	-	0	More actions...	-	-	8
 2	119	106	41	0	00000000	5	Examine	examine	-	0	Push	push	-	0	Press	press	-	0	Look inside	look in	-	0	More actions...	-	-	8
@@ -2867,8 +2867,8 @@
 2	160	196	160	0	00004000	2	Examine	examine	-	0	More actions...	-	-	8
 2	160	127	160	0	00004000	2	Examine	examine	-	0	More actions...	-	-	8
 2	160	87	160	0	00004000	4	Examine	examine	-	0	Push	push	-	0	Press	press	-	0	More actions...	-	-	8
-2	160	175	160	0	00004000	3	Examine	examine	-	0	Turn	turn	-	0	More actions...	-	-	8
-2	160	96	41	0	00000000	4	Examine	examine	-	0	Pull	pull	-	0	Move	move	-	0	More actions...	-	-	8
+2	160	175	160	0	00004000	2	Examine	examine	-	0	More actions...	-	-	8
+2	160	96	41	0	00000000	2	Examine	examine	-	0	More actions...	-	-	8
 2	160	107	41	0	00000000	2	Examine	examine	-	0	More actions...	-	-	8
 2	161	106	41	0	00000000	5	Examine	examine	-	0	Push	push	-	0	Press	press	-	0	Look inside	look in	-	0	More actions...	-	-	8
 2	161	29	41	0	00000000	4	Examine	examine	-	0	Push	push	-	0	Press	press	-	0	More actions...	-	-	8
@@ -2878,7 +2878,7 @@
 2	163	198	41	0	00000000	5	Examine	examine	-	0	Take	take	-	0	Pull	pull	-	0	Move	move	-	0	More actions...	-	-	8
 2	169	106	41	0	00000000	5	Examine	examine	-	0	Push	push	-	0	Press	press	-	0	Look inside	look in	-	0	More actions...	-	-	8
 2	169	29	41	0	00000000	4	Examine	examine	-	0	Push	push	-	0	Press	press	-	0	More actions...	-	-	8
-2	169	96	41	0	00000000	4	Examine	examine	-	0	Pull	pull	-	0	Move	move	-	0	More actions...	-	-	8
+2	169	96	41	0	00000000	2	Examine	examine	-	0	More actions...	-	-	8
 2	169	107	41	0	00000000	2	Examine	examine	-	0	More actions...	-	-	8
 2	170	14	41	0	00004000	2	Examine	examine	-	0	More actions...	-	-	8
 2	170	193	41	0	00004000	2	Examine	examine	-	0	More actions...	-	-	8
@@ -2891,7 +2891,7 @@
 2	176	132	176	0	00000000	2	Examine	examine	-	0	More actions...	-	-	8
 2	176	92	176	0	00000000	2	Examine	examine	-	0	More actions...	-	-	8
 2	176	122	176	0	08040800	9	Examine	examine	-	0	Enter	enter	-	0	Push toward...	push	-	5	Close	close	-	0	Pull	pull	-	0	Move	move	-	0	Press	press	-	0	Look inside	look in	-	0	More actions...	-	-	8
-2	176	76	122	0	0000c000	4	Examine	examine	-	0	Set dial...	set dial to	-	7	Turn	turn	-	0	More actions...	-	-	8
+2	176	76	122	0	0000c000	3	Examine	examine	-	0	Set dial...	set dial to	-	7	More actions...	-	-	8
 2	176	121	122	0	00044900	5	Examine	examine	-	0	Enter	get in	-	0	Look under	look under	-	0	Look inside	look in	-	0	More actions...	-	-	8
 2	176	25	122	0	00044800	5	Examine	examine	-	0	Enter	get in	-	0	Look under	look under	-	0	Look inside	look in	-	0	More actions...	-	-	8
 2	176	120	122	0	00004000	4	Examine	examine	-	0	Push	push	-	0	Press	press	-	0	More actions...	-	-	8
@@ -2926,7 +2926,7 @@
 2	218	220	41	0	00000000	2	Examine	examine	-	0	More actions...	-	-	8
 2	221	106	41	0	00000000	5	Examine	examine	-	0	Push	push	-	0	Press	press	-	0	Look inside	look in	-	0	More actions...	-	-	8
 2	221	29	41	0	00000000	4	Examine	examine	-	0	Push	push	-	0	Press	press	-	0	More actions...	-	-	8
-2	224	96	41	0	00000000	4	Examine	examine	-	0	Pull	pull	-	0	Move	move	-	0	More actions...	-	-	8
+2	224	96	41	0	00000000	2	Examine	examine	-	0	More actions...	-	-	8
 2	224	107	41	0	00000000	2	Examine	examine	-	0	More actions...	-	-	8
 2	224	152	41	0	40000000	4	Examine	examine	-	0	Give item...	give	to	4	Attack with...	attack	with	2	More actions...	-	-	8
 2	225	72	41	0	00004000	2	Examine	examine	-	0	More actions...	-	-	8
@@ -3126,7 +3126,7 @@
 2	176	92	176	0	00000000	2	Examine	examine	-	0	More actions...	-	-	8
 2	176	122	176	0	08040800	9	Examine	examine	-	0	Enter	enter	-	0	Push toward...	push	-	5	Close	close	-	0	Pull	pull	-	0	Move	move	-	0	Press	press	-	0	Look inside	look in	-	0	More actions...	-	-	8
 2	176	122	176	0	08040800	9	Examine	examine	-	0	Enter	enter	-	0	Push toward...	push	-	5	Close	close	-	0	Pull	pull	-	0	Move	move	-	0	Press	press	-	0	Look inside	look in	-	0	More actions...	-	-	8
-2	176	76	122	0	0000c000	4	Examine	examine	-	0	Set dial...	set dial to	-	7	Turn	turn	-	0	More actions...	-	-	8
+2	176	76	122	0	0000c000	3	Examine	examine	-	0	Set dial...	set dial to	-	7	More actions...	-	-	8
 2	176	121	122	0	00044900	5	Examine	examine	-	0	Enter	get in	-	0	Look under	look under	-	0	Look inside	look in	-	0	More actions...	-	-	8
 2	176	121	122	0	00044900	5	Examine	examine	-	0	Enter	get in	-	0	Look under	look under	-	0	Look inside	look in	-	0	More actions...	-	-	8
 2	176	25	122	0	00044800	5	Examine	examine	-	0	Enter	get in	-	0	Look under	look under	-	0	Look inside	look in	-	0	More actions...	-	-	8
@@ -3142,7 +3142,7 @@
 2	176	90	35	1	00020008	4	Examine	examine	-	0	Drop	drop	-	0	Put in...	put	in	2	More actions...	-	-	8
 2	227	122	227	0	08040800	9	Examine	examine	-	0	Enter	enter	-	0	Push toward...	push	-	5	Close	close	-	0	Pull	pull	-	0	Move	move	-	0	Press	press	-	0	Look inside	look in	-	0	More actions...	-	-	8
 2	227	122	227	0	08040800	9	Examine	examine	-	0	Enter	enter	-	0	Push toward...	push	-	5	Close	close	-	0	Pull	pull	-	0	Move	move	-	0	Press	press	-	0	Look inside	look in	-	0	More actions...	-	-	8
-2	227	76	122	0	0000c000	4	Examine	examine	-	0	Set dial...	set dial to	-	7	Turn	turn	-	0	More actions...	-	-	8
+2	227	76	122	0	0000c000	3	Examine	examine	-	0	Set dial...	set dial to	-	7	More actions...	-	-	8
 2	227	121	122	0	00044900	5	Examine	examine	-	0	Enter	get in	-	0	Look under	look under	-	0	Look inside	look in	-	0	More actions...	-	-	8
 2	227	121	122	0	00044900	5	Examine	examine	-	0	Enter	get in	-	0	Look under	look under	-	0	Look inside	look in	-	0	More actions...	-	-	8
 2	227	25	122	0	00044800	5	Examine	examine	-	0	Enter	get in	-	0	Look under	look under	-	0	Look inside	look in	-	0	More actions...	-	-	8
@@ -3152,7 +3152,7 @@
 2	227	205	41	0	00440800	6	Examine	examine	-	0	Close	close	-	0	Enter	enter	-	0	Knock on	knock on	-	0	Look inside	look in	-	0	More actions...	-	-	8
 2	103	122	103	0	08040800	9	Examine	examine	-	0	Enter	enter	-	0	Push toward...	push	-	5	Close	close	-	0	Pull	pull	-	0	Move	move	-	0	Press	press	-	0	Look inside	look in	-	0	More actions...	-	-	8
 2	103	122	103	0	08040800	9	Examine	examine	-	0	Enter	enter	-	0	Push toward...	push	-	5	Close	close	-	0	Pull	pull	-	0	Move	move	-	0	Press	press	-	0	Look inside	look in	-	0	More actions...	-	-	8
-2	103	76	122	0	0000c000	4	Examine	examine	-	0	Set dial...	set dial to	-	7	Turn	turn	-	0	More actions...	-	-	8
+2	103	76	122	0	0000c000	3	Examine	examine	-	0	Set dial...	set dial to	-	7	More actions...	-	-	8
 2	103	121	122	0	00044900	5	Examine	examine	-	0	Enter	get in	-	0	Look under	look under	-	0	Look inside	look in	-	0	More actions...	-	-	8
 2	103	121	122	0	00044900	5	Examine	examine	-	0	Enter	get in	-	0	Look under	look under	-	0	Look inside	look in	-	0	More actions...	-	-	8
 2	103	120	122	0	00004000	4	Examine	examine	-	0	Push	push	-	0	Press	press	-	0	More actions...	-	-	8
@@ -3195,7 +3195,7 @@
 2	66	132	66	0	00000000	2	Examine	examine	-	0	More actions...	-	-	8
 2	66	122	66	0	08040800	9	Examine	examine	-	0	Enter	enter	-	0	Push toward...	push	-	5	Close	close	-	0	Pull	pull	-	0	Move	move	-	0	Press	press	-	0	Look inside	look in	-	0	More actions...	-	-	8
 2	66	122	66	0	08040800	9	Examine	examine	-	0	Enter	enter	-	0	Push toward...	push	-	5	Close	close	-	0	Pull	pull	-	0	Move	move	-	0	Press	press	-	0	Look inside	look in	-	0	More actions...	-	-	8
-2	66	76	122	0	0000c000	4	Examine	examine	-	0	Set dial...	set dial to	-	7	Turn	turn	-	0	More actions...	-	-	8
+2	66	76	122	0	0000c000	3	Examine	examine	-	0	Set dial...	set dial to	-	7	More actions...	-	-	8
 2	66	121	122	0	00044900	5	Examine	examine	-	0	Enter	get in	-	0	Look under	look under	-	0	Look inside	look in	-	0	More actions...	-	-	8
 2	66	121	122	0	00044900	5	Examine	examine	-	0	Enter	get in	-	0	Look under	look under	-	0	Look inside	look in	-	0	More actions...	-	-	8
 2	66	120	122	0	00004000	4	Examine	examine	-	0	Push	push	-	0	Press	press	-	0	More actions...	-	-	8
@@ -3353,7 +3353,7 @@
 2	6	202	6	0	20022000	4	Examine	examine	-	0	Swing at...	swing	at	2	Take	take	-	0	More actions...	-	-	8
 2	169	106	41	0	00000000	5	Examine	examine	-	0	Push	push	-	0	Press	press	-	0	Look inside	look in	-	0	More actions...	-	-	8
 2	169	29	41	0	00000000	4	Examine	examine	-	0	Push	push	-	0	Press	press	-	0	More actions...	-	-	8
-2	169	96	41	0	00000000	4	Examine	examine	-	0	Pull	pull	-	0	Move	move	-	0	More actions...	-	-	8
+2	169	96	41	0	00000000	2	Examine	examine	-	0	More actions...	-	-	8
 2	169	107	41	0	00000000	2	Examine	examine	-	0	More actions...	-	-	8
 2	169	59	35	1	00022208	4	Examine	examine	-	0	Drop	drop	-	0	Put in...	put	in	2	More actions...	-	-	8
 2	169	148	35	1	00022008	4	Examine	examine	-	0	Drop	drop	-	0	Put in...	put	in	2	More actions...	-	-	8
@@ -3374,8 +3374,8 @@
 2	160	196	160	0	00004000	2	Examine	examine	-	0	More actions...	-	-	8
 2	160	127	160	0	00004000	2	Examine	examine	-	0	More actions...	-	-	8
 2	160	87	160	0	00004000	4	Examine	examine	-	0	Push	push	-	0	Press	press	-	0	More actions...	-	-	8
-2	160	175	160	0	00004000	3	Examine	examine	-	0	Turn	turn	-	0	More actions...	-	-	8
-2	160	96	41	0	00000000	4	Examine	examine	-	0	Pull	pull	-	0	Move	move	-	0	More actions...	-	-	8
+2	160	175	160	0	00004000	2	Examine	examine	-	0	More actions...	-	-	8
+2	160	96	41	0	00000000	2	Examine	examine	-	0	More actions...	-	-	8
 2	160	107	41	0	00000000	2	Examine	examine	-	0	More actions...	-	-	8
 2	160	59	35	1	00022208	4	Examine	examine	-	0	Drop	drop	-	0	Put in...	put	in	2	More actions...	-	-	8
 2	160	148	35	1	00022008	4	Examine	examine	-	0	Drop	drop	-	0	Put in...	put	in	2	More actions...	-	-	8
@@ -3541,7 +3541,7 @@
 2	5	92	5	0	00000000	2	Examine	examine	-	0	More actions...	-	-	8
 2	5	132	5	0	00000000	2	Examine	examine	-	0	More actions...	-	-	8
 2	5	122	5	0	08040800	5	Examine	examine	-	0	Get out	get out of	-	0	Push toward...	push	-	5	Look inside	look in	-	0	More actions...	-	-	8
-2	5	76	122	0	0000c000	4	Examine	examine	-	0	Set dial...	set dial to	-	7	Turn	turn	-	0	More actions...	-	-	8
+2	5	76	122	0	0000c000	3	Examine	examine	-	0	Set dial...	set dial to	-	7	More actions...	-	-	8
 2	5	121	122	0	00044900	4	Examine	examine	-	0	Look under	look under	-	0	Look inside	look in	-	0	More actions...	-	-	8
 2	5	120	122	0	00004000	4	Examine	examine	-	0	Push	push	-	0	Press	press	-	0	More actions...	-	-	8
 2	5	82	41	0	00440000	5	Examine	examine	-	0	Knock on	knock on	-	0	Enter	enter	-	0	Listen to	listen to	-	0	More actions...	-	-	8

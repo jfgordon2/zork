@@ -942,7 +942,7 @@ zork3-button-route.tsv	102	push gold machine South	227	3	2	11	5701b64f	50b59a35	
 zork3-button-route.tsv	103	open stone door	227	3	2	11	d27612fe	e919e5ff	6f23bde5	5415bf62	ed652b83
 zork3-button-route.tsv	104	push gold machine East	103	3	2	24	78a6cfab	423e6559	6b6f8d7f	ed862bf0	61e32030
 zork3-button-route.tsv	105	enter gold machine	103	3	2	24	d8221bc9	f78979af	d9c6de1c	a763fe3b	1f876fa0
-zork3-button-route.tsv	106	set dial to 776	103	3	2	24	185b03df	d6d8b891	15c58e48	5aac1203	7d79e8c3
+zork3-button-route.tsv	106	set dial to 776	103	3	2	24	185b03df	d6d8b891	6ce26c36	5aac1203	7d79e8c3
 zork3-button-route.tsv	107	push button	179	4	2	24	67c75ffb	9342d133	21d93ab9	dd1ce093	cc4be959
 zork3-button-route.tsv	108	take golden ring	179	4	2	24	bb9bb2f1	846624d5	e9794e92	fbfd8140	feb09ceb
 zork3-button-route.tsv	109	wait	179	4	2	24	15b8de88	3be50488	b58726a8	afc11cce	fd8d37dc
@@ -955,7 +955,7 @@ zork3-button-route.tsv	115	open wooden door	28	4	2	11	06fb644f	e8413494	747bd001
 zork3-button-route.tsv	116	north	66	4	2	11	a7db4ce9	5b3952b6	6522792d	2057c11c	b097a2d8
 zork3-button-route.tsv	117	put golden ring under seat	66	4	2	11	433b9f36	e653f3d5	a7ee71fc	a16f2b68	79d7470f
 zork3-button-route.tsv	118	enter gold machine	66	4	2	11	d8221bc9	c9a5525b	a0c7a56f	51b05dde	c4bc6b15
-zork3-button-route.tsv	119	set dial to 948	66	4	2	11	5e5fd90e	3b8ee05f	b64700d8	360360d3	caf7b49b
+zork3-button-route.tsv	119	set dial to 948	66	4	2	11	5e5fd90e	3b8ee05f	c44cc625	360360d3	caf7b49b
 zork3-button-route.tsv	120	push button	176	4	2	11	2647c339	c40a3cd0	66473f5b	a247b4bb	652f190f
 zork3-button-route.tsv	121	get out of gold machine	176	4	2	11	7e479a34	375299c9	f9918df4	ff01a668	3be8fa5d
 zork3-button-route.tsv	122	look under seat	176	4	2	11	5b553474	007cd488	885a6318	51bf5acf	d16cab57
@@ -2049,7 +2049,7 @@ zork3-alternate-button-route.tsv	106	push gold machine South	227	3	2	11	5701b64f
 zork3-alternate-button-route.tsv	107	open stone door	227	3	2	11	d27612fe	9bc34618	f4192853	aa24569e	d0fb27b7
 zork3-alternate-button-route.tsv	108	push gold machine East	103	3	2	24	78a6cfab	cab310c0	717ad9c2	96a8a06d	e57854f8
 zork3-alternate-button-route.tsv	109	enter gold machine	103	3	2	24	d8221bc9	ff875502	df857e3f	f3af3ef3	6f3b24e8
-zork3-alternate-button-route.tsv	110	set dial to 776	103	3	2	24	185b03df	2f01e166	3a695a0e	2bc7d43b	90ed7b56
+zork3-alternate-button-route.tsv	110	set dial to 776	103	3	2	24	185b03df	2f01e166	26d912e1	2bc7d43b	90ed7b56
 zork3-alternate-button-route.tsv	111	push button	179	4	2	24	5e4a294a	be0838f9	a7156c0a	23c4e1e2	7f90b207
 zork3-alternate-button-route.tsv	112	take golden ring	179	4	2	24	bb9bb2f1	48b35d87	f4264073	2003e8f9	abfd1597
 zork3-alternate-button-route.tsv	113	wait	179	4	2	24	3b06f26d	76fb4f19	c03dbe26	b6ad857c	fe9cbc53
@@ -2062,7 +2062,7 @@ zork3-alternate-button-route.tsv	119	open wooden door	28	4	2	11	06fb644f	557d2d7
 zork3-alternate-button-route.tsv	120	north	66	4	2	11	a7db4ce9	9b95076c	3eba9756	ca1814fd	57a6f240
 zork3-alternate-button-route.tsv	121	put golden ring under seat	66	4	2	11	433b9f36	d6ac22ab	43666aa8	2ff35431	5fb88970
 zork3-alternate-button-route.tsv	122	enter gold machine	66	4	2	11	d8221bc9	a3e91865	56d1e610	c68b1a46	a3759ef4
-zork3-alternate-button-route.tsv	123	set dial to 948	66	4	2	11	5e5fd90e	2c7b6395	baae398c	65d38bc7	5ccea1ec
+zork3-alternate-button-route.tsv	123	set dial to 948	66	4	2	11	5e5fd90e	2c7b6395	8e36adc7	65d38bc7	5ccea1ec
 zork3-alternate-button-route.tsv	124	push button	176	4	2	11	2647c339	b69cd27e	0defd932	cf61f3ff	fac231c0
 zork3-alternate-button-route.tsv	125	get out of gold machine	176	4	2	11	7e479a34	226f3d1b	39a37a40	9565f14d	864f9c98
 zork3-alternate-button-route.tsv	126	look under seat	176	4	2	11	5b553474	77da101e	226bf8bc	df469502	aa44cf33
