@@ -36,4 +36,5 @@ narrows the search too far. A note that gives the whole answer
 goes after the question's last clue, so the clues still run from vague to
 specific; it replaces that clue when the two say the same thing. Each note names its question, the
 clue's position, and a phrase from that clue, so the build fails if the
-original guide changes under it. The original JSON files stay unchanged.
+original guide changes under it. Notes that go after the same clue show in the reverse of
+their order here. The original JSON files stay unchanged.

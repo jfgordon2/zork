@@ -566,6 +566,18 @@
         "text": "The ship passes only once, a while after you arrive. Hail the sailor right away while it's in sight, because it doesn't stay long."
       },
       {
+        "question": "What does pushing the button on the gold machine do?",
+        "clue": 2,
+        "shows": "The present year is 948",
+        "text": "The museum opened in 777, and the cage went up around the jewels with it. Push the gold machine into the Jewel Room, sit in it, set the dial to 776, while the museum was still being built, and push the button."
+      },
+      {
+        "question": "What does pushing the button on the gold machine do?",
+        "clue": 2,
+        "shows": "The present year is 948",
+        "text": "Which year is worth a visit? Read the bronze plaque on the cage in the Jewel Room. It says when the jewels went on show."
+      },
+      {
         "question": "How do I take the royal jewels?",
         "clue": 7,
         "shows": "getting the ring",

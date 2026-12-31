@@ -98,7 +98,7 @@ static void check_hint_section(unsigned *topics, unsigned *clues, unsigned *long
 
 void check_full_hint_guides(void) {
     static const unsigned expected_topics[] = {96, 104, 91};
-    static const unsigned expected_clues[] = {259, 287, 253};
+    static const unsigned expected_clues[] = {259, 287, 255};
     fixture = "Trilogy InvisiClues guide";
     fixture_line = 0;
     for (unsigned game = 0; game < CHAPTERS; game++) {
@@ -170,6 +170,36 @@ void check_context_ship_visibility(void) {
                      "the visible unicorn did not get a contextual hint");
     }
     puts("Zork II contextual unicorn hint passed visible and absent states.");
+
+    // Pushed into the Jewel Room, the gold machine still offers its hints, and
+    // they point at the cage's plaque before they name the year.
+    replay_route_commands(2, "tests/fixtures/zork3-button-route.tsv", 15, "enter gold machine", 1);
+    fixture = "Zork III gold machine hint";
+    require(here.room_object == ZORK3_JEWEL_PRESENT, "the route did not bring the gold machine to the Jewel Room");
+    tap_button('t');
+    select_row(PAUSE_HINTS_ROW);
+    tap_button('a');
+    expect_screen(HINT_HOME);
+    tap_button('a');
+    expect_screen(HINT_BROWSER);
+    unsigned row = room_hint_rows();
+    while (row < local_hint_rows() && !(context_hint_at(row - room_hint_rows()) &&
+                                        context_hint_at(row - room_hint_rows())->target == ZORK3_GOLD_MACHINE))
+        row++;
+    require(row < local_hint_rows(), "the gold machine had no hint in the Jewel Room");
+    const HintEntry *machine = hint_browser_entry(row);
+    int plaque = -1, year = -1;
+    for (unsigned i = 0; i < machine->count; i++) {
+        if (plaque < 0 && text_has(machine->clues[i], "bronze plaque")) plaque = (int)i;
+        if (year < 0 && text_has(machine->clues[i], "776")) year = (int)i;
+    }
+    require(plaque > 0 && year > plaque && year == (int)machine->count - 1,
+            "the gold machine's hints named the year before pointing to the plaque");
+    tap_button('b');
+    expect_screen(HINT_HOME);
+    tap_button('b');
+    tap_button('t');
+    puts("Zork III gold machine hint passed: the plaque comes before the year.");
 }
 
 static void open_hint_home(void) {
@@ -1228,6 +1258,7 @@ void check_objective_notes(void) {
         {1, 4372, "tests/fixtures/zork2-button-route.tsv", "open purple book", 1, {"read white book"}},
         {1, 4372, "tests/fixtures/zork2-button-route.tsv", "apply repellent to me", 1, {"read repellent"}},
         {2, 15, "tests/fixtures/zork3-button-route.tsv", "turn dial to 4", 1, {"read book"}},
+        {2, 15, "tests/fixtures/zork3-button-route.tsv", "enter gold machine", 1, {"read plaque"}},
     };
     for (unsigned p = 0; p < sizeof probes / sizeof probes[0]; p++) {
         route_command_check = NULL;

@@ -84,6 +84,15 @@ static const ObjectiveNote zork3_notes[] = {
      "Warning:\n"
      "    The Royal Puzzle is dangerous and it is possible to become trapped within its confines. Please do not "
      "enter the puzzle after hours when museum personnel are not present.", NULL},
+    {Z3_JEWELS, false, "Jewel Room, the bronze plaque", "Presented To The Royal Museum",
+     "Crown Jewels\n"
+     "Presented To The Royal Museum\n"
+     "By His Gracious Lord\n"
+     "DIMWIT FLATHEAD\n"
+     "Dedicated\n"
+     "* 777 GUE *",
+     "GUE counts the years of the Great Underground Empire. The museum opened in 777, and the cage went up "
+     "around the jewels with it."},
     {Z3_JEWELS, true, "Jewel Room, the plaque", "The plaque explains that this room was to be the home",
      "The plaque explains that this room was to be the home of the Crown Jewels of the Empire. However, following "
      "the unexplained disappearance of a priceless ring during the final stages of construction, Lord Flathead "
