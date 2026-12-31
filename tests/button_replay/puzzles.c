@@ -866,17 +866,61 @@ void check_mirror_rotation(void) {
     finish_command("push red panel");
     require(text_has(response, "doesn't move"), "lowered pole did not block rotation");
     require(audio_take_story_cue() == AUDIO_CUE_NONE, "blocked rotation played the mirror cue");
+    require(!zork3_mirror_pole_raised(), "the short pole was drawn raised in its starting hole");
     open_target(2);
     choose_verb("lift");
     finish_command("lift short pole");
-    require(text_has(response, "above the floor"), "short pole did not lift");
+    require(text_has(response, "above the floor") && zork3_mirror_pole_raised(), "short pole did not lift");
+    // Facing west, the pole drops back into the stone hole rather than the channel.
+    open_target(2);
+    choose_verb("lower");
+    finish_command("lower short pole");
+    require(text_has(response, "lowered into the stone hole") && !zork3_mirror_pole_raised(),
+            "the short pole was still drawn raised after it dropped into the stone hole");
+    open_target(2);
+    choose_verb("lift");
+    finish_command("lift short pole");
     open_target(212);
     choose_verb("push");
     finish_command("push yellow panel");
     require(here.room_object == 160 && text_has(response, "rotates clockwise") &&
             text_has(response, "indicates northwest"), "mirror did not rotate to northwest");
     require(audio_take_story_cue() == AUDIO_CUE_MIRROR, "rotating the mirror did not play its cue");
-    puts("Zork III button replay passed blocked rotation and rotation after lifting the pole.");
+    require(zork3_mirror_pole_raised() && zork3_mirror_arrow() == 7, "the turned box lost its pole or arrow");
+    // Away from the channel the lowered pole rests on the floor, and the box can still turn.
+    open_target(2);
+    choose_verb("lower");
+    finish_command("lower short pole");
+    require(text_has(response, "rests on the stone floor") && !zork3_mirror_pole_raised(),
+            "the short pole was still drawn raised after it came to rest on the floor");
+    open_target(2);
+    choose_verb("lower");
+    finish_command("lower short pole");
+    require(text_has(response, "already resting") && !zork3_mirror_pole_raised(),
+            "lowering the resting pole again drew it raised");
+    // Facing north with the pole in the channel, the pine wall opens as a door.
+    open_target(2);
+    choose_verb("lift");
+    finish_command("lift short pole");
+    open_target(212);
+    choose_verb("push");
+    finish_command("push yellow panel");
+    open_target(2);
+    choose_verb("lower");
+    finish_command("lower short pole");
+    require(text_has(response, "lowered into the channel") && !zork3_mirror_pole_raised() &&
+            zork3_mirror_arrow() == 0, "the short pole did not drop into the channel facing north");
+    open_target(62);
+    choose_verb("push");
+    finish_command("push pine panel");
+    require(text_has(response, "pine wall swings open") && zork3_mirror_pine_open(), "the pine wall did not open");
+    for (unsigned turn = 0; turn < 4 && zork3_mirror_pine_open(); turn++) {
+        send_command("wait");
+        finish_turn();
+    }
+    require(!zork3_mirror_pine_open(), "the pine wall was still drawn open after it closed by itself");
+    puts("Zork III button replay passed blocked rotation, rotation after lifting the pole, and the pole and pine "
+         "wall drawn as the story leaves them.");
 }
 
 void check_guardian_revival(void) {

@@ -61,7 +61,8 @@ static uint8_t direction_after(const char *text, const char *marker) {
 
 enum {
     VISTA_READS, VISTA_CHANGES, DIAL_POINTS, INDICATOR_POINTS, ROSE_INDICATES, T_BAR_POINTS,
-    POLE_RAISED_PHRASE, POLE_LOWERED_PHRASE, PINE_OPENS, PINE_SHUTS
+    POLE_RAISED_PHRASE, POLE_HIGHEST, POLE_LIFTED_OUT, POLE_LOWERED_PHRASE, POLE_RESTS, POLE_RESTING,
+    POLE_LOWEST, POLE_DROPPED, PINE_OPENS, PINE_SHUTS, PINE_CLOSES
 };
 static const SightPhrase phrases[] = {
     [VISTA_READS] = SIGHT_PHRASE("reads \""),
@@ -70,10 +71,23 @@ static const SightPhrase phrases[] = {
     [INDICATOR_POINTS] = SIGHT_PHRASE("indicator points to the number "),
     [ROSE_INDICATES] = SIGHT_PHRASE("arrow on the compass rose now indicates "),
     [T_BAR_POINTS] = SIGHT_PHRASE("arrow and T-bar are pointing "),
+    // The pole is up off the floor, or (in the room description) out of the hole by the
+    // west wall. "Resting on the stone floor" in the description is left out: the story
+    // also prints it for a raised pole.
     [POLE_RAISED_PHRASE] = SIGHT_PHRASE("pole is now slightly above the floor"),
-    [POLE_LOWERED_PHRASE] = SIGHT_PHRASE("pole is lowered into the channel"),
+    [POLE_HIGHEST] = SIGHT_PHRASE("pole cannot be raised further"),
+    [POLE_LIFTED_OUT] = SIGHT_PHRASE("pole has been lifted out of a hole"),
+    // The pole is down: in the channel (north or south), in the stone hole (west, where
+    // the box starts), or on the floor (any other heading).
+    [POLE_LOWERED_PHRASE] = SIGHT_PHRASE("pole is lowered into the"),
+    [POLE_RESTS] = SIGHT_PHRASE("pole now rests on the stone floor"),
+    [POLE_RESTING] = SIGHT_PHRASE("pole is already resting on the floor"),
+    [POLE_LOWEST] = SIGHT_PHRASE("pole cannot be lowered further"),
+    [POLE_DROPPED] = SIGHT_PHRASE("pole has been dropped into"),
     [PINE_OPENS] = SIGHT_PHRASE("pine wall swings open"),
     [PINE_SHUTS] = SIGHT_PHRASE("as you leave, the door swings shut"),
+    // The open pine door shuts by itself a couple of turns later, or when the box turns.
+    [PINE_CLOSES] = SIGHT_PHRASE("pine wall closes quietly"),
 };
 
 static void zork3_observe(unsigned room, const char *line) {
@@ -93,10 +107,11 @@ static void zork3_observe(unsigned room, const char *line) {
     } else {
         mirror_arrow = direction_after(line, phrases[ROSE_INDICATES].text);
         mirror_arrow = direction_after(line, phrases[T_BAR_POINTS].text);
-        if (text_has(line, phrases[POLE_RAISED_PHRASE].text)) mirror_pole_raised = true;
-        if (text_has(line, phrases[POLE_LOWERED_PHRASE].text)) mirror_pole_raised = false;
+        for (unsigned p = POLE_RAISED_PHRASE; p <= POLE_DROPPED; p++)
+            if (text_has(line, phrases[p].text)) mirror_pole_raised = p < POLE_LOWERED_PHRASE;
         if (text_has(line, phrases[PINE_OPENS].text)) mirror_pine_open = true;
-        if (text_has(line, phrases[PINE_SHUTS].text)) mirror_pine_open = false;
+        if (text_has(line, phrases[PINE_SHUTS].text) || text_has(line, phrases[PINE_CLOSES].text))
+            mirror_pine_open = false;
     }
 }
 
