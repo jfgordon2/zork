@@ -266,10 +266,18 @@ static void browse_room(unsigned *paths, unsigned *targets) {
         const ContextHint *context = hint_browser_context(row);
         require(context && context->room == room && context->chapter == here.chapter,
                 "the hint browser suggested a different room");
+        // The room's list names the question by its short label...
+        render();
+        int list_y = 33 + (int)(row % HINT_BROWSER_ROWS) * 28 + 3;
+        require(frame_has_label(14, list_y, context->label, UI_FOCUS_TEXT),
+                "the room's hint list did not use the short label");
         tap_button('a');
         expect_screen(HINTS);
-        require(hint_topic == &hint_guide(here.chapter)[context->entry] && hint_context_label == context->label &&
-                !hint_step && !hint_offset, "opening a contextual topic revealed or selected the wrong clue");
+        require(hint_topic == &hint_guide(here.chapter)[context->entry] && !hint_step && !hint_offset,
+                "opening a contextual topic revealed or selected the wrong clue");
+        // ...and the opened page heads its clues with the guide's full question.
+        require(frame_shows_hint_question(hint_topic->title),
+                "an opened room hint did not show the guide's full question");
         tap_button('a');
         require(hint_step == 1 && hint_text() == hint_topic->clues[0],
                 "the contextual topic did not reveal its first clue");

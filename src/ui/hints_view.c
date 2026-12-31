@@ -16,7 +16,6 @@ static bool hint_local, hint_from_objectives;
 static unsigned hint_menu;
 unsigned hint_step, hint_offset;
 const HintEntry *hint_topic;
-const char *hint_context_label;
 // An objective's next step in its own words, shown as the first hint when it opens a guide
 // question whose first clue says something else.
 static const char *hint_lead;
@@ -562,8 +561,10 @@ const char *hint_text(void) {
     return hint_clue(hint_step - 1);
 }
 
+// An open guide question always shows in full, even when the room's list named it
+// by a short label, so its clues read as answers to something.
 static const char *hint_question(void) {
-    return hint_context_label ? hint_context_label : hint_topic ? hint_topic->title : "Hints for this room";
+    return hint_topic ? hint_topic->title : "Hints for this room";
 }
 
 static unsigned wrapped_lines(const char *text, int width, unsigned limit) {
@@ -666,9 +667,8 @@ void open_hints(void) {
     nav.selected = first_enabled(HINT_HOME_COUNT, hint_home_enabled);
 }
 
-static void open_hint(const HintEntry *topic, const char *context_label) {
+static void open_hint(const HintEntry *topic) {
     hint_topic = topic;
-    hint_context_label = context_label;
     hint_lead = NULL;
     hint_step = hint_offset = 0;
     nav.screen = HINTS;
@@ -680,7 +680,7 @@ static void open_objective_hints(const TrackedObjective *row) {
     if (!objective_has_hints(row)) return;
     const NextStep *step = &row->step;
     const HintEntry *topic = next_step_topic(step);
-    open_hint(topic, NULL);
+    open_hint(topic);
     hint_from_objectives = true;
     // The step's own words are the first hint, already revealed, so the
     // next press shows the guide's clues in order.
@@ -759,10 +759,7 @@ void hint_browser_press(uint16_t pressed) {
         if (entry && !entry->clues) {
             hint_menu = (unsigned)(entry - hint_guide(here.chapter));
             nav.selected = 0;
-        } else {
-            const ContextHint *context = hint_browser_context(nav.selected);
-            open_hint(entry, context ? context->label : NULL);
-        }
+        } else open_hint(entry);
     }
 }
 

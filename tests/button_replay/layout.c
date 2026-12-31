@@ -474,7 +474,6 @@ void check_layout_pixels(void) {
          "Sixth line.\nSeventh line.\nEighth line.\nNinth line."), "Third clue."};
     static const HintEntry topic = {.title = "Long clue", .clues = clues, .count = 3};
     hint_topic = &topic;
-    hint_context_label = NULL;
     hint_step = 2;
     hint_offset = next_hint_page(clues[1], 0);
     require(hint_offset > 0, "test clue did not paginate");
