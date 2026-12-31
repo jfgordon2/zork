@@ -187,7 +187,7 @@ void zork3_next_steps(NextStepList *list, unsigned player) {
     track(list, Z3_CHEST, seen(list, ZORK3_CLIFF_LEDGE), !chest_on_ledge);
     suggest(list, seen(list, ZORK3_CLIFF_LEDGE) && chest_on_ledge, ZORK3_CLIFF_LEDGE,
             "Find a way to get the chest off the Cliff Ledge.", "How do I open the chest?");
-    // The iron door never opens; the earthquake that follows the Key Room opens a cleft beside it.
+    // The iron door never opens; the earthquake opens a cleft beside it.
     bool museum = seen(list, ZORK3_MUSEUM_ENTRANCE_PRESENT);
     track(list, Z3_IRON_DOOR, seen(list, ZORK3_GREAT_DOOR), museum);
     suggest(list, seen(list, ZORK3_GREAT_DOOR) && !museum, ZORK3_GREAT_DOOR,

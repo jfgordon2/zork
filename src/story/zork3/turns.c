@@ -145,7 +145,8 @@ const char *zork3_dead_end(uint64_t *seen, uint64_t alerted, uint64_t *kind) {
     bool repellent_lost = lost_since_seen(ZORK3_GRUE_REPELLENT, seen, REPELLENT) && !puzzle_holds(ZORK3_GRUE_REPELLENT);
     if (!(alerted & STRANDED_KEY) && strange_key_stranded(repellent_lost)) {
         *kind = STRANDED_KEY;
-        return "The strange key is out of reach";
+        // The key may be in the player's hands, so say what cut it off.
+        return z_global(ZORK3_EARTHQUAKE_DONE) ? "The earthquake trapped the strange key" : "The strange key is out of reach";
     }
     return NULL;
 }
@@ -159,10 +160,13 @@ static bool south_of_lake(unsigned room) {
 // Lights can't cross the lake, so the dark beyond it needs the grue repellent,
 // whose one spray lasts only a few turns; the way on is the aqueduct below the
 // Key Room's manhole. With the spray gone, a key left south of the lake can't
-// be fetched. Once the earthquake breaks the aqueduct, not even a player there
-// can bring it out.
+// be fetched. The earthquake, which comes on a clock from the start of the game
+// wherever the player is, breaks the aqueduct, and then nothing brings the key
+// out: the spray wears off before a player carrying it is back past the dark,
+// and a death sends it back to the Key Room.
 static bool strange_key_stranded(bool repellent_lost) {
+    if (!south_of_lake(object_room(ZORK3_STRANGE_KEY))) return false;
+    if (z_global(ZORK3_EARTHQUAKE_DONE)) return true;
     if (!(z_global(ZORK3_REPELLENT_USED) || repellent_lost) || zork3_repellent_working()) return false;
-    unsigned player = z_global(Z_GLOBAL_LOCATION);
-    return south_of_lake(object_room(ZORK3_STRANGE_KEY)) && (z_global(ZORK3_EARTHQUAKE_DONE) || !south_of_lake(player));
+    return !south_of_lake(z_global(Z_GLOBAL_LOCATION));
 }
