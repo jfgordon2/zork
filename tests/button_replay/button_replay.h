@@ -65,6 +65,7 @@ _Noreturn void fail(const char *message);
 void require(bool condition, const char *message);
 bool frame_has_label(int x, int y, const char *text, Color color);
 bool footer_has(const char *text, Color color);
+bool frame_shows_hint_question(const char *question);
 void visual_qa_abort(void);
 void visual_qa_marker(int x, int y, int width, int height);
 void visual_qa_focused_box(unsigned object, int x, int y, int width, int height);
