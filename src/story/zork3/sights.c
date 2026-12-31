@@ -7,14 +7,14 @@
 // where the Parapet's dial points, and the mirror box's compass arrow, pole
 // and pine door.
 
-static uint8_t vista, parapet_dial, mirror_arrow;
-static bool mirror_pole_raised, mirror_pine_open;
+static uint8_t vista, parapet_dial, mirror_arrow, mirror_pole;
+static bool mirror_pine_open;
 
 static void zork3_reset(void) {
     vista = VISTA_UNKNOWN;
     parapet_dial = 1;
     mirror_arrow = 6; // The introductory description points west.
-    mirror_pole_raised = false;
+    mirror_pole = MIRROR_POLE_DOWN; // In the stone hole by the west wall.
     mirror_pine_open = false;
 }
 
@@ -61,7 +61,7 @@ static uint8_t direction_after(const char *text, const char *marker) {
 
 enum {
     VISTA_READS, VISTA_CHANGES, DIAL_POINTS, INDICATOR_POINTS, ROSE_INDICATES, T_BAR_POINTS,
-    POLE_RAISED_PHRASE, POLE_HIGHEST, POLE_LIFTED_OUT, POLE_LOWERED_PHRASE, POLE_RESTS, POLE_RESTING,
+    POLE_RAISED_PHRASE, POLE_HIGHEST, POLE_LIFTED_OUT, POLE_RESTS, POLE_RESTING, POLE_LOWERED_PHRASE,
     POLE_LOWEST, POLE_DROPPED, PINE_OPENS, PINE_SHUTS, PINE_CLOSES
 };
 static const SightPhrase phrases[] = {
@@ -77,11 +77,12 @@ static const SightPhrase phrases[] = {
     [POLE_RAISED_PHRASE] = SIGHT_PHRASE("pole is now slightly above the floor"),
     [POLE_HIGHEST] = SIGHT_PHRASE("pole cannot be raised further"),
     [POLE_LIFTED_OUT] = SIGHT_PHRASE("pole has been lifted out of a hole"),
-    // The pole is down: in the channel (north or south), in the stone hole (west, where
-    // the box starts), or on the floor (any other heading).
-    [POLE_LOWERED_PHRASE] = SIGHT_PHRASE("pole is lowered into the"),
+    // Lowered away from the hole and the channel, the pole rests on the floor.
     [POLE_RESTS] = SIGHT_PHRASE("pole now rests on the stone floor"),
     [POLE_RESTING] = SIGHT_PHRASE("pole is already resting on the floor"),
+    // The pole is down in the channel (north or south) or the stone hole (west,
+    // where the box starts).
+    [POLE_LOWERED_PHRASE] = SIGHT_PHRASE("pole is lowered into the"),
     [POLE_LOWEST] = SIGHT_PHRASE("pole cannot be lowered further"),
     [POLE_DROPPED] = SIGHT_PHRASE("pole has been dropped into"),
     [PINE_OPENS] = SIGHT_PHRASE("pine wall swings open"),
@@ -108,7 +109,10 @@ static void zork3_observe(unsigned room, const char *line) {
         mirror_arrow = direction_after(line, phrases[ROSE_INDICATES].text);
         mirror_arrow = direction_after(line, phrases[T_BAR_POINTS].text);
         for (unsigned p = POLE_RAISED_PHRASE; p <= POLE_DROPPED; p++)
-            if (text_has(line, phrases[p].text)) mirror_pole_raised = p < POLE_LOWERED_PHRASE;
+            if (text_has(line, phrases[p].text))
+                mirror_pole = p < POLE_RESTS             ? MIRROR_POLE_RAISED
+                              : p < POLE_LOWERED_PHRASE ? MIRROR_POLE_RESTING
+                                                        : MIRROR_POLE_DOWN;
         if (text_has(line, phrases[PINE_OPENS].text)) mirror_pine_open = true;
         if (text_has(line, phrases[PINE_SHUTS].text) || text_has(line, phrases[PINE_CLOSES].text))
             mirror_pine_open = false;
@@ -116,12 +120,13 @@ static void zork3_observe(unsigned room, const char *line) {
 }
 
 // The dial (1 to 8) takes bits 0-2 and the vista bits 3-5. The mirror box
-// keeps its arrow in bits 8-10, then the pole and the pine door.
-enum { VISTA_SHIFT = 3, ARROW_SHIFT = 8, POLE_RAISED = 1u << 11, PINE_OPEN = 1u << 12 };
+// keeps its arrow in bits 8-10, then the raised pole, the pine door and the resting pole.
+enum { VISTA_SHIFT = 3, ARROW_SHIFT = 8, POLE_RAISED = 1u << 11, PINE_OPEN = 1u << 12, POLE_ON_FLOOR = 1u << 13 };
 
 static uint32_t zork3_save(void) {
     return ((parapet_dial - 1u) & 7) | ((vista & 7u) << VISTA_SHIFT) | ((mirror_arrow & 7u) << ARROW_SHIFT) |
-           (mirror_pole_raised ? POLE_RAISED : 0) | (mirror_pine_open ? PINE_OPEN : 0);
+           (mirror_pole == MIRROR_POLE_RAISED ? POLE_RAISED : 0) |
+           (mirror_pole == MIRROR_POLE_RESTING ? POLE_ON_FLOOR : 0) | (mirror_pine_open ? PINE_OPEN : 0);
 }
 
 static void zork3_restore(uint32_t bits) {
@@ -129,7 +134,9 @@ static void zork3_restore(uint32_t bits) {
     uint8_t saved_vista = (bits >> VISTA_SHIFT) & 7;
     if (saved_vista <= VISTA_IV) vista = saved_vista;
     mirror_arrow = (bits >> ARROW_SHIFT) & 7;
-    mirror_pole_raised = (bits & POLE_RAISED) != 0;
+    mirror_pole = (bits & POLE_RAISED)     ? MIRROR_POLE_RAISED
+                  : (bits & POLE_ON_FLOOR) ? MIRROR_POLE_RESTING
+                                           : MIRROR_POLE_DOWN;
     mirror_pine_open = (bits & PINE_OPEN) != 0;
 }
 
@@ -142,5 +149,5 @@ const StorySights zork3_sights = {
 uint8_t zork3_vista(void) { return vista; }
 uint8_t zork3_parapet_dial(void) { return parapet_dial; }
 uint8_t zork3_mirror_arrow(void) { return mirror_arrow; }
-bool zork3_mirror_pole_raised(void) { return mirror_pole_raised; }
+uint8_t zork3_mirror_pole(void) { return mirror_pole; }
 bool zork3_mirror_pine_open(void) { return mirror_pine_open; }
