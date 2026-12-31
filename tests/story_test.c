@@ -1031,8 +1031,17 @@ static void check_z3_visual_roundtrip(void) {
     assert(save_read(scratch, 2, &run));
     assert(run.notes == (ZORK3_NOTE_BOOK_READ | ZORK3_NOTE_OLD_MAN_MET));
     assert(zork3_parapet_dial() == 5 && zork3_mirror_arrow() == 3);
-    assert(zork3_mirror_pole_raised() && zork3_mirror_pine_open());
+    assert(zork3_mirror_pole() == MIRROR_POLE_RAISED && zork3_mirror_pine_open());
     assert(saved_map.valid && saved_map.tiles[4] == PUZZLE_PLAYER);
+    // A pole resting on the floor comes back resting.
+    static const char rests[] = "The pole now rests on the stone floor.\n";
+    visual_state_observe(2, ZORK3_MIRROR_INTERIOR, rests, strlen(rests));
+    assert(zork3_mirror_pole() == MIRROR_POLE_RESTING);
+    assert(save_write(scratch, 2, &run));
+    visual_state_reset();
+    assert(zork3_mirror_pole() == MIRROR_POLE_DOWN);
+    assert(save_read(scratch, 2, &run));
+    assert(zork3_mirror_pole() == MIRROR_POLE_RESTING && zork3_mirror_pine_open());
     for (unsigned i = 0; i < 9; i++)
         if (i != 4) assert(saved_map.tiles[i] == (PuzzleTile)(i % 4));
 }

@@ -45,10 +45,13 @@ extern const MuseumEra museum_eras[MUSEUM_ERA_COUNT];
 // indicator names, the Parapet dial (1 to 8), and the mirror box's compass
 // arrow (0 for north, clockwise), pole and pine door.
 enum { VISTA_UNKNOWN, VISTA_I, VISTA_II, VISTA_III, VISTA_IV };
+// The short pole: down in the stone hole or channel (the box can't turn),
+// resting on the floor (it can), or raised slightly above the floor.
+enum { MIRROR_POLE_DOWN, MIRROR_POLE_RESTING, MIRROR_POLE_RAISED };
 uint8_t zork3_vista(void);
 uint8_t zork3_parapet_dial(void);
 uint8_t zork3_mirror_arrow(void);
-bool zork3_mirror_pole_raised(void);
+uint8_t zork3_mirror_pole(void);
 bool zork3_mirror_pine_open(void);
 
 // Zork III's clocks (clocks.c).
