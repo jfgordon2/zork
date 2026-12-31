@@ -1799,7 +1799,29 @@ void check_dead_ends(void) {
         require(z_global(ZORK3_EARTHQUAKE_DONE), "the earthquake never came");
         require(alerted == !crossed, crossed ? "a key carried across the aqueduct alerted"
                                              : "the earthquake stranding the key showed no alert");
+        require(crossed || !strcmp(dead_end_reason, "The earthquake trapped the strange key"),
+                "the stranded key's alert did not name the earthquake");
     }
+    // Holding the key in the Key Room once the spray wears off is no dead end
+    // while the aqueduct still stands.
+    restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/route-39-lit.sav");
+    for (unsigned i = 0; i < 3; i++) award_command("wait");
+    require(!zork3_repellent_working() && !z_global(ZORK3_EARTHQUAKE_DONE), "wrong stranded key checkpoint");
+    award_command("take strange key");
+    require(z_parent(ZORK3_STRANGE_KEY) == chapters[2].player && nav.screen != DEAD_END,
+            "taking the strange key before the earthquake alerted");
+    // The earthquake comes on a clock from the start, so a player still north
+    // of the lake hears at once that the key can no longer be brought out.
+    replay_route_commands(2, "tests/fixtures/zork3-button-route.tsv", 15, "enter lake", 1);
+    bool quake_alerted = false;
+    for (unsigned i = 0; i < 80 && !z_global(ZORK3_EARTHQUAKE_DONE); i++) {
+        require(nav.screen != DEAD_END, "the key alerted before the earthquake");
+        award_command("wait");
+        quake_alerted = nav.screen == DEAD_END;
+    }
+    require(quake_alerted && !z_global(ZORK3_REPELLENT_USED) && !strcmp(dead_end_reason, "The earthquake trapped the strange key"),
+            "the earthquake before the Key Room showed no alert");
+    continue_past_dead_end();
 
     // Zork II's cakes: eaten too soon or in the wrong place the candy can't be
     // fetched, while eating them in turn is how it is.

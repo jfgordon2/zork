@@ -557,7 +557,7 @@
         "question": "I'm trapped on the Aqueduct. What do I do?",
         "clue": 2,
         "shows": "The secret",
-        "text": "An earthquake comes a while after you first reach the Key Room. Before it does, take the strange key, open the manhole cover and go down, follow the aqueduct north, and slide down into the Damp Passage."
+        "text": "An earthquake comes about 100 moves into the game, wherever you are (about 200 with More time in hazards). Before it does, take the strange key, open the manhole cover and go down, follow the aqueduct north, and slide down into the Damp Passage."
       },
       {
         "question": "How do I get to the ship?",
@@ -575,7 +575,7 @@
         "question": "How can I open the Great Iron Door?",
         "clue": 1,
         "shows": "after the earthquake",
-        "text": "The earthquake comes a while after you first reach the Key Room, beyond the dark south of the lake. Once it has, go east from the Great Door through the cleft."
+        "text": "The earthquake comes about 100 moves into the game, wherever you are (about 200 with More time in hazards). Once it has, go east from the Great Door through the cleft."
       },
       {
         "question": "How can I get the shiny object?",
