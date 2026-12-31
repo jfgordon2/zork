@@ -38,7 +38,7 @@
 3	194	0	Royal Puzzle exits	I'm lost in the puzzle. How do I get out?
 3	5,66,176	92	Gray machine	What does the gray machine do?
 3	5,66,176	132	Black machine	What does the black machine do?
-3	5,66,176	122	Gold machine	What does pushing the button on the gold machine do?
+3	5,66,103,176	122	Gold machine	What does pushing the button on the gold machine do?
 3	6	27	Red beam of light	What do I do about the red beam of light?
 3	169,54,113	106	Mirror	Is the mirror important?
 3	160	2	Short pole	What is the short pole for?
