@@ -27,7 +27,6 @@ enum {
 // revealed, and how far into the current one the page has scrolled.
 extern unsigned hint_step, hint_offset;
 extern const HintEntry *hint_topic;
-extern const char *hint_context_label;
 
 void open_hints(void);
 void draw_hint_home(void);

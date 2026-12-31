@@ -143,7 +143,8 @@ static const SceneFilm *mirror_t_bar(void) {
 
 static void draw_z3_mirror_cues(void) {
     draw_scene_film(mirror_t_bar(), 16);
-    if (zork3_mirror_pole_raised()) draw_scene_film(&ArtMirrorControlsPoleRaised, 16);
+    if (zork3_mirror_pole() == MIRROR_POLE_RAISED) draw_scene_film(&ArtMirrorControlsPoleRaised, 16);
+    if (zork3_mirror_pole() == MIRROR_POLE_RESTING) draw_scene_film(&ArtMirrorControlsPoleResting, 16);
     if (zork3_mirror_pine_open()) draw_scene_film(&ArtMirrorControlsPineOpen, 16);
 }
 
@@ -507,7 +508,10 @@ static bool zork3_target_anchor(unsigned room, const Targets *targets, unsigned 
                 focus_feature_box(focused, bar->x + 2, bar->y, bar->width - 4, bar->height - 3, 2);
                 return true;
             case ZORK3_SHORT_POLE:
-                focus_feature_box(focused, 17, zork3_mirror_pole_raised() ? 29 : 39, 16, 50, 3);
+                focus_feature_box(focused, 17, zork3_mirror_pole() == MIRROR_POLE_RAISED    ? 29
+                                               : zork3_mirror_pole() == MIRROR_POLE_RESTING ? 34
+                                                                                            : 39,
+                                  16, 50, 3);
                 return true;
             case ZORK3_PINE_PANEL:
                 if (zork3_mirror_pine_open()) focus_scene_film(focused, &ArtMirrorControlsPineOpen, 4);

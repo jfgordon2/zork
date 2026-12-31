@@ -50,7 +50,9 @@ void zork3_award_turn(const AwardTurn *turn, const uint8_t visited[VISITED_BYTES
         award_unlock(Z3_A_ROYAL_MOVE);
     if (moved && lit && (after == ZORK3_SIDE_ROOM || after == ZORK3_SIDE_ROOM_ALT))
         award_unlock(Z3_SIDE_ROOM_TOURIST);
-    if (before == ZORK3_MIRROR_INTERIOR && zork3_mirror_pole_raised() &&
+    // The box only turns once the short pole is out of the hole or channel, raised or
+    // resting on the floor.
+    if (before == ZORK3_MIRROR_INTERIOR &&
         (text_has(response, "The structure rotates clockwise") ||
          text_has(response, "The structure rotates counterclockwise"))) award_attempt |= Z3_ROTATED_WITH_POLE;
     if (before == ZORK3_MIRROR_INTERIOR && moved) {

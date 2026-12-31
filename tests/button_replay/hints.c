@@ -241,6 +241,20 @@ static int objective_row(const char *step) {
     return -1;
 }
 
+// Renders the open hint page and reports whether its gold headline begins with
+// the first line of this question.
+bool frame_shows_hint_question(const char *question) {
+    render();
+    const char *line_end;
+    wrap_line(question, 222, &line_end);
+    char first_line[96];
+    unsigned length = (unsigned)(line_end - question);
+    require(length < sizeof first_line, "guide question line too long for the check");
+    memcpy(first_line, question, length);
+    first_line[length] = 0;
+    return frame_has_label(9, 19, first_line, UI_GOLD);
+}
+
 void check_replay_hint(const ReplayHintCheckpoint *checkpoint, bool before) {
     unsigned room = here.room_object, turn = z_global(2), score = z_global(1);
     unsigned story_page = page, previous_focus = focus, log_size = transcript_used;
@@ -263,6 +277,9 @@ void check_replay_hint(const ReplayHintCheckpoint *checkpoint, bool before) {
         tap_button('a');
         expect_screen(HINTS);
         require(hint_topic == topic && !hint_step && !hint_offset, "opening the topic did not preserve the selected clue");
+        if (topic)
+            require(frame_shows_hint_question(topic->title),
+                    "an opened room hint did not show the guide's full question");
         audio_take_ui_cue();
         tap_button('a');
         require(hint_step == 1 && hint_text() == first_clue, "the puzzle did not reveal its first clue");

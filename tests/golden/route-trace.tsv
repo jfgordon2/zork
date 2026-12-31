@@ -474,7 +474,7 @@ zork2-button-route.tsv	20	sw	144	0	2	2	187d7f15	5efb7c0d	997b5170	f49b1412	71dd2
 zork2-button-route.tsv	21	se	238	0	2	20	5e66c4f0	5e16bc3a	faa18ca8	8c67ca5f	8d253e49
 zork2-button-route.tsv	22	west	238	0	2	20	abfa6edd	529c4c2d	3903e61d	47111d25	f2e3cb47
 zork2-button-route.tsv	23	look	238	0	2	20	1e141e02	4ce371ee	0967062d	01413eb3	d1fa84a2
-zork2-button-route.tsv	24	answer "well"	238	5	2	20	70f2344a	b2ad93c7	13d76004	55c09575	5b0994f7
+zork2-button-route.tsv	24	answer "well"	238	5	2	20	70f2344a	b2ad93c7	1c31aac5	55c09575	5b0994f7
 zork2-button-route.tsv	25	east	38	5	2	2	981590f5	7b903eca	16118a0f	a659b112	6ac22d09
 zork2-button-route.tsv	26	take pearl necklace	38	20	2	2	e9574112	c09647bc	fa9e8e78	d1fcfcb9	61127f39
 zork2-button-route.tsv	27	east	119	20	2	7	1b483689	72139838	9ca1c239	7c1210dc	9f6b6857
@@ -1053,7 +1053,7 @@ zork3-button-route.tsv	213	give piece of waybread to old man	172	7	2	5	a84018a9	
 zork3-button-route.tsv	214	open secret door	172	7	2	5	e0988c37	d14d68d1	a2b54eab	916aaa41	f300336d
 zork3-button-route.tsv	215	down	98	7	2	5	d7eb106c	4546667b	068a387b	f443b33d	89e18c39
 zork3-button-route.tsv	216	n	6	7	2	5	3b97b4f5	c6424d5a	b01a39a0	a0c5b9c6	e0cab031
-zork3-button-route.tsv	217	break red beam of light with sword	6	7	2	5	0108fe91	1e813abd	17b67eff	361a1d7b	fe5a43db
+zork3-button-route.tsv	217	break red beam of light with sword	6	7	2	5	0108fe91	1e813abd	87d50659	361a1d7b	fe5a43db
 zork3-button-route.tsv	218	south	98	7	2	5	90c204f4	954b9754	769059ba	b3dcf467	645ffbb6
 zork3-button-route.tsv	219	press red button	98	7	2	5	09f1bd28	a5c39de1	9c49847d	5e67880c	1749bfc2
 zork3-button-route.tsv	220	n	6	7	2	5	8a6d4bd9	8956c365	0cbe7753	525c60da	f35a1a9e
@@ -1578,7 +1578,7 @@ zork2-alternate-button-route.tsv	21	sw	144	0	2	2	187d7f15	5efb7c0d	997b5170	f49b
 zork2-alternate-button-route.tsv	22	se	238	0	2	20	5e66c4f0	5e16bc3a	faa18ca8	8c67ca5f	8d253e49
 zork2-alternate-button-route.tsv	23	west	238	0	2	20	abfa6edd	529c4c2d	3903e61d	47111d25	f2e3cb47
 zork2-alternate-button-route.tsv	24	look	238	0	2	20	1e141e02	4ce371ee	0967062d	01413eb3	d1fa84a2
-zork2-alternate-button-route.tsv	25	answer "well"	238	5	2	20	70f2344a	b2ad93c7	13d76004	55c09575	5b0994f7
+zork2-alternate-button-route.tsv	25	answer "well"	238	5	2	20	70f2344a	b2ad93c7	1c31aac5	55c09575	5b0994f7
 zork2-alternate-button-route.tsv	26	east	38	5	2	2	981590f5	7b903eca	16118a0f	a659b112	6ac22d09
 zork2-alternate-button-route.tsv	27	take pearl necklace	38	20	2	2	e9574112	c09647bc	fa9e8e78	d1fcfcb9	61127f39
 zork2-alternate-button-route.tsv	28	east	119	20	2	7	1b483689	72139838	9ca1c239	7c1210dc	9f6b6857
@@ -2162,7 +2162,7 @@ zork3-alternate-button-route.tsv	219	give piece of waybread to old man	172	7	2	5
 zork3-alternate-button-route.tsv	220	open secret door	172	7	2	5	e0988c37	147c693f	a2b54eab	916aaa41	05ee7b61
 zork3-alternate-button-route.tsv	221	down	98	7	2	5	d7eb106c	58dc23e1	068a387b	f443b33d	b98c5de3
 zork3-alternate-button-route.tsv	222	n	6	7	2	5	3b97b4f5	b9bf1b18	b01a39a0	a0c5b9c6	85a1facb
-zork3-alternate-button-route.tsv	223	break red beam of light with sword	6	7	2	5	0108fe91	f7aa0fab	037c803a	361a1d7b	d0581232
+zork3-alternate-button-route.tsv	223	break red beam of light with sword	6	7	2	5	0108fe91	f7aa0fab	226a5254	361a1d7b	d0581232
 zork3-alternate-button-route.tsv	224	south	98	7	2	5	90c204f4	7ebb6892	5ca96a12	b3dcf467	8413c6e2
 zork3-alternate-button-route.tsv	225	press red button	98	7	2	5	09f1bd28	4a0905df	9c49847d	5e67880c	fbe194d3
 zork3-alternate-button-route.tsv	226	n	6	7	2	5	8a6d4bd9	9ec56c67	0cbe7753	525c60da	027f7e2a

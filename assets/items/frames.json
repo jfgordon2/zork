@@ -1631,7 +1631,8 @@
       {"pose": "Arrow6", "x": 190, "y": 0, "width": 41, "height": 10, "screen": [100, 79]},
       {"pose": "Arrow7", "x": 233, "y": 0, "width": 37, "height": 16, "screen": [102, 75]},
       {"pose": "PoleRaised", "x": 272, "y": 0, "width": 15, "height": 58, "screen": [18, 31]},
-      {"pose": "PineOpen", "x": 289, "y": 0, "width": 48, "height": 75, "screen": [178, 16]}
+      {"pose": "PineOpen", "x": 289, "y": 0, "width": 48, "height": 75, "screen": [178, 16]},
+      {"pose": "PoleResting", "x": 339, "y": 0, "width": 15, "height": 23, "screen": [18, 31]}
     ]
   },
   "mooring_wire": {
