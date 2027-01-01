@@ -405,6 +405,7 @@ void story_targets(unsigned chapter, Targets *room, Targets *bag) {
         return;
     }
     add_contents(room, here, chapter, 4);
+    if (rules->kept) add_object(room, rules->kept(here), chapter, &full_name);
     const uint8_t *locals;
     unsigned n = z_property(here, chapters[chapter].local_prop, &locals);
     bool walls = rules->wall_room && here == rules->wall_room;
