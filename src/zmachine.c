@@ -3,6 +3,7 @@
 #include "story/attributes.h"
 #include "story/zork1/ids.h"
 #include "story/zork2/ids.h"
+#include "story/zork3/ids.h"
 #if defined(__aarch64__) || (defined(__x86_64__) && !defined(_WIN32))
 #include <setjmp.h>
 #endif
@@ -405,7 +406,8 @@ unsigned z_lantern_turns_remaining(void) {
                                                  difficulty_story->lamp_table_global) : 0;
 }
 
-enum { JG_SMALL_VARIABLE = 0x23, JG_TWO_VARIABLES = 0x63, TEST_ATTR_VARIABLE_SMALL = 0x4a,
+enum { JG_SMALL_VARIABLE = 0x23, JG_TWO_VARIABLES = 0x63, TEST_ATTR_SMALL_SMALL = 0x0a, TEST_ATTR_VARIABLE_SMALL = 0x4a,
+       JE_VARIABLE_SMALL = 0x41,
        INSERT_OBJ_VARIABLE_SMALL = 0x4e, LOADW_VARIABLE_SMALL = 0x4f, LOADW_TWO_VARIABLES = 0x6f,
        CALL_VARIABLE = 0xe0 };
 
@@ -522,6 +524,28 @@ static void difficulty_death_insert_obj(void) {
     if (vm.logical_pc != difficulty_story->death_lamp_return) port_insert_obj();
 }
 
+// Zork III's pedestal refuses any put or take while the cage is not marked
+// invisible, even in 776, when the room is unfinished and the cage stands in
+// another year's Jewel Room. The jewels' own routine lets them be taken that
+// year and put back, so count the cage only when it shares the pedestal's room.
+static void story_repair_pedestal_test_attr(void) {
+    if (vm.logical_pc == ZORK3_PEDESTAL_CAGE_TEST &&
+        z_parent(ZORK3_STEEL_CAGE) != z_parent(ZORK3_PEDESTAL)) {
+        doBranch(1);
+        return;
+    }
+    opcode_test_attr();
+}
+
+// The jewels' routine rests one back on the pedestal for PUT IN alone. PUT ON
+// reaches the pedestal's capacity instead, which the three jewels overfill, so
+// the ring answers "There's no room." Let PUT ON rest a jewel there too.
+static void story_repair_jewels_je(void) {
+    if (vm.logical_pc == ZORK3_JEWELS_PUT_TEST && vm.operands[0] == ZORK3_VERB_PUT_ON)
+        vm.operands[0] = ZORK3_VERB_PUT;
+    opcode_je();
+}
+
 static void install_difficulty_hooks(void) {
     for (unsigned i = 0; i < sizeof vm.opcodes / sizeof *vm.opcodes; i++)
         if (vm.opcodes[i].fn == opcode_insert_obj) vm.opcodes[i].fn = port_insert_obj;
@@ -540,6 +564,8 @@ static void install_difficulty_hooks(void) {
     bool death_score = difficulty_story && difficulty_story->death_score;
     vm.opcodes[CALL_VARIABLE].fn = belongings || death_score || release == 63 ? difficulty_death_call : opcode_call;
     vm.opcodes[PRINT_INLINE].fn = release == 63 ? zork2_gnome_print : opcode_print;
+    vm.opcodes[TEST_ATTR_SMALL_SMALL].fn = release == 25 ? story_repair_pedestal_test_attr : opcode_test_attr;
+    vm.opcodes[JE_VARIABLE_SMALL].fn = release == 25 ? story_repair_jewels_je : opcode_je;
     vm.opcodes[INSERT_OBJ_VARIABLE_SMALL].fn = belongings && difficulty_story->death_lamp_return ?
                                                difficulty_death_insert_obj : port_insert_obj;
 }
