@@ -97,8 +97,8 @@ static void check_hint_section(unsigned *topics, unsigned *clues, unsigned *long
 }
 
 void check_full_hint_guides(void) {
-    static const unsigned expected_topics[] = {96, 104, 91};
-    static const unsigned expected_clues[] = {259, 287, 255};
+    static const unsigned expected_topics[] = {96, 104, 92};
+    static const unsigned expected_clues[] = {259, 287, 259};
     fixture = "Trilogy InvisiClues guide";
     fixture_line = 0;
     for (unsigned game = 0; game < CHAPTERS; game++) {
@@ -639,6 +639,41 @@ void check_one_time_steps(void) {
     award_command("take rope");
     require(here.room_object == ZORK3_CLIFF_TOP && objective_row(rope) < 0, "the rope was offered from the cliff top");
     puts("One-time steps: the princess and the rope are tagged Now, and the demon's one wish is not spent on the menhir.");
+}
+
+// The Dungeon Master's costume has one piece with no goal of its own: the staff
+// from the chest at the cliff. Once the costume is the goal, Objectives leads
+// to it while the man at the cliff can still hand it over, nudge first.
+void check_staff_step(void) {
+    static const char step[] = "Find a wooden staff like the one the old man leans on.";
+    replay_route_commands(2, "tests/fixtures/zork3-button-route.tsv", 15, "knock on wooden door", 1);
+    fixture = "Staff step";
+    require(z_parent(ZORK3_WOODEN_STAFF) == chapters[2].player && objective_row(step) < 0,
+            "the staff was asked for while it was carried");
+    stage_object(ZORK3_WOODEN_STAFF, 0);
+    stage_object(ZORK3_CHEST, ZORK3_CLIFF_LEDGE);
+    stage_global(ZORK3_CLIFF_MAN_CAME, 0);
+    stage_global(ZORK3_CLIFF_MAN_HERE, 0);
+    stage_global(ZORK3_CLIFF_ROPE_LOWERED, 0);
+    int row = objective_row(step);
+    require(row >= 0, "Objectives did not lead to the staff");
+    const ObjectiveList *list = story_objectives_list();
+    require(!strcmp(story_objectives(2)->items[list->items[row].id].title, "Dress for the job you want"),
+            "the staff step was not part of the costume goal");
+    const HintEntry *topic = next_step_hint(2, &list->items[row].step);
+    require(topic && topic->count == 3 && !text_has(topic->clues[0], "chest") &&
+                text_has(topic->clues[topic->count - 1], "Tie the rope to the chest"),
+            "the staff's clues did not run from a nudge to the answer");
+    require(guide_says(2, "What must I do to satisfy the old man at the large door?",
+                       "Where can I find the wooden staff?"),
+            "the costume question did not point to the staff");
+    // He comes only once; after he leaves, nothing can lead to the staff.
+    stage_global(ZORK3_CLIFF_MAN_CAME, 1);
+    require(objective_row(step) < 0, "the staff was asked for after the man at the cliff left");
+    stage_global(ZORK3_CLIFF_MAN_CAME, 0);
+    stage_object(ZORK3_BROKEN_STAFF, ZORK3_CLIFF_TOP);
+    require(objective_row(step) < 0, "the staff was asked for after it broke");
+    puts("Objectives leads to the Dungeon Master's staff, nudge first, while the man at the cliff can still hand it over.");
 }
 
 // The guide's list of moves must carry the book out of the Royal Puzzle. The

@@ -26,6 +26,8 @@ bool zork3_great_door_cleft_open(void);
 bool zork3_figure_defenseless(void);
 bool zork3_cliff_man_visible(void);
 bool zork3_cliff_rope_lowered(void);
+// The man at the cliff has come and left for good (turns.c).
+bool zork3_cliff_man_gone(void);
 
 // Zork III's milestones in award_attempt (bit 0 is ATTEMPT_TYPED_COMMAND).
 enum {

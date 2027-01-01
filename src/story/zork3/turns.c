@@ -71,7 +71,7 @@ static bool puzzle_lost(void) {
 // ledge, once he has the chest. He comes only once: he leaves for good if the player leaves the ledge
 // before tying on the chest, tires of waiting, or finds nobody there when he
 // drops the rope back. Until then he has the chest and the rope is up.
-static bool cliff_man_gone(void) {
+bool zork3_cliff_man_gone(void) {
     bool has_chest = z_parent(ZORK3_CHEST) == ZORK3_CLIFF_TOP_MAN;
     return z_global(ZORK3_CLIFF_MAN_CAME) && !z_global(ZORK3_CLIFF_MAN_HERE) &&
            !(has_chest && !z_global(ZORK3_CLIFF_ROPE_LOWERED));
@@ -109,7 +109,7 @@ const char *zork3_dead_end(uint64_t *seen, uint64_t alerted, uint64_t *kind) {
     bool chest_lost = lost_since_seen(ZORK3_CHEST, seen, CHEST) && !puzzle_holds(ZORK3_CHEST) &&
                       z_parent(ZORK3_CHEST) != ZORK3_CLIFF_TOP_MAN;
     unsigned staff_bit = COSTUME_LOST << 5;
-    if (!(alerted & NO_STAFF) && !(*seen & staff_bit) && !z_parent(ZORK3_BROKEN_STAFF) && (chest_lost || cliff_man_gone())) {
+    if (!(alerted & NO_STAFF) && !(*seen & staff_bit) && !z_parent(ZORK3_BROKEN_STAFF) && (chest_lost || zork3_cliff_man_gone())) {
         *kind = NO_STAFF;
         return chest_lost ? lost_for_good(2, ZORK3_CHEST) : "The man at the cliff won't be back";
     }

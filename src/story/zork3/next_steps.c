@@ -29,6 +29,14 @@ static unsigned zork3_gear_carried(unsigned player) {
     return count;
 }
 
+// The man at the cliff hasn't handed over the staff yet, and still can: the
+// chest is on the ledge or with him, and he hasn't left for good.
+static bool zork3_staff_to_find(void) {
+    unsigned chest = z_parent(ZORK3_CHEST);
+    return !z_parent(ZORK3_WOODEN_STAFF) && !z_parent(ZORK3_BROKEN_STAFF) &&
+           (chest == ZORK3_CLIFF_LEDGE || chest == ZORK3_CLIFF_TOP_MAN) && !zork3_cliff_man_gone();
+}
+
 static const Objective zork3_objective_list[Z3_OBJECTIVES] = {
     [Z3_DARK] = {ZORK3_SOUTH_SHORE, false, "Afraid of the dark?", "Find a way past the darkness south of the lake.",
                  light_topic},
@@ -238,6 +246,10 @@ void zork3_next_steps(NextStepList *list, unsigned player) {
     // the Dungeon Master wears and holds.
     unsigned gear = zork3_gear_carried(player);
     track(list, Z3_GEAR, seen(list, ZORK3_DUNGEON_ENTRANCE), gear == ZORK3_GEAR_COUNT);
+    // Every other piece has a goal of its own; the staff comes only from the
+    // man at the cliff, who hands it over once he has the chest.
+    suggest(list, seen(list, ZORK3_DUNGEON_ENTRANCE) && zork3_staff_to_find(), 0,
+            "Find a wooden staff like the one the old man leans on.", "Where can I find the wooden staff?");
     suggest(list, seen(list, ZORK3_DUNGEON_ENTRANCE) && gear < ZORK3_GEAR_COUNT, 0,
             "Carry everything the old man at the Dungeon Entrance wears and holds.",
             "What must I do to satisfy the old man at the large door?");

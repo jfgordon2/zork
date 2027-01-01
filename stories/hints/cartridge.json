@@ -175,6 +175,14 @@
           "The great door at the end opens only for someone who looks like the Dungeon Master.",
           "Carry the cloak to the end, along with everything else you've gathered, and don't drop it along the way."
         ]
+      },
+      {
+        "title": "Where can I find the wooden staff?",
+        "clues": [
+          "You've already been close to it. It's packed away near where you found the waybread.",
+          "The rope at the Cliff hangs down to a ledge with a locked chest, and the staff lies at the bottom of it. A man who turns up at the cliff has the only key.",
+          "Climb down the rope to the Cliff Ledge and wait for a man to appear above. Tie the rope to the chest, wait for him to lower the rope again, and grab it. At the top he hands you the staff. He comes only once, so stay on the ledge until then."
+        ]
       }
     ]
   ],
@@ -484,6 +492,12 @@
         "clue": 3,
         "shows": "TURN THE DIAL TO 8",
         "text": "Both orders are on the Dungeon Master's Give orders list. Choose Turn dial and set it to 8, then give him the Push button order."
+      },
+      {
+        "question": "What must I do to satisfy the old man at the large door?",
+        "clue": 8,
+        "shows": "the wooden staff",
+        "text": "Still looking for the staff? See Where can I find the wooden staff? in Getting started."
       },
       {
         "question": "I'm lost in the puzzle. How do I get out?",
