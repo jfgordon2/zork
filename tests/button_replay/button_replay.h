@@ -258,6 +258,7 @@ void check_next_steps_room_first(void);
 void check_thief_steps(void);
 void check_river_next_steps(void);
 void check_one_time_steps(void);
+void check_staff_step(void);
 void check_guide_puzzle_solution(void);
 void check_hint_nudges(void);
 void check_next_steps_spirit(void);
