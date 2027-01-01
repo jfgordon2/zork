@@ -283,6 +283,7 @@ void check_long_story_log_entry(void);
 void check_last_response_paging(void);
 void check_story_text_hangs_verse(void);
 void check_path_legend_colors(void);
+void check_push_headings(void);
 void check_named_replies_and_more(void);
 void check_direct_object_globals(void);
 void check_more_actions_fit(void);

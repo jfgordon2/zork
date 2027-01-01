@@ -39,6 +39,8 @@ bool player_carries_through_containers(unsigned chapter, unsigned object);
 const char *path_restriction(unsigned chapter, unsigned room, unsigned direction, unsigned fixed);
 unsigned stateful_passage_destination(unsigned chapter, unsigned room, unsigned direction);
 bool movable_container(unsigned chapter, unsigned container);
+// The headings PUSH takes for object, as push_headings; 0 where any heading may be tried.
+unsigned push_headings(unsigned chapter, unsigned object);
 bool observed_transfer(unsigned chapter, const GraphEdge *edge);
 bool reachable_in_bag(unsigned chapter, unsigned object);
 

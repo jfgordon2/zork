@@ -34,6 +34,9 @@ typedef struct {
     unsigned (*passage_destination)(unsigned room, unsigned direction);
     // A container the player can ride in, so the room's exits do not apply.
     bool (*movable_container)(unsigned container);
+    // The headings PUSH takes for such a container, which rolls along the
+    // room's exits: a bit per GRAPH_DIR_ value, or 0 where the story has none.
+    uint16_t push_headings;
     // A recorded move that carried the player rather than following an exit.
     bool (*observed_transfer)(const GraphEdge *edge);
     // An exit whose destination Paths should never plan around.

@@ -947,6 +947,35 @@ void check_menu_sentence_titles(void) {
     puts("Menu titles showed the command being built.");
 }
 
+// Push toward... on the time machine lists only the exits it can roll along,
+// and the menu leaves it out while the player sits inside.
+static void expect_push_headings(const char *stop, const uint8_t *want, unsigned count) {
+    replay_route_commands(2, "tests/fixtures/zork3-button-route.tsv", 15, stop, 1);
+    open_named_target("Gold machine", false);
+    select_action_named("Push toward...");
+    tap_button('a');
+    expect_screen(HEADING);
+    require(list_count() == count, "Push toward listed headings the machine cannot take");
+    for (unsigned i = 0; i < count; i++)
+        require(heading_options[i] == want[i], "Push toward listed the wrong heading");
+}
+
+void check_push_headings(void) {
+    fixture = "time machine push headings";
+    static const uint8_t technology[] = {GRAPH_DIR_SOUTH};
+    static const uint8_t entrance[] = {GRAPH_DIR_NORTH, GRAPH_DIR_EAST, GRAPH_DIR_SOUTH, GRAPH_DIR_WEST};
+    static const uint8_t jewel[] = {GRAPH_DIR_WEST};
+    expect_push_headings("push gold machine South", technology, 1);
+    expect_push_headings("push gold machine East", entrance, 4);
+    expect_push_headings("enter gold machine", jewel, 1);
+    replay_route_commands(2, "tests/fixtures/zork3-button-route.tsv", 15, "set dial to 776", 1);
+    open_named_target("Gold machine", false);
+    for (unsigned row = 0; row < action_count; row++)
+        require(action_list[row].kind != PICK_DIRECTION, "Push toward showed while the player sat in the machine");
+    for (unsigned i = 0; i < 8 && nav.screen != EXPLORE; i++) tap_button('b');
+    puts("Push toward listed only the time machine's exits, and none from inside it.");
+}
+
 // Controls names each path color in that color.
 void check_path_legend_colors(void) {
     fixture = "path legend colors";

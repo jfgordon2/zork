@@ -139,6 +139,10 @@ bool movable_container(unsigned chapter, unsigned container) {
     return rules->movable_container && rules->movable_container(container);
 }
 
+unsigned push_headings(unsigned chapter, unsigned object) {
+    return movable_container(chapter, object) ? travel(chapter)->push_headings : 0;
+}
+
 bool observed_transfer(unsigned chapter, const GraphEdge *edge) {
     if (!edge->to) return false;
     if (edge->dir_flags & GRAPH_TRANSFER) return true;

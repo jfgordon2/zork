@@ -18,6 +18,13 @@ extern uint8_t path_alias[12];
 
 // Lists the exits from the player's room.
 void collect_paths(void);
+
+// The headings a direction picker lists, as direction numbers, and how many.
+// Pushing something that rolls along the room's exits lists only the room's
+// paths it can take; any other picker lists all twelve.
+extern uint8_t heading_options[12];
+extern unsigned heading_count;
+void collect_headings(unsigned object, const char *verb);
 // The listed exit back to the room the player came from, or GRAPH_DIR_OTHER.
 unsigned direction_to_previous_room(void);
 // The listed exit the room view and Paths point to: out of a danger first,

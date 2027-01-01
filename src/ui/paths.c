@@ -112,6 +112,35 @@ void collect_paths(void) {
     if (command_exit(here.chapter, here.room_object, NULL, NULL)) path_options[path_count++] = PATH_COMMAND;
 }
 
+uint8_t heading_options[12];
+unsigned heading_count;
+
+void collect_headings(unsigned object, const char *verb) {
+    unsigned headings = verb && text_equal(verb, "push") ? push_headings(here.chapter, object) : 0;
+    heading_count = 0;
+    if (!headings) {
+        for (unsigned direction = 0; direction < sizeof(heading_options); direction++)
+            heading_options[heading_count++] = (uint8_t)direction;
+        return;
+    }
+    // A listed exit PUSH cannot name, such as stairs down that also go south,
+    // is taken by a heading it understands that leads the same way.
+    collect_paths();
+    unsigned listed = 0;
+    for (unsigned i = 0; i < path_count; i++)
+        if (path_options[i] < GRAPH_DIR_OTHER) listed |= 1u << path_options[i];
+    unsigned usable = 0;
+    for (unsigned direction = 0; direction < GRAPH_DIR_OTHER; direction++)
+        if ((headings & (1u << direction)) && path_alias[direction] < GRAPH_DIR_OTHER &&
+            (listed & (1u << path_alias[direction])))
+            usable |= 1u << direction;
+    static const uint8_t clockwise[] = {
+        GRAPH_DIR_NORTH, GRAPH_DIR_NORTHEAST, GRAPH_DIR_EAST, GRAPH_DIR_SOUTHEAST,
+        GRAPH_DIR_SOUTH, GRAPH_DIR_SOUTHWEST, GRAPH_DIR_WEST, GRAPH_DIR_NORTHWEST};
+    for (unsigned i = 0; i < sizeof(clockwise); i++)
+        if (usable & (1u << clockwise[i])) heading_options[heading_count++] = clockwise[i];
+}
+
 const char *path_name(unsigned direction) {
     const char *name = "";
     if (direction == PATH_COMMAND) command_exit(here.chapter, here.room_object, &name, NULL);

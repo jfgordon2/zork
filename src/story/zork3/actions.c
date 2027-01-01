@@ -41,10 +41,13 @@ static unsigned zork3_early_actions(unsigned id, const char *name, Action list[M
     if (id == ZORK3_SUNDIAL) STORY_ADD(NUMBER("Turn dial...", "turn dial to", PICK_DIGIT));
     if (id == ZORK3_SHINY_OBJECT) STORY_ADD(OBJECT("Take", "take"));
     if (id == ZORK3_DIAL) STORY_ADD(NUMBER("Set dial...", "set dial to", PICK_YEAR));
+    // The machine is pushed from outside it, along the room's exits.
     if (id == ZORK3_GOLD_MACHINE) {
         if (aboard) STORY_ADD(OBJECT("Get out", "get out of"));
-        else STORY_ADD(OBJECT("Enter", "enter"));
-        STORY_ADD(DIRECTION("Push toward...", "push"));
+        else {
+            STORY_ADD(OBJECT("Enter", "enter"));
+            STORY_ADD(DIRECTION("Push toward...", "push"));
+        }
     }
     // The seat is a visible focus target in the time machine rooms. The story
     // accepts GET IN SEAT and places the player inside the machine, so expose
