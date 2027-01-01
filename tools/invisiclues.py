@@ -46,7 +46,22 @@ def plain_text(value):
     return "\n".join(line for line in lines if line)
 
 
+FONT = pathlib.Path(__file__).resolve().parent.parent / "src" / "font.c"
+
+
+def drawable_characters():
+    """Characters the cartridge font has a glyph for; any other draws as a question mark."""
+    keys = re.findall(r"\['(\\.|[^'\\])'\]\s*=", FONT.read_text(encoding="utf-8"))
+    return {key[-1] for key in keys} | {"\n"}
+
+
+DRAWABLE = drawable_characters()
+
+
 def c_string(value):
+    missing = sorted(set(value) - DRAWABLE)
+    if missing:
+        raise ValueError(f"src/font.c has no glyph for {''.join(missing)!r} in: {value[:80]}")
     return json.dumps(value.replace("\r\n", "\n").replace("\r", "\n"), ensure_ascii=True).replace("?", "\\?")
 
 

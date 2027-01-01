@@ -238,7 +238,7 @@ build/hints.o: CFLAGS += -Ibuild
 build/hints.o: build/invisiclues.inc
 
 INVISICLUES_GUIDES = stories/hints/zork1.json stories/hints/zork2.json stories/hints/zork3.json
-build/invisiclues.inc: tools/invisiclues.py stories/hints/context.tsv stories/hints/cartridge.json $(INVISICLUES_GUIDES) | build
+build/invisiclues.inc: tools/invisiclues.py src/font.c stories/hints/context.tsv stories/hints/cartridge.json $(INVISICLUES_GUIDES) | build
 	$(PYTHON) tools/invisiclues.py $@ stories/hints/context.tsv stories/hints/cartridge.json $(INVISICLUES_GUIDES)
 
 BUTTON_SUITES = $(wildcard tests/button_replay/*.c)
