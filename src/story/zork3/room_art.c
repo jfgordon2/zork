@@ -16,6 +16,9 @@ static void draw_zork3_item_contents(unsigned object, ItemBounds bounds,
         bool far = bounds.width < 20;
         draw_held_items(2, object, 0, (ScenePoint){bounds.x + bounds.width / 2, bounds.y + (far ? 8 : 12)},
                         far ? 5 : 8, far ? 7 : 10, far ? 5 : 8, targets, focused);
+        // The rope from the cliff top wraps round it once it is tied on.
+        if (zork3_chest_tied() && z_global(Z_GLOBAL_LOCATION) == ZORK3_CLIFF_LEDGE)
+            draw_scene_film(&ArtCliffRopeBand, 16);
     }
     // The seat, dial and button are drawn as part of the time machine sprite,
     // so frame them wherever the machine itself was placed.
@@ -38,7 +41,8 @@ static void draw_z3_jewel_display(unsigned room, const Color *background,
     if (background != art_z3_jewel_museum) {
         // Without the cage, the jewels lie in the open on the pedestal's slab.
         static const SceneFilm *const laid[] = {&ArtJewelRoomRing, &ArtJewelRoomKnife, &ArtJewelRoomSceptre};
-        if (room == ZORK3_JEWEL_PRESENT) draw_scene_film(&ArtJewelRoomPlaque, 16);
+        // The cage's plaque is fastened to the wall instead, in 947 as in 948.
+        if (room != ZORK3_JEWEL_PAST) draw_scene_film(&ArtJewelRoomPlaque, 16);
         for (unsigned i = 0; i < sizeof(jewels) / sizeof(jewels[0]); i++) {
             if (!in_scene(targets, jewels[i]) || z_parent(jewels[i]) != ZORK3_PEDESTAL) continue;
             draw_scene_film(laid[i], 16);
@@ -155,7 +159,10 @@ static void draw_z3_cliff_rope(unsigned room, const Targets *targets) {
         focus_scene_film(ZORK3_ROPE_47, &ArtCliffRopeCliff, 4);
     }
     if (room == ZORK3_CLIFF_LEDGE && in_scene(targets, ZORK3_ROPE_137)) {
-        const SceneFilm *rope = zork3_cliff_rope_lowered() ? &ArtCliffRopeLowered : &ArtCliffRopeRaised;
+        // Tied on, the rope's end runs across the ledge to the chest.
+        const SceneFilm *rope = zork3_chest_tied()           ? &ArtCliffRopeTied
+                                : zork3_cliff_rope_lowered() ? &ArtCliffRopeLowered
+                                                             : &ArtCliffRopeRaised;
         draw_scene_film(rope, 16);
         focus_scene_film(ZORK3_ROPE_137, rope, 3);
     }
@@ -500,6 +507,11 @@ static bool in_mirror_hallway(unsigned room) {
 }
 
 static bool zork3_target_anchor(unsigned room, const Targets *targets, unsigned focused) {
+    if (focused == ZORK3_BRONZE_PLAQUE && (room == ZORK3_JEWEL_947 || room == ZORK3_JEWEL_PRESENT) &&
+        z_attr(ZORK3_STEEL_CAGE, ZORK3_ATTR_INVISIBLE) && in_scene(targets, focused)) {
+        focus_scene_film(focused, &ArtJewelRoomPlaque, 2);
+        return true;
+    }
     if (room == ZORK3_MIRROR_INTERIOR && in_scene(targets, focused)) {
         const SceneFilm *bar = mirror_t_bar();
         switch (focused) {

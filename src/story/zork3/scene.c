@@ -43,6 +43,10 @@ bool zork3_cliff_rope_lowered(void) {
     return z_global(ZORK3_CLIFF_ROPE_LOWERED) != 0;
 }
 
+bool zork3_chest_tied(void) {
+    return z_global(ZORK3_CHEST_TIED) && z_parent(ZORK3_CHEST) == ZORK3_CLIFF_LEDGE;
+}
+
 const Color *zork3_scene(const char *room) {
     unsigned here = z_global(Z_GLOBAL_LOCATION);
     if (here == ZORK3_ENGRAVINGS_ROOM)
@@ -185,8 +189,16 @@ static bool zork3_target_hidden(unsigned id, unsigned here) {
            z_parent(ZORK3_DUNGEON_MASTER_1) != here;
 }
 
+// Once the ring is stolen in the past, the cage is never built and the story
+// hides it, but the bronze plaque it held is still here, fastened to a wall.
+static unsigned zork3_target_kept(unsigned here) {
+    bool jewel = here == ZORK3_JEWEL_947 || here == ZORK3_JEWEL_PRESENT;
+    return jewel && z_attr(ZORK3_STEEL_CAGE, ZORK3_ATTR_INVISIBLE) ? ZORK3_BRONZE_PLAQUE : 0;
+}
+
 const StoryTargetRules zork3_targets = {
     .hidden = zork3_target_hidden,
+    .kept = zork3_target_kept,
     // Zork III has both an actor and a room-local proxy for the Dungeon Master.
     .twin = {ZORK3_DUNGEON_MASTER_1, ZORK3_DUNGEON_MASTER_11},
     // The Royal Puzzle's walls are pushed by direction rather than by their objects.

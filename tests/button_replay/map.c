@@ -289,6 +289,22 @@ void check_cliff_climb_and_map(void) {
     send_command("up"); finish_turn();
     require(here.room_object == ZORK3_CLIFF_LEDGE && text_has(response, "slide back down"),
             "the story allowed climbing back up");
+    // Before the man comes, the chest's own menu ties it on, and the rope is
+    // then drawn across the ledge and round the chest.
+    render();
+    Color untied = visual_qa_pixel(137, 73);
+    open_target(ZORK3_CHEST);
+    choose_action("tie", "to");
+    choose_argument("rope");
+    finish_turn();
+    require(zork3_chest_tied() && text_has(response, "The chest is now tied to the rope."),
+            "Tie to on the chest did not tie it to the rope");
+    render();
+    require(visual_qa_pixel(137, 73) != untied, "the rope was not drawn round the tied chest");
+    open_target(ZORK3_CHEST);
+    for (unsigned i = 0; i < action_count; i++)
+        require(!action_list[i].verb || !text_equal(action_list[i].verb, "tie"), "a tied chest still offered Tie to");
+    for (unsigned i = 0; i < 6 && nav.screen != EXPLORE; i++) tap_button('b');
 
     restore_checkpoint(2, "qa/mgba-room-gallery/route-data/zork-iii-audit/cliff-man.sav");
     send_command("tie rope to chest"); finish_turn();

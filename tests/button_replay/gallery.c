@@ -329,7 +329,7 @@ static bool examine_target(unsigned target, const char *screenshot, FILE *report
 static unsigned exploration_row(unsigned target, const char *name) {
     // Prefer an object's specific interaction before the generic Take action.
     static const struct { const char *verb; bool control_only; } choices[] = {
-        {"read plaque", false}, {"read", false}, {"turn on", false}, {"turn off", false},
+        {"read", false}, {"turn on", false}, {"turn off", false},
         {"open", false}, {"close", false}, {"press", true}, {"push", true}, {"pull", true},
         {"take", false}, {"look in", false}, {"look under", false}
     };
@@ -380,7 +380,7 @@ static bool explore_target(unsigned target, const char *screenshot, FILE *report
     tap_button('a');
     require(status.busy && !strcmp(pending_command, command), "exploratory menu sent the wrong command");
     finish_turn();
-    if (action.kind == DO_LITERAL && !strcmp(command, "read plaque"))
+    if (!strcmp(command, "read bronze plaque"))
         require(text_has(response, "The plaque explains") || text_has(response, "DIMWIT"),
                 "Jewel Room plaque text did not appear");
 

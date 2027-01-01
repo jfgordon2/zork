@@ -57,6 +57,8 @@ const Color *zork3_scene(const char *room);
 typedef struct {
     // Whether an object the story places here is out of view or not really there.
     bool (*hidden)(unsigned id, unsigned here);
+    // An object the story still shows here though whatever holds it is out of view, or 0.
+    unsigned (*kept)(unsigned here);
     // Two objects that stand for the same character, so only the first found is offered.
     uint8_t twin[2];
     // The room whose one object still shows in the dark, and that object.
