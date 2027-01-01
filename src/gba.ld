@@ -32,7 +32,7 @@ SECTIONS {
             .text.opcode_get_* .text.opcode_put_prop .text.opcode_set_attr .text.opcode_clear_attr
             .text.opcode_insert_obj .text.opcode_remove_obj .text.unparentObject*
             .text.getObject*
-            .text.difficulty_*
+            .text.difficulty_* .text.story_repair_*
             .text.decode_zscii* .text.print_zscii* .text.opcode_print*
             .text.output .text.port_probe_discards_screen_text
             .text.dictionary_word* .text.memcpy

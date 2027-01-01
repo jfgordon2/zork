@@ -67,6 +67,7 @@ int main(int argc, char **argv) {
     check_safe_blast();
     check_collapse_guidance_and_banker_escort();
     check_guardian_revival();
+    check_unfinished_jewel_room_pedestal();
     check_guardian_route_guidance();
     check_other_conditional_passages();
     check_workshop_cerberus_and_marble_routes();

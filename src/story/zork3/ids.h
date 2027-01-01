@@ -257,6 +257,18 @@ enum {
     ZORK3_ATTR_SURFACE = 8,      // SURFACEBIT: a container that holds things on top
 };
 
+// Addresses of instructions in the story code.
+enum {
+    ZORK3_PEDESTAL_CAGE_TEST = 0xf9af, // PEDESTAL-F's test that the cage is gone
+    ZORK3_JEWELS_PUT_TEST = 0xf21b,    // CROWN-JEWELS-F's test that the verb is PUT
+};
+
+// Verb numbers, as the parser leaves them in PRSA.
+enum {
+    ZORK3_VERB_PUT = 21,
+    ZORK3_VERB_PUT_ON = 53,
+};
+
 // Notes saved with the game (WorldKnowledge.notes).
 enum {
     ZORK3_NOTE_BOOK_READ = 1u << 0,
