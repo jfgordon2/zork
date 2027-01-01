@@ -65,6 +65,8 @@ static unsigned zork3_puzzle_actions(unsigned id, unsigned room, Action list[MAX
     bool held = z_parent(id) == chapters[2].player;
     if (id == ZORK3_GRUE_REPELLENT && held) STORY_ADD(SELF("Spray on...", "spray", "on"));
     if (id == ZORK3_ROPE_137 && room == ZORK3_CLIFF_LEDGE) STORY_ADD(TARGET("Tie to...", "tie", "to"));
+    if (id == ZORK3_CHEST && room == ZORK3_CLIFF_LEDGE && z_parent(id) == room && !zork3_chest_tied())
+        STORY_ADD(TARGET("Tie to...", "tie", "to"));
     if (id == ZORK3_RED_BEAM_OF_LIGHT) STORY_ADD(TARGET("Break with...", "break", "with"));
     if (id == ZORK3_GOLDEN_RING && held && z_parent(ZORK3_GOLD_MACHINE) == room)
         STORY_ADD(TARGET("Put under...", "put", "under"));

@@ -226,6 +226,7 @@ enum {
     ZORK3_ACTIVE_CELL = 88,            // the cell the Parapet's button last brought up
     ZORK3_DIRECT_OBJECT = 92,          // PRSO: the last command's direct object
     ZORK3_CLIFF_ROPE_LOWERED = 85,
+    ZORK3_CHEST_TIED = 76,             // the rope is tied to the chest on the ledge
     ZORK3_CLIFF_MAN_CAME = 184,        // he comes once
     ZORK3_PUZZLE_BLOCKS = 94,          // CPUVEC: the Royal Puzzle's squares, a table of words
     ZORK3_PUZZLE_SQUARE = 106,         // CPHERE: the player's square there

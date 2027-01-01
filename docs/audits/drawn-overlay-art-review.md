@@ -33,7 +33,7 @@ prompts exist for them. Layers that belong to one spot are screen layers in
 | Zork III Beam Room, Button Room | The beam stops at whatever lies in its path. | Clear; blocked by sword, lamp and lantern |
 | Zork III mirror box | T-bar and arrow turn together; the poles and the pine panel move. | Eight headings, pole raised and lowered, panel open |
 | Zork III Flaming Pit parapet | The dial's pointer follows its number. | 1–8 |
-| Zork III Cliff, Cliff Ledge | One rope, tied at the tree and hanging to the ledge. | Rope at the tree, with and without the chest |
+| Zork III Cliff, Cliff Ledge | One rope, tied at the tree and hanging to the ledge; tied to the chest, its end runs across the ledge and once round the chest. | Rope at the tree, with and without the chest, tied to the chest before the man comes |
 | Zork III Royal Puzzle entrance | Sandstone floor in the shaft; the ladder shows on the way out. | Before and after leaving |
 | Zork III Damp Passage, Water Slide, High Arch | Moss grows from the stone. | Default |
 | Zork III Treasury | The second figure fades in as mist. | First figure, both figures |

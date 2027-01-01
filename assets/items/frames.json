@@ -1563,7 +1563,9 @@
     "cells": [
       {"pose": "Cliff", "x": 0, "y": 0, "width": 46, "height": 43, "screen": [33, 48]},
       {"pose": "Lowered", "x": 48, "y": 0, "width": 20, "height": 72, "screen": [73, 19]},
-      {"pose": "Raised", "x": 70, "y": 0, "width": 21, "height": 60, "screen": [72, 19]}
+      {"pose": "Raised", "x": 70, "y": 0, "width": 21, "height": 60, "screen": [72, 19]},
+      {"pose": "Tied", "x": 93, "y": 0, "width": 56, "height": 72, "screen": [73, 19]},
+      {"pose": "Band", "x": 151, "y": 0, "width": 23, "height": 9, "screen": [126, 71]}
     ]
   },
   "dam_bubble": {
