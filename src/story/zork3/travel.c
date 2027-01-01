@@ -225,14 +225,14 @@ static unsigned zork3_routine_path(unsigned room, unsigned direction) {
         {ZORK3_GUARDIANS_NORTH, 2, (1 << 5) | (1 << 6)},
         {ZORK3_BEAM_ROOM, 0, (1 << 4) | (1 << 7)},       // Beam Room: North.
         {ZORK3_PRISON_CELL, 0, 1 << 11},                 // Prison Cell: North.
-        {ZORK3_TECHNOLOGY_PAST, 2, 1 << 11},
+        {ZORK3_TECHNOLOGY_PAST, 2, 1 << 11},             // Technology Museum: South.
         {ZORK3_TECHNOLOGY_947, 2, 1 << 11},
-        {ZORK3_JEWEL_PAST, 3, 1 << 11},
+        {ZORK3_TECHNOLOGY_PRESENT, 2, 1 << 11},
+        {ZORK3_JEWEL_PAST, 3, 1 << 11},                  // Jewel Room: West.
         {ZORK3_JEWEL_947, 3, 1 << 11},
+        {ZORK3_JEWEL_PRESENT, 3, 1 << 11},
         {ZORK3_BUTTON_ROOM, 8, 1 << 2},                  // Button Room: Up.
         {ZORK3_ENGRAVINGS_ROOM, 9, 1 << 0},              // Engravings Room: Down.
-        {ZORK3_JEWEL_PRESENT, 11, 1 << 3},               // Jewel Room: Out.
-        {ZORK3_TECHNOLOGY_PRESENT, 11, 1 << 2},          // Technology Museum: Out.
     };
     if (room == ZORK3_ENGRAVINGS_ROOM && !z_attr(ZORK3_ENGRAVINGS_SECRET_DOOR, ATTR_OPEN))
         return direction;

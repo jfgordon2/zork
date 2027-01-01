@@ -214,6 +214,7 @@ void check_aquarium_sphere(void);
 void check_beam_entry(void);
 void check_mirror_rotation(void);
 void check_guardian_revival(void);
+void check_unfinished_jewel_room_pedestal(void);
 void check_cyclops_offerings(void);
 void check_riddle_retry(void);
 void check_puzzle_wall(void);

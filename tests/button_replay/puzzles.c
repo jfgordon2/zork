@@ -941,6 +941,36 @@ void check_guardian_revival(void) {
     puts("Zork III button replay passed the Guardian death and revival.");
 }
 
+// In 776 the cage is not yet built, so the golden ring goes back on the
+// pedestal with Put in or Put on. In 948 the locked cage still keeps hands off.
+void check_unfinished_jewel_room_pedestal(void) {
+    fixture = "Zork III pedestal in 776";
+    fixture_line = 0;
+    replay_route_commands(2, "tests/fixtures/zork3-button-route.tsv", 15, "enter gold machine", 1);
+    require(here.room_object == ZORK3_JEWEL_PRESENT, "expected the gold machine in the Jewel Room");
+    award_command("take golden ring from pedestal");
+    require(text_has(response, "through the cage"), "the caged pedestal in 948 let hands through");
+    replay_route_commands(2, "tests/fixtures/zork3-button-route.tsv", 15, "take golden ring", 1);
+    require(here.room_object == ZORK3_JEWEL_PAST, "expected the Jewel Room in 776");
+    award_command("take golden ring");
+    require(z_parent(ZORK3_GOLDEN_RING) == chapters[2].player, "the ring was not taken in 776");
+    open_bag_item("golden ring");
+    choose_action("put", "in");
+    choose_argument("pedestal");
+    finish_command("put golden ring in pedestal");
+    require(text_has(response, "resting on the pedestal") && z_parent(ZORK3_GOLDEN_RING) == ZORK3_PEDESTAL,
+            "Put in did not rest the ring on the pedestal in 776");
+    award_command("take golden ring");
+    open_bag_item("golden ring");
+    choose_group(COMBINE);
+    choose_action("put", "on");
+    choose_argument("pedestal");
+    finish_command("put golden ring on pedestal");
+    require(text_has(response, "resting on the pedestal") && z_parent(ZORK3_GOLDEN_RING) == ZORK3_PEDESTAL,
+            "Put on did not rest the ring on the pedestal in 776");
+    puts("Zork III button replay passed putting the golden ring back on the unfinished Jewel Room's pedestal.");
+}
+
 void check_cyclops_offerings(void) {
     fixture = "Zork I Cyclops offerings";
     fixture_line = 0;
