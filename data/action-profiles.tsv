@@ -2820,7 +2820,7 @@
 2	102	154	41	0	00804000	3	Examine	examine	-	0	Go down	down	-	1	More actions...	-	-	8
 2	103	10	103	0	00044900	3	Examine	examine	-	0	Look inside	look in	-	0	More actions...	-	-	8
 2	103	131	10	0	00014000	3	Examine	examine	-	0	Read	read	-	0	More actions...	-	-	8
-2	103	61	103	0	00044900	4	Examine	examine	-	0	Read plaque	read plaque	-	1	Look inside	look in	-	0	More actions...	-	-	8
+2	103	61	103	0	00044900	3	Examine	examine	-	0	Look inside	look in	-	0	More actions...	-	-	8
 2	103	111	61	0	00026008	3	Examine	examine	-	0	Take	take	-	0	More actions...	-	-	8
 2	103	174	61	0	00026000	3	Examine	examine	-	0	Take	take	-	0	More actions...	-	-	8
 2	103	180	61	0	00026000	3	Examine	examine	-	0	Take	take	-	0	More actions...	-	-	8
@@ -3159,8 +3159,8 @@
 2	103	10	103	0	00044900	3	Examine	examine	-	0	Look inside	look in	-	0	More actions...	-	-	8
 2	103	10	103	0	00044900	3	Examine	examine	-	0	Look inside	look in	-	0	More actions...	-	-	8
 2	103	131	10	0	00014000	3	Examine	examine	-	0	Read	read	-	0	More actions...	-	-	8
-2	103	61	103	0	00044900	4	Examine	examine	-	0	Read plaque	read plaque	-	1	Look inside	look in	-	0	More actions...	-	-	8
-2	103	61	103	0	00044900	4	Examine	examine	-	0	Read plaque	read plaque	-	1	Look inside	look in	-	0	More actions...	-	-	8
+2	103	61	103	0	00044900	3	Examine	examine	-	0	Look inside	look in	-	0	More actions...	-	-	8
+2	103	61	103	0	00044900	3	Examine	examine	-	0	Look inside	look in	-	0	More actions...	-	-	8
 2	103	111	61	0	00026008	3	Examine	examine	-	0	Take	take	-	0	More actions...	-	-	8
 2	103	174	61	0	00026000	3	Examine	examine	-	0	Take	take	-	0	More actions...	-	-	8
 2	103	180	61	0	00026000	3	Examine	examine	-	0	Take	take	-	0	More actions...	-	-	8
@@ -3588,7 +3588,7 @@
 2	15	90	35	1	00020008	4	Examine	examine	-	0	Drop	drop	-	0	Put in...	put	in	2	More actions...	-	-	8
 2	16	10	16	0	00044900	3	Examine	examine	-	0	Look inside	look in	-	0	More actions...	-	-	8
 2	16	131	10	0	00014000	3	Examine	examine	-	0	Read	read	-	0	More actions...	-	-	8
-2	16	61	16	0	00044900	4	Examine	examine	-	0	Read plaque	read plaque	-	1	Look inside	look in	-	0	More actions...	-	-	8
+2	16	61	16	0	00044900	3	Examine	examine	-	0	Look inside	look in	-	0	More actions...	-	-	8
 2	16	111	61	0	00026008	3	Examine	examine	-	0	Take	take	-	0	More actions...	-	-	8
 2	16	174	61	0	00026000	3	Examine	examine	-	0	Take	take	-	0	More actions...	-	-	8
 2	16	180	61	0	00026000	3	Examine	examine	-	0	Take	take	-	0	More actions...	-	-	8

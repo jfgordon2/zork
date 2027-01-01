@@ -38,7 +38,8 @@ static void draw_z3_jewel_display(unsigned room, const Color *background,
     if (background != art_z3_jewel_museum) {
         // Without the cage, the jewels lie in the open on the pedestal's slab.
         static const SceneFilm *const laid[] = {&ArtJewelRoomRing, &ArtJewelRoomKnife, &ArtJewelRoomSceptre};
-        if (room == ZORK3_JEWEL_PRESENT) draw_scene_film(&ArtJewelRoomPlaque, 16);
+        // The cage's plaque is fastened to the wall instead, in 947 as in 948.
+        if (room != ZORK3_JEWEL_PAST) draw_scene_film(&ArtJewelRoomPlaque, 16);
         for (unsigned i = 0; i < sizeof(jewels) / sizeof(jewels[0]); i++) {
             if (!in_scene(targets, jewels[i]) || z_parent(jewels[i]) != ZORK3_PEDESTAL) continue;
             draw_scene_film(laid[i], 16);
@@ -500,6 +501,11 @@ static bool in_mirror_hallway(unsigned room) {
 }
 
 static bool zork3_target_anchor(unsigned room, const Targets *targets, unsigned focused) {
+    if (focused == ZORK3_BRONZE_PLAQUE && (room == ZORK3_JEWEL_947 || room == ZORK3_JEWEL_PRESENT) &&
+        z_attr(ZORK3_STEEL_CAGE, ZORK3_ATTR_INVISIBLE) && in_scene(targets, focused)) {
+        focus_scene_film(focused, &ArtJewelRoomPlaque, 2);
+        return true;
+    }
     if (room == ZORK3_MIRROR_INTERIOR && in_scene(targets, focused)) {
         const SceneFilm *bar = mirror_t_bar();
         switch (focused) {

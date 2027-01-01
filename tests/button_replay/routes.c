@@ -165,7 +165,7 @@ void run_route(unsigned game, const char *route, unsigned seed,
             exit(EXIT_FAILURE);
         }
         golden_row(route, fixture_line, expected_command);
-        if (!strcmp(expected_command, "read plaque")) {
+        if (!strcmp(expected_command, "read bronze plaque")) {
             require(text_has(response, "The plaque explains"), "plaque inscription did not appear");
             read_plaque = true;
         }

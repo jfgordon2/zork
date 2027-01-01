@@ -85,8 +85,6 @@ static unsigned zork3_menu(unsigned id, const char *name, StoryActionSlot slot, 
         case STORY_ACTIONS_LATE:
             if (id == ZORK3_VIAL) STORY_ADD(OBJECT("Drink from", "drink from"));
             if (id == ZORK3_VIKING_SHIP) STORY_ADD(SENTENCE("Hail sailor", "hello sailor"));
-            if (text_equal(name, "pedestal") && (room == ZORK3_JEWEL_PRESENT || room == ZORK3_JEWEL_947))
-                STORY_ADD(SENTENCE("Read plaque", "read plaque"));
             if (id == ZORK3_OLD_MAN) STORY_ADD(SENTENCE("Wake", "wake man"));
             if (id == ZORK3_HOODED_FIGURE && zork3_figure_defenseless() && z_parent(ZORK3_HOOD) == id)
                 STORY_ADD(SENTENCE("Remove hood", "take hood"));
