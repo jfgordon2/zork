@@ -2919,7 +2919,7 @@
 2	216	223	41	0	00000000	4	Examine	examine	-	0	Enter	enter	-	0	Look under	look under	-	0	More actions...	-	-	8
 2	217	146	217	0	00040800	4	Examine	examine	-	0	Look under	look under	-	0	Look inside	look in	-	0	More actions...	-	-	8
 2	217	202	146	0	20022000	6	Examine	examine	-	0	Swing at...	swing	at	2	Take	take	-	0	Pull	pull	-	0	Move	move	-	0	More actions...	-	-	8
-2	218	65	218	0	00060000	3	Examine	examine	-	0	Take	take	-	0	More actions...	-	-	8
+2	218	65	218	0	00060000	4	Examine	examine	-	0	Tie to...	tie	to	2	Take	take	-	0	More actions...	-	-	8
 2	218	14	41	0	00004000	2	Examine	examine	-	0	More actions...	-	-	8
 2	218	137	41	0	00000000	3	Examine	examine	-	0	Tie to...	tie	to	2	More actions...	-	-	8
 2	218	31	41	0	00004000	3	Examine	examine	-	0	Throw over...	throw	over	4	More actions...	-	-	8
@@ -3046,8 +3046,8 @@
 2	109	195	35	1	00030200	7	Examine	examine	-	0	Spray on...	spray	on	3	Read	read	-	0	Drop	drop	-	0	Put in...	put	in	2	Shake	shake	-	0	More actions...	-	-	8
 2	109	90	35	1	00020008	4	Examine	examine	-	0	Drop	drop	-	0	Put in...	put	in	2	More actions...	-	-	8
 2	109	99	35	1	00120200	5	Examine	examine	-	0	Eat	eat	-	0	Drop	drop	-	0	Put in...	put	in	2	More actions...	-	-	8
-2	218	65	218	0	00060000	3	Examine	examine	-	0	Take	take	-	0	More actions...	-	-	8
-2	218	65	218	0	00060000	3	Examine	examine	-	0	Take	take	-	0	More actions...	-	-	8
+2	218	65	218	0	00060000	4	Examine	examine	-	0	Tie to...	tie	to	2	Take	take	-	0	More actions...	-	-	8
+2	218	65	218	0	00060000	4	Examine	examine	-	0	Tie to...	tie	to	2	Take	take	-	0	More actions...	-	-	8
 2	218	14	41	0	00004000	2	Examine	examine	-	0	More actions...	-	-	8
 2	218	137	41	0	00000000	3	Examine	examine	-	0	Tie to...	tie	to	2	More actions...	-	-	8
 2	218	31	41	0	00004000	3	Examine	examine	-	0	Throw over...	throw	over	4	More actions...	-	-	8
@@ -3513,7 +3513,7 @@
 2	44	22	35	1	00060200	7	Examine	examine	-	0	Open	open	-	0	Drink from	drink from	-	0	Drop	drop	-	0	Put in...	put	in	2	Shake	shake	-	0	More actions...	-	-	8
 2	54	22	35	1	00060200	7	Examine	examine	-	0	Open	open	-	0	Drink from	drink from	-	0	Drop	drop	-	0	Put in...	put	in	2	Shake	shake	-	0	More actions...	-	-	8
 2	181	214	181	0	00004000	3	Examine	examine	-	0	Hail sailor	hello sailor	-	1	More actions...	-	-	8
-2	218	65	218	0	00060000	4	Examine	examine	-	0	Open	open	-	0	Take	take	-	0	More actions...	-	-	8
+2	218	65	218	0	00060000	5	Examine	examine	-	0	Open	open	-	0	Tie to...	tie	to	2	Take	take	-	0	More actions...	-	-	8
 2	218	137	41	0	00000000	6	Examine	examine	-	0	Tie to...	tie	to	2	Take	take	-	0	Pull	pull	-	0	Move	move	-	0	More actions...	-	-	8
 2	176	195	176	0	00030200	4	Examine	examine	-	0	Read	read	-	0	Take	take	-	0	More actions...	-	-	8
 2	176	13	176	0	00020200	3	Examine	examine	-	0	Take	take	-	0	More actions...	-	-	8

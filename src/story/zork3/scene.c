@@ -43,6 +43,10 @@ bool zork3_cliff_rope_lowered(void) {
     return z_global(ZORK3_CLIFF_ROPE_LOWERED) != 0;
 }
 
+bool zork3_chest_tied(void) {
+    return z_global(ZORK3_CHEST_TIED) && z_parent(ZORK3_CHEST) == ZORK3_CLIFF_LEDGE;
+}
+
 const Color *zork3_scene(const char *room) {
     unsigned here = z_global(Z_GLOBAL_LOCATION);
     if (here == ZORK3_ENGRAVINGS_ROOM)
