@@ -982,7 +982,7 @@ TRILOGY_INTERNAL unsigned list_count(void) {
         case ORDERS_MENU: return action_count;
         case CATEGORIES: return group_count;
         case SECOND_OBJECT: return second.count;
-        case HEADING: return 12;
+        case HEADING: return heading_count;
         case SPEAK: return sizeof(speech_options) / sizeof(speech_options[0]) +
                            (learned_spell_at(0) != NULL);
         case LEARNED_SPELLS: {
@@ -1105,7 +1105,7 @@ static bool build_menu_sentence(void) {
             break;
         case SECOND_OBJECT: story_parser_noun(second.id[nav.selected], sentence.live); break;
         case HEADING:
-            sentence_part(sentence.live, path_names[nav.selected], SENTENCE_PART);
+            sentence_part(sentence.live, path_names[heading_options[nav.selected]], SENTENCE_PART);
             for (char *c = sentence.live; *c; c++) if (*c >= 'A' && *c <= 'Z') *c += 'a' - 'A';
             break;
         case DIAL: number(sentence.live, (int)dial_value(&dial)); break;
@@ -1189,7 +1189,7 @@ static void draw_drawer(void) {
             case ORDERS_MENU: name = action_list[i].name; break;
             case CATEGORIES: name = category_options[i]; break;
             case SECOND_OBJECT: id = second.id[i]; break;
-            case HEADING: name = path_names[i]; break;
+            case HEADING: name = path_names[heading_options[i]]; break;
             case SPEAK: name = i < sizeof(speech_options) / sizeof(speech_options[0])
                                ? speech_options[i].name : "Learned spells..."; break;
             case LEARNED_SPELLS:
@@ -1634,7 +1634,10 @@ TRILOGY_INTERNAL void handle_verb(void) {
             if (action.kind == PICK_TARGET || action.kind == PICK_SELF || action.kind == PICK_ITEM) {
                 collect_second(action);
                 open_menu(SECOND_OBJECT);
-            } else if (action.kind == PICK_DIRECTION) open_menu(HEADING);
+            } else if (action.kind == PICK_DIRECTION) {
+                collect_headings(action_object, action.verb);
+                open_menu(HEADING);
+            }
             else {
                 dial_open(&dial, action.kind == PICK_YEAR);
                 open_menu(DIAL);
@@ -2016,7 +2019,7 @@ static InputFeedback list_choose(void) {
             run_action(pending_action, noun);
             break;
         }
-        case HEADING: run_action(pending_action, path_names[nav.selected]); break;
+        case HEADING: run_action(pending_action, path_names[heading_options[nav.selected]]); break;
         case ROOM_ACTIONS:
         {
             const RoomOption *option = &room_options[room_option_at(nav.selected)];

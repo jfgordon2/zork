@@ -267,6 +267,8 @@ const TravelRules zork3_travel = {
     .path_restriction = zork3_path_restriction,
     .passage_destination = zork3_passage_destination,
     .movable_container = zork3_movable_container,
+    // PUSH GOLD MACHINE takes north through southeast; other headings are not understood.
+    .push_headings = 0x3f,
     .unplanned_exit = zork3_unplanned_exit,
     .path_alias_blocked = zork3_path_alias_blocked,
     .preferred_path = zork3_preferred_path,

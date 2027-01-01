@@ -3531,7 +3531,7 @@
 2	54	90	35	1	00020208	4	Examine	examine	-	0	Drop	drop	-	0	Put in...	put	in	2	More actions...	-	-	8
 2	54	111	35	1	00022208	4	Examine	examine	-	0	Drop	drop	-	0	Put in...	put	in	2	More actions...	-	-	8
 2	30	110	30	0	40040840	5	Examine	examine	-	0	Remove hood	take hood	-	1	Give item...	give	to	4	Attack with...	attack	with	2	More actions...	-	-	8
-2	103	122	103	0	08040800	5	Examine	examine	-	0	Get out	get out of	-	0	Push toward...	push	-	5	Look inside	look in	-	0	More actions...	-	-	8
+2	103	122	103	0	08040800	4	Examine	examine	-	0	Get out	get out of	-	0	Look inside	look in	-	0	More actions...	-	-	8
 2	103	121	122	0	00044900	4	Examine	examine	-	0	Look under	look under	-	0	Look inside	look in	-	0	More actions...	-	-	8
 2	103	111	61	0	00026008	2	Examine	examine	-	0	More actions...	-	-	8
 2	103	174	61	0	00026000	2	Examine	examine	-	0	More actions...	-	-	8
@@ -3540,7 +3540,7 @@
 2	5	219	5	0	00014000	3	Examine	examine	-	0	Read	read	-	0	More actions...	-	-	8
 2	5	92	5	0	00000000	2	Examine	examine	-	0	More actions...	-	-	8
 2	5	132	5	0	00000000	2	Examine	examine	-	0	More actions...	-	-	8
-2	5	122	5	0	08040800	5	Examine	examine	-	0	Get out	get out of	-	0	Push toward...	push	-	5	Look inside	look in	-	0	More actions...	-	-	8
+2	5	122	5	0	08040800	4	Examine	examine	-	0	Get out	get out of	-	0	Look inside	look in	-	0	More actions...	-	-	8
 2	5	76	122	0	0000c000	3	Examine	examine	-	0	Set dial...	set dial to	-	7	More actions...	-	-	8
 2	5	121	122	0	00044900	4	Examine	examine	-	0	Look under	look under	-	0	Look inside	look in	-	0	More actions...	-	-	8
 2	5	120	122	0	00004000	4	Examine	examine	-	0	Push	push	-	0	Press	press	-	0	More actions...	-	-	8

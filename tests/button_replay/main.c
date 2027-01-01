@@ -161,6 +161,7 @@ int main(int argc, char **argv) {
     check_last_response_paging();
     check_story_text_hangs_verse();
     check_path_legend_colors();
+    check_push_headings();
     check_named_replies_and_more();
     check_direct_object_globals();
     check_more_actions_fit();
